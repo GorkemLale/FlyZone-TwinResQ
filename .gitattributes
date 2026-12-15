@@ -1,0 +1,34 @@
+* text=auto
+
+# Code and docs: LF everywhere (two devs on Linux + Windows)
+*.cs     text eol=lf diff=csharp
+*.md     text eol=lf
+*.uxml   text eol=lf
+*.uss    text eol=lf
+*.json   text eol=lf
+*.asmdef text eol=lf
+*.sh     text eol=lf
+
+# Unity YAML: never hand-merge; use UnityYAMLMerge (run tools/setup-git.sh once)
+*.unity  merge=unityyamlmerge eol=lf linguist-generated
+*.prefab merge=unityyamlmerge eol=lf linguist-generated
+*.asset  merge=unityyamlmerge eol=lf linguist-generated
+*.mat    merge=unityyamlmerge eol=lf
+*.anim   merge=unityyamlmerge eol=lf
+*.controller merge=unityyamlmerge eol=lf
+*.meta   merge=unityyamlmerge eol=lf
+
+# Binary
+*.png  binary
+*.jpg  binary
+*.psd  binary
+*.tga  binary
+*.exr  binary
+*.fbx  binary
+*.obj  binary
+*.glb  binary
+*.wav  binary
+*.ogg  binary
+*.mp3  binary
+*.ttf  binary
+*.otf  binary
