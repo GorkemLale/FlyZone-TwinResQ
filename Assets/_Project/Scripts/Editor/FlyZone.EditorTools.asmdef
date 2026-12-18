@@ -6,7 +6,11 @@
         "FlyZone.Drone",
         "FlyZone.Hangar",
         "FlyZone.Missions",
-        "FlyZone.UI"
+        "FlyZone.UI",
+        "Unity.ProBuilder",
+        "Unity.Cinemachine",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [
         "Editor"
