@@ -5,6 +5,8 @@ using FlyZone.Hangar.Cameras;
 using FlyZone.Hangar.Parts;
 using Unity.Cinemachine;
 using FlyZone.Hangar.Stands;
+using FlyZone.UI.Hangar;
+using UnityEngine.UIElements;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -96,9 +98,40 @@ namespace FlyZone.EditorTools
                 stand.Configure(part, pivot, ring, hover);
             }
 
-            camera.gameObject.AddComponent<HangarCameraController>().Configure(settings, overview, stands, views);
+            var controller = camera.gameObject.AddComponent<HangarCameraController>();
+            controller.Configure(settings, overview, stands, views);
+            BuildInfoCard(controller);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException($"Could not save {ScenePath}");
+        }
+
+        static void BuildInfoCard(HangarCameraController controller)
+        {
+            const string ui = "Assets/_Project/Art/UI/";
+            const string path = "Assets/_Project/Settings/HangarPanel.asset";
+            var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(ui + "InfoCard.uxml");
+            var theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ui + "Hangar.tss");
+            if (!tree || !theme) throw new IOException("Missing hangar UI assets.");
+
+            var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
+            if (!panel)
+            {
+                if (File.Exists(path)) throw new IOException($"Unexpected asset at {path}");
+                panel = ScriptableObject.CreateInstance<PanelSettings>();
+                AssetDatabase.CreateAsset(panel, path);
+            }
+            panel.themeStyleSheet = theme;
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(1920, 1080);
+            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            panel.match = .5f;
+            EditorUtility.SetDirty(panel);
+            AssetDatabase.SaveAssetIfDirty(panel);
+
+            var document = new GameObject("Part Info").AddComponent<UIDocument>();
+            document.panelSettings = panel;
+            document.visualTreeAsset = tree;
+            document.gameObject.AddComponent<InfoCardPresenter>().Configure(controller);
         }
 
         static HangarCameraSettings CameraSettings()

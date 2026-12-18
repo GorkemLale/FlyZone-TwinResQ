@@ -15,6 +15,9 @@ namespace FlyZone.Hangar.Cameras
         [SerializeField] PartStand[] stands;
         [SerializeField] CinemachineCamera[] views;
 
+        public event Action<PartDefinition> ViewChanged;
+        public PartDefinition CurrentPart => state?.Stand is int index ? stands[index].Definition : null;
+
         HangarState state;
         StandSelection selection;
         CinemachineBrain brain;
@@ -76,6 +79,7 @@ namespace FlyZone.Hangar.Cameras
             overview.Priority = state.Stand.HasValue ? 0 : 10;
             for (int i = 0; i < views.Length; i++)
                 views[i].Priority = state.Stand == i ? 10 : 0;
+            ViewChanged?.Invoke(CurrentPart);
         }
     }
 }
