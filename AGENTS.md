@@ -34,6 +34,13 @@ Assets/
     Audio/
     Settings/
   ThirdParty/      every imported asset, one folder each, listed in docs/ASSETS.md
+data/
+  parts/           catalog.json + catalog.schema.json: the one parts catalog (web + Unity)
+web/               Drone Builder (Vite + React + TypeScript)
+  src/rules/       compatibility rules engine: pure functions, no React, no I/O
+  src/ui/          React components
+  netlify/functions/  assistant endpoint (server-side LLM call)
+docs/              brief, setup, assets register, CAD/BOM
 ```
 
 - Namespaces mirror assemblies: `FlyZone.Drone`, `FlyZone.Hangar.Stands`, and so on.
@@ -58,6 +65,14 @@ Assets/
 - No new third-party package or asset without an issue and a line in `docs/ASSETS.md` (name, source URL, licence, author). Closed-source or non-redistributable assets are forbidden.
 - Never build anything listed as out of scope in brief §8.
 
+## 4b. Web and data rules
+
+- TypeScript `strict`. The rules engine (`web/src/rules/`) is pure: input is a build plus the catalog, output is a list of findings (`error` / `warning` / `info`, rule id, message, involved part ids) and derived numbers. No React, no fetch, no randomness. Every rule has Vitest tests, including a passing and a failing build.
+- The rules engine is the source of truth. The AI assistant only explains findings and suggests catalog parts; it never decides compatibility, and the UI must work when the assistant is down.
+- API keys and secrets never enter the repo, the client bundle or logs. The browser calls our serverless function; only the function calls the LLM provider. `.env` stays git-ignored; document variables in `web/.env.example`.
+- Catalog data: never invent specs. Every part has a `source` (datasheet or shop URL). Unknown values are `null` with a `TODO(human)` note, not guesses. `data/parts/catalog.json` must validate against `catalog.schema.json` (a test enforces it).
+- Accessibility: every drag-and-drop action has a click/keyboard alternative.
+
 ## 5. Git flow
 
 1. Work starts from a GitHub issue with acceptance criteria.
@@ -65,7 +80,7 @@ Assets/
 3. **One agent per branch.** Never commit to a branch another agent or person is working on. Never push to `main`.
 4. Commits follow **Conventional Commits** with the area as scope:
    `feat(drone): add first-order motor lag`, `fix(hangar): clamp camera blend time`, `test(missions): cover gate ordering`, `docs: update ASSETS.md`, `chore(ci): …`.
-   Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build`, `ci`. Scopes: `core`, `drone`, `hangar`, `missions`, `ui`, `editor`, `tests`, `assets`, `ci`.
+   Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build`, `ci`. Scopes: `core`, `drone`, `hangar`, `missions`, `ui`, `editor`, `tests`, `assets`, `ci`, `web`, `rules`, `assistant`, `data`, `docs`.
 5. Open a PR into `main` whose body contains `Closes #N`, a summary, how it was tested, and a screenshot or GIF for visual changes. The PR title is a Conventional Commit line (it becomes the squash commit).
 6. AI review (Codex) → a human play-tests → the human squash-merges. Agents never merge.
 
@@ -80,12 +95,15 @@ The editor binary on Linux is `~/Unity/Hub/Editor/<version>/Editor/Unity`; the s
 | Compile check (editor closed) | `tools/compile-check.sh` |
 | Compile check (editor open) | read the editor log: Linux `~/.config/unity3d/Editor.log`, Windows `%LOCALAPPDATA%\Unity\Editor\Editor.log`; or MCP for Unity `read_console` |
 | Merge driver (once per clone) | `tools/setup-git.sh` |
+| Web: install / test / build | `cd web && npm ci && npm test && npm run build` |
+| Web: type check / lint | `cd web && npm run typecheck && npm run lint` |
+| Web: local dev | `cd web && npm run dev` |
 
 Batch mode cannot open a project the editor already has open. If the editor is open, use MCP for Unity (`run_tests`, `read_console`, `refresh`) or ask the human to close it.
 
 ## 7. Definition of done
 
-- The project compiles with no Console errors (`error CS…` none in the log).
+- The project compiles with no Console errors (`error CS…` none in the log). For `web/` changes: `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass.
 - EditMode tests pass.
 - The PR describes the change, with a screenshot or GIF for visual work.
 - No `.unity` or `.prefab` file was edited by hand; scenes and prefabs come from editor scripts.
@@ -98,7 +116,7 @@ Batch mode cannot open a project the editor already has open. If the editor is o
 |---|---|---|
 | Claude Code | Implements issues (`/feature N`), runs checks | VS Code / terminal |
 | Codex (GPT) | Reviews PRs; may implement a delegated issue | `codex exec review --base main`, or `/codex` from Claude |
-| Antigravity (Gemini) | Takes separate issues on its own branch | Antigravity IDE, or `agy -p` via `/gemini` from Claude |
+| Antigravity (Gemini) | Takes separate issues on its own branch | Antigravity IDE, or `agy -p` via `/gemini` from Claude (headless mode needs a command allowlist, see `.claude/agy-settings.json`) |
 | Image tools | Concept art, textures, icons | Human-driven; results go through `docs/ASSETS.md` |
 
 - An issue is assigned to an agent with an `agent:*` label. Do not start work on an issue labelled for another agent.

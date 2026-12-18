@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "command(cat)", "command(ls)", "command(head)", "command(tail)", "command(find)",
+      "command(grep)", "command(wc)", "command(mkdir)", "command(diff)",
+      "command(git status)", "command(git diff)", "command(git log)", "command(git show)",
+      "command(git add)", "command(git commit)",
+      "command(npm ci)", "command(npm test)", "command(npm run)", "command(npx vitest)", "command(npx tsc)"
+    ]
+  }
+}

@@ -6,12 +6,24 @@ Read this before any task. `AGENTS.md` holds the working rules; this file holds 
 
 FlyZone-TwinResQ is an open-source platform that teaches young people to simulate, build and safely operate drones for disaster response. It also develops an open, reproducible drone that can support responders where satellite positioning (GNSS) is degraded or unavailable.
 
-This repository has two goals, in this order:
+This repository has three goals, in this order:
 
-1. **The demo (now).** A short Unity demo (about 3 minutes) that proves the team can build the training simulator.
-2. **The platform (later).** The Unity learner app grows into Tier A1 of the full system described in the project proposal, prepared for the UNICEF Venture Fund.
+1. **The EOI prototype (now, 2 weeks).** A working early prototype and public proof points for the UNICEF Venture Fund expression of interest (EOI): a web **Drone Builder** with a compatibility rules engine and an AI assistant, live on the web, plus CAD/BOM documentation for the reference quadcopter (section 2a).
+2. **The demo (next).** A short Unity demo (about 3 minutes) that proves the team can build the training simulator.
+3. **The platform (later).** The Unity learner app grows into Tier A1 of the full system described in the project proposal, prepared for the UNICEF Venture Fund.
 
 Everything we build is released under open licences. Build nothing that cannot be open-sourced.
+
+## 2a. The EOI prototype: Drone Builder (web)
+
+A browser app evaluators can open from a link, with no install:
+
+1. **Catalog.** A list of real drone parts grouped by slot: frame, motors, ESC, propellers, battery, flight controller (camera/VTX and receiver optional).
+2. **Build.** The learner drags parts from the catalog into the build slots (click-to-add works too, for keyboard and touch users).
+3. **Compatibility rules engine.** As soon as a slot changes, deterministic rules check the build and show errors and warnings live: battery cell count vs motor and ESC voltage rating, ESC current vs motor peak current, propeller size vs frame limit, thrust-to-weight ratio, estimated hover throttle and flight time. The rules engine is the source of truth.
+4. **AI assistant.** An LLM explains the rule results in plain language and suggests fixes. It is advisory only: it receives the build and the rule results, never overrides them, and the builder still works when the assistant is unavailable.
+
+All part data lives in one catalog file (section 5) that the Unity hangar will reuse later, so the web builder and the simulator agree.
 
 ## 2. The demo: Hangar → Flight
 
@@ -28,6 +40,7 @@ Hangar parts: frame, motor, ESC, flight controller, propeller, battery, camera/V
 
 | Tier | What | Status |
 |---|---|---|
+| W Drone Builder (web) | Browser app: part catalog, drag-and-drop builder, compatibility rules engine, AI assistant. Needs internet only for the assistant. | This repo (`web/`), now (EOI) |
 | A1 Learner app | Unity desktop app: hangar, assembly, basic flight, scenarios, scoring. Own flight model. Runs offline on Windows laptops. | This repo, now |
 | A2 Engineering sim | PX4 SITL + Gazebo Harmonic + QGroundControl with the tuned ZD550-class model. Advanced missions and GNSS-loss scenarios. | Separate workspace |
 | B Digital twin | Unity renders and simulates; PX4 SITL is the flight controller via its simulator MAVLink interface. | Phase 4, not now |
@@ -41,10 +54,11 @@ Hangar parts: frame, motor, ESC, flight controller, propeller, battery, camera/V
 - UI: UI Toolkit (UXML/USS) for cards, HUD and menus.
 - Scripting backend for demo builds: Mono (either developer can build Windows from Linux or Windows).
 - Target: Windows x64 laptop; developed on Ubuntu 24.04 and Windows.
+- Web Drone Builder: Vite + React + TypeScript, tests with Vitest. Hosted on Netlify (static site plus one serverless function for the assistant). The LLM provider is chosen by an environment variable; API keys live only in the hosting environment, never in the repo or the browser.
 
 ## 5. Code and data design
 
-Folders: `Assets/_Project/{Scripts, Prefabs, Scenes, Data, Art, Audio, Settings}`; third-party imports go in `Assets/ThirdParty/`.
+Folders: `Assets/_Project/{Scripts, Prefabs, Scenes, Data, Art, Audio, Settings}`; third-party imports go in `Assets/ThirdParty/`. The web builder lives in `web/`. The shared parts catalog lives in `data/parts/catalog.json` (validated by a JSON schema next to it): the web builder reads it directly, and the Unity `PartDefinition` assets will be generated from it.
 
 Assemblies: Core, Drone, Hangar, Missions, UI, Tests. Missions, UI and Hangar talk to the drone only through interfaces.
 
@@ -85,12 +99,13 @@ Scenes: Bootstrap, Hangar, TrainingField (environment), Gameplay (drone, cameras
 
 | Phase | Developer A: flight | Developer B: hangar & content | Gate |
 |---|---|---|---|
+| EOI sprint (2 weeks, now) | Rules engine, assistant function | Catalog data, builder UI, CAD/BOM docs, README | Live web builder; public-ready repo |
 | Setup (2–3 days) | Ruleset, mergetool | Board, templates | Project opens on both machines |
 | Phase 1 (weeks 1–2) | Thrust model, angle-mode PID, gamepad + RC input, FPV/chase cameras | Hangar greybox, camera blend + info card, PartDefinition data, mission skeleton | Flight-ready: stable hover with the RC transmitter, flies through gates |
 | Phase 2 (weeks 3–4) | Acro mode, wind, crash/landing detection, tuning | Hangar models and lighting, part choice → flight, takeoff-gate-landing mission, scoring | Content complete: hangar → flight plays end to end |
 | Phase 3 (weeks 5–6) | Performance on the target PC, control settings menu | Main menu, audio, visual polish | Demo ready: v1.0-demo build runs cleanly on the target PC |
 
-No new features in Phase 3.
+The Unity phases start after the EOI sprint. No new features in Phase 3.
 
 ## 8. Scope rules
 
@@ -100,7 +115,7 @@ Out of scope for the demo (do not build, even if it seems easy):
 
 - avatar or shopkeeper characters;
 - VR/WebXR;
-- an AI tutor;
+- an AI tutor in the Unity app (the web builder's assistant in section 2a is in scope: advisory only, grounded in rule results);
 - audio detection;
 - multiplayer;
 - PX4 coupling (that is Tier B);
@@ -133,3 +148,6 @@ Definition of done for any task:
 - Exact demo date and the target PC's specs.
 - Whether a scanning LiDAR will be added to the real aircraft (affects future hangar parts).
 - Final names and owners for developer roles A and B.
+- The exact bill of materials of the reference ZD550-class aircraft (motor, ESC, propeller, battery models).
+- LLM provider, account and monthly budget for the assistant.
+- When the repository becomes public.
