@@ -6,8 +6,9 @@ using UnityEngine.SceneManagement;
 namespace FlyZone.EditorTools
 {
     /// <summary>
-    /// Editor convenience: when the editor starts on an empty untitled scene, open TrainingField with Gameplay,
-    /// so the Scene view shows the world and Play works straight away. Also warns when Play is pressed with no
+    /// Editor convenience: when the editor starts on an empty untitled scene, open the Hangar (where the brief's
+    /// flow starts), or TrainingField with Gameplay when the Hangar has not been built, so the Scene view shows
+    /// the world and Play works straight away. Also warns when Play is pressed with no
     /// FlyZone scene open. Batch mode (builders, tests) is untouched.
     /// </summary>
     [InitializeOnLoad]
@@ -28,7 +29,7 @@ namespace FlyZone.EditorTools
         }
 
         /// <summary>Opens TrainingField with Gameplay added: the same scenes Bootstrap loads in Play mode.</summary>
-        [MenuItem(OpenMenuPath, priority = 0)]
+        [MenuItem(OpenMenuPath, priority = 1)]
         public static void OpenTrainingField()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -56,8 +57,16 @@ namespace FlyZone.EditorTools
 
             SessionState.SetBool(StartupSessionKey, true);
             Scene active = SceneManager.GetActiveScene();
-            if (IsEmptyUntitled(SceneManager.sceneCount, active.path, active.isDirty)
-                && AssetDatabase.LoadAssetAtPath<SceneAsset>(SceneBuilderUtility.TrainingFieldScenePath) != null)
+            if (!IsEmptyUntitled(SceneManager.sceneCount, active.path, active.isDirty))
+            {
+                return;
+            }
+
+            if (HangarStartup.Exists)
+            {
+                HangarStartup.Open();
+            }
+            else if (AssetDatabase.LoadAssetAtPath<SceneAsset>(SceneBuilderUtility.TrainingFieldScenePath) != null)
             {
                 OpenTrainingField();
             }
@@ -82,7 +91,7 @@ namespace FlyZone.EditorTools
             // The Test Runner plays its own untitled scene; only warn when it is not running tests.
             if (Object.FindAnyObjectByType<Camera>() == null)
             {
-                Debug.LogWarning($"[FlyZone] No game scene is open. Stop Play, then use {OpenMenuPath} (or open Bootstrap) and press Play again.");
+                Debug.LogWarning($"[FlyZone] No game scene is open. Stop Play, then use {HangarStartup.OpenMenuPath} or {OpenMenuPath} and press Play again.");
             }
         }
     }
