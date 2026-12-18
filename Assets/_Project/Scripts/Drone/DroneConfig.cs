@@ -34,8 +34,8 @@ namespace FlyZone.Drone
         private static readonly PidGains DefaultAttitudeRollPid = new PidGains(4.5f, 0f, 0f, 0f); // TODO(human): tune
         private static readonly PidGains DefaultAttitudePitchPid = new PidGains(4.5f, 0f, 0f, 0f); // TODO(human): tune
         private static readonly PidGains DefaultAttitudeYawPid = new PidGains(2.0f, 0f, 0f, 0f); // TODO(human): tune
-        private static readonly PidGains DefaultRateRollPid = new PidGains(0.15f, 0.05f, 0.003f, 0.3f); // TODO(human): tune
-        private static readonly PidGains DefaultRatePitchPid = new PidGains(0.15f, 0.05f, 0.003f, 0.3f); // TODO(human): tune
+        private static readonly PidGains DefaultRateRollPid = new PidGains(0.004f, 0.001f, 0.00005f, 0.3f); // TODO(human): tune
+        private static readonly PidGains DefaultRatePitchPid = new PidGains(0.004f, 0.001f, 0.00005f, 0.3f); // TODO(human): tune
         private static readonly PidGains DefaultRateYawPid = new PidGains(0.2f, 0.1f, 0f, 0.3f); // TODO(human): tune
 
         [Header("Airframe & Propulsion")]

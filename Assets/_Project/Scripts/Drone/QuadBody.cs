@@ -9,6 +9,8 @@ namespace FlyZone.Drone
     {
         [SerializeField, Tooltip("Flight tunables (mass, thrust, drag, PID). Read every physics step, so Play-mode edits apply immediately.")]
         private DroneConfig config;
+        internal DroneConfig Config => config;
+
         private Rigidbody body;
         private Vector4 commands;
         private Vector4 thrustN;
