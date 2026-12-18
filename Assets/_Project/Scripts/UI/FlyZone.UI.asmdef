@@ -1,0 +1,16 @@
+{
+    "name": "FlyZone.UI",
+    "rootNamespace": "FlyZone.UI",
+    "references": [
+        "FlyZone.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

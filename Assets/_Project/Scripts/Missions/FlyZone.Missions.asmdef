@@ -1,0 +1,16 @@
+{
+    "name": "FlyZone.Missions",
+    "rootNamespace": "FlyZone.Missions",
+    "references": [
+        "FlyZone.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

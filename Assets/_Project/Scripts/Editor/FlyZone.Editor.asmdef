@@ -1,0 +1,22 @@
+{
+    "name": "FlyZone.Editor",
+    "rootNamespace": "FlyZone.Editor",
+    "references": [
+        "FlyZone.Core",
+        "FlyZone.Drone",
+        "FlyZone.Hangar",
+        "FlyZone.Missions",
+        "FlyZone.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
