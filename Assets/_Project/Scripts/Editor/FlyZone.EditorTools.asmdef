@@ -6,7 +6,8 @@
         "FlyZone.Drone",
         "FlyZone.Hangar",
         "FlyZone.Missions",
-        "FlyZone.UI"
+        "FlyZone.UI",
+        "Unity.ProBuilder"
     ],
     "includePlatforms": [
         "Editor"
