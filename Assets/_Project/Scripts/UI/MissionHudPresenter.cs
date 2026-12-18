@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FlyZone.Core.Text;
 using FlyZone.Missions;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -31,9 +32,14 @@ namespace FlyZone.UI.Missions
             resultScore = root.Q<Label>("result-score");
             resultDetail = root.Q<Label>("result-detail");
             resultHint = root.Q<Label>("result-hint");
-            resultHint.text = MissionHudViewModel.RetryHint;
             shown = null;
+            Loc.Changed += Redraw;
         }
+
+        void OnDisable() => Loc.Changed -= Redraw;
+
+        // A language switch rebuilds the title; the rest is redrawn every frame.
+        void Redraw() => shown = null;
 
         void Update()
         {
@@ -71,7 +77,8 @@ namespace FlyZone.UI.Missions
         void BuildRows(MissionDefinition definition)
         {
             shown = definition;
-            title.text = definition.DisplayName.ToUpperInvariant();
+            title.text = MissionHudViewModel.Title(definition);
+            resultHint.text = MissionHudViewModel.RetryHint;
             objectives.Clear();
             rows.Clear();
             foreach (ObjectiveDefinition _ in definition.Objectives)

@@ -1,12 +1,14 @@
 using System.Text;
+using FlyZone.Core.Text;
 using UnityEngine;
 
 namespace FlyZone.Drone
 {
-    /// <summary>Builds the text of the temporary flight help/status overlay. Plain C#, so it is unit-tested.</summary>
+    /// <summary>Builds the text of the temporary flight help/status overlay, in the player's language (Loc).
+    /// Plain C#, so it is unit-tested.</summary>
     public static class FlightHelpText
     {
-        public const string Controls =
+        const string EnglishControls =
             "KEYBOARD\n" +
             "Space   arm / disarm (throttle at 0)\n" +
             "W / S   throttle up / down (holds)\n" +
@@ -20,26 +22,28 @@ namespace FlyZone.Drone
             "GAMEPAD  Start arm, left stick throttle/turn,\n" +
             "         right stick fly, Y camera, Select reset";
 
+        public static string Controls => Loc.T(EnglishControls).Replace("\n\n", "\n" + Loc.SwitchHint.Replace("  ", "       ") + "\n\n");
+
         /// <summary>Status lines: armed state, throttle source and percent, altitude, and a hint when arming is blocked.</summary>
         /// <param name="hoverThrottle">Throttle fraction this drone needs to hover; 0 or less hides the number.</param>
         public static string Status(bool armed, float throttle, bool keyboardThrottle, float altitudeMetres, float armThreshold,
             float hoverThrottle = DroneConfig.DefaultHoverThrottle)
         {
             var sb = new StringBuilder();
-            sb.Append(armed ? "ARMED" : "DISARMED");
-            sb.Append("   Throttle ").Append(Mathf.RoundToInt(Mathf.Clamp01(throttle) * 100f)).Append('%');
-            sb.Append(keyboardThrottle ? " (W/S)" : " (stick)");
+            sb.Append(Loc.T(armed ? "ARMED" : "DISARMED"));
+            sb.Append("   ").Append(Loc.F("Throttle {0}%", Mathf.RoundToInt(Mathf.Clamp01(throttle) * 100f)));
+            sb.Append(keyboardThrottle ? " (W/S)" : " " + Loc.T("(stick)"));
             if (float.IsFinite(altitudeMetres))
             {
-                sb.Append("   Height ").Append(altitudeMetres.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)).Append(" m");
+                sb.Append("   ").Append(Loc.F("Height {0:0.0} m", altitudeMetres));
             }
 
             if (!armed)
             {
                 sb.Append('\n');
                 sb.Append(throttle < armThreshold
-                    ? "Press Space (or Start) to arm, then hold W to climb." + HoverHint(hoverThrottle)
-                    : "Lower the throttle to 0 to arm (S, or left stick down).");
+                    ? Loc.T("Press Space (or Start) to arm, then hold W to climb.") + HoverHint(hoverThrottle)
+                    : Loc.T("Lower the throttle to 0 to arm (S, or left stick down)."));
             }
 
             return sb.ToString();
@@ -49,8 +53,8 @@ namespace FlyZone.Drone
         public static string HoverHint(float hoverThrottle)
         {
             if (!(hoverThrottle > 0f)) return "";
-            if (hoverThrottle >= 1f) return " This drone is too heavy to lift off.";
-            return " Hover is near " + Mathf.RoundToInt(hoverThrottle * 100f) + "%.";
+            if (hoverThrottle >= 1f) return " " + Loc.T("This drone is too heavy to lift off.");
+            return " " + Loc.F("Hover is near {0}%.", Mathf.RoundToInt(hoverThrottle * 100f));
         }
     }
 }

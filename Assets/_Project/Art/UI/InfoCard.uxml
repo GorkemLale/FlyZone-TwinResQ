@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="InfoCard.uss" />
     <ui:VisualElement name="info-card">
-        <ui:Label text="PART DETAILS" class="caption" />
+        <ui:Label name="title" text="PART DETAILS" class="caption" />
         <ui:Label name="part-name" />
         <ui:ScrollView>
             <ui:Label name="description" />

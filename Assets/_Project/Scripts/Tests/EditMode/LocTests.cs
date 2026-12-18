@@ -1,0 +1,281 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using FlyZone.Core.Rules;
+using FlyZone.Core.Text;
+using FlyZone.Drone;
+using FlyZone.Hangar.Parts;
+using FlyZone.Missions;
+using FlyZone.UI.Hangar;
+using FlyZone.UI.Missions;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace FlyZone.Tests.EditMode
+{
+    // Issue #79: the game speaks Turkish by default and English on L; English stays exactly as it was.
+    public sealed class LocTests
+    {
+        Catalog catalog;
+
+        [SetUp]
+        public void SetUp()
+        {
+            catalog = Catalog.Parse(File.ReadAllText("data/parts/catalog.json"), gameNames: true);
+            Loc.Set(Language.English);
+            Loc.Missing.Clear();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Loc.Set(Language.English);
+            Loc.Missing.Clear();
+        }
+
+        [Test]
+        public void TurkishNumbersUseADecimalCommaAndThePercentSignInFront()
+        {
+            Loc.Set(Language.Turkish);
+            Assert.AreEqual("3,75 kg", Loc.F("{0:F2} kg", 3.754));
+            Assert.AreEqual("%54", Loc.F("{0:F0}%", 54.2));
+            Assert.AreEqual("EĞİTİM UÇUŞU 1", Loc.Upper(Loc.T("Training flight 1")));
+            Loc.Set(Language.English);
+            Assert.AreEqual("3.75 kg", Loc.F("{0:F2} kg", 3.754));
+            Assert.AreEqual("54%", Loc.F("{0:F0}%", 54.2));
+            Assert.AreEqual("TRAINING FLIGHT 1", Loc.Upper("Training flight 1"));
+        }
+
+        [Test]
+        public void SwitchingLanguageTellsThePanelsAndTheHintNamesTheOtherLanguage()
+        {
+            int changes = 0;
+            void Count() => changes++;
+            Loc.Changed += Count;
+            try
+            {
+                Assert.AreEqual("L  Türkçe", Loc.SwitchHint);
+                Loc.Toggle();
+                Assert.AreEqual(Language.Turkish, Loc.Current);
+                Assert.AreEqual("L  English", Loc.SwitchHint);
+                Loc.Set(Language.Turkish);
+                Assert.AreEqual(1, changes, "setting the same language again changes nothing");
+            }
+            finally
+            {
+                Loc.Changed -= Count;
+            }
+        }
+
+        [Test]
+        public void EveryTranslationUsesTheSamePlaceholdersAsItsEnglishKey()
+        {
+            var placeholder = new Regex(@"\{(\d+)(?::[^}]*)?\}");
+            string Signature(string s) => string.Join(",", placeholder.Matches(s).Cast<Match>().Select(m => m.Groups[1].Value).Distinct().OrderBy(x => x));
+            foreach (var pair in Turkish.Strings)
+            {
+                Assert.AreEqual(Signature(pair.Key), Signature(pair.Value), pair.Key);
+                Assert.IsNotEmpty(pair.Value, pair.Key);
+            }
+        }
+
+        // Every English literal handed to Loc.T or Loc.F in the game code has a Turkish entry.
+        [Test]
+        public void EveryTextTheCodeTranslatesHasATurkishEntry()
+        {
+            var missing = new List<string>();
+            foreach (var file in Directory.GetFiles("Assets/_Project/Scripts", "*.cs", SearchOption.AllDirectories))
+            {
+                if (file.Replace('\\', '/').Contains("/Tests/")) continue;
+                foreach (var literal in LiteralsInLocCalls(File.ReadAllText(file)))
+                    if (!Turkish.Strings.ContainsKey(literal)) missing.Add($"{Path.GetFileName(file)}: {literal}");
+            }
+            Assert.IsEmpty(missing, string.Join("\n", missing));
+        }
+
+        // English output is the same text as before, and the rules engine's English message is its template filled in.
+        [Test]
+        public void EnglishTextIsUnchanged()
+        {
+            Assert.AreEqual(("Ready to fly", true), BenchPanelViewModel.Status(false, new Metrics { HoverThrottle = .5 }));
+            Assert.AreEqual("It will hover near 54% throttle.", BenchPanelViewModel.FlyHint(null, new Metrics { HoverThrottle = .54 }));
+            Assert.AreEqual("Take off to 1 m", MissionHudViewModel.ObjectiveText(ObjectiveDefinition.Takeoff(1f)));
+            Assert.AreEqual(" Hover is near 64%.", FlightHelpText.HoverHint(.64f));
+            foreach (var f in Findings())
+                Assert.AreEqual(f.Message, BenchPanelViewModel.Message(f));
+        }
+
+        // Everything a player can see, in Turkish, with nothing left untranslated.
+        [Test]
+        public void ASweepOverEveryScreenFindsNothingUntranslatedInTurkish()
+        {
+            Loc.Set(Language.Turkish);
+            var shown = new List<string>();
+
+            // Bench panel.
+            foreach (var slot in BenchPanelViewModel.Slots)
+            {
+                shown.Add(BenchPanelViewModel.SlotLabel(slot));
+                shown.Add(BenchPanelViewModel.RestingNote(slot, 12));
+            }
+            shown.Add(BenchPanelViewModel.Status(true, new Metrics()).text);
+            shown.Add(BenchPanelViewModel.Status(false, new Metrics()).text);
+            shown.Add(BenchPanelViewModel.Status(false, new Metrics { HoverThrottle = .5 }).text);
+            shown.Add(BenchPanelViewModel.FlyHint(null, new Metrics { HoverThrottle = .5 }));
+            foreach (var reason in new[] { "Fix the errors first.", "Some part masses are unknown, so the weight is unknown.",
+                         "The motor's thrust is unknown.", "The frame's size is unknown." })
+                shown.Add(BenchPanelViewModel.FlyHint(reason, new Metrics()));
+            shown.Add(BenchPanelViewModel.Controls(true));
+            shown.Add(BenchPanelViewModel.Controls(false));
+            shown.Add(BenchPanelViewModel.FlyButton);
+            shown.AddRange(BenchPanelViewModel.Numbers(new Metrics
+            {
+                AllUpWeightG = 2060, ThrustToWeight = 3.4, HoverThrottle = .3, FlightTimeMin = 19, PayloadPowerW = 23,
+            }));
+            shown.AddRange(Findings().Select(BenchPanelViewModel.FindingText));
+
+            // Part cards, built from the catalog the way the Part Definitions builder does.
+            foreach (var card in PartDefinitionMapper.Map(catalog))
+            {
+                shown.Add(InfoCardViewModel.Description(card));
+                shown.AddRange(card.specs.Select(InfoCardViewModel.Spec));
+                shown.AddRange(card.choices.Select(InfoCardViewModel.FlightEffect));
+                shown.Add(InfoCardViewModel.ChoiceLabel(0, card.displayName, true));
+            }
+            shown.Add(InfoCardViewModel.Spec(new PartSpec { label = "Mass", value = "TODO(human)", unit = "g" }));
+            shown.Add(InfoCardViewModel.FlightEffect(new PartChoice { massDeltaKg = new Measurement(null), thrustDeltaN = new Measurement(null) }));
+            shown.Add(InfoCardViewModel.Title);
+            shown.Add(InfoCardViewModel.ChoicesTitle(true));
+            shown.Add(InfoCardViewModel.ChoicesTitle(false));
+            shown.Add(InfoCardViewModel.Controls);
+
+            // Mission HUD, through a real mission run.
+            shown.AddRange(MissionTexts());
+
+            // Flight help.
+            shown.Add(FlightHelpText.Controls);
+            shown.Add(FlightHelpText.Status(false, .5f, true, .2f, .05f));
+            shown.Add(FlightHelpText.Status(false, 0f, false, float.NaN, .05f, 1.2f));
+            shown.Add(FlightHelpText.Status(true, .6f, false, 1.5f, .05f));
+
+            Assert.IsEmpty(Loc.Missing, "untranslated: " + string.Join(" | ", Loc.Missing));
+            Assert.That(string.Join("\n", shown), Does.Contain("Şasi").And.Contain("Uçmaya hazır").And.Contain("%30"));
+        }
+
+        IEnumerable<string> MissionTexts()
+        {
+            var mission = ScriptableObject.CreateInstance<MissionDefinition>();
+            try
+            {
+                var steps = new[]
+                {
+                    ObjectiveDefinition.Takeoff(1f), ObjectiveDefinition.Hover(1f, 2f), ObjectiveDefinition.Gate(0), ObjectiveDefinition.Land(),
+                };
+                mission.Configure("Training flight 1", steps, 60f, 20f, new ScoreWeights(1f, 1f, 1f), Vector3.zero, 1f);
+                yield return MissionHudViewModel.Title(mission);
+                yield return MissionHudViewModel.RetryHint;
+                foreach (var step in steps) yield return MissionHudViewModel.ObjectiveText(step);
+
+                var drone = new FakeTelemetry();
+                drone.At(new Vector3(0f, .23f, 0f));
+                using (var runner = new MissionRunner(mission, drone))
+                {
+                    yield return MissionHudViewModel.Status(runner);           // waiting
+                    drone.At(new Vector3(0f, 1.5f, 0f));
+                    runner.Tick(.02f);
+                    runner.Tick(.02f);
+                    yield return MissionHudViewModel.Status(runner);           // hovering
+                    for (int i = 0; i < 120; i++) runner.Tick(.02f);
+                    yield return MissionHudViewModel.Status(runner);           // gates
+                    drone.Crash();
+                    yield return MissionHudViewModel.Status(runner);           // crashed
+                    yield return MissionHudViewModel.ResultTitle(runner.State, runner.FailReason);
+                    yield return MissionHudViewModel.ResultScore(runner.Result);
+                    yield return MissionHudViewModel.ResultDetail(runner.Result, 1);
+                }
+                foreach (var state in new[] { MissionState.Completed, MissionState.Failed })
+                    yield return MissionHudViewModel.ResultTitle(state, MissionFailReason.TimedOut);
+                yield return MissionHudViewModel.ResultTitle(MissionState.Failed, MissionFailReason.Crashed);
+                yield return MissionHudViewModel.ResultScore(new MissionResult());
+                yield return MissionHudViewModel.ResultDetail(new MissionResult(), 4);
+            }
+            finally
+            {
+                Object.DestroyImmediate(mission);
+            }
+        }
+
+        // Builds that raise every rule: the reference build with each catalog part swapped in, an empty build,
+        // and made-up parts with unknown and clashing numbers.
+        IEnumerable<Finding> Findings()
+        {
+            var reference = catalog.ReferenceBuilds["zd550-class-reference"]
+                .Where(p => !string.IsNullOrEmpty(p.Value)).ToDictionary(p => p.Key, p => p.Value);
+            foreach (var f in RulesEngine.Evaluate(new Dictionary<string, string>(), catalog).Findings) yield return f;
+            foreach (var part in catalog.Parts)
+            {
+                var build = new Dictionary<string, string>(reference) { [part.Slot] = part.Id };
+                foreach (var f in RulesEngine.Evaluate(build, catalog).Findings) yield return f;
+            }
+
+            Part P(string slot, string id) => new Part { Slot = slot, Id = id, Name = "Test " + id };
+            var unknown = new[]
+            {
+                P("frame", "f"), P("motor", "m"), P("esc", "e"), P("propeller", "p"), P("battery", "b"), P("flightController", "c"),
+                P("lidar", "l"),
+            };
+            foreach (var f in Evaluate(unknown)) yield return f;
+
+            var known = new[]
+            {
+                new Part { Slot = "frame", Id = "f", Name = "Frame", MassG = 500, MaxPropIn = 5 },
+                new Part { Slot = "motor", Id = "m", Name = "Motor", MassG = 100, MaxThrustG = 300, HoverCurrentA = 3, MinCells = 3, MaxCells = 4, MaxCurrentA = 30 },
+                new Part { Slot = "esc", Id = "e", Name = "ESC", MassG = 20, Channels = 1, ContinuousCurrentA = 32, MinCells = 2, MaxCells = 4, Protocols = new[] { "PWM" } },
+                new Part { Slot = "propeller", Id = "p", Name = "Prop", MassG = 10, DiameterIn = 10 },
+                new Part { Slot = "battery", Id = "b", Name = "Pack", MassG = 600, Cells = 6, CapacityMah = 3000 },
+                new Part { Slot = "flightController", Id = "c", Name = "FC", MassG = 30, EscProtocols = new[] { "DShot600" } },
+                new Part { Slot = "lidar", Id = "l", Name = "Lidar", MassG = 200, PowerW = 5 },
+            };
+            foreach (var f in Evaluate(known)) yield return f;              // cells, protocols, diameter, thrust, pack voltage
+            known[1].MaxThrustG = 900;
+            known[2].ContinuousCurrentA = 20;
+            foreach (var f in Evaluate(known)) yield return f;              // warning thrust, ESC too small
+            known[4].Cells = null;
+            foreach (var f in Evaluate(known)) yield return f;              // cell count unknown
+            known[4].Cells = 4;
+            known[1].MinCells = null;
+            foreach (var f in Evaluate(known)) yield return f;              // cell range unknown
+        }
+
+        static Finding[] Evaluate(Part[] parts) =>
+            RulesEngine.Evaluate(parts.ToDictionary(p => p.Slot, p => p.Id), new Catalog(parts)).Findings;
+
+        // String literals inside Loc.T( … ) and Loc.F( … ) calls, across lines, with C# escapes undone.
+        static IEnumerable<string> LiteralsInLocCalls(string source)
+        {
+            foreach (Match call in Regex.Matches(source, @"Loc\.[TF]\("))
+            {
+                int depth = 1;
+                for (int i = call.Index + call.Length; i < source.Length && depth > 0; i++)
+                {
+                    char c = source[i];
+                    if (c == '(') depth++;
+                    else if (c == ')') depth--;
+                    else if (c == '"' && source[i - 1] != '@' && source[i - 1] != '$')
+                    {
+                        var text = new StringBuilder();
+                        for (i++; i < source.Length && source[i] != '"'; i++)
+                        {
+                            if (source[i] != '\\') { text.Append(source[i]); continue; }
+                            char next = source[++i];
+                            text.Append(next == 'n' ? '\n' : next == 't' ? '\t' : next);
+                        }
+                        yield return text.ToString();
+                    }
+                }
+            }
+        }
+    }
+}

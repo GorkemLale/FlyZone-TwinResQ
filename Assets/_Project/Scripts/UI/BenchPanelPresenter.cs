@@ -1,4 +1,5 @@
 using System.Linq;
+using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
 using UnityEngine;
@@ -26,6 +27,7 @@ namespace FlyZone.UI.Hangar
             panel.Q<Button>("fly").clicked += Fly;
             bench.Changed += Bind;
             controller.ViewChanged += OnView;
+            Loc.Changed += Bind;
             Bind();
             OnView(controller.CurrentPart);
         }
@@ -37,6 +39,7 @@ namespace FlyZone.UI.Hangar
             panel.Q<Button>("fly").clicked -= Fly;
             bench.Changed -= Bind;
             controller.ViewChanged -= OnView;
+            Loc.Changed -= Bind;
         }
 
         void OnView(FlyZone.Hangar.Parts.PartDefinition part)
@@ -53,6 +56,9 @@ namespace FlyZone.UI.Hangar
 
         void Bind()
         {
+            panel.Q<Label>("title").text = Loc.T("YOUR DRONE");
+            panel.Q<Label>("parts-title").text = Loc.T("PARTS");
+            panel.Q<Button>("fly").text = BenchPanelViewModel.FlyButton;
             var build = bench.Build;
             var slots = panel.Q("slots");
             slots.Clear();

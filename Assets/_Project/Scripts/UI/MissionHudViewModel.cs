@@ -1,3 +1,4 @@
+using FlyZone.Core.Text;
 using FlyZone.Missions;
 using UnityEngine;
 
@@ -13,16 +14,18 @@ namespace FlyZone.UI.Missions
     /// <summary>Pure text for the mission HUD, so the wording is covered by EditMode tests.</summary>
     public static class MissionHudViewModel
     {
-        public const string RetryHint = "R  Fly again        H  Back to the hangar";
+        public static string RetryHint => Loc.T("R  Fly again        H  Back to the hangar") + "        " + Loc.SwitchHint;
+
+        public static string Title(MissionDefinition definition) => Loc.Upper(Loc.T(definition.DisplayName));
 
         public static string ObjectiveText(ObjectiveDefinition objective)
         {
             switch (objective.Kind)
             {
-                case ObjectiveKind.Takeoff: return $"Take off to {objective.Altitude:0.#} m";
-                case ObjectiveKind.Hover: return $"Hover for {objective.Seconds:0.#} s";
-                case ObjectiveKind.PassGate: return $"Fly through gate {objective.GateIndex + 1}";
-                case ObjectiveKind.Land: return "Land on the pad";
+                case ObjectiveKind.Takeoff: return Loc.F("Take off to {0:0.#} m", objective.Altitude);
+                case ObjectiveKind.Hover: return Loc.F("Hover for {0:0.#} s", objective.Seconds);
+                case ObjectiveKind.PassGate: return Loc.F("Fly through gate {0}", objective.GateIndex + 1);
+                case ObjectiveKind.Land: return Loc.T("Land on the pad");
                 default: return objective.Kind.ToString();
             }
         }
@@ -54,11 +57,11 @@ namespace FlyZone.UI.Missions
             switch (runner.State)
             {
                 case MissionState.Waiting:
-                    return "Take off to start the clock.";
+                    return Loc.T("Take off to start the clock.");
                 case MissionState.Completed:
-                    return "Mission complete!";
+                    return Loc.T("Mission complete!");
                 case MissionState.Failed:
-                    return runner.FailReason == MissionFailReason.Crashed ? "Crashed." : "Time is up.";
+                    return Loc.T(runner.FailReason == MissionFailReason.Crashed ? "Crashed." : "Time is up.");
             }
 
             if (!(runner.Current is ObjectiveDefinition objective)) return "";
@@ -66,12 +69,12 @@ namespace FlyZone.UI.Missions
             {
                 case ObjectiveKind.Hover:
                     return runner.HoverHeldSeconds > 0f
-                        ? $"Hold still… {runner.HoverHeldSeconds:0.0} / {objective.Seconds:0.#} s"
-                        : $"Stay above {objective.Altitude:0.#} m and hold still.";
+                        ? Loc.F("Hold still… {0:0.0} / {1:0.#} s", runner.HoverHeldSeconds, objective.Seconds)
+                        : Loc.F("Stay above {0:0.#} m and hold still.", objective.Altitude);
                 case ObjectiveKind.PassGate:
-                    return "Follow the yellow marker.";
+                    return Loc.T("Follow the yellow marker.");
                 case ObjectiveKind.Land:
-                    return runner.LandedOutsideZone ? "Not on the pad: lift off and land inside the yellow square." : "Come down gently on the pad.";
+                    return Loc.T(runner.LandedOutsideZone ? "Not on the pad: lift off and land inside the yellow square." : "Come down gently on the pad.");
                 default:
                     return "";
             }
@@ -79,17 +82,19 @@ namespace FlyZone.UI.Missions
 
         public static string ResultTitle(MissionState state, MissionFailReason? reason)
         {
-            if (state == MissionState.Completed) return "MISSION COMPLETE";
-            return reason == MissionFailReason.Crashed ? "CRASHED" : "TIME IS UP";
+            if (state == MissionState.Completed) return Loc.T("MISSION COMPLETE");
+            return Loc.T(reason == MissionFailReason.Crashed ? "CRASHED" : "TIME IS UP");
         }
 
-        public static string ResultScore(MissionResult? result) => result.HasValue ? $"Score  {result.Value.Score.Total} / 100" : "No score this time";
+        public static string ResultScore(MissionResult? result) =>
+            result.HasValue ? Loc.F("Score  {0} / 100", result.Value.Score.Total) : Loc.T("No score this time");
 
         public static string ResultDetail(MissionResult? result, int gatesTotal)
         {
-            if (!result.HasValue) return "Try again: every objective counts.";
+            if (!result.HasValue) return Loc.T("Try again: every objective counts.");
             MissionResult r = result.Value;
-            return $"Time {Clock(r.ElapsedSeconds)}   ·   Gates {Mathf.RoundToInt(r.Score.Gates * gatesTotal)}/{gatesTotal}   ·   Landed {r.LandingDistance:0.00} m from the centre";
+            return Loc.F("Time {0}   ·   Gates {1}/{2}   ·   Landed {3:0.00} m from the centre",
+                Clock(r.ElapsedSeconds), Mathf.RoundToInt(r.Score.Gates * gatesTotal), gatesTotal, r.LandingDistance);
         }
     }
 }

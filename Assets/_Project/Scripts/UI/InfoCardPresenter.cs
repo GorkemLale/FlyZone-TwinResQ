@@ -1,3 +1,4 @@
+using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
 using FlyZone.Hangar.Parts;
@@ -25,6 +26,7 @@ namespace FlyZone.UI.Hangar
             card = GetComponent<UIDocument>().rootVisualElement.Q("info-card");
             controller.ViewChanged += Bind;
             if (bench) bench.Changed += Rebind;
+            Loc.Changed += Rebind;
             Bind(controller.CurrentPart);
         }
 
@@ -32,6 +34,7 @@ namespace FlyZone.UI.Hangar
         {
             controller.ViewChanged -= Bind;
             if (bench) bench.Changed -= Rebind;
+            Loc.Changed -= Rebind;
         }
 
         void Rebind() => Bind(controller.CurrentPart);
@@ -39,6 +42,8 @@ namespace FlyZone.UI.Hangar
         void Bind(PartDefinition part)
         {
             card.EnableInClassList("is-visible", part != null);
+            card.Q<Label>("title").text = InfoCardViewModel.Title;
+            card.Q<Label>("controls").text = InfoCardViewModel.Controls;
             if (!part) return; // Keep the content during slide-out.
 
             var data = part.data;
@@ -46,7 +51,7 @@ namespace FlyZone.UI.Hangar
             if (part != shown) card.Q<ScrollView>().scrollOffset = Vector2.zero;
             shown = part;
             card.Q<Label>("part-name").text = data.displayName;
-            card.Q<Label>("description").text = data.description;
+            card.Q<Label>("description").text = InfoCardViewModel.Description(data);
             var specs = card.Q("specs");
             specs.Clear();
             foreach (var spec in data.specs)
@@ -56,7 +61,7 @@ namespace FlyZone.UI.Hangar
             choices.Clear();
             if (data.choices == null || data.choices.Length == 0) return;
 
-            choices.Add(new Label(bench ? "CHOOSE FOR YOUR DRONE" : "CHOICES") { name = "choices-title" });
+            choices.Add(new Label(InfoCardViewModel.ChoicesTitle(bench)) { name = "choices-title" });
             for (int i = 0; i < data.choices.Length; i++)
             {
                 var choice = data.choices[i];

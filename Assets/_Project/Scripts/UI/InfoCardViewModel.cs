@@ -1,20 +1,39 @@
 using System.Globalization;
+using FlyZone.Core.Text;
 using FlyZone.Hangar.Parts;
 
 namespace FlyZone.UI.Hangar
 {
+    /// <summary>Text for a part card, in the player's language (Loc).</summary>
     public static class InfoCardViewModel
     {
         public static string Spec(PartSpec spec)
         {
+            var label = Loc.T(spec.label);
             if (string.IsNullOrEmpty(spec.value) || spec.value == "TODO(human)")
-                return $"{spec.label}: unknown";
-            return $"{spec.label}: {spec.value} {spec.unit}".TrimEnd();
+                return Loc.F("{0}: unknown", label);
+            return $"{label}: {Value(spec.value)} {Unit(spec.unit)}".TrimEnd();
         }
+
+        // Catalog values are product data (PX4, DShot600, u-blox M10): only plain numbers change form.
+        static string Value(string value) =>
+            double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+                ? number.ToString("G", Loc.Culture)
+                : value;
+
+        static string Unit(string unit) => string.IsNullOrEmpty(unit) ? unit : Loc.T(unit);
+
+        public static string Description(PartDefinitionData data) => Loc.T(data.description);
+
+        public static string Title => Loc.T("PART DETAILS");
+
+        public static string ChoicesTitle(bool bench) => Loc.T(bench ? "CHOOSE FOR YOUR DRONE" : "CHOICES");
+
+        public static string Controls => Loc.T("1–9  Choose     Del  Remove\n← →  Browse     B  Bench     Esc  Back") + "     " + Loc.SwitchHint;
 
         /// <summary>Button text: the digit key that toggles it, the name, and whether it is on the bench.</summary>
         public static string ChoiceLabel(int index, string name, bool installed) =>
-            (index < 9 ? $"{index + 1}   " : "") + name + (installed ? "   ✓ on your drone" : "");
+            (index < 9 ? $"{index + 1}   " : "") + name + (installed ? "   " + Loc.T("✓ on your drone") : "");
 
         // An empty string means the choice needs no flight-effect row.
         public static string FlightEffect(PartChoice choice)
@@ -28,12 +47,12 @@ namespace FlyZone.UI.Hangar
 
         static string Delta(Measurement delta, string label, string format, string unit)
         {
-            if (!delta.known) return $"{label} unknown";
+            if (!delta.known) return Loc.F("{0} unknown", Loc.T(label));
             // Hide a delta that would print as zero ("+0.00 kg" says nothing).
             if (System.Math.Abs(delta.value) < 0.5 * System.Math.Pow(10, -int.Parse(format.Substring(1)))) return "";
             var sign = delta.value > 0 ? "+" : "−";
-            var number = System.Math.Abs(delta.value).ToString(format, CultureInfo.InvariantCulture);
-            return $"{label} {sign}{number} {unit}";
+            var number = Loc.Number(System.Math.Abs(delta.value), format);
+            return $"{Loc.T(label)} {sign}{number} {unit}";
         }
     }
 }

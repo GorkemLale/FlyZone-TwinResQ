@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using static System.FormattableString;
 
@@ -9,15 +10,23 @@ namespace FlyZone.Core.Rules
     {
         public string RuleId, Severity, Message;
         public string[] Slots, PartIds;
+        /// <summary>The English message as a format string, and its arguments: the UI translates the template
+        /// and formats the numbers for the player's language. Message is the template filled in English.</summary>
+        public string Template;
+        public object[] Args;
 
-        internal Finding(string id, string severity, string message, params Part[] parts)
+        internal Finding(string id, string severity, string template, object[] args, params Part[] parts)
         {
             RuleId = id;
             Severity = severity;
-            Message = message;
+            Template = template;
+            Args = args;
+            Message = string.Format(CultureInfo.InvariantCulture, template, args);
             Slots = parts.Select(p => p.Slot).ToArray();
             PartIds = parts.Select(p => p.Id).ToArray();
         }
+
+        internal static object[] A(params object[] args) => args;
     }
 
     public sealed class Metrics
@@ -47,7 +56,8 @@ namespace FlyZone.Core.Rules
                 else if (Required.Contains(slot))
                 {
                     var label = slot == "flightController" ? "flight controller" : slot == "esc" ? "ESC" : slot;
-                    findings.Add(new Finding("missing-slot", "error", $"Choose a part for the {label} slot.")
+                    // One template per slot, so each translates whole.
+                    findings.Add(new Finding("missing-slot", "error", $"Choose a part for the {label} slot.", Finding.A())
                         { Slots = new[] { slot } });
                 }
             }
@@ -70,7 +80,7 @@ namespace FlyZone.Core.Rules
             {
                 if (part.MassG == null)
                     findings.Add(new Finding("unknown-mass", "info",
-                        $"We need the mass of the {part.Name} to calculate total weight.", part));
+                        "We need the mass of the {0} to calculate total weight.", Finding.A(part.Name), part));
                 var quantity = part.Slot == "esc" ? Motors / part.Channels :
                     part.Slot == "motor" || part.Slot == "propeller" ? Motors : 1;
                 weight += part.MassG * quantity;
@@ -78,7 +88,7 @@ namespace FlyZone.Core.Rules
             metrics.AllUpWeightG = weight;
             if (motor != null && motor.MaxThrustG == null)
                 findings.Add(new Finding("unknown-thrust", "info",
-                    $"We need the maximum thrust of the {motor.Name} to estimate hover throttle.", motor));
+                    "We need the maximum thrust of the {0} to estimate hover throttle.", Finding.A(motor.Name), motor));
             var thrust = motor?.MaxThrustG * Motors;
             metrics.TotalMaxThrustG = thrust;
             if (weight.GetValueOrDefault() != 0) metrics.ThrustToWeight = thrust / weight;
@@ -87,7 +97,8 @@ namespace FlyZone.Core.Rules
             {
                 var ratio = metrics.ThrustToWeight.Value;
                 findings.Add(new Finding("thrust-to-weight", ratio < ThrustError ? "error" : "warning",
-                    Invariant($"With the {motor.Name}, thrust is {DisplayRatio(ratio):F2} times the build’s weight. Aim for at least {ThrustWarning} times its weight."), parts.ToArray()));
+                    "With the {0}, thrust is {1:F2} times the build’s weight. Aim for at least {2} times its weight.",
+                    Finding.A(motor.Name, DisplayRatio(ratio), ThrustWarning), parts.ToArray()));
             }
 
             EstimateFlightTime(findings, metrics, parts, motor, battery);
@@ -113,17 +124,17 @@ namespace FlyZone.Core.Rules
             var current = motor?.HoverCurrentA;
             if (battery != null && capacity == null)
                 findings.Add(new Finding("battery-capacity", "info",
-                    $"We need the capacity of the {battery.Name} battery to estimate flight time.", battery));
+                    "We need the capacity of the {0} battery to estimate flight time.", Finding.A(battery.Name), battery));
             if (motor != null && current.GetValueOrDefault() == 0)
                 findings.Add(new Finding("hover-current", "info",
-                    $"We need a positive hover current for the {motor.Name} to estimate flight time.", motor));
+                    "We need a positive hover current for the {0} to estimate flight time.", Finding.A(motor.Name), motor));
 
             double? power = 0;
             foreach (var part in parts.Where(p => Mission.Contains(p.Slot)))
             {
                 if (part.PowerW == null)
                     findings.Add(new Finding("unknown-power", "info",
-                        $"We need the power draw of the {part.Name} to estimate flight time.", part));
+                        "We need the power draw of the {0} to estimate flight time.", Finding.A(part.Name), part));
                 power += part.PowerW;
             }
             metrics.PayloadPowerW = power;
@@ -134,7 +145,8 @@ namespace FlyZone.Core.Rules
             var voltage = battery?.Cells * cellVoltage;
             if (battery != null && power.GetValueOrDefault() != 0 && voltage == null)
                 findings.Add(new Finding("pack-voltage", "info",
-                    $"We need the cell count and chemistry of the {battery.Name} battery to include the mission parts in flight time.", battery));
+                    "We need the cell count and chemistry of the {0} battery to include the mission parts in flight time.",
+                    Finding.A(battery.Name), battery));
             double? payloadCurrent = power == 0 ? 0 : voltage.GetValueOrDefault() != 0 ? power / voltage : null;
             if (current.GetValueOrDefault() != 0)
                 metrics.FlightTimeMin = capacity / 1000 * UsableCapacity / (current * Motors + payloadCurrent) * 60;
@@ -148,15 +160,17 @@ namespace FlyZone.Core.Rules
             var max = part.MaxCells;
             if (cells == null || min == null || max == null)
             {
-                var missing = cells == null ? $"the cell count for {battery.Name}" : $"the cell range for {part.Name}";
-                findings.Add(new Finding(id, "info",
-                    $"We need {missing} to check whether these parts work together.", battery, part));
+                findings.Add(cells == null
+                    ? new Finding(id, "info", "We need the cell count for {0} to check whether these parts work together.",
+                        Finding.A(battery.Name), battery, part)
+                    : new Finding(id, "info", "We need the cell range for {0} to check whether these parts work together.",
+                        Finding.A(part.Name), battery, part));
             }
             else if (cells < min || cells > max)
             {
                 var range = min == max ? Invariant($"{min}") : Invariant($"{min}–{max}");
-                findings.Add(new Finding(id, "error",
-                    Invariant($"The {battery.Name} battery has {cells} cells, but the {part.Name} supports {range} cells."), battery, part));
+                findings.Add(new Finding(id, "error", "The {0} battery has {1} cells, but the {2} supports {3} cells.",
+                    Finding.A(battery.Name, cells, part.Name, range), battery, part));
             }
         }
 
@@ -166,13 +180,14 @@ namespace FlyZone.Core.Rules
             var peak = motor.MaxCurrentA;
             if (rated == null || peak == null)
                 findings.Add(new Finding("esc-current", "info",
-                    $"We need both current ratings to compare the {esc.Name} and the {motor.Name}.", esc, motor));
+                    "We need both current ratings to compare the {0} and the {1}.", Finding.A(esc.Name, motor.Name), esc, motor));
             else if (rated < peak * (1 + EscMargin))
             {
                 var low = rated < peak;
-                var advice = low ? "That is too little." : Invariant($"That leaves less than {EscMargin * 100}% extra capacity.");
-                findings.Add(new Finding("esc-current", low ? "error" : "warning",
-                    Invariant($"The {motor.Name} can draw {peak} A. The {esc.Name} can supply {rated} A continuously. {advice}"), esc, motor));
+                findings.Add(new Finding("esc-current", low ? "error" : "warning", low
+                        ? "The {0} can draw {1} A. The {2} can supply {3} A continuously. That is too little."
+                        : "The {0} can draw {1} A. The {2} can supply {3} A continuously. That leaves less than {4}% extra capacity.",
+                    Finding.A(motor.Name, peak, esc.Name, rated, EscMargin * 100), esc, motor));
             }
         }
 
@@ -180,10 +195,11 @@ namespace FlyZone.Core.Rules
         {
             if (prop.DiameterIn == null || frame.MaxPropIn == null)
                 findings.Add(new Finding("propeller-diameter", "info",
-                    $"We need the diameter of the {prop.Name} and the size limit for the {frame.Name} to check the fit.", prop, frame));
+                    "We need the diameter of the {0} and the size limit for the {1} to check the fit.", Finding.A(prop.Name, frame.Name), prop, frame));
             else if (prop.DiameterIn > frame.MaxPropIn)
                 findings.Add(new Finding("propeller-diameter", "error",
-                    Invariant($"The {prop.Name} is {prop.DiameterIn} inches across, but the {frame.Name} fits up to {frame.MaxPropIn} inches."), prop, frame));
+                    "The {0} is {1} inches across, but the {2} fits up to {3} inches.",
+                    Finding.A(prop.Name, prop.DiameterIn, frame.Name, frame.MaxPropIn), prop, frame));
         }
 
         private static void CheckProtocols(List<Finding> findings, Part controller, Part esc)
@@ -192,10 +208,11 @@ namespace FlyZone.Core.Rules
             var protocols = esc.Protocols;
             if (supported.Length == 0 || protocols.Length == 0)
                 findings.Add(new Finding("esc-protocol", "info",
-                    $"We need both protocol lists to check whether the {controller.Name} can talk to the {esc.Name}.", controller, esc));
+                    "We need both protocol lists to check whether the {0} can talk to the {1}.", Finding.A(controller.Name, esc.Name), controller, esc));
             else if (!supported.Intersect(protocols).Any())
                 findings.Add(new Finding("esc-protocol", "error",
-                    $"The {controller.Name} uses {string.Join(", ", supported)}. The {esc.Name} uses {string.Join(", ", protocols)}. They share no protocol.", controller, esc));
+                    "The {0} uses {1}. The {2} uses {3}. They share no protocol.",
+                    Finding.A(controller.Name, string.Join(", ", supported), esc.Name, string.Join(", ", protocols)), controller, esc));
         }
     }
 }

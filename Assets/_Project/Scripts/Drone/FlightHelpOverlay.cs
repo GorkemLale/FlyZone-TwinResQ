@@ -32,6 +32,11 @@ namespace FlyZone.Drone
                 showControls = !showControls;
             }
 
+            if (keyboard != null && keyboard.lKey.wasPressedThisFrame)
+            {
+                FlyZone.Core.Text.Loc.ToggleAndSave();
+            }
+
             if (keyboard != null && keyboard.hKey.wasPressedThisFrame)
             {
                 FlyZone.Core.CompanionScenes.ReturnToHangar();
