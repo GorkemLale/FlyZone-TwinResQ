@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fdd281defc4a54ae901b78c5e9e19f8, type: 3}
+  m_Name: propeller
+  m_EditorClassIdentifier: FlyZone.Hangar::FlyZone.Hangar.Parts.PartDefinition
+  data:
+    slot: propeller
+    id: tmotor-p14x4-8-cf
+    displayName: P14x4.8 CF Propeller
+    description: Pushes air downward to lift the drone. TODO(human) Confirm missing
+      dimensions. TODO(human) Check missing mass or thrust data.
+    specs:
+    - label: Mass
+      value: 15
+      unit: g
+    - label: Diameter
+      value: 14
+      unit: in
+    - label: Pitch
+      value: 4.8
+      unit: in
+    - label: Blades
+      value: 2
+      unit: 
+    dimensionsMm:
+      length:
+        known: 0
+        value: 0
+      width:
+        known: 0
+        value: 0
+      height:
+        known: 0
+        value: 0
+    socketName: 
+    cameraDistanceM: 0.7
+    cameraAngleDeg: 50
+    choices:
+    - id: apc-10x4-5-mr
+      displayName: 10x4.5MR (LP10045MR)
+      massDeltaKg:
+        known: 1
+        value: 0
+      thrustDeltaN:
+        known: 0
+        value: 0
+    - id: apc-12x4-5-mr
+      displayName: 12x4.5MR (LP12045MR)
+      massDeltaKg:
+        known: 1
+        value: 0.007100000000000001
+      thrustDeltaN:
+        known: 0
+        value: 0
+    - id: tmotor-p14x4-8-cf
+      displayName: P14x4.8 CF Propeller
+      massDeltaKg:
+        known: 1
+        value: 0
+      thrustDeltaN:
+        known: 0
+        value: 0
+    - id: tmotor-p16x5-4-cf
+      displayName: P16x5.4 CF Propeller
+      massDeltaKg:
+        known: 1
+        value: 0.01
+      thrustDeltaN:
+        known: 0
+        value: 0
+    - id: hqprop-ethix-s5-5x4x3
+      displayName: ETHIX S5 5x4x3
+      massDeltaKg:
+        known: 1
+        value: -0.011300000000000001
+      thrustDeltaN:
+        known: 0
+        value: 0
+  prefab: {fileID: 0}

@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fdd281defc4a54ae901b78c5e9e19f8, type: 3}
+  m_Name: motor
+  m_EditorClassIdentifier: FlyZone.Hangar::FlyZone.Hangar.Parts.PartDefinition
+  data:
+    slot: motor
+    id: tmotor-mn3508-kv380
+    displayName: MN3508 KV380
+    description: Spins a propeller to produce thrust. TODO(human) Check missing mass
+      or thrust data.
+    specs:
+    - label: Mass
+      value: 103
+      unit: g
+    - label: Speed constant
+      value: 380
+      unit: rpm/V
+    - label: Peak current
+      value: 14
+      unit: A
+    - label: Peak thrust
+      value: 1730
+      unit: gf
+    dimensionsMm:
+      length:
+        known: 1
+        value: 41.8
+      width:
+        known: 1
+        value: 41.8
+      height:
+        known: 1
+        value: 26.5
+    socketName: 
+    cameraDistanceM: 0.2
+    cameraAngleDeg: 25
+    choices:
+    - id: tmotor-mn3508-kv380
+      displayName: MN3508 KV380
+      massDeltaKg:
+        known: 1
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: tmotor-mn3508-kv700
+      displayName: MN3508 KV700
+      massDeltaKg:
+        known: 1
+        value: 0.001
+      thrustDeltaN:
+        known: 1
+        value: -3.6284605
+    - id: tmotor-air2216-ii-kv920
+      displayName: AIR2216 II KV920
+      massDeltaKg:
+        known: 1
+        value: -0.039
+      thrustDeltaN:
+        known: 1
+        value: -3.9030467
+    - id: tmotor-mn4014-kv400
+      displayName: MN4014 KV400
+      massDeltaKg:
+        known: 1
+        value: 0.068
+      thrustDeltaN:
+        known: 1
+        value: 12.6505785
+    - id: tmotor-velox-v2207-v3-kv1950
+      displayName: Velox V2207 V3 1950KV
+      massDeltaKg:
+        known: 1
+        value: -0.0659
+      thrustDeltaN:
+        known: 0
+        value: 0
+  prefab: {fileID: 0}

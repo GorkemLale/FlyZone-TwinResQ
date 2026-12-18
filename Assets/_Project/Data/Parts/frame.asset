@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fdd281defc4a54ae901b78c5e9e19f8, type: 3}
+  m_Name: frame
+  m_EditorClassIdentifier: FlyZone.Hangar::FlyZone.Hangar.Parts.PartDefinition
+  data:
+    slot: frame
+    id: readytosky-zd550
+    displayName: ZD550 550mm Carbon Fiber Frame
+    description: Holds the drone together and spaces the motors apart. TODO(human)
+      Confirm missing dimensions. TODO(human) Check missing mass or thrust data.
+    specs:
+    - label: Mass
+      value: 630
+      unit: g
+    - label: Wheelbase
+      value: 550
+      unit: mm
+    - label: Largest propeller
+      value: 15
+      unit: in
+    dimensionsMm:
+      length:
+        known: 0
+        value: 0
+      width:
+        known: 0
+        value: 0
+      height:
+        known: 0
+        value: 0
+    socketName: 
+    cameraDistanceM: 1.2
+    cameraAngleDeg: 35
+    choices:
+    - id: readytosky-zd550
+      displayName: ZD550 550mm Carbon Fiber Frame
+      massDeltaKg:
+        known: 1
+        value: 0
+      thrustDeltaN:
+        known: 0
+        value: 0
+    - id: holybro-x500-v2
+      displayName: X500 V2 Carbon Fiber Frame
+      massDeltaKg:
+        known: 1
+        value: -0.02
+      thrustDeltaN:
+        known: 0
+        value: 0
+    - id: holybro-s500-v2
+      displayName: S500 V2 Frame
+      massDeltaKg:
+        known: 0
+        value: 0
+      thrustDeltaN:
+        known: 0
+        value: 0
+    - id: tarot-iron-man-650-tl65b01
+      displayName: Iron Man 650 (TL65B01)
+      massDeltaKg:
+        known: 1
+        value: -0.154
+      thrustDeltaN:
+        known: 0
+        value: 0
+    - id: tbs-source-one-v5
+      displayName: Source One V5 5-inch Frame
+      massDeltaKg:
+        known: 1
+        value: -0.5065
+      thrustDeltaN:
+        known: 0
+        value: 0
+  prefab: {fileID: 0}
