@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="BenchPanel.uss" />
+    <ui:VisualElement name="bench-panel" picking-mode="Ignore">
+        <ui:Label text="YOUR DRONE" class="caption" />
+        <ui:Label name="status" />
+        <ui:ScrollView>
+            <ui:VisualElement name="numbers" />
+            <ui:VisualElement name="findings" />
+            <ui:Label text="PARTS" class="caption" />
+            <ui:VisualElement name="slots" />
+        </ui:ScrollView>
+        <ui:Label name="controls" />
+    </ui:VisualElement>
+</ui:UXML>

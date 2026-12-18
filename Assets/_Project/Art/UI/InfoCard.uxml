@@ -8,6 +8,6 @@
             <ui:VisualElement name="specs" />
             <ui:VisualElement name="choices" />
         </ui:ScrollView>
-        <ui:Label text="←  →   Browse stands        Esc   Back" name="controls" />
+        <ui:Label text="1–9  Choose     Del  Remove&#10;← →  Browse     B  Bench     Esc  Back" name="controls" />
     </ui:VisualElement>
 </ui:UXML>

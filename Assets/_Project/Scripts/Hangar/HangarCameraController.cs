@@ -14,31 +14,35 @@ namespace FlyZone.Hangar.Cameras
         [SerializeField] CinemachineCamera overview;
         [SerializeField] PartStand[] stands;
         [SerializeField] CinemachineCamera[] views;
+        [SerializeField] CinemachineCamera benchView;
 
         public event Action<PartDefinition> ViewChanged;
         public PartDefinition CurrentPart => state?.Stand is int index ? stands[index].Definition : null;
+        public bool AtBench => state != null && state.Bench;
 
         HangarState state;
         StandSelection selection;
         CinemachineBrain brain;
 
         public void Configure(HangarCameraSettings config, CinemachineCamera overviewCamera,
-            PartStand[] parts, CinemachineCamera[] cameras)
+            PartStand[] parts, CinemachineCamera[] cameras, CinemachineCamera bench = null)
         {
             settings = config;
             overview = overviewCamera;
             stands = parts;
             views = cameras;
+            benchView = bench;
         }
 
         void OnEnable()
         {
-            state = new HangarState(stands.Length, settings.ignoreInputWhileBlending);
+            state = new HangarState(stands.Length, settings.ignoreInputWhileBlending, benchView != null);
             brain = GetComponent<CinemachineBrain>();
             brain.DefaultBlend = settings.blend;
             selection = GetComponent<StandSelection>();
             selection.CanSelect = () => state.AcceptsInput(brain.IsBlending);
             selection.StandSelected += OnSelected;
+            selection.BenchClicked += OnBenchClicked;
             selection.Select(null);
             ApplyPriorities();
         }
@@ -47,6 +51,23 @@ namespace FlyZone.Hangar.Cameras
         {
             selection.CanSelect = null;
             selection.StandSelected -= OnSelected;
+            selection.BenchClicked -= OnBenchClicked;
+        }
+
+        /// <summary>Moves to the stand that shows this slot's part (used by the bench panel's rows).</summary>
+        public void ShowPart(string slot)
+        {
+            int index = Array.FindIndex(stands, stand => stand.Definition.data.slot == slot);
+            if (index < 0 || !state.Select(index, brain.IsBlending)) return;
+            ApplyPriorities();
+            selection.Select(stands[index]);
+        }
+
+        void OnBenchClicked()
+        {
+            if (!state.ShowBench(brain.IsBlending)) return;
+            ApplyPriorities();
+            selection.Select(null);
         }
 
         void OnSelected(PartDefinition part)
@@ -67,6 +88,8 @@ namespace FlyZone.Hangar.Cameras
                 changed = state.Previous(blending);
             else if (keys.rightArrowKey.wasPressedThisFrame)
                 changed = state.Next(blending);
+            else if (keys.bKey.wasPressedThisFrame)
+                changed = state.ShowBench(blending);
             else return;
 
             if (!changed) return;
@@ -76,7 +99,8 @@ namespace FlyZone.Hangar.Cameras
 
         void ApplyPriorities()
         {
-            overview.Priority = state.Stand.HasValue ? 0 : 10;
+            overview.Priority = state.Stand.HasValue || state.Bench ? 0 : 10;
+            if (benchView) benchView.Priority = state.Bench ? 10 : 0;
             for (int i = 0; i < views.Length; i++)
                 views[i].Priority = state.Stand == i ? 10 : 0;
             ViewChanged?.Invoke(CurrentPart);

@@ -20,6 +20,8 @@ namespace FlyZone.Hangar.Stands
         }
 
         public event Action<PartDefinition> StandSelected;
+        /// <summary>The pointer pressed on the assembly bench (any collider under an AssemblyBench).</summary>
+        public event Action BenchClicked;
 
         internal Func<bool> CanSelect { get; set; }
 
@@ -38,8 +40,12 @@ namespace FlyZone.Hangar.Stands
                 return;
             }
 
-            Process(source, overview.ScreenPointToRay(pointer.position.ReadValue()),
-                pointer.press.wasPressedThisFrame);
+            var ray = overview.ScreenPointToRay(pointer.position.ReadValue());
+            bool pressed = pointer.press.wasPressedThisFrame;
+            Process(source, ray, pressed);
+            if (pressed && !hovered && (CanSelect == null || CanSelect())
+                && Physics.Raycast(ray, out var hit) && hit.collider.GetComponentInParent<Bench.AssemblyBench>())
+                BenchClicked?.Invoke();
         }
 
         internal void Process(IRaycastSource rays, Ray ray, bool pressed)

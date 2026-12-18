@@ -1,0 +1,239 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using FlyZone.Core.Rules;
+using FlyZone.EditorTools;
+using FlyZone.Hangar.Bench;
+using FlyZone.Hangar.Cameras;
+using FlyZone.Hangar.Parts;
+using FlyZone.UI.Hangar;
+using NUnit.Framework;
+using Unity.Cinemachine;
+using UnityEngine;
+
+namespace FlyZone.Tests.EditMode
+{
+    public sealed class DroneBuildTests
+    {
+        Catalog catalog;
+
+        [SetUp]
+        public void SetUp() => catalog = Catalog.Parse(File.ReadAllText("data/parts/catalog.json"));
+
+        DroneBuild From(string reference)
+        {
+            var build = new DroneBuild(catalog);
+            foreach (var pair in catalog.ReferenceBuilds[reference].Where(p => p.Value != null))
+                Assert.IsTrue(build.Install(pair.Key, pair.Value), pair.Key);
+            return build;
+        }
+
+        [Test]
+        public void MatchesTheRulesEngineForTheSameParts()
+        {
+            var build = From("zd550-class-reference");
+            var (findings, metrics) = RulesEngine.Evaluate(catalog.ReferenceBuilds["zd550-class-reference"], catalog);
+            CollectionAssert.AreEqual(findings.Select(f => f.RuleId + f.Severity + f.Message),
+                build.Findings.Select(f => f.RuleId + f.Severity + f.Message));
+            Assert.AreEqual(metrics.AllUpWeightG, build.Metrics.AllUpWeightG);
+            Assert.AreEqual(metrics.HoverThrottle, build.Metrics.HoverThrottle);
+            Assert.AreEqual(metrics.FlightTimeMin, build.Metrics.FlightTimeMin);
+        }
+
+        [Test]
+        public void EmptyRequiredSlotsAreErrorsAndACompatibleBuildHasNone()
+        {
+            var empty = new DroneBuild(catalog);
+            Assert.AreEqual(6, empty.Findings.Count(f => f.RuleId == "missing-slot" && f.Severity == "error"));
+            StringAssert.StartsWith("Choose a part", empty.Findings.First().Message);
+            Assert.IsTrue(empty.HasErrors);
+
+            var starter = From("starter-compatible");
+            Assert.IsFalse(starter.HasErrors, string.Join("\n", starter.Findings.Select(f => f.Message)));
+            Assert.IsTrue(starter.Metrics.HoverThrottle > 0);
+        }
+
+        [Test]
+        public void InstallReplacesRemoveClearsAndInvalidPartsAreRefused()
+        {
+            var build = new DroneBuild(catalog);
+            Assert.IsFalse(build.Install("motor", "readytosky-zd550"), "a frame is not a motor");
+            Assert.IsFalse(build.Install("motor", "no-such-part"));
+            Assert.IsTrue(build.Install("frame", "readytosky-zd550"));
+            Assert.IsFalse(build.Install("frame", "readytosky-zd550"), "same part again changes nothing");
+            Assert.IsTrue(build.Install("frame", "holybro-x500-v2"));
+            Assert.AreEqual("holybro-x500-v2", build["frame"]);
+            Assert.IsFalse(build.Findings.Any(f => f.RuleId == "missing-slot" && f.Slots.Contains("frame")));
+            Assert.IsTrue(build.Remove("frame"));
+            Assert.IsNull(build["frame"]);
+            Assert.IsFalse(build.Remove("frame"));
+            Assert.IsTrue(build.Findings.Any(f => f.RuleId == "missing-slot" && f.Slots.Contains("frame")));
+        }
+
+        [Test]
+        public void AHeavierBatteryRaisesWeightAndHoverThrottle()
+        {
+            var light = From("zd550-class-reference");
+            var heavy = From("zd550-class-reference");
+            light.Install("battery", "tattu-5200mah-4s-35c");
+            Assert.Less(light.Metrics.AllUpWeightG, heavy.Metrics.AllUpWeightG);
+            Assert.Less(light.Metrics.HoverThrottle, heavy.Metrics.HoverThrottle);
+        }
+
+        [Test]
+        public void VariantScaleFollowsTheCatalogAndUnknownSizesKeepScaleOne()
+        {
+            Part P(string id) => catalog.Parts.Single(p => p.Id == id);
+            Assert.AreEqual(500f / 550f, BenchScale.Frame(P("holybro-x500-v2"), P("readytosky-zd550")), 1e-5f);
+            var prop = BenchScale.Of(P("apc-10x4-5-mr"), P("tmotor-p14x4-8-cf"));
+            Assert.AreEqual(10f / 14f, prop.x, 1e-5f);
+            Assert.AreEqual(1f, prop.y);
+            Assert.AreEqual(Vector3.one, BenchScale.Of(P("tattu-5200mah-4s-35c"), P("tattu-10000mah-6s-25c")), "unknown size");
+            Assert.AreEqual(Vector3.one, BenchScale.Of(P("holybro-m9n-gps-v2"), P("holybro-m10-gps-v2")));
+        }
+    }
+
+    public sealed class HangarBenchStateTests
+    {
+        [Test]
+        public void ArrowsBrowsePastTheLastStandToTheBenchAndBack()
+        {
+            var state = new HangarState(2, false, hasBench: true);
+            Assert.IsTrue(state.Next(false));
+            Assert.AreEqual(0, state.Stand);
+            state.Next(false);
+            Assert.IsTrue(state.Next(false));
+            Assert.IsTrue(state.Bench);
+            Assert.IsNull(state.Stand);
+            state.Next(false);
+            Assert.AreEqual(0, state.Stand);
+            Assert.IsTrue(state.Previous(false));
+            Assert.IsTrue(state.Bench);
+            Assert.IsFalse(state.ShowBench(false), "already there");
+            Assert.IsTrue(state.Back(false));
+            Assert.IsFalse(state.Bench);
+        }
+
+        [Test]
+        public void WithoutABenchNothingChanges()
+        {
+            var state = new HangarState(2, false);
+            Assert.IsFalse(state.ShowBench(false));
+            state.Previous(false);
+            Assert.AreEqual(1, state.Stand);
+            state.Next(false);
+            Assert.AreEqual(0, state.Stand);
+        }
+    }
+
+    public sealed class BenchPanelTextTests
+    {
+        [Test]
+        public void UnknownNumbersShowADashAndMissionPowerOnlyWhenPresent()
+        {
+            var lines = BenchPanelViewModel.Numbers(new Metrics { AllUpWeightG = 2840, HoverThrottle = .345 }).ToArray();
+            CollectionAssert.AreEqual(new[]
+            {
+                "Weight  2.84 kg", "Thrust ÷ weight  —", "Hover throttle  35%", "Flight time  —"
+            }, lines);
+            Assert.AreEqual(5, BenchPanelViewModel.Numbers(new Metrics { PayloadPowerW = 25 }).Count());
+            Assert.AreEqual(12, BenchPanelViewModel.Slots.Distinct().Count());
+        }
+
+        [Test]
+        public void StatusSaysReadyOnlyWithoutErrorsAndWithKnownNumbers()
+        {
+            Assert.AreEqual(("Not ready to fly yet", false), BenchPanelViewModel.Status(true, new Metrics { HoverThrottle = .4 }));
+            Assert.IsFalse(BenchPanelViewModel.Status(false, new Metrics()).ready);
+            Assert.AreEqual(("Ready to fly", true), BenchPanelViewModel.Status(false, new Metrics { HoverThrottle = .4 }));
+        }
+
+        [Test]
+        public void ChoiceButtonsNameTheirKeyAndInstalledState()
+        {
+            Assert.AreEqual("1   Tattu", InfoCardViewModel.ChoiceLabel(0, "Tattu", false));
+            Assert.AreEqual("3   Tattu   ✓ on your drone", InfoCardViewModel.ChoiceLabel(2, "Tattu", true));
+            Assert.AreEqual("Tattu", InfoCardViewModel.ChoiceLabel(9, "Tattu", false));
+        }
+    }
+
+    public sealed class AssemblyBenchBuilderTests
+    {
+        readonly List<Object> created = new List<Object>();
+        AssemblyBench bench;
+
+        [SetUp]
+        public void SetUp()
+        {
+            var parts = PartDefinitionMapper.Map(Catalog.Parse(File.ReadAllText("data/parts/catalog.json")))
+                .Select(data =>
+                {
+                    var definition = ScriptableObject.CreateInstance<PartDefinition>();
+                    definition.data = data;
+                    created.Add(definition);
+                    return definition;
+                }).ToArray();
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            created.Add(material);
+            CinemachineCamera View(string name, Vector3 at, Quaternion turn, float size)
+            {
+                var view = new GameObject(name).AddComponent<CinemachineCamera>();
+                created.Add(view.gameObject);
+                return view;
+            }
+            (bench, _) = HangarBenchBuilder.Build(parts, material, material, View);
+            created.Add(bench.gameObject);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in created) Object.DestroyImmediate(o);
+        }
+
+        [Test]
+        public void EverySlotHasAMountAndOnlyTheStartFrameIsShown()
+        {
+            var slots = bench.Mounts.GroupBy(m => m.slot).ToDictionary(g => g.Key, g => g.Count());
+            Assert.AreEqual(12, slots.Count);
+            Assert.AreEqual(4, slots["motor"]);
+            Assert.AreEqual(4, slots["propeller"]);
+            Assert.AreEqual(4, slots["esc"]);
+            foreach (var m in bench.Mounts)
+            {
+                Assert.Greater(m.visual.GetComponentsInChildren<Renderer>(true).Length, 0, m.slot);
+                Assert.AreEqual(m.slot == "frame", m.visual.activeSelf, m.slot);
+            }
+            Assert.AreEqual(HangarBenchBuilder.StartFrameId, bench.Build["frame"]);
+        }
+
+        [Test]
+        public void InstallingShowsThePartAndASmallerFrameMovesTheMotorsIn()
+        {
+            var motor = bench.Mounts.First(m => m.slot == "motor");
+            float reach = new Vector2(motor.mount.localPosition.x, motor.mount.localPosition.z).magnitude;
+            int changes = 0;
+            bench.Changed += () => changes++;
+
+            Assert.IsTrue(bench.Install("motor", "tmotor-mn3508-kv380"));
+            Assert.IsTrue(bench.Mounts.Where(m => m.slot == "motor").All(m => m.visual.activeSelf));
+            Assert.IsTrue(bench.Install("frame", "holybro-x500-v2"));
+            float smaller = new Vector2(motor.mount.localPosition.x, motor.mount.localPosition.z).magnitude;
+            Assert.AreEqual(reach * 500f / 550f, smaller, 1e-3f);
+
+            Assert.IsTrue(BenchInput.Choose(bench, new PartDefinitionData
+            {
+                slot = "motor", choices = new[] { new PartChoice { id = "tmotor-mn3508-kv380" } }
+            }, 0), "the same choice again removes it");
+            Assert.IsFalse(bench.Mounts.Where(m => m.slot == "motor").Any(m => m.visual.activeSelf));
+            Assert.AreEqual(3, changes);
+        }
+
+        [Test]
+        public void TheCatalogCopyInAssetsMatchesTheSource()
+        {
+            Assert.AreEqual(File.ReadAllText(HangarBenchBuilder.CatalogSourcePath),
+                File.ReadAllText(HangarBenchBuilder.CatalogAssetPath));
+        }
+    }
+}

@@ -1,0 +1,134 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using FlyZone.Hangar.Bench;
+using FlyZone.Hangar.Parts;
+using Unity.Cinemachine;
+using UnityEditor;
+using UnityEngine;
+
+namespace FlyZone.EditorTools
+{
+    /// <summary>
+    /// Builds the assembly bench (#67): a table in the middle of the Hangar with the drone at real size. Every slot
+    /// gets a mount; its visual is the stand's reference model, shown only when that slot holds a part.
+    /// Layout is in millimetres on the frame model (front -Z, frame centre 200 mm above the skids).
+    /// </summary>
+    internal static class HangarBenchBuilder
+    {
+        internal const string CatalogAssetPath = "Assets/_Project/Data/Parts/catalog.json";
+        internal const string CatalogSourcePath = "data/parts/catalog.json";
+        internal const string StartFrameId = "readytosky-zd550";
+        internal const float TableHeight = .75f;
+
+        enum Anchor { Sit, Hang }
+
+        // Frame model (HangarPartModels.Frame): arms at 200 mm, motor mounts top at 211 mm, 275 mm reach,
+        // top plate top at 219 mm, bottom plate bottom at 181 mm. Mission-part places are visual choices.
+        const float ArmY = 200, MountTop = 211, Reach = 275, TopPlate = 219, BottomPlate = 181;
+
+        static IEnumerable<(string slot, Vector3 at, Quaternion turn, Anchor anchor)> Layout()
+        {
+            yield return ("frame", Vector3.zero, Quaternion.identity, Anchor.Sit);
+            for (int i = 0; i < 4; i++)
+            {
+                float a = (45 + 90 * i) * Mathf.Deg2Rad;
+                var dir = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
+                yield return ("motor", dir * Reach + Vector3.up * MountTop, Quaternion.identity, Anchor.Sit);
+                // T-Motor MN3508 is 26.5 mm tall; the prop sits on its shaft.
+                yield return ("propeller", dir * Reach + Vector3.up * (MountTop + 30), Quaternion.Euler(0, 45 + 90 * i, 0), Anchor.Sit);
+                yield return ("esc", dir * 150 + Vector3.up * (ArmY - 8), Quaternion.LookRotation(dir) * Quaternion.Euler(0, 90, 0), Anchor.Hang);
+            }
+            // Leads to the rear; the arrow on the flight controller points forward (-Z).
+            yield return ("battery", Vector3.up * BottomPlate, Quaternion.Euler(0, -90, 0), Anchor.Hang);
+            yield return ("flightController", Vector3.up * TopPlate, Quaternion.Euler(0, 180, 0), Anchor.Sit);
+            yield return ("camera", new Vector3(0, BottomPlate + 2, -100), Quaternion.identity, Anchor.Sit);
+            yield return ("receiver", new Vector3(62, TopPlate, 20), Quaternion.Euler(0, 90, 0), Anchor.Sit);
+            yield return ("companionComputer", new Vector3(0, TopPlate, 72), Quaternion.identity, Anchor.Sit);
+            yield return ("gnss", new Vector3(-70, TopPlate, 80), Quaternion.identity, Anchor.Sit);
+            yield return ("gimbalCamera", new Vector3(0, BottomPlate, -128), Quaternion.identity, Anchor.Hang);
+            yield return ("lidar", new Vector3(0, TopPlate, -82), Quaternion.identity, Anchor.Sit);
+        }
+
+        internal static (AssemblyBench bench, CinemachineCamera view) Build(PartDefinition[] parts,
+            Material tableTop, Material legs, System.Func<string, Vector3, Quaternion, float, CinemachineCamera> view)
+        {
+            var root = new GameObject("AssemblyBench");
+            var bench = root.AddComponent<AssemblyBench>();
+            Table(root.transform, tableTop, legs);
+
+            var drone = new GameObject("Drone").transform;
+            drone.SetParent(root.transform, false);
+            drone.localPosition = Vector3.up * (TableHeight + .002f);
+            drone.localScale = Vector3.one * .001f;
+
+            var bySlot = parts.ToDictionary(p => p.data.slot);
+            var mounts = new List<BenchMount>();
+            int n = 0;
+            foreach (var (slot, at, turn, anchor) in Layout())
+            {
+                var part = bySlot[slot].data;
+                var mount = new GameObject($"Mount_{slot}_{n++}").transform;
+                mount.SetParent(drone, false);
+                mount.localPosition = at;
+                var visual = new GameObject("Visual").transform;
+                visual.SetParent(mount, false);
+                visual.localRotation = turn;
+                var model = HangarPartModels.BuildRaw(visual, part);
+                var bounds = HangarPartModels.WorldBounds(model);
+                var target = mount.position;
+                model.position += new Vector3(target.x - bounds.center.x,
+                    target.y - (anchor == Anchor.Sit ? bounds.min.y : bounds.max.y), target.z - bounds.center.z);
+                mounts.Add(new BenchMount
+                {
+                    slot = slot, mount = mount, visual = visual.gameObject, basePosition = at, referenceId = part.id
+                });
+            }
+
+            bench.Configure(CatalogAsset(), mounts.ToArray(), StartFrameId);
+            _ = bench.Build; // parse once so the saved scene shows the start state
+            // A low, wide view that keeps the drone right of the bench panel.
+            var rotation = Quaternion.Euler(24, -28, 0);
+            var centre = root.transform.position + Vector3.up * (TableHeight + .14f);
+            var camera = view("Bench View", centre - rotation * Vector3.forward * 3 - rotation * Vector3.right * .2f,
+                rotation, .46f);
+            return (bench, camera);
+        }
+
+        static void Table(Transform parent, Material top, Material legs)
+        {
+            var board = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            board.name = "TableTop";
+            board.transform.SetParent(parent, false);
+            board.transform.localPosition = Vector3.up * (TableHeight - .02f);
+            board.transform.localScale = new Vector3(1.3f, .04f, .9f);
+            board.GetComponent<Renderer>().sharedMaterial = top;
+            foreach (var x in new[] { -.6f, .6f })
+            foreach (var z in new[] { -.4f, .4f })
+            {
+                var leg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                leg.name = "Leg";
+                leg.transform.SetParent(parent, false);
+                leg.transform.localPosition = new Vector3(x, (TableHeight - .04f) / 2, z);
+                leg.transform.localScale = new Vector3(.05f, TableHeight - .04f, .05f);
+                leg.GetComponent<Renderer>().sharedMaterial = legs;
+            }
+            // One collider over the drone, so a click anywhere on the bench opens the bench view.
+            var hit = parent.gameObject.AddComponent<BoxCollider>();
+            hit.center = Vector3.up * (TableHeight + .15f);
+            hit.size = new Vector3(1.3f, .34f, .9f);
+        }
+
+        /// <summary>Copies the parts catalog into Assets so the player can read it; a test keeps the copy in step.</summary>
+        internal static TextAsset CatalogAsset()
+        {
+            var source = File.ReadAllText(CatalogSourcePath);
+            if (!File.Exists(CatalogAssetPath) || File.ReadAllText(CatalogAssetPath) != source)
+            {
+                File.WriteAllText(CatalogAssetPath, source);
+                AssetDatabase.ImportAsset(CatalogAssetPath);
+            }
+            return AssetDatabase.LoadAssetAtPath<TextAsset>(CatalogAssetPath);
+        }
+    }
+}

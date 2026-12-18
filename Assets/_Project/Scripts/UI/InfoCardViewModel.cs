@@ -12,6 +12,10 @@ namespace FlyZone.UI.Hangar
             return $"{spec.label}: {spec.value} {spec.unit}".TrimEnd();
         }
 
+        /// <summary>Button text: the digit key that toggles it, the name, and whether it is on the bench.</summary>
+        public static string ChoiceLabel(int index, string name, bool installed) =>
+            (index < 9 ? $"{index + 1}   " : "") + name + (installed ? "   ✓ on your drone" : "");
+
         // An empty string means the choice needs no flight-effect row.
         public static string FlightEffect(PartChoice choice)
         {

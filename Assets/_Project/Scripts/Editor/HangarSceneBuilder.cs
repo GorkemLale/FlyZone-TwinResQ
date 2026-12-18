@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
 using FlyZone.Hangar.Parts;
 using Unity.Cinemachine;
@@ -40,13 +41,13 @@ namespace FlyZone.EditorTools
             // A light turntable top keeps dark parts (carbon, black plastic) readable.
             var plate = Surface("Turntable", new Color(.62f, .64f, .67f));
             var hover = Surface("Hover", new Color(1, .62f, .08f));
+            var benchTop = Surface("BenchTop", new Color(.78f, .72f, .62f));
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Block("Floor", new Vector3(0, -.1f, 0), new Vector3(32, .2f, 16), floor);
             Block("Back", new Vector3(0, 3, 4), new Vector3(32, 6, .2f), wall);
             foreach (int side in new[] { -1, 1 })
                 Block("Side", new Vector3(side * 16, 3, 0), new Vector3(.2f, 6, 8), wall);
-            new GameObject("AssemblyBenchArea");
 
             var camera = new GameObject("Overview").AddComponent<Camera>();
             camera.tag = "MainCamera";
@@ -99,20 +100,23 @@ namespace FlyZone.EditorTools
                 stand.Configure(part, pivot, ring, hover);
             }
 
+            var (bench, benchView) = HangarBenchBuilder.Build(parts, benchTop, baseMat, View);
             var controller = camera.gameObject.AddComponent<HangarCameraController>();
-            controller.Configure(settings, overview, stands, views);
-            BuildInfoCard(controller);
+            controller.Configure(settings, overview, stands, views, benchView);
+            camera.gameObject.AddComponent<BenchInput>().Configure(controller, bench);
+            BuildUi(controller, bench);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException($"Could not save {ScenePath}");
         }
 
-        static void BuildInfoCard(HangarCameraController controller)
+        static void BuildUi(HangarCameraController controller, AssemblyBench bench)
         {
             const string ui = "Assets/_Project/Art/UI/";
             const string path = "Assets/_Project/Settings/HangarPanel.asset";
             var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(ui + "InfoCard.uxml");
+            var benchTree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(ui + "BenchPanel.uxml");
             var theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ui + "Hangar.tss");
-            if (!tree || !theme) throw new IOException("Missing hangar UI assets.");
+            if (!tree || !benchTree || !theme) throw new IOException("Missing hangar UI assets.");
 
             var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
             if (!panel)
@@ -132,7 +136,12 @@ namespace FlyZone.EditorTools
             var document = new GameObject("Part Info").AddComponent<UIDocument>();
             document.panelSettings = panel;
             document.visualTreeAsset = tree;
-            document.gameObject.AddComponent<InfoCardPresenter>().Configure(controller);
+            document.gameObject.AddComponent<InfoCardPresenter>().Configure(controller, bench);
+
+            var panelDocument = new GameObject("Bench Panel").AddComponent<UIDocument>();
+            panelDocument.panelSettings = panel;
+            panelDocument.visualTreeAsset = benchTree;
+            panelDocument.gameObject.AddComponent<BenchPanelPresenter>().Configure(bench, controller);
         }
 
         static HangarCameraSettings CameraSettings()

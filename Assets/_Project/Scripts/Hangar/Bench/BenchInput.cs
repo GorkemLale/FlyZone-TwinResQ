@@ -1,0 +1,49 @@
+using FlyZone.Hangar.Cameras;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace FlyZone.Hangar.Bench
+{
+    /// <summary>Keyboard alternative to the card's buttons: digit N toggles choice N of the shown part, Delete removes it.</summary>
+    public sealed class BenchInput : MonoBehaviour
+    {
+        [SerializeField] HangarCameraController controller;
+        [SerializeField] AssemblyBench bench;
+
+        static readonly Key[] Digits =
+            { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9 };
+        static readonly Key[] Numpad =
+            { Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9 };
+
+        public void Configure(HangarCameraController cameras, AssemblyBench target)
+        {
+            controller = cameras;
+            bench = target;
+        }
+
+        void Update()
+        {
+            var keys = Keyboard.current;
+            var part = controller.CurrentPart;
+            if (keys == null || part == null) return;
+            if (keys.deleteKey.wasPressedThisFrame)
+            {
+                bench.Remove(part.data.slot);
+                return;
+            }
+            for (int i = 0; i < Digits.Length; i++)
+                if (keys[Digits[i]].wasPressedThisFrame || keys[Numpad[i]].wasPressedThisFrame)
+                {
+                    Choose(bench, part.data, i);
+                    return;
+                }
+        }
+
+        /// <summary>Toggles the choice at index on the bench. False when there is no such choice.</summary>
+        internal static bool Choose(AssemblyBench bench, Parts.PartDefinitionData part, int index)
+        {
+            if (part.choices == null || index < 0 || index >= part.choices.Length) return false;
+            return bench.Toggle(part.slot, part.choices[index].id);
+        }
+    }
+}

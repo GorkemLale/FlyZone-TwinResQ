@@ -48,6 +48,16 @@ namespace FlyZone.EditorTools
             return WorldBounds(root);
         }
 
+        /// Builds the model at the parent's scale with no display scaling: millimetres when the parent is
+        /// scaled by 0.001 (the assembly bench builds the drone at real size this way).
+        internal static Transform BuildRaw(Transform parent, PartDefinitionData part)
+        {
+            var root = new GameObject("Model").transform;
+            root.SetParent(parent, false);
+            Model(part.slot)(new Kit(root), part.dimensionsMm);
+            return root;
+        }
+
         static float Extent(Bounds b) => Mathf.Max(b.size.x, b.size.y, b.size.z);
 
         internal static Bounds WorldBounds(Transform root, bool envelopeOnly = false)

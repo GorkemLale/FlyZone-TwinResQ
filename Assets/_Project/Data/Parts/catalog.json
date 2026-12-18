@@ -1,0 +1,714 @@
+{
+  "$schema": "./catalog.schema.json",
+  "version": 1,
+  "parts": [
+    {
+      "id": "readytosky-zd550",
+      "slot": "frame",
+      "name": "ZD550 550mm Carbon Fiber Frame",
+      "manufacturer": "Readytosky",
+      "massG": 630,
+      "source": "https://xyzhobby.com/product/zd550-full-carbon-fiber-quadcopter-frame/",
+      "notes": "Listed weight is 630 ± 2 g including the carbon fiber landing gear. Listing recommends 12–15 in propellers (max 15 in).",
+      "specs": {
+        "wheelbaseMm": 550,
+        "maxPropIn": 15
+      }
+    },
+    {
+      "id": "holybro-x500-v2",
+      "slot": "frame",
+      "name": "X500 V2 Carbon Fiber Frame",
+      "manufacturer": "Holybro",
+      "massG": 610,
+      "source": "https://holybro.com/products/x500-v2-kits",
+      "notes": "Empty carbon fiber frame weight listed as 610 g. Kit ships with and is sized for 1045 (10 in) propellers; Holybro does not publish a separate larger maximum clearance.",
+      "specs": {
+        "wheelbaseMm": 500,
+        "maxPropIn": 10
+      }
+    },
+    {
+      "id": "holybro-s500-v2",
+      "slot": "frame",
+      "name": "S500 V2 Frame",
+      "manufacturer": "Holybro",
+      "massG": null,
+      "source": "https://holybro.com/collections/s500-v2-kits",
+      "notes": "TODO(human): Holybro lists 782 g for the S500 V2 kit including motors, ESCs and integrated PDB, not a bare frame-only weight; measure bare frame or confirm from datasheet. Kit ships with 1045 (10 in) propellers.",
+      "specs": {
+        "wheelbaseMm": 480,
+        "maxPropIn": 10
+      }
+    },
+    {
+      "id": "tarot-iron-man-650-tl65b01",
+      "slot": "frame",
+      "name": "Iron Man 650 (TL65B01)",
+      "manufacturer": "Tarot",
+      "massG": 476,
+      "source": "http://www.tarotrc.com/en/product.aspx?typeid=102&id=1018",
+      "notes": "Foldable 3K carbon fiber frame. Net weight approx. 476 g. Recommended propeller range on Tarot listing is 10–14 in depending on payload.",
+      "specs": {
+        "wheelbaseMm": 650,
+        "maxPropIn": 14
+      }
+    },
+    {
+      "id": "tbs-source-one-v5",
+      "slot": "frame",
+      "name": "Source One V5 5-inch Frame",
+      "manufacturer": "Team BlackSheep",
+      "massG": 123.5,
+      "source": "https://www.team-blacksheep.com/products/prod:sourceone_v5",
+      "notes": "5-inch FPV freestyle frame included to allow testing propeller-size and class incompatibilities.",
+      "specs": {
+        "wheelbaseMm": 226,
+        "maxPropIn": 5
+      }
+    },
+    {
+      "id": "tmotor-mn3508-kv380",
+      "slot": "motor",
+      "name": "MN3508 KV380",
+      "manufacturer": "T-Motor",
+      "massG": 103,
+      "source": "https://www.robotshop.com/products/tmotor-uav-brushless-motor-mn3508-kv38",
+      "notes": "Weight 103 g including cables (82 g excluding cables). Max continuous current 14 A (180 s). Thrust table on 6S (22.2 V) with 14x4.8 CF propeller: 1730 g at 100% throttle (11.5 A) and 710 g / 2.9 A at 50% throttle.",
+      "specs": {
+        "kv": 380,
+        "minCells": 3,
+        "maxCells": 6,
+        "maxCurrentA": 14,
+        "maxThrustG": 1730,
+        "hoverCurrentA": 2.9
+      },
+      "dimensionsMm": {
+        "lengthMm": 41.8,
+        "widthMm": 41.8,
+        "heightMm": 26.5
+      },
+      "dimensionsSource": "https://store.tmotor.com/goods-354-MN3508.html"
+    },
+    {
+      "id": "tmotor-mn3508-kv700",
+      "slot": "motor",
+      "name": "MN3508 KV700",
+      "manufacturer": "T-Motor",
+      "massG": 104,
+      "source": "https://www.robotshop.com/products/ligpower-mn3508-kv700-high-performance-uav-motor-for-aerial-photography",
+      "notes": "Weight 104 g including cables (82 g excluding cables). Rated 3–4S only; max continuous current 23 A (180 s). Thrust table on 4S (14.8 V) with 12x4 CF propeller: 1360 g at 100% throttle (16.1 A) and 460 g / 3.8 A at 50% throttle. TODO(human): verify the thrust table rows appear directly on this RobotShop listing (also published on T-Motor's datasheet).",
+      "specs": {
+        "kv": 700,
+        "minCells": 3,
+        "maxCells": 4,
+        "maxCurrentA": 23,
+        "maxThrustG": 1360,
+        "hoverCurrentA": 3.8
+      }
+    },
+    {
+      "id": "tmotor-air2216-ii-kv920",
+      "slot": "motor",
+      "name": "AIR2216 II KV920",
+      "manufacturer": "T-Motor",
+      "massG": 64,
+      "source": "https://store.tmotor.com/goods.php?id=750",
+      "notes": "Weight 64 ± 2 g including cables. Rated 4S (16 V in bench sheet); max continuous current 17 A (180 s). Thrust table with T1045 propeller at 16 V: 1332 g at 100% throttle (16.37 A) and 447 g / 3.6 A at 50% throttle. Equivalent class to the 2216 KV920 motors shipped in Holybro X500/S500 V2 kits. TODO(human): verify whether 3S is officially rated and confirm the thrust table is directly visible on this page.",
+      "specs": {
+        "kv": 920,
+        "minCells": 4,
+        "maxCells": 4,
+        "maxCurrentA": 17,
+        "maxThrustG": 1332,
+        "hoverCurrentA": 3.6
+      }
+    },
+    {
+      "id": "tmotor-mn4014-kv400",
+      "slot": "motor",
+      "name": "MN4014 KV400",
+      "manufacturer": "T-Motor",
+      "massG": 171,
+      "source": "https://www.robotshop.com/products/ligpower-mn4014-kv400-high-performance-uav-motor-for-aerial-photography",
+      "notes": "Weight 171 g including cables (150 g excluding cables). Max continuous current 30 A (180 s). Thrust table on 6S (22.2 V) with 16x5.4 CF propeller: 3020 g at 100% throttle (22.5 A) and 1410 g / 6.4 A at 50% throttle.",
+      "specs": {
+        "kv": 400,
+        "minCells": 4,
+        "maxCells": 8,
+        "maxCurrentA": 30,
+        "maxThrustG": 3020,
+        "hoverCurrentA": 6.4
+      }
+    },
+    {
+      "id": "tmotor-velox-v2207-v3-kv1950",
+      "slot": "motor",
+      "name": "Velox V2207 V3 1950KV",
+      "manufacturer": "T-Motor",
+      "massG": 37.1,
+      "source": "http://www.tmotorhobby.com/goods.php?id=1067",
+      "notes": "Weight 37.1 g including cable. 6S-only 5-inch FPV motor; peak current 45 A (60 s). TODO(human): source page does not publish a single maxThrustG or hoverCurrentA table entry without T-Motor's interactive graph.",
+      "specs": {
+        "kv": 1950,
+        "minCells": 6,
+        "maxCells": 6,
+        "maxCurrentA": 45,
+        "maxThrustG": null,
+        "hoverCurrentA": null
+      }
+    },
+    {
+      "id": "tmotor-air-40a",
+      "slot": "esc",
+      "name": "AIR 40A ESC",
+      "manufacturer": "T-Motor",
+      "massG": 26,
+      "source": "https://store.tmotor.com/goods-368.html",
+      "notes": "OPTO (no BEC). 60 A burst (10 s). Supports standard PWM throttle signal up to 621 Hz (no DShot).",
+      "specs": {
+        "channels": 1,
+        "continuousCurrentA": 40,
+        "burstCurrentA": 60,
+        "minCells": 2,
+        "maxCells": 6,
+        "protocols": ["PWM"]
+      }
+    },
+    {
+      "id": "holybro-tekko32-f4-45a",
+      "slot": "esc",
+      "name": "Tekko32 F4 45A Single ESC",
+      "manufacturer": "Holybro",
+      "massG": 5.8,
+      "source": "https://holybro.com/products/tekko32-f4-45a-esc-am32",
+      "notes": "Official spec lists 45 A continuous and does not state a separate burst current rating. External capacitor recommended on 6S.",
+      "specs": {
+        "channels": 1,
+        "continuousCurrentA": 45,
+        "burstCurrentA": null,
+        "minCells": 2,
+        "maxCells": 6,
+        "protocols": [
+          "PWM",
+          "Oneshot125",
+          "Multishot",
+          "DShot150",
+          "DShot300",
+          "DShot600",
+          "DShot1200"
+        ]
+      }
+    },
+    {
+      "id": "holybro-blheli-s-20a",
+      "slot": "esc",
+      "name": "BLHeli-S 20A Single ESC",
+      "manufacturer": "Holybro",
+      "massG": null,
+      "source": "https://www.flyingtech.co.uk/product/holybro-blheli-s-esc-20a-2-4s-speed-controller/",
+      "notes": "30 A burst (10 s). TODO(human): source page does not publish a single exact mass in grams; weigh unit or verify from Holybro spec sheet.",
+      "specs": {
+        "channels": 1,
+        "continuousCurrentA": 20,
+        "burstCurrentA": 30,
+        "minCells": 2,
+        "maxCells": 4,
+        "protocols": [
+          "PWM",
+          "Oneshot125",
+          "Multishot",
+          "DShot150",
+          "DShot300",
+          "DShot600"
+        ]
+      }
+    },
+    {
+      "id": "speedybee-bls-50a-4in1",
+      "slot": "esc",
+      "name": "BLS 50A 30x30 4-in-1 ESC",
+      "manufacturer": "SpeedyBee",
+      "massG": 13.8,
+      "source": "https://www.speedybee.com/speedybee-f405-v3-bls-50a-30x30-fc-esc-stack/",
+      "notes": "4-in-1 board (one unit per quadcopter), 50 A continuous per channel, 55 A burst (5 s). Official product page lists DShot300/600.",
+      "specs": {
+        "channels": 4,
+        "continuousCurrentA": 50,
+        "burstCurrentA": 55,
+        "minCells": 3,
+        "maxCells": 6,
+        "protocols": ["DShot300", "DShot600"]
+      }
+    },
+    {
+      "id": "hobbywing-xrotor-15a",
+      "slot": "esc",
+      "name": "XRotor 15A ESC",
+      "manufacturer": "Hobbywing",
+      "massG": 10.5,
+      "source": "https://www.hobbywing.com/en/products/xrotor15a.html",
+      "notes": "Low-current 2–3S OPTO single ESC (10.5 g including wires; 20 A peak for 10 s). Included to allow testing undersized-ESC, over-voltage and protocol incompatibilities.",
+      "specs": {
+        "channels": 1,
+        "continuousCurrentA": 15,
+        "burstCurrentA": 20,
+        "minCells": 2,
+        "maxCells": 3,
+        "protocols": ["PWM", "Oneshot125"]
+      }
+    },
+    {
+      "id": "apc-10x4-5-mr",
+      "slot": "propeller",
+      "name": "10x4.5MR (LP10045MR)",
+      "manufacturer": "APC",
+      "massG": 15,
+      "source": "https://www.apcprop.com/product/10x4-5mr/",
+      "notes": "Source lists 0.53 oz (15.03 g converted, rounded to 15 g).",
+      "specs": {
+        "diameterIn": 10,
+        "pitchIn": 4.5,
+        "blades": 2
+      }
+    },
+    {
+      "id": "apc-12x4-5-mr",
+      "slot": "propeller",
+      "name": "12x4.5MR (LP12045MR)",
+      "manufacturer": "APC",
+      "massG": 22.1,
+      "source": "https://www.apcprop.com/product/12x4-5mr/",
+      "notes": "Source lists 0.78 oz (22.11 g converted, rounded to 22.1 g).",
+      "specs": {
+        "diameterIn": 12,
+        "pitchIn": 4.5,
+        "blades": 2
+      }
+    },
+    {
+      "id": "tmotor-p14x4-8-cf",
+      "slot": "propeller",
+      "name": "P14x4.8 CF Propeller",
+      "manufacturer": "T-Motor",
+      "massG": 15,
+      "source": "https://store.tmotor.com/goods-787.html",
+      "notes": "One-piece 2-blade carbon fiber propeller; listed weight 15 ± 1.5 g per propeller.",
+      "specs": {
+        "diameterIn": 14,
+        "pitchIn": 4.8,
+        "blades": 2
+      }
+    },
+    {
+      "id": "tmotor-p16x5-4-cf",
+      "slot": "propeller",
+      "name": "P16x5.4 CF Propeller",
+      "manufacturer": "T-Motor",
+      "massG": 25,
+      "source": "https://store.tmotor.com/goods-788.html",
+      "notes": "One-piece 2-blade carbon fiber propeller; listed weight 25 ± 1.5 g per propeller. Oversized for all 480–650 mm frames in this catalog.",
+      "specs": {
+        "diameterIn": 16,
+        "pitchIn": 5.4,
+        "blades": 2
+      }
+    },
+    {
+      "id": "hqprop-ethix-s5-5x4x3",
+      "slot": "propeller",
+      "name": "ETHIX S5 5x4x3",
+      "manufacturer": "HQProp",
+      "massG": 3.7,
+      "source": "https://www.hqprop.com/ethix-s5-light-grey-2cw2ccw-poly-carbonate-p0379.html",
+      "notes": "5-inch tri-blade polycarbonate FPV propeller, 3.7 g each.",
+      "specs": {
+        "diameterIn": 5,
+        "pitchIn": 4,
+        "blades": 3
+      }
+    },
+    {
+      "id": "tattu-5200mah-4s-35c",
+      "slot": "battery",
+      "name": "G-Tech 5200mAh 14.8V 35C 4S1P LiPo",
+      "manufacturer": "Tattu",
+      "massG": 436.5,
+      "source": "https://www.genstattu.com/tattu-g-tech-5200mah-4s-35c-14-8v-lipo-battery-pack-with-xt60-plug/",
+      "notes": "Net weight 436.5 ± 20 g, XT60 plug.",
+      "specs": {
+        "cells": 4,
+        "capacityMah": 5200,
+        "cRating": 35,
+        "chemistry": "LiPo"
+      }
+    },
+    {
+      "id": "tattu-10000mah-6s-25c",
+      "slot": "battery",
+      "name": "Plus 10000mAh 22.2V 25C 6S1P LiPo",
+      "manufacturer": "Tattu",
+      "massG": 1517,
+      "source": "https://gensace.de/tattu-10000mah-6s-22-2v-lipo-battery.html",
+      "notes": "Tattu Plus 10000 mAh 6S 25C smart pack listed at 1517 ± 20 g on genstattu.com (regional gensace.de revisions vary slightly, e.g. ~1466 g). TODO(human): verify exact weight printed on the specific revision/URL chosen.",
+      "specs": {
+        "cells": 6,
+        "capacityMah": 10000,
+        "cRating": 25,
+        "chemistry": "LiPo"
+      },
+      "dimensionsMm": {
+        "lengthMm": 186,
+        "widthMm": 70,
+        "heightMm": 63
+      },
+      "dimensionsSource": "https://www.getfpv.com/discontinued/tattu-plus-10000mah-22-2v-25c-6s-lipo-smart-battery-pack.html"
+    },
+    {
+      "id": "tattu-1300mah-3s-45c",
+      "slot": "battery",
+      "name": "1300mAh 11.1V 45C 3S1P LiPo",
+      "manufacturer": "Tattu",
+      "massG": 119,
+      "source": "https://genstattu.com/tattu-1300mah-3s1p-45c-11-1v-lipo-battery-pack-with-xt60-plug/",
+      "notes": "FPV Classic 3S pack, net weight 119 g, XT60 plug.",
+      "specs": {
+        "cells": 3,
+        "capacityMah": 1300,
+        "cRating": 45,
+        "chemistry": "LiPo"
+      }
+    },
+    {
+      "id": "tattu-rline-v3-1300mah-6s-120c",
+      "slot": "battery",
+      "name": "R-Line V3.0 1300mAh 22.2V 120C 6S1P LiPo",
+      "manufacturer": "Tattu",
+      "massG": 208,
+      "source": "https://genstattu.com/tattu-r-line-3-0-1300mah-6s1p-22-2v-120c-lipo-battery-pack-with-xt60-plug/",
+      "notes": "Net weight 208 ± 20 g, XT60 plug.",
+      "specs": {
+        "cells": 6,
+        "capacityMah": 1300,
+        "cRating": 120,
+        "chemistry": "LiPo"
+      }
+    },
+    {
+      "id": "flywoo-explorer-4500mah-6s-liion",
+      "slot": "battery",
+      "name": "Explorer Molicel P45B 4500mAh 6S1P Li-ion",
+      "manufacturer": "Flywoo",
+      "massG": 433.7,
+      "source": "https://flywoo.net/products/flywoo-molicell-p45b-21700-6s1p-4500mah-lionpack-battery",
+      "notes": "6S1P 21700 Li-ion pack, XT60 plug. Continuous discharge is specified in amps (45 A) rather than a C-rating, so cRating is null. TODO(human): verify exact weight 433.7 g directly on this flywoo.net Molicel P45B listing.",
+      "specs": {
+        "cells": 6,
+        "capacityMah": 4500,
+        "cRating": null,
+        "chemistry": "Li-ion"
+      }
+    },
+    {
+      "id": "holybro-pixhawk-6c",
+      "slot": "flightController",
+      "name": "Pixhawk 6C (Plastic Case)",
+      "manufacturer": "Holybro",
+      "massG": 34.6,
+      "source": "https://holybro.com/products/pixhawk-6c",
+      "notes": "Weight 34.6 g for plastic case (aluminum case is 59.3 g). Powered via regulated 5 V power module (max 6 V input), so battery cell range depends on the paired power module. 16 PWM outputs (8 I/O, 8 FMU); DShot supported via firmware on FMU outputs.",
+      "specs": {
+        "firmware": ["PX4", "ArduPilot"],
+        "escProtocols": ["PWM", "DShot150", "DShot300", "DShot600"],
+        "minCells": null,
+        "maxCells": null
+      },
+      "dimensionsMm": {
+        "lengthMm": 84.8,
+        "widthMm": 44,
+        "heightMm": 12.4
+      },
+      "dimensionsSource": "https://docs.px4.io/main/en/flight_controller/pixhawk6c.html"
+    },
+    {
+      "id": "holybro-pixhawk-6x",
+      "slot": "flightController",
+      "name": "Pixhawk 6X (Standard Baseboard)",
+      "manufacturer": "Holybro",
+      "massG": 74,
+      "source": "https://holybro.com/products/pixhawk-6x",
+      "notes": "Weight is 23 g FMU module + 51 g standard baseboard = 74 g (mini baseboard is 26.5 g). Powered via regulated 5 V power module (max 6 V input), so battery cell range depends on the paired power module. 16 PWM outputs; supports DShot via firmware.",
+      "specs": {
+        "firmware": ["PX4", "ArduPilot"],
+        "escProtocols": ["PWM", "DShot150", "DShot300", "DShot600"],
+        "minCells": null,
+        "maxCells": null
+      }
+    },
+    {
+      "id": "speedybee-f7-v3",
+      "slot": "flightController",
+      "name": "F7 V3 Flight Controller",
+      "manufacturer": "SpeedyBee",
+      "massG": 10.7,
+      "source": "https://www.speedybee.com/speedybee-f7-v3-flight-controller/",
+      "notes": "Weight 10.7 g (FC only). Official spec lists 3–6S LiPo input and DShot300/600 ESC protocol support (no PWM listed), allowing ESC protocol mismatch testing with PWM-only ESCs.",
+      "specs": {
+        "firmware": ["Betaflight", "INAV"],
+        "escProtocols": ["DShot300", "DShot600"],
+        "minCells": 3,
+        "maxCells": 6
+      }
+    },
+    {
+      "id": "ardupilot-apm-2-8",
+      "slot": "flightController",
+      "name": "APM 2.8",
+      "manufacturer": "ArduPilot",
+      "massG": null,
+      "source": "https://ardupilot.org/copter/docs/common-apm25-wiring-quickstart.html",
+      "notes": "Legacy ATmega2560 autopilot (8 PWM outputs, no DShot). Powered via regulated 5 V supply. Included for PWM-only FC vs DShot-only ESC protocol mismatch testing. TODO(human): official ArduPilot wiring page does not state board mass (vendor listings report ~29–30 g bare); confirm from a specific vendor datasheet if needed.",
+      "specs": {
+        "firmware": ["ArduPilot"],
+        "escProtocols": ["PWM"],
+        "minCells": null,
+        "maxCells": null
+      }
+    },
+    {
+      "id": "runcam-phoenix-2-sp-v3",
+      "slot": "camera",
+      "name": "Phoenix 2 SP V3",
+      "manufacturer": "RunCam",
+      "massG": 7.5,
+      "source": "https://runcam.com/collections/analog-camera/products/phoenix-2-sp-v3",
+      "notes": "Analog micro FPV camera. TODO(human): verify exact TVL and FOV on the SP V3 product page.",
+      "specs": {
+        "type": "analog",
+        "inputVoltageV": "5-36"
+      }
+    },
+    {
+      "id": "caddx-ratel-2",
+      "slot": "camera",
+      "name": "Ratel 2",
+      "manufacturer": "Caddx",
+      "massG": 5.9,
+      "source": "https://www.caddxfpv.com/products/ratel-2-1-1-8inch-starlight-sensor-freestyle-fpv-camera",
+      "notes": "Analog micro FPV camera, 2.1 mm lens.",
+      "specs": {
+        "type": "analog",
+        "resolution": "1200TVL",
+        "fovDeg": 165,
+        "inputVoltageV": "5-40"
+      }
+    },
+    {
+      "id": "radiomaster-rp1-v2",
+      "slot": "receiver",
+      "name": "RP1 V2 ExpressLRS 2.4GHz Nano Receiver",
+      "manufacturer": "RadioMaster",
+      "massG": 2.2,
+      "source": "https://www.getfpv.com/radiomaster-rp1-v2-expresslrs-2-4ghz-nano-receiver-w-65mm-ufl-t-antenna.html",
+      "notes": "Weight 2.2 g including 65 mm U.FL T-antenna.",
+      "specs": {
+        "protocol": "ExpressLRS",
+        "bus": "CRSF",
+        "frequency": "2.4 GHz",
+        "inputVoltageV": 5
+      }
+    },
+    {
+      "id": "frsky-r-xsr",
+      "slot": "receiver",
+      "name": "R-XSR",
+      "manufacturer": "FrSky",
+      "massG": 1.5,
+      "source": "https://www.frsky-rc.com/r-xsr/",
+      "notes": "16 channels via SBUS, 8 via CPPM.",
+      "specs": {
+        "bus": "SBUS/CPPM",
+        "channels": 16,
+        "frequency": "2.4 GHz",
+        "inputVoltageV": "3.5-10"
+      }
+    },
+    {
+      "id": "tbs-crossfire-nano-rx",
+      "slot": "receiver",
+      "name": "Crossfire Nano RX",
+      "manufacturer": "Team BlackSheep",
+      "massG": 0.5,
+      "source": "https://www.team-blacksheep.com/products/prod:crossfire_nano_rx",
+      "notes": "Weight 0.5 g (receiver only, excluding antenna).",
+      "specs": {
+        "protocol": "Crossfire",
+        "frequency": "868/915 MHz",
+        "inputVoltageV": "3.3-8.4"
+      }
+    },
+    {
+      "id": "raspberry-pi-5",
+      "slot": "companionComputer",
+      "name": "Raspberry Pi 5",
+      "manufacturer": "Raspberry Pi",
+      "massG": null,
+      "source": "https://www.raspberrypi.com/products/raspberry-pi-5/",
+      "notes": "Candidate companion computer. TODO(human): confirm which companion computer the team uses. Power input is \"5V/5A DC power via USB-C\"; the page gives no typical draw, so powerW is the 25 W supply rating (5 V × 5 A), an upper bound. TODO(human): mass and board dimensions are not stated on the product page (the mechanical drawing is an image).",
+      "specs": {
+        "powerW": 25,
+        "cpu": "Broadcom BCM2712 2.4 GHz quad-core Cortex-A76",
+        "ramGb": "1, 2, 4, 8 or 16",
+        "inputVoltageV": 5
+      },
+      "dimensionsMm": {
+        "lengthMm": null,
+        "widthMm": null,
+        "heightMm": null
+      }
+    },
+    {
+      "id": "nvidia-jetson-orin-nano-super",
+      "slot": "companionComputer",
+      "name": "Jetson Orin Nano Super Developer Kit",
+      "manufacturer": "NVIDIA",
+      "massG": null,
+      "source": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/nano-super-developer-kit/",
+      "notes": "Candidate companion computer for on-board AI. TODO(human): confirm which companion computer the team uses. The page lists \"Power 7W–25W\"; powerW is the 25 W upper end. TODO(human): mass, dimensions and input voltage are not stated on the product page.",
+      "specs": {
+        "powerW": 25,
+        "aiPerformance": "67 INT8 TOPS",
+        "powerRangeW": "7-25"
+      },
+      "dimensionsMm": {
+        "lengthMm": null,
+        "widthMm": null,
+        "heightMm": null
+      }
+    },
+    {
+      "id": "holybro-m10-gps-v2",
+      "slot": "gnss",
+      "name": "M10 GPS (standard, V2)",
+      "manufacturer": "Holybro",
+      "massG": 36.8,
+      "source": "https://docs.holybro.com/gps-and-rtk-system/m8n-m9n-m10-gps/standard-m10-m9n-m8n-gps/overview",
+      "notes": "Candidate GNSS module. TODO(human): confirm which GNSS module the team uses. u-blox M10 receiver with IST8310 compass, up to 4 GNSS (GPS, Galileo, GLONASS, BeiDou, QZSS). V2 is φ51 × 18.5 mm and 36.8 g (V1: φ50 × 14.4 mm, 32 g). Draws \"less than 200mA @ 5V\"; powerW = 0.2 A × 5 V, an upper bound.",
+      "specs": {
+        "powerW": 1,
+        "receiver": "u-blox M10",
+        "compass": "IST8310",
+        "constellations": 4,
+        "inputVoltageV": "4.7-5.2"
+      },
+      "dimensionsMm": {
+        "lengthMm": 51,
+        "widthMm": 51,
+        "heightMm": 18.5
+      }
+    },
+    {
+      "id": "holybro-m9n-gps-v2",
+      "slot": "gnss",
+      "name": "M9N GPS (standard, V2)",
+      "manufacturer": "Holybro",
+      "massG": 36.8,
+      "source": "https://docs.holybro.com/gps-and-rtk-system/m8n-m9n-m10-gps/standard-m10-m9n-m8n-gps/overview",
+      "notes": "Candidate GNSS module. TODO(human): confirm which GNSS module the team uses. u-blox M9N receiver with IST8310 compass, up to 4 GNSS. Same housing as the M10 V2 (φ51 × 18.5 mm, 36.8 g). Draws \"less than 200mA @ 5V\"; powerW = 0.2 A × 5 V, an upper bound.",
+      "specs": {
+        "powerW": 1,
+        "receiver": "u-blox M9N",
+        "compass": "IST8310",
+        "constellations": 4,
+        "inputVoltageV": "4.7-5.2"
+      },
+      "dimensionsMm": {
+        "lengthMm": 51,
+        "widthMm": 51,
+        "heightMm": 18.5
+      }
+    },
+    {
+      "id": "siyi-a8-mini",
+      "slot": "gimbalCamera",
+      "name": "A8 Mini 4K Gimbal Camera",
+      "manufacturer": "SIYI",
+      "massG": 95,
+      "source": "https://siyi.biz/en/product/tri-axis-single-camera-gimbal/a8-mini/spec/",
+      "notes": "3-axis stabilised gimbal camera (pitch -135° to +45°, yaw -160° to +160°, roll -30° to +30°). Power: average 5 W, peak (\"Summit\") 12 W; powerW uses the average. Working voltage 11–25.2 V (3S–6S).",
+      "specs": {
+        "powerW": 5,
+        "sensor": "Sony 1/1.7-inch 8 MP",
+        "videoResolution": "4K 25fps",
+        "gimbalAxes": 3,
+        "inputVoltageV": "11-25.2"
+      },
+      "dimensionsMm": {
+        "lengthMm": 55,
+        "widthMm": 55,
+        "heightMm": 70
+      }
+    },
+    {
+      "id": "unitree-l2",
+      "slot": "lidar",
+      "name": "4D LiDAR L2",
+      "manufacturer": "Unitree",
+      "massG": 230,
+      "source": "https://www.unitree.com/L2/",
+      "notes": "Chosen by the team for the game (2026-12-18); says nothing about the real aircraft. 360° × 96° field of view, 30 m range at 90 % reflectivity, 64 000 effective points/s, Ethernet UDP or TTL UART. Power 10 W (peak 13 W in self-heating mode); powerW uses 10 W. TODO(human): supply voltage is not stated on the product page.",
+      "specs": {
+        "powerW": 10,
+        "rangeM": 30,
+        "fovDeg": "360x96",
+        "pointsPerSecond": 64000,
+        "interface": "Ethernet UDP / TTL UART"
+      },
+      "dimensionsMm": {
+        "lengthMm": 75,
+        "widthMm": 75,
+        "heightMm": 65
+      }
+    }
+  ],
+  "referenceBuilds": [
+    {
+      "id": "zd550-class-reference",
+      "name": "ZD550-class reference",
+      "notes": "TODO(human): the exact bill of materials of the FlyZone-TwinResQ ZD550-class aircraft (frame, motor, ESC, propeller, battery, camera and receiver models) is not yet finalised (see docs/PROJECT_BRIEF.md §10). The six required slots here use real, compatible stand-in catalog parts matching a ~3 kg, 550 mm, PX4-on-Pixhawk quadcopter (approx. 2.76 kg all-up without wiring, GPS or payload; ~6.92 kg total max thrust). Camera and receiver are left null until confirmed.",
+      "slots": {
+        "frame": "readytosky-zd550",
+        "motor": "tmotor-mn3508-kv380",
+        "esc": "tmotor-air-40a",
+        "propeller": "tmotor-p14x4-8-cf",
+        "battery": "tattu-10000mah-6s-25c",
+        "flightController": "holybro-pixhawk-6c",
+        "camera": null,
+        "receiver": null,
+        "companionComputer": null,
+        "gnss": null,
+        "gimbalCamera": null,
+        "lidar": null
+      }
+    },
+    {
+      "id": "starter-compatible",
+      "name": "Starter compatible (500 mm 4S)",
+      "notes": "Coherent 500 mm 4S quadcopter build with all required specs populated; should pass every compatibility rule (approx. 1.42 kg all-up, ~5.33 kg total max thrust).",
+      "slots": {
+        "frame": "holybro-x500-v2",
+        "motor": "tmotor-air2216-ii-kv920",
+        "esc": "holybro-tekko32-f4-45a",
+        "propeller": "apc-10x4-5-mr",
+        "battery": "tattu-5200mah-4s-35c",
+        "flightController": "holybro-pixhawk-6c",
+        "camera": null,
+        "receiver": "radiomaster-rp1-v2",
+        "companionComputer": null,
+        "gnss": null,
+        "gimbalCamera": null,
+        "lidar": null
+      }
+    }
+  ]
+}
