@@ -29,6 +29,6 @@ it('passes a selected suggestion to the builder', async () => {
   });
   render(<AssistantPanel build={{}} evaluation={evaluation} onSuggest={select} />);
   fireEvent.click(screen.getByRole('button'));
-  fireEvent.click(await screen.findByRole('button', { name: 'frame-a' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Use frame-a' }));
   expect(select).toHaveBeenCalledWith('frame-a');
 });

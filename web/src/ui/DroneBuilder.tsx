@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { AssistantPanel } from '../assistant/AssistantPanel';
+import { findPart } from '../domain/catalog';
 import type { Catalog, Slot } from '../domain/types';
 import { BuildPanel } from './BuildPanel';
 import { CatalogPanel } from './CatalogPanel';
@@ -32,6 +34,12 @@ export function DroneBuilder({ catalog }: DroneBuilderProps) {
 
   const handleToggleFinding = (key: string) => {
     setSelectedFindingKey((prev) => (prev === key ? null : key));
+  };
+
+  // The assistant only suggests catalog ids; put the suggested part into its own slot.
+  const handleSuggest = (partId: string) => {
+    const part = findPart(catalog, partId);
+    if (part) replace(part.slot, part.id);
   };
 
   const handleReset = () => {
@@ -123,7 +131,12 @@ export function DroneBuilder({ catalog }: DroneBuilderProps) {
             onToggleFinding={handleToggleFinding}
           />
           <section className="assistant-slot" aria-label="Assistant">
-            {/* AssistantPanel mounts here (#23) */}
+            <AssistantPanel
+              build={build}
+              evaluation={evaluation}
+              onSuggest={handleSuggest}
+              partName={(id) => findPart(catalog, id)?.name ?? id}
+            />
           </section>
         </div>
       </main>

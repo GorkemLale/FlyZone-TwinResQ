@@ -787,3 +787,93 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Assistant panel (#23), styled with the builder's tokens. */
+.assistant-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  display: grid;
+  gap: 0.6rem;
+}
+.assistant-title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+.assistant-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.assistant-label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.assistant-input {
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 0.5rem 0.6rem;
+  resize: vertical;
+}
+.assistant-ask,
+.assistant-suggestion {
+  font: inherit;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.assistant-ask {
+  justify-self: start;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 0.45rem 0.9rem;
+}
+.assistant-ask:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.assistant-ask:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.assistant-input:focus-visible,
+.assistant-ask:focus-visible,
+.assistant-suggestion:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.assistant-output p {
+  margin: 0;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+.assistant-unavailable {
+  color: var(--text-secondary) !important;
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  padding: 0.5rem 0.6rem;
+}
+.assistant-suggestions {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.assistant-suggestion {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 0.2rem 0.55rem;
+  margin-right: 0.35rem;
+}

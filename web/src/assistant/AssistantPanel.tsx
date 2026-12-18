@@ -6,6 +6,8 @@ interface Props {
   build: Build;
   evaluation: Evaluation;
   onSuggest: (partId: string) => void;
+  /** Display name for a catalog id; defaults to the id. */
+  partName?: (partId: string) => string;
 }
 
 export function AssistantPanel(props: Props) {
@@ -13,7 +15,7 @@ export function AssistantPanel(props: Props) {
   return <QuestionForm key={JSON.stringify([props.build, props.evaluation])} {...props} />;
 }
 
-function QuestionForm({ build, evaluation, onSuggest }: Props) {
+function QuestionForm({ build, evaluation, onSuggest, partName = (id) => id }: Props) {
   const [question, setQuestion] = useState('');
   const [result, setResult] = useState<AssistantReply | 'loading' | 'failed' | null>(null);
 
@@ -27,23 +29,25 @@ function QuestionForm({ build, evaluation, onSuggest }: Props) {
   }
 
   return (
-    <section aria-label="Compatibility assistant">
-      <label>
+    <section className="assistant-panel" aria-label="Compatibility assistant">
+      <h2 className="assistant-title">Ask the assistant</h2>
+      <p className="assistant-hint">An AI explains the checks above in plain words. The checks decide; the assistant only advises.</p>
+      <label className="assistant-label">
         Your question (optional)
-        <textarea maxLength={500} value={question} onChange={e => setQuestion(e.target.value)} />
+        <textarea className="assistant-input" rows={2} maxLength={500} value={question} onChange={e => setQuestion(e.target.value)} />
       </label>
-      <button type="button" disabled={result === 'loading'} onClick={ask}>
+      <button type="button" className="assistant-ask" disabled={result === 'loading'} onClick={ask}>
         Ask the assistant
       </button>
-      <div aria-live="polite">
+      <div className="assistant-output" aria-live="polite">
         {result === 'loading' && <p>Thinking…</p>}
-        {result === 'failed' && <p>The assistant is unavailable right now; the compatibility checks above still work.</p>}
+        {result === 'failed' && <p className="assistant-unavailable">The assistant is unavailable right now; the compatibility checks above still work.</p>}
         {result && typeof result === 'object' && <>
           <p>{result.answer}</p>
-          <ul>
+          <ul className="assistant-suggestions">
             {result.suggestions.map(({ partId, reason }, index) => (
               <li key={index}>
-                <button type="button" onClick={() => onSuggest(partId)}>{partId}</button> {reason}
+                <button type="button" className="assistant-suggestion" onClick={() => onSuggest(partId)}>Use {partName(partId)}</button> {reason}
               </li>
             ))}
           </ul>
