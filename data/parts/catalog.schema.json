@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/GorkemLale/FlyZone-TwinResQ/data/parts/catalog.schema.json",
+  "title": "FlyZone-TwinResQ parts catalog",
+  "description": "One catalog shared by the web Drone Builder and the Unity hangar. Never invent specs: unknown values are null and explained in notes.",
+  "type": "object",
+  "required": ["version", "parts", "referenceBuilds"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "parts": { "type": "array", "items": { "$ref": "#/$defs/part" } },
+    "referenceBuilds": { "type": "array", "items": { "$ref": "#/$defs/referenceBuild" } }
+  },
+  "$defs": {
+    "nullableNumber": { "type": ["number", "null"], "minimum": 0 },
+    "nullableInteger": { "type": ["integer", "null"], "minimum": 0 },
+    "protocol": { "enum": ["PWM", "Oneshot125", "Multishot", "DShot150", "DShot300", "DShot600", "DShot1200"] },
+    "partBase": {
+      "type": "object",
+      "required": ["id", "slot", "name", "manufacturer", "massG", "source", "specs"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "slot": { "enum": ["frame", "motor", "esc", "propeller", "battery", "flightController", "camera", "receiver"] },
+        "name": { "type": "string", "minLength": 1 },
+        "manufacturer": { "type": "string", "minLength": 1 },
+        "massG": { "$ref": "#/$defs/nullableNumber", "description": "Mass of one unit in grams." },
+        "source": { "type": "string", "format": "uri", "description": "Datasheet or shop page the specs come from." },
+        "notes": { "type": "string" },
+        "specs": { "type": "object" }
+      }
+    },
+    "part": {
+      "allOf": [{ "$ref": "#/$defs/partBase" }],
+      "oneOf": [
+        { "properties": { "slot": { "const": "frame" }, "specs": { "type": "object", "additionalProperties": false,
+          "required": ["wheelbaseMm", "maxPropIn"],
+          "properties": { "wheelbaseMm": { "$ref": "#/$defs/nullableNumber" }, "maxPropIn": { "$ref": "#/$defs/nullableNumber" } } } } },
+        { "properties": { "slot": { "const": "motor" }, "specs": { "type": "object", "additionalProperties": false,
+          "required": ["kv", "minCells", "maxCells", "maxCurrentA", "maxThrustG"],
+          "properties": { "kv": { "$ref": "#/$defs/nullableNumber" }, "minCells": { "$ref": "#/$defs/nullableInteger" }, "maxCells": { "$ref": "#/$defs/nullableInteger" },
+            "maxCurrentA": { "$ref": "#/$defs/nullableNumber" }, "maxThrustG": { "$ref": "#/$defs/nullableNumber", "description": "Max thrust of one motor in grams with its recommended propeller." },
+            "hoverCurrentA": { "$ref": "#/$defs/nullableNumber", "description": "Current of one motor at hover for a typical take-off weight, from the thrust table." } } } } },
+        { "properties": { "slot": { "const": "esc" }, "specs": { "type": "object", "additionalProperties": false,
+          "required": ["channels", "continuousCurrentA", "minCells", "maxCells", "protocols"],
+          "properties": { "channels": { "enum": [1, 4] }, "continuousCurrentA": { "$ref": "#/$defs/nullableNumber" }, "burstCurrentA": { "$ref": "#/$defs/nullableNumber" },
+            "minCells": { "$ref": "#/$defs/nullableInteger" }, "maxCells": { "$ref": "#/$defs/nullableInteger" }, "protocols": { "type": "array", "items": { "$ref": "#/$defs/protocol" } } } } } },
+        { "properties": { "slot": { "const": "propeller" }, "specs": { "type": "object", "additionalProperties": false,
+          "required": ["diameterIn", "pitchIn", "blades"],
+          "properties": { "diameterIn": { "$ref": "#/$defs/nullableNumber" }, "pitchIn": { "$ref": "#/$defs/nullableNumber" }, "blades": { "$ref": "#/$defs/nullableInteger" } } } } },
+        { "properties": { "slot": { "const": "battery" }, "specs": { "type": "object", "additionalProperties": false,
+          "required": ["cells", "capacityMah", "chemistry"],
+          "properties": { "cells": { "$ref": "#/$defs/nullableInteger" }, "capacityMah": { "$ref": "#/$defs/nullableNumber" }, "cRating": { "$ref": "#/$defs/nullableNumber" },
+            "chemistry": { "enum": ["LiPo", "Li-ion", "LiHV", null] } } } } },
+        { "properties": { "slot": { "const": "flightController" }, "specs": { "type": "object", "additionalProperties": false,
+          "required": ["firmware", "escProtocols"],
+          "properties": { "firmware": { "type": "array", "items": { "enum": ["PX4", "ArduPilot", "Betaflight", "INAV"] } },
+            "escProtocols": { "type": "array", "items": { "$ref": "#/$defs/protocol" } }, "minCells": { "$ref": "#/$defs/nullableInteger" }, "maxCells": { "$ref": "#/$defs/nullableInteger" } } } } },
+        { "properties": { "slot": { "const": "camera" }, "specs": { "type": "object" } } },
+        { "properties": { "slot": { "const": "receiver" }, "specs": { "type": "object" } } }
+      ]
+    },
+    "referenceBuild": {
+      "type": "object",
+      "required": ["id", "name", "slots"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "name": { "type": "string" },
+        "notes": { "type": "string" },
+        "slots": { "$ref": "#/$defs/buildSlots" }
+      }
+    },
+    "buildSlots": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frame": { "type": ["string", "null"] }, "motor": { "type": ["string", "null"] }, "esc": { "type": ["string", "null"] },
+        "propeller": { "type": ["string", "null"] }, "battery": { "type": ["string", "null"] }, "flightController": { "type": ["string", "null"] },
+        "camera": { "type": ["string", "null"] }, "receiver": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
