@@ -1,3 +1,4 @@
+using UnityEngine;
 using System.Collections.Generic;
 using System.Globalization;
 using FlyZone.Core.Rules;
@@ -47,6 +48,18 @@ namespace FlyZone.UI.Hangar
         public static string Controls(bool overview) => overview
             ? "B  Bench     Click a stand or the bench"
             : "B  Bench     Click a row to see that part";
+
+        /// <summary>Warning when a part hangs below the landing gear, so the drone would land on it.</summary>
+        public static string RestingNote(string slot, float liftMm) => slot == null ? null
+            : $"! The {InSentence(SlotLabel(slot))} hangs {Mathf.Max(1, Mathf.RoundToInt(liftMm))} mm below the landing gear, so the drone would land on it.";
+
+        // "Gimbal camera" → "gimbal camera"; acronyms such as GNSS, LiDAR or FPV stay as they are.
+        static string InSentence(string label)
+        {
+            int capitals = 0;
+            foreach (char c in label) if (char.IsUpper(c)) capitals++;
+            return capitals > 1 ? label : char.ToLowerInvariant(label[0]) + label.Substring(1);
+        }
 
         public static string PartName(Part part) => part == null ? "—" : part.Name;
 

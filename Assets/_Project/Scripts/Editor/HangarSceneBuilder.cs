@@ -34,14 +34,15 @@ namespace FlyZone.EditorTools
             if (!AssetDatabase.IsValidFolder(Materials))
                 AssetDatabase.CreateFolder("Assets/_Project/Art/Materials", "Hangar");
 
-            var floor = Surface("Floor", new Color(.28f, .33f, .38f));
-            var wall = Surface("Wall", new Color(.62f, .68f, .72f));
-            var baseMat = Surface("Plinth", new Color(.12f, .17f, .22f));
-            var rim = Surface("Rim", new Color(.08f, .65f, .75f));
+            var floor = HangarLook.Surface("Floor", new Color(.24f, .27f, .3f), .55f);
+            var wall = HangarLook.Surface("Wall", new Color(.68f, .71f, .74f), .2f);
+            var baseMat = HangarLook.Surface("Plinth", new Color(.2f, .25f, .31f), .35f);
+            var rim = HangarLook.Surface("Rim", new Color(.08f, .65f, .75f), .5f, 0, new Color(.02f, .2f, .24f));
             // A light turntable top keeps dark parts (carbon, black plastic) readable.
-            var plate = Surface("Turntable", new Color(.62f, .64f, .67f));
-            var hover = Surface("Hover", new Color(1, .62f, .08f));
-            var benchTop = Surface("BenchTop", new Color(.78f, .72f, .62f));
+            var plate = HangarLook.Surface("Turntable", new Color(.62f, .64f, .67f), .5f, .4f);
+            var hover = HangarLook.Surface("Hover", new Color(1, .62f, .08f), .5f, 0, new Color(.6f, .3f, .02f));
+            var benchTop = HangarLook.Surface("BenchTop", new Color(.52f, .35f, .21f), .35f);
+            var benchLegs = HangarLook.Surface("BenchLegs", new Color(.3f, .32f, .35f), .6f, .8f);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Block("Floor", new Vector3(0, -.1f, 0), new Vector3(32, .2f, 16), floor);
@@ -62,15 +63,8 @@ namespace FlyZone.EditorTools
                 camera.transform.rotation, camera.orthographicSize);
             overview.Priority = 10;
 
-            var key = new GameObject("Key").AddComponent<Light>();
-            key.type = LightType.Directional;
-            key.transform.rotation = Quaternion.Euler(55, -30, 0);
-            key.shadows = LightShadows.Soft;
-            var fill = new GameObject("Fill").AddComponent<Light>();
-            fill.type = LightType.Point;
-            fill.transform.position = Vector3.up * 4;
-            fill.intensity = 4;
-            fill.range = 10;
+            HangarLook.Lighting(camera);
+            HangarLook.Room();
 
             var stands = new PartStand[parts.Length];
             var views = new CinemachineCamera[parts.Length];
@@ -100,7 +94,8 @@ namespace FlyZone.EditorTools
                 stand.Configure(part, pivot, ring, hover);
             }
 
-            var (bench, benchView) = HangarBenchBuilder.Build(parts, benchTop, baseMat, View);
+            var (bench, benchView) = HangarBenchBuilder.Build(parts, benchTop, benchLegs, View);
+            HangarLook.BenchProps(bench.transform, HangarBenchBuilder.TableHeight);
             var controller = camera.gameObject.AddComponent<HangarCameraController>();
             controller.Configure(settings, overview, stands, views, benchView);
             camera.gameObject.AddComponent<BenchInput>().Configure(controller, bench);
@@ -182,17 +177,6 @@ namespace FlyZone.EditorTools
                 positions[i] = new Vector3((i % columns - (columns - 1) * .5f) * 1.65f,
                     0, i < columns ? -2 : 2);
             return positions;
-        }
-
-        static Material Surface(string name, Color color)
-        {
-            string path = $"{Materials}/{name}.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material) return material;
-            if (File.Exists(path)) throw new IOException($"Unexpected asset at {path}");
-            material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
-            AssetDatabase.CreateAsset(material, path);
-            return material;
         }
 
         static void Block(string name, Vector3 position, Vector3 size, Material material)

@@ -80,6 +80,13 @@ namespace FlyZone.UI.Hangar
                 label.AddToClassList(BenchPanelViewModel.SeverityClass(finding));
                 findings.Add(label);
             }
+            var resting = BenchPanelViewModel.RestingNote(bench.RestingSlot, bench.LiftMm);
+            if (resting != null)
+            {
+                var label = new Label(resting);
+                label.AddToClassList("finding-warning");
+                findings.Add(label);
+            }
             var (status, ready) = BenchPanelViewModel.Status(build.HasErrors, build.Metrics);
             panel.Q<Label>("status").text = status;
             panel.EnableInClassList("is-ready", ready);

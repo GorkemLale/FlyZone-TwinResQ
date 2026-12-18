@@ -328,6 +328,7 @@ namespace FlyZone.EditorTools
         {
             // Unitree 4D LiDAR L2: 75 × 75 × 65 mm (catalog). TODO(human): colours approximated from photos.
             float w = Dim(d.width, 75), h = Dim(d.height, 65);
+            if (h < 40) { Rangefinder(k, d); return; }
             k.Box("Housing", new Vector3(0, 19, 0), new Vector3(w, 38, w), M.PlasticGraphite);
             k.Box("Bevel", new Vector3(0, 36.5f, 0), new Vector3(w - 6, 3, w - 6), M.PlasticGraphite);
             k.Ball("Window", new Vector3(0, 38, 0), new Vector3(w * .86f, (h - 38) * 2, w * .86f), M.Glass);
@@ -336,6 +337,29 @@ namespace FlyZone.EditorTools
             k.Box("Badge", new Vector3(0, 20, -w / 2 - .3f), new Vector3(22, 5, .6f), M.PlasticWhite, parent: acc);
             k.Cyl("Connector", new Vector3(0, 12, w / 2 + 4), 9, 8, M.Aluminium, Quaternion.Euler(90, 0, 0), acc);
             k.Rod("Cable", new Vector3(0, 12, w / 2 + 8), new Vector3(0, 4, w / 2 + 45), 5, M.WireBlack, acc);
+        }
+
+        // A single-point LiDAR rangefinder (TFmini-style): a small box with two lenses on its front (-Z).
+        static void Rangefinder(Kit k, Dimensions d)
+        {
+            float l = Dim(d.length, 42), w = Dim(d.width, 15), h = Dim(d.height, 16);
+            k.Box("Body", new Vector3(0, h / 2, 0), new Vector3(l, h, w), M.PlasticGraphite);
+            foreach (int s in new[] { -1, 1 })
+            {
+                k.Cyl("Lens", new Vector3(s * l * .22f, h / 2, -w / 2 - .6f), h * .72f, 1.2f, M.Glass, Quaternion.Euler(90, 0, 0));
+                k.Box("Tab", new Vector3(s * (l / 2 + 3), 1, 0), new Vector3(6, 2, w), M.PlasticGraphite);
+            }
+            var acc = k.Group(AccessoriesName);
+            k.Rod("Cable", new Vector3(0, h / 2, w / 2), new Vector3(0, 3, w / 2 + 30), 4, M.WireBlack, acc);
+        }
+
+        /// Four standoffs and a carbon plate that lift a LiDAR clear of the flight controller (mm, under parent).
+        internal static void Riser(Transform parent, float height)
+        {
+            var k = new Kit(parent);
+            k.Box("RiserPlate", new Vector3(0, -1.5f, 0), new Vector3(80, 3, 80), M.Carbon);
+            foreach (var c in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
+                k.Cyl("Standoff", new Vector3(c.x * 34, -height / 2, c.y * 34), 6, height - 3, M.Aluminium);
         }
 
         // ---- building blocks ----

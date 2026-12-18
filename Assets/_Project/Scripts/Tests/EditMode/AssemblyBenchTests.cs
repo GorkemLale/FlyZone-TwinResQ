@@ -155,6 +155,15 @@ namespace FlyZone.Tests.EditMode
     public sealed class BenchPanelTextTests
     {
         [Test]
+        public void RestingNoteNamesThePartAndKeepsAcronyms()
+        {
+            Assert.AreEqual("! The gimbal camera hangs 5 mm below the landing gear, so the drone would land on it.",
+                BenchPanelViewModel.RestingNote("gimbalCamera", 5.4f));
+            StringAssert.Contains("The GNSS hangs", BenchPanelViewModel.RestingNote("gnss", 3));
+            Assert.IsNull(BenchPanelViewModel.RestingNote(null, 0));
+        }
+
+        [Test]
         public void UnknownNumbersShowADashAndMissionPowerOnlyWhenPresent()
         {
             var lines = BenchPanelViewModel.Numbers(new Metrics { AllUpWeightG = 2840, HoverThrottle = .345 }).ToArray();
@@ -215,6 +224,98 @@ namespace FlyZone.Tests.EditMode
         public void TearDown()
         {
             foreach (var o in created) Object.DestroyImmediate(o);
+        }
+
+        static readonly string[] BodySlots =
+            { "battery", "flightController", "camera", "receiver", "companionComputer", "gnss", "gimbalCamera", "lidar" };
+
+        // Active renderers of one mount, as boxes in drone millimetres.
+        IEnumerable<Bounds> Boxes(BenchMount m)
+        {
+            var drone = m.mount.parent;
+            foreach (var r in m.mount.GetComponentsInChildren<Renderer>())
+            {
+                var b = new Bounds(drone.InverseTransformPoint(r.bounds.center), Vector3.Scale(r.bounds.size, new Vector3(1000, 1000, 1000)));
+                yield return b;
+            }
+        }
+
+        static bool Overlap(Bounds a, Bounds b, float tolerance) =>
+            Mathf.Min(a.max.x, b.max.x) - Mathf.Max(a.min.x, b.min.x) > tolerance &&
+            Mathf.Min(a.max.y, b.max.y) - Mathf.Max(a.min.y, b.min.y) > tolerance &&
+            Mathf.Min(a.max.z, b.max.z) - Mathf.Max(a.min.z, b.min.z) > tolerance;
+
+        // Issue #73: with the biggest parts on the ZD550, no two body parts touch and none enters a propeller disc.
+        [Test]
+        public void BodyPartsNeitherOverlapNorEnterAPropellerDisc(
+            [Values("siyi-a8-mini", "siyi-zr10", "siyi-zr30")] string gimbal,
+            [Values("unitree-l2", "livox-mid-360", "benewake-tfmini-s")] string lidar,
+            [Values("holybro-m10-gps-v2", "holybro-micro-m10-gps")] string gnss,
+            [Values("raspberry-pi-5", "modalai-voxl-2")] string companion)
+        {
+            foreach (var (slot, id) in new[]
+            {
+                ("motor", "tmotor-mn3508-kv380"), ("esc", "tmotor-air-40a"), ("propeller", "tmotor-p14x4-8-cf"),
+                ("battery", "tattu-10000mah-6s-25c"), ("flightController", "holybro-pixhawk-6c"), ("camera", "caddx-ratel-2"),
+                ("receiver", "radiomaster-rp1-v2"), ("companionComputer", companion), ("gnss", gnss),
+                ("gimbalCamera", gimbal), ("lidar", lidar),
+            })
+                Assert.IsTrue(bench.Install(slot, id), id);
+
+            var body = bench.Mounts.Where(m => BodySlots.Contains(m.slot)).ToArray();
+            for (int i = 0; i < body.Length; i++)
+            for (int j = i + 1; j < body.Length; j++)
+                foreach (var a in Boxes(body[i]))
+                foreach (var b in Boxes(body[j]))
+                    Assert.IsFalse(Overlap(a, b, 1.5f), $"{body[i].slot} touches {body[j].slot}");
+
+            float radius = (float)bench.Build.Part("propeller").DiameterIn.Value * 25.4f / 2;
+            foreach (var prop in bench.Mounts.Where(m => m.slot == "propeller"))
+            {
+                var centre = prop.mount.localPosition;
+                var discY = Boxes(prop).Aggregate((x, y) => { x.Encapsulate(y); return x; });
+                foreach (var m in body)
+                foreach (var b in Boxes(m))
+                {
+                    if (b.max.y < discY.min.y || b.min.y > discY.max.y) continue;
+                    float dx = Mathf.Max(b.min.x - centre.x, 0, centre.x - b.max.x);
+                    float dz = Mathf.Max(b.min.z - centre.z, 0, centre.z - b.max.z);
+                    Assert.Greater(dx * dx + dz * dz, radius * radius, $"{m.slot} is inside a propeller disc");
+                }
+            }
+        }
+
+        [Test]
+        public void APartWithKnownSizeShowsItsOwnModelAtRealSize()
+        {
+            Assert.IsTrue(bench.Install("gimbalCamera", "siyi-zr10"));
+            var mount = bench.Mounts.Single(m => m.slot == "gimbalCamera");
+            Assert.IsFalse(mount.visual.activeSelf, "the reference model is hidden");
+            var own = mount.variants.Single(v => v.partId == "siyi-zr10").visual;
+            Assert.IsTrue(own.activeSelf);
+            Assert.AreEqual(Vector3.one, own.transform.localScale);
+            var size = Boxes(mount).Aggregate((x, y) => { x.Encapsulate(y); return x; }).size;
+            Assert.AreEqual(78, size.y, 78 * .12f, "height from the catalog (plus the dampers)");
+            Assert.AreEqual(101, size.x, 101 * .12f, "width from the catalog");
+        }
+
+        [Test]
+        public void ATallGimbalCarriesTheDroneAndTheBenchSaysSo()
+        {
+            var drone = bench.Mounts[0].mount.parent;
+            float standing = drone.localPosition.y;
+            Assert.IsTrue(bench.Install("gimbalCamera", "siyi-zr30"));
+            Assert.AreEqual("gimbalCamera", bench.RestingSlot);
+            Assert.Greater(bench.LiftMm, 0);
+            Assert.AreEqual(standing + bench.LiftMm * .001f, drone.localPosition.y, 1e-5);
+            float lowest = bench.Mounts.Where(m => m.mount.gameObject.activeInHierarchy)
+                .SelectMany(m => m.mount.GetComponentsInChildren<Renderer>()).Min(r => r.bounds.min.y);
+            Assert.AreEqual(bench.transform.position.y + HangarBenchBuilder.TableHeight, lowest, .004f, "it rests on the table");
+
+            Assert.IsTrue(bench.Install("gimbalCamera", "siyi-a8-mini"));
+            Assert.IsNull(bench.RestingSlot);
+            Assert.AreEqual(0, bench.LiftMm);
+            Assert.AreEqual(standing, drone.localPosition.y, 1e-6);
         }
 
         [Test]

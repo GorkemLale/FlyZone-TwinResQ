@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FlyZone.Core.Rules;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Parts;
 using Unity.Cinemachine;
@@ -24,9 +25,13 @@ namespace FlyZone.EditorTools
         enum Anchor { Sit, Hang }
 
         // Frame model (HangarPartModels.Frame): arms at 200 mm, motor mounts top at 211 mm, 275 mm reach,
-        // top plate top at 219 mm, bottom plate bottom at 181 mm. Mission-part places are visual choices.
+        // top plate (170 × 190 mm) top at 219 mm, bottom plate bottom at 181 mm, leg tops at (±55, ±55).
         const float ArmY = 200, MountTop = 211, Reach = 275, TopPlate = 219, BottomPlate = 181;
+        internal const float RiserHeight = 40;
 
+        // Placed so that the largest catalog parts neither overlap nor enter a propeller disc (a test checks it):
+        // the top deck carries the flight controller, receiver, GNSS mast and a LiDAR riser; under the frame
+        // hang the battery (along X, between the legs), the gimbal at the front and the companion at the rear.
         static IEnumerable<(string slot, Vector3 at, Quaternion turn, Anchor anchor)> Layout()
         {
             yield return ("frame", Vector3.zero, Quaternion.identity, Anchor.Sit);
@@ -39,15 +44,17 @@ namespace FlyZone.EditorTools
                 yield return ("propeller", dir * Reach + Vector3.up * (MountTop + 30), Quaternion.Euler(0, 45 + 90 * i, 0), Anchor.Sit);
                 yield return ("esc", dir * 150 + Vector3.up * (ArmY - 8), Quaternion.LookRotation(dir) * Quaternion.Euler(0, 90, 0), Anchor.Hang);
             }
-            // Leads to the rear; the arrow on the flight controller points forward (-Z).
-            yield return ("battery", Vector3.up * BottomPlate, Quaternion.Euler(0, -90, 0), Anchor.Hang);
-            yield return ("flightController", Vector3.up * TopPlate, Quaternion.Euler(0, 180, 0), Anchor.Sit);
-            yield return ("camera", new Vector3(0, BottomPlate + 2, -100), Quaternion.identity, Anchor.Sit);
-            yield return ("receiver", new Vector3(62, TopPlate, 20), Quaternion.Euler(0, 90, 0), Anchor.Sit);
-            yield return ("companionComputer", new Vector3(0, TopPlate, 72), Quaternion.identity, Anchor.Sit);
-            yield return ("gnss", new Vector3(-70, TopPlate, 80), Quaternion.identity, Anchor.Sit);
-            yield return ("gimbalCamera", new Vector3(0, BottomPlate, -128), Quaternion.identity, Anchor.Hang);
-            yield return ("lidar", new Vector3(0, TopPlate, -82), Quaternion.identity, Anchor.Sit);
+            yield return ("battery", Vector3.up * BottomPlate, Quaternion.identity, Anchor.Hang);
+            // The arrow on the flight controller points forward (-Z).
+            yield return ("flightController", new Vector3(0, TopPlate, -10), Quaternion.Euler(0, 180, 0), Anchor.Sit);
+            // Between the plates, lens out at the front.
+            yield return ("camera", new Vector3(0, BottomPlate + 2, -80), Quaternion.identity, Anchor.Sit);
+            yield return ("receiver", new Vector3(62, TopPlate, -50), Quaternion.Euler(0, 90, 0), Anchor.Sit);
+            yield return ("companionComputer", new Vector3(0, BottomPlate, 80), Quaternion.identity, Anchor.Hang);
+            yield return ("gnss", new Vector3(0, TopPlate, 72), Quaternion.identity, Anchor.Sit);
+            yield return ("gimbalCamera", new Vector3(0, BottomPlate, -88), Quaternion.identity, Anchor.Hang);
+            // Turned so its cable leaves to the right, away from the GNSS mast.
+            yield return ("lidar", new Vector3(0, TopPlate + RiserHeight, -10), Quaternion.Euler(0, 90, 0), Anchor.Sit);
         }
 
         internal static (AssemblyBench bench, CinemachineCamera view) Build(PartDefinition[] parts,
@@ -63,6 +70,7 @@ namespace FlyZone.EditorTools
             drone.localScale = Vector3.one * .001f;
 
             var bySlot = parts.ToDictionary(p => p.data.slot);
+            var catalog = Catalog.Parse(CatalogAsset().text);
             var mounts = new List<BenchMount>();
             int n = 0;
             foreach (var (slot, at, turn, anchor) in Layout())
@@ -71,17 +79,16 @@ namespace FlyZone.EditorTools
                 var mount = new GameObject($"Mount_{slot}_{n++}").transform;
                 mount.SetParent(drone, false);
                 mount.localPosition = at;
-                var visual = new GameObject("Visual").transform;
-                visual.SetParent(mount, false);
-                visual.localRotation = turn;
-                var model = HangarPartModels.BuildRaw(visual, part);
-                var bounds = HangarPartModels.WorldBounds(model);
-                var target = mount.position;
-                model.position += new Vector3(target.x - bounds.center.x,
-                    target.y - (anchor == Anchor.Sit ? bounds.min.y : bounds.max.y), target.z - bounds.center.z);
+                var visual = Visual(mount, "Visual", part, turn, anchor);
+                // Parts with known sizes get their own model, built to size by the same model code.
+                var variants = catalog.Parts
+                    .Where(p => p.Slot == slot && p.Id != part.id && HasSize(p) && slot != "frame" && slot != "propeller")
+                    .Select(p => new BenchVariant { partId = p.Id, visual = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor) })
+                    .ToArray();
+                foreach (var v in variants) v.visual.SetActive(false);
                 mounts.Add(new BenchMount
                 {
-                    slot = slot, mount = mount, visual = visual.gameObject, basePosition = at, referenceId = part.id
+                    slot = slot, mount = mount, visual = visual, basePosition = at, referenceId = part.id, variants = variants,
                 });
             }
 
@@ -94,6 +101,31 @@ namespace FlyZone.EditorTools
                 rotation, .46f);
             return (bench, camera);
         }
+
+        static GameObject Visual(Transform mount, string name, PartDefinitionData part, Quaternion turn, Anchor anchor)
+        {
+            var visual = new GameObject(name).transform;
+            visual.SetParent(mount, false);
+            visual.localRotation = turn;
+            var model = HangarPartModels.BuildRaw(visual, part);
+            var bounds = HangarPartModels.WorldBounds(model);
+            var target = mount.position;
+            model.position += new Vector3(target.x - bounds.center.x,
+                target.y - (anchor == Anchor.Sit ? bounds.min.y : bounds.max.y), target.z - bounds.center.z);
+            if (part.slot == "lidar") HangarPartModels.Riser(visual, RiserHeight);
+            return visual.gameObject;
+        }
+
+        static bool HasSize(Part p) => p.LengthMm.HasValue || p.WidthMm.HasValue || p.HeightMm.HasValue;
+
+        static PartDefinitionData Data(Part p) => new PartDefinitionData
+        {
+            slot = p.Slot, id = p.Id, displayName = p.Name,
+            dimensionsMm = new Dimensions
+            {
+                length = new Measurement(p.LengthMm), width = new Measurement(p.WidthMm), height = new Measurement(p.HeightMm),
+            },
+        };
 
         static void Table(Transform parent, Material top, Material legs)
         {

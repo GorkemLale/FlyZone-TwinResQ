@@ -13,9 +13,18 @@ namespace FlyZone.Hangar.Bench
     {
         public string slot;
         public Transform mount;   // moves with the frame size
-        public GameObject visual; // the reference model, scaled per variant
+        public GameObject visual; // the reference model, scaled per variant that has no model of its own
         public Vector3 basePosition;
         public string referenceId;
+        public BenchVariant[] variants = Array.Empty<BenchVariant>(); // parts with known sizes, built to size
+    }
+
+    /// <summary>A part's own bench model, built at its real size from the catalog dimensions.</summary>
+    [Serializable]
+    public sealed class BenchVariant
+    {
+        public string partId;
+        public GameObject visual;
     }
 
     /// <summary>
@@ -27,6 +36,8 @@ namespace FlyZone.Hangar.Bench
         [SerializeField] TextAsset catalogJson;
         [SerializeField] BenchMount[] mounts = Array.Empty<BenchMount>();
         [SerializeField] string startFrameId;
+        [SerializeField, Tooltip("Local height of the bench drone when it stands on its skids.")]
+        float restHeight;
 
         public event Action Changed;
 
@@ -38,6 +49,7 @@ namespace FlyZone.Hangar.Bench
             catalogJson = catalogSource;
             mounts = benchMounts;
             startFrameId = frameId;
+            restHeight = Drone != null ? Drone.localPosition.y : 0;
             catalog = null;
             build = null;
         }
@@ -45,6 +57,13 @@ namespace FlyZone.Hangar.Bench
         public Catalog Catalog { get { Ensure(); return catalog; } }
         public DroneBuild Build { get { Ensure(); return build; } }
         public BenchMount[] Mounts => mounts;
+
+        /// <summary>How far a part hangs below the skids, in millimetres (0 when the drone stands on its skids).</summary>
+        public float LiftMm { get; private set; }
+        /// <summary>The slot of the part the drone rests on instead of its skids, or null.</summary>
+        public string RestingSlot { get; private set; }
+
+        Transform Drone => mounts.Length > 0 && mounts[0].mount != null ? mounts[0].mount.parent : null;
 
         // Lazy, so presenters can bind in their OnEnable whatever the scene's Awake order.
         void Ensure()
@@ -97,10 +116,39 @@ namespace FlyZone.Hangar.Bench
             foreach (var m in mounts)
             {
                 var part = build.Part(m.slot);
-                m.visual.SetActive(part != null);
+                GameObject own = null;
+                foreach (var v in m.variants ?? Array.Empty<BenchVariant>())
+                    if (part != null && v.partId == part.Id) own = v.visual;
+                foreach (var v in m.variants ?? Array.Empty<BenchVariant>())
+                    v.visual.SetActive(v.visual == own);
+                m.visual.SetActive(part != null && own == null);
                 if (m.slot != "frame") m.mount.localPosition = m.basePosition * size;
-                if (part != null) m.visual.transform.localScale = BenchScale.Of(part, Find(m.slot, m.referenceId));
+                if (part != null && own == null) m.visual.transform.localScale = BenchScale.Of(part, Find(m.slot, m.referenceId));
             }
+            RestOnLowestPart();
+        }
+
+        // A part that hangs below the skids (a tall gimbal, a big battery on a small frame) carries the drone,
+        // as it would on a real table.
+        void RestOnLowestPart()
+        {
+            var drone = Drone;
+            if (drone == null) return;
+            drone.localPosition = new Vector3(drone.localPosition.x, restHeight, drone.localPosition.z);
+            float lowest = 0;
+            string slot = null;
+            foreach (var m in mounts)
+            {
+                if (m.slot == "frame" || build.Part(m.slot) == null) continue;
+                foreach (var r in m.mount.GetComponentsInChildren<Renderer>())
+                {
+                    float y = drone.InverseTransformPoint(new Vector3(drone.position.x, r.bounds.min.y, drone.position.z)).y;
+                    if (y < lowest - .5f) { lowest = y; slot = m.slot; }
+                }
+            }
+            LiftMm = -lowest;
+            RestingSlot = slot;
+            drone.localPosition += Vector3.up * (LiftMm * drone.localScale.y);
         }
 
         Part Reference(string slot) => Find(slot, mounts.FirstOrDefault(m => m.slot == slot)?.referenceId);
