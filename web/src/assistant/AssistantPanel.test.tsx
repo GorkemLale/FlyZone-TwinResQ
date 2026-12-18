@@ -9,7 +9,7 @@ afterEach(cleanup);
 const evaluation = {
   findings: [],
   metrics: { allUpWeightG: null, totalMaxThrustG: null, thrustToWeight: null,
-    hoverThrottle: null, flightTimeMin: null },
+    hoverThrottle: null, flightTimeMin: null, payloadPowerW: null },
 };
 
 it('keeps the panel usable after a failure', async () => {

@@ -21,6 +21,9 @@ export const fixtureCatalog: Catalog = {
     { id: 'fixture-battery-6s', slot: 'battery', name: 'Fixture 6S 5000 mAh', manufacturer: 'Fixture', massG: 750, source: src('battery-6s'), specs: { cells: 6, capacityMah: 5000, cRating: 30, chemistry: 'LiPo' } },
     { id: 'fixture-fc-px4', slot: 'flightController', name: 'Fixture PX4 flight controller', manufacturer: 'Fixture', massG: 40, source: src('fc-px4'), specs: { firmware: ['PX4', 'ArduPilot'], escProtocols: ['PWM', 'DShot600'] } },
     { id: 'fixture-fc-dshot-only', slot: 'flightController', name: 'Fixture DShot-only flight controller', manufacturer: 'Fixture', massG: 8, source: src('fc-dshot'), specs: { firmware: ['Betaflight'], escProtocols: ['DShot300', 'DShot600'] } },
+    { id: 'fixture-lidar-10w', slot: 'lidar', name: 'Fixture 10 W LiDAR', manufacturer: 'Fixture', massG: 200, source: src('lidar-10w'), specs: { powerW: 10 }, dimensionsMm: { lengthMm: 70, widthMm: 70, heightMm: 60 } },
+    { id: 'fixture-gnss-1w', slot: 'gnss', name: 'Fixture 1 W GNSS', manufacturer: 'Fixture', massG: 30, source: src('gnss-1w'), specs: { powerW: 1 } },
+    { id: 'fixture-computer-unknown-power', slot: 'companionComputer', name: 'Fixture computer with unknown power', manufacturer: 'Fixture', massG: 50, source: src('computer'), specs: { powerW: null } },
   ],
   referenceBuilds: [
     {

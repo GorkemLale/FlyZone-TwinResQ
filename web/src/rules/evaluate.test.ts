@@ -10,7 +10,7 @@ function run(changes: Build = {}, catalog = fixtureCatalog) {
   return evaluate({ ...good, ...changes }, catalog);
 }
 
-it('accepts the compatible build and calculates all five metrics', () => {
+it('accepts the compatible build and calculates all metrics', () => {
   const { findings, metrics } = run();
   expect(findings).toEqual([]);
   expect(metrics.allUpWeightG).toBeCloseTo(1700);
@@ -18,6 +18,7 @@ it('accepts the compatible build and calculates all five metrics', () => {
   expect(metrics.thrustToWeight).toBeCloseTo(3.52941, 4);
   expect(metrics.hoverThrottle).toBeCloseTo(0.28333, 4);
   expect(metrics.flightTimeMin).toBeCloseTo(15);
+  expect(metrics.payloadPowerW).toBe(0);
 });
 
 it('replaces four 25 g ESCs with one 15 g board', () => {
@@ -30,7 +31,7 @@ it('reports only required slots in order for an empty build', () => {
   const { findings, metrics } = evaluate({}, fixtureCatalog);
   expect(findings.map(f => [f.ruleId, f.severity, ...f.slots])).toEqual(
     REQUIRED_SLOTS.map(slot => ['missing-slot', 'error', slot]));
-  expect(Object.values(metrics)).toEqual([null, null, null, null, null]);
+  expect(Object.values(metrics)).toEqual([null, null, null, null, null, 0]); // no mission parts: 0 W
 });
 
 it('checks both upper cell limits and names the parts', () => {
@@ -81,7 +82,7 @@ it('reports missing motor data without guessing any metrics', () => {
   ]);
   expect(findings.every(f => f.severity === 'info')).toBe(true);
   expect(findings[2].message).toContain('Fixture motor with unknown specs');
-  expect(Object.values(metrics)).toEqual([null, null, null, null, null]);
+  expect(Object.values(metrics)).toEqual([null, null, null, null, null, 0]); // no mission parts: 0 W
 });
 
 it('keeps independent metrics when battery, frame and ESC data are unknown', () => {
@@ -125,7 +126,38 @@ it('counts an optional camera once and isolates unknown weight', () => {
   expect(findings).toMatchObject([{ severity: 'info', partIds: [camera.id] }]);
   expect(metrics).toEqual({
     allUpWeightG: null, totalMaxThrustG: 6000, thrustToWeight: null, hoverThrottle: null, flightTimeMin: 15,
+    payloadPowerW: 0,
   });
+});
+
+it('adds a mission part\'s mass and power draw without new compatibility findings', () => {
+  const { findings, metrics } = run({ lidar: 'fixture-lidar-10w', gnss: 'fixture-gnss-1w' });
+  expect(findings).toEqual([]);
+  expect(metrics.allUpWeightG).toBeCloseTo(1700 + 200 + 30);
+  expect(metrics.payloadPowerW).toBeCloseTo(11);
+  // 11 W from a 4S LiPo (4 × 3.7 V) is 0.743 A on top of the 16 A hover current.
+  expect(metrics.flightTimeMin).toBeCloseTo((5 * 0.8) / (16 + 11 / 14.8) * 60, 4);
+});
+
+it('reports unknown mission power and leaves flight time unknown', () => {
+  const { findings, metrics } = run({ companionComputer: 'fixture-computer-unknown-power' });
+  expect(findings).toMatchObject([
+    { ruleId: 'unknown-power', severity: 'info', partIds: ['fixture-computer-unknown-power'] },
+  ]);
+  expect(metrics.payloadPowerW).toBeNull();
+  expect(metrics.flightTimeMin).toBeNull();
+  expect(metrics.allUpWeightG).toBeCloseTo(1750);
+});
+
+it('needs the pack voltage to include mission power in flight time', () => {
+  const catalog = structuredClone(fixtureCatalog);
+  const battery = catalog.parts.find(part => part.id === 'fixture-battery-4s')!;
+  if (battery.slot !== 'battery') throw new Error('fixture battery missing');
+  battery.specs.chemistry = null;
+  const { findings, metrics } = run({ lidar: 'fixture-lidar-10w' }, catalog);
+  expect(findings).toMatchObject([{ ruleId: 'pack-voltage', severity: 'info', partIds: ['fixture-battery-4s'] }]);
+  expect(metrics.flightTimeMin).toBeNull();
+  expect(run({}, catalog).metrics.flightTimeMin).toBeCloseTo(15);
 });
 
 it('cellRange collapses an equal range to one number', () => {

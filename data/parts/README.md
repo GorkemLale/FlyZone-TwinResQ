@@ -2,7 +2,7 @@
 
 `catalog.json` is the single shared catalog of real, purchasable drone parts used by both the web Drone Builder (`web/`) and, later, the Unity hangar (`PartDefinition` ScriptableObjects). Its structure is enforced by `catalog.schema.json` and mirrored in `web/src/domain/types.ts`.
 
-The catalog covers six required slots (`frame`, `motor`, `esc`, `propeller`, `battery`, `flightController`) and two optional slots (`camera`, `receiver`), plus `referenceBuilds`. Most parts target a coherent 450–650 mm multirotor class (matching the ~3 kg ZD550-class PX4 reference aircraft), with a handful of parts from other classes (such as a 5-inch FPV frame, a 6S-only motor, a 15 A ESC, oversized 16-inch propellers, and PWM-only / DShot-only flight controllers) so the compatibility rules engine can be tested against real mismatches.
+The catalog covers six required slots (`frame`, `motor`, `esc`, `propeller`, `battery`, `flightController`), two optional flight slots (`camera`, `receiver`) and four optional mission slots (`companionComputer`, `gnss`, `gimbalCamera`, `lidar`), plus `referenceBuilds`. Most parts target a coherent 450–650 mm multirotor class (matching the ~3 kg ZD550-class PX4 reference aircraft), with a handful of parts from other classes (such as a 5-inch FPV frame, a 6S-only motor, a 15 A ESC, oversized 16-inch propellers, and PWM-only / DShot-only flight controllers) so the compatibility rules engine can be tested against real mismatches.
 
 ## Sourcing rule: every value must be on the source page
 
@@ -10,6 +10,12 @@ The catalog covers six required slots (`frame`, `motor`, `esc`, `propeller`, `ba
 - **Unknown values are `null`.** If the source page does not state a value, set it to `null` and explain why in `notes` (with a `TODO(human)` marker when human verification or measurement is needed). Never estimate silently.
 - **Document unit conversions.** Units are grams (`massG`, `maxThrustG`), millimetres (`wheelbaseMm`), inches (`maxPropIn`, `diameterIn`, `pitchIn`), amps (`maxCurrentA`, `hoverCurrentA`, `continuousCurrentA`, `burstCurrentA`), and mAh (`capacityMah`). If a source reports ounces or another unit, convert explicitly and record the original value in `notes`.
 - **Single-unit mass.** `massG` is the mass of **one** unit. Quadcopter quantities (4 motors, 4 propellers, 4 single ESCs vs 1 4-in-1 ESC) are applied by the consumer.
+
+## Mission parts and dimensions
+
+- **Mission slots** (`companionComputer`, `gnss`, `gimbalCamera`, `lidar`) need `specs.powerW`: the power drawn from the flight battery in watts. Use the datasheet's typical or average value; if the page gives only a maximum or a supply rating, use that and say so in `notes`. The rules engine only adds a mission part's mass and power draw (power lowers the flight-time estimate); it runs no compatibility checks on them.
+- **Candidates.** Until the team confirms its products, the companion computer and GNSS parts are candidates marked `TODO(human)`. The LiDAR (Unitree L2) was chosen for the game on 2026-12-18; it says nothing about the real aircraft.
+- **`dimensionsMm`** (`lengthMm`, `widthMm`, `heightMm`) is the outer size of one unit, used by the Unity 3D model. A round part gives its diameter as length and width. If the dimensions come from another page than `source`, put that page in `dimensionsSource`. Every mission part has `dimensionsMm` (with `null` values plus `TODO(human)` when the source does not state them).
 
 ## How to add a part
 

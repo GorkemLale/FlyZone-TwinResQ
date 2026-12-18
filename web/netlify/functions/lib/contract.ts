@@ -3,7 +3,7 @@ import type { AssistantRequest, AssistantReply } from '../../../src/assistant/as
 
 type Parts = readonly { id: string; name: string }[];
 const metrics: (keyof Metrics)[] = [
-  'allUpWeightG', 'totalMaxThrustG', 'thrustToWeight', 'hoverThrottle', 'flightTimeMin',
+  'allUpWeightG', 'totalMaxThrustG', 'thrustToWeight', 'hoverThrottle', 'flightTimeMin', 'payloadPowerW',
 ];
 
 function record(value: unknown): value is Record<string, unknown> {

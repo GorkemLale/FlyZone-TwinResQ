@@ -11,7 +11,7 @@ it.each([[503, 'unavailable'], [429, 'rate-limited'], [0, 'network']] as const)(
       : vi.fn().mockRejectedValue(new Error()));
     await expect(askAssistant({ build: {}, findings: [], metrics: {
       allUpWeightG: null, totalMaxThrustG: null, thrustToWeight: null,
-      hoverThrottle: null, flightTimeMin: null,
+      hoverThrottle: null, flightTimeMin: null, payloadPowerW: null,
     } })).rejects.toMatchObject({ code });
   });
 

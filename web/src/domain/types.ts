@@ -10,11 +10,15 @@ export const SLOTS = [
   'flightController',
   'camera',
   'receiver',
+  'companionComputer',
+  'gnss',
+  'gimbalCamera',
+  'lidar',
 ] as const;
 
 export type Slot = (typeof SLOTS)[number];
 
-/** Slots a build needs before it can fly. Camera and receiver are optional. */
+/** Slots a build needs before it can fly. Every other slot is optional. */
 export const REQUIRED_SLOTS: readonly Slot[] = [
   'frame',
   'motor',
@@ -23,6 +27,11 @@ export const REQUIRED_SLOTS: readonly Slot[] = [
   'battery',
   'flightController',
 ];
+
+/** Optional mission parts. The rules engine only adds their mass and power draw. */
+export const MISSION_SLOTS = ['companionComputer', 'gnss', 'gimbalCamera', 'lidar'] as const;
+
+export type MissionSlot = (typeof MISSION_SLOTS)[number];
 
 /** Units of a slot's part on a quadcopter (motors and propellers come four at a time). */
 export const QUAD_MOTOR_COUNT = 4;
@@ -89,6 +98,18 @@ export interface FlightControllerSpecs {
 
 export type OptionalSpecs = Record<string, unknown>;
 
+export interface MissionSpecs extends OptionalSpecs {
+  /** Power drawn from the flight battery in watts (typical, or the stated maximum; see the part's notes). */
+  powerW: Maybe<number>;
+}
+
+/** Outer size of one unit in millimetres. A round part gives its diameter as length and width. */
+export interface DimensionsMm {
+  lengthMm: Maybe<number>;
+  widthMm: Maybe<number>;
+  heightMm: Maybe<number>;
+}
+
 interface PartBase<S extends Slot, Specs> {
   id: string;
   slot: S;
@@ -100,6 +121,9 @@ interface PartBase<S extends Slot, Specs> {
   source: string;
   notes?: string;
   specs: Specs;
+  dimensionsMm?: DimensionsMm;
+  /** Page the dimensions come from, when it is not `source`. */
+  dimensionsSource?: string;
 }
 
 export type FramePart = PartBase<'frame', FrameSpecs>;
@@ -110,6 +134,11 @@ export type BatteryPart = PartBase<'battery', BatterySpecs>;
 export type FlightControllerPart = PartBase<'flightController', FlightControllerSpecs>;
 export type CameraPart = PartBase<'camera', OptionalSpecs>;
 export type ReceiverPart = PartBase<'receiver', OptionalSpecs>;
+export type CompanionComputerPart = PartBase<'companionComputer', MissionSpecs>;
+export type GnssPart = PartBase<'gnss', MissionSpecs>;
+export type GimbalCameraPart = PartBase<'gimbalCamera', MissionSpecs>;
+export type LidarPart = PartBase<'lidar', MissionSpecs>;
+export type MissionPart = CompanionComputerPart | GnssPart | GimbalCameraPart | LidarPart;
 
 export type Part =
   | FramePart
@@ -119,7 +148,8 @@ export type Part =
   | BatteryPart
   | FlightControllerPart
   | CameraPart
-  | ReceiverPart;
+  | ReceiverPart
+  | MissionPart;
 
 export type PartOfSlot<S extends Slot> = Extract<Part, { slot: S }>;
 
@@ -162,8 +192,10 @@ export interface Metrics {
   thrustToWeight: Maybe<number>;
   /** Estimated hover throttle, 0..1. */
   hoverThrottle: Maybe<number>;
-  /** Estimated hover flight time in minutes. */
+  /** Estimated hover flight time in minutes, including the mission parts' power draw. */
   flightTimeMin: Maybe<number>;
+  /** Power drawn by the mission parts in watts (0 when none is chosen). */
+  payloadPowerW: Maybe<number>;
 }
 
 export interface Evaluation {

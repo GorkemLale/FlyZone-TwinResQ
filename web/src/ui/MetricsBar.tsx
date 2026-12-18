@@ -1,5 +1,5 @@
 import type { Metrics } from '../domain/types';
-import { formatGrams, formatMinutes, formatPercent, formatRatio } from './format';
+import { formatGrams, formatMinutes, formatPercent, formatRatio, formatWatts } from './format';
 
 interface MetricsBarProps {
   metrics: Metrics;
@@ -12,6 +12,11 @@ export function MetricsBar({ metrics }: MetricsBarProps) {
     { label: 'Thrust / weight', value: formatRatio(metrics.thrustToWeight), title: 'Thrust-to-weight ratio' },
     { label: 'Hover throttle', value: formatPercent(metrics.hoverThrottle), title: 'Estimated hover throttle' },
     { label: 'Flight time', value: formatMinutes(metrics.flightTimeMin), title: 'Estimated hover flight time' },
+    {
+      label: 'Payload power',
+      value: metrics.payloadPowerW === null ? '—' : formatWatts(metrics.payloadPowerW),
+      title: 'Power drawn by the mission parts',
+    },
   ];
 
   return (
