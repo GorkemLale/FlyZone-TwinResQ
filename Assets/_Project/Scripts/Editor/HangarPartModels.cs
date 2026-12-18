@@ -298,17 +298,20 @@ namespace FlyZone.EditorTools
         {
             // SIYI A8 mini: 55 × 55 × 70 mm (catalog), mounted upside down under the airframe.
             float w = Dim(d.width, 55), h = Dim(d.height, 70);
+            // Yaw motor under the plate, an L-shaped arm out to one side and down, and the pitch motor
+            // holding the camera ball. Arm layout is visual, not measured.
+            float armX = w / 2 - 6, camY = 20, camR = 20;
             k.Box("MountPlate", new Vector3(0, h - 2, 0), new Vector3(w, 4, w), M.PlasticDark);
             k.Cyl("YawMotor", new Vector3(0, h - 10, 0), 30, 12, M.PlasticGrey);
-            k.Box("Arm", new Vector3(w / 2 - 6, h - 26, 0), new Vector3(9, 30, 16), M.PlasticGrey);
-            k.Cyl("RollMotor", new Vector3(w / 2 - 9, 21, 0), 24, 9, M.PlasticGrey, Quaternion.Euler(0, 0, 90));
-            k.Ball("Camera", new Vector3(-2, 20, 0), new Vector3(40, 40, 40), M.PlasticDark);
-            k.Cyl("Lens", new Vector3(-2, 20, -20), 18, 7, M.AnodBlack, Quaternion.Euler(90, 0, 0));
+            k.Box("ArmTop", new Vector3(armX / 2, h - 19, 0), new Vector3(armX + 9, 6, 16), M.PlasticGrey);
+            k.Box("Arm", new Vector3(armX, (camY + h - 16) / 2, 0), new Vector3(9, h - 16 - camY, 16), M.PlasticGrey);
+            k.Cyl("PitchMotor", new Vector3(armX - 4, camY, 0), 24, 9, M.PlasticGrey, Quaternion.Euler(0, 0, 90));
+            k.Ball("Camera", new Vector3(-2, camY, 0), new Vector3(camR * 2, camR * 2, camR * 2), M.PlasticDark);
+            k.Cyl("Lens", new Vector3(-2, camY, -camR), 18, 7, M.AnodBlack, Quaternion.Euler(90, 0, 0));
             var acc = k.Group(AccessoriesName);
-            k.Cyl("Glass", new Vector3(-2, 20, -23.7f), 13, .6f, M.Glass, Quaternion.Euler(90, 0, 0), acc);
+            k.Cyl("Glass", new Vector3(-2, camY, -camR - 3.7f), 13, .6f, M.Glass, Quaternion.Euler(90, 0, 0), acc);
             foreach (var c in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
                 k.Ball("Damper", new Vector3(c.x * (w / 2 - 6), h + 3, c.y * (w / 2 - 6)), new Vector3(8, 7, 8), M.Foam, acc);
-            k.Box("Logo", new Vector3(-2, 31, -14), new Vector3(12, 3, .5f), M.PlasticWhite, Quaternion.Euler(-30, 0, 0), acc);
         }
 
         static void Lidar(Kit k, Dimensions d)
