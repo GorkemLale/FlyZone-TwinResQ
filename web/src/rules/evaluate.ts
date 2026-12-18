@@ -1,0 +1,78 @@
+import { QUAD_MOTOR_COUNT, REQUIRED_SLOTS, SLOTS } from '../domain/types';
+import type { Evaluate, Finding, Part, Severity } from '../domain/types';
+import { checkCells, checkCurrent, checkDiameter, checkProtocols, checkThrust, finding } from './checks';
+import { USABLE_CAPACITY } from './thresholds';
+
+const order: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
+
+function quantity(part: Part): number {
+  if (part.slot === 'esc') return QUAD_MOTOR_COUNT / part.specs.channels;
+  return part.slot === 'motor' || part.slot === 'propeller' ? QUAD_MOTOR_COUNT : 1;
+}
+
+function weight(parts: Part[]): number | null {
+  let total = 0;
+  for (const part of parts) {
+    if (part.massG === null) return null;
+    total += part.massG * quantity(part);
+  }
+  return parts.length ? total : null;
+}
+
+export const evaluate: Evaluate = (build, catalog) => {
+  const parts = SLOTS.flatMap(slot =>
+    catalog.parts.find(part => part.slot === slot && part.id === build[slot]) ?? []);
+  const findings: Finding[] = [];
+  for (const slot of REQUIRED_SLOTS) {
+    if (parts.some(part => part.slot === slot)) continue;
+    const label = slot === 'flightController' ? 'flight controller' : slot === 'esc' ? 'ESC' : slot;
+    findings.push({
+      ruleId: 'missing-slot', severity: 'error', message: `Choose a part for the ${label} slot.`,
+      slots: [slot], partIds: [],
+    });
+  }
+
+  const motor = parts.find(part => part.slot === 'motor');
+  const battery = parts.find(part => part.slot === 'battery');
+  const esc = parts.find(part => part.slot === 'esc');
+  const frame = parts.find(part => part.slot === 'frame');
+  const prop = parts.find(part => part.slot === 'propeller');
+  const controller = parts.find(part => part.slot === 'flightController');
+  if (battery && motor) findings.push(...checkCells(battery, motor));
+  if (battery && esc) findings.push(...checkCells(battery, esc));
+  if (esc && motor) findings.push(...checkCurrent(esc, motor));
+  if (prop && frame) findings.push(...checkDiameter(prop, frame));
+  if (controller && esc) findings.push(...checkProtocols(controller, esc));
+
+  for (const part of parts) {
+    if (part.massG === null) {
+      findings.push(finding('unknown-mass', 'info', `We need the mass of the ${part.name} to calculate total weight.`, part));
+    }
+  }
+  const allUpWeightG = weight(parts);
+  const thrust = motor?.specs.maxThrustG;
+  if (motor && thrust == null) {
+    findings.push(finding('unknown-thrust', 'info', `We need the maximum thrust of the ${motor.name} to estimate hover throttle.`, motor));
+  }
+  const totalMaxThrustG = thrust == null ? null : thrust * QUAD_MOTOR_COUNT;
+  const thrustToWeight = allUpWeightG && totalMaxThrustG !== null ? totalMaxThrustG / allUpWeightG : null;
+  // This linear estimate simplifies the relationship between throttle and thrust.
+  const hoverThrottle = totalMaxThrustG && allUpWeightG !== null ? allUpWeightG / totalMaxThrustG : null;
+  if (motor && thrustToWeight !== null) findings.push(...checkThrust(motor, thrustToWeight, parts));
+
+  const capacity = battery?.specs.capacityMah;
+  const current = motor?.specs.hoverCurrentA;
+  if (battery && capacity == null) {
+    findings.push(finding('battery-capacity', 'info', `We need the capacity of the ${battery.name} battery to estimate flight time.`, battery));
+  }
+  if (motor && !current) {
+    findings.push(finding('hover-current', 'info', `We need a positive hover current for the ${motor.name} to estimate flight time.`, motor));
+  }
+  const flightTimeMin = capacity != null && current
+    ? (capacity / 1000 * USABLE_CAPACITY) / (current * QUAD_MOTOR_COUNT) * 60
+    : null;
+  return {
+    findings: findings.sort((a, b) => order[a.severity] - order[b.severity]),
+    metrics: { allUpWeightG, totalMaxThrustG, thrustToWeight, hoverThrottle, flightTimeMin },
+  };
+};

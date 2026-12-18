@@ -1,0 +1,134 @@
+import { expect, it } from 'vitest';
+import { cellRange } from './checks';
+import { REQUIRED_SLOTS } from '../domain/types';
+import type { Build } from '../domain/types';
+import { fixtureCatalog } from '../test/fixtures';
+import { evaluate } from './index';
+
+const good = fixtureCatalog.referenceBuilds[0].slots;
+function run(changes: Build = {}, catalog = fixtureCatalog) {
+  return evaluate({ ...good, ...changes }, catalog);
+}
+
+it('accepts the compatible build and calculates all five metrics', () => {
+  const { findings, metrics } = run();
+  expect(findings).toEqual([]);
+  expect(metrics.allUpWeightG).toBeCloseTo(1700);
+  expect(metrics.totalMaxThrustG).toBeCloseTo(6000);
+  expect(metrics.thrustToWeight).toBeCloseTo(3.52941, 4);
+  expect(metrics.hoverThrottle).toBeCloseTo(0.28333, 4);
+  expect(metrics.flightTimeMin).toBeCloseTo(15);
+});
+
+it('replaces four 25 g ESCs with one 15 g board', () => {
+  const result = run({ esc: 'fixture-esc-4in1-45a' });
+  expect(result.findings).toEqual([]);
+  expect(result.metrics.allUpWeightG).toBeCloseTo(1615);
+});
+
+it('reports only required slots in order for an empty build', () => {
+  const { findings, metrics } = evaluate({}, fixtureCatalog);
+  expect(findings.map(f => [f.ruleId, f.severity, ...f.slots])).toEqual(
+    REQUIRED_SLOTS.map(slot => ['missing-slot', 'error', slot]));
+  expect(Object.values(metrics)).toEqual([null, null, null, null, null]);
+});
+
+it('checks both upper cell limits and names the parts', () => {
+  const { findings } = run({ battery: 'fixture-battery-6s', esc: 'fixture-esc-12a-pwm' });
+  expect(findings.slice(0, 2)).toMatchObject([
+    { ruleId: 'battery-cells-vs-motor', severity: 'error', partIds: ['fixture-battery-6s', good.motor] },
+    { ruleId: 'battery-cells-vs-esc', severity: 'error', partIds: ['fixture-battery-6s', 'fixture-esc-12a-pwm'] },
+  ]);
+  expect(findings[0].message).toMatch(/Fixture 6S 5000 mAh.*6 cells.*Fixture 4S motor.*3–4 cells/);
+});
+
+it('checks the lower motor cell limit', () => {
+  expect(run({ motor: 'fixture-motor-6s' }).findings[0]).toMatchObject({
+    ruleId: 'battery-cells-vs-motor', severity: 'error',
+  });
+});
+
+it.each([[19, 'error'], [20, 'warning'], [23, 'warning'], [24, undefined]] as const)(
+  'checks %i A against a 20 A motor', (rating, severity) => {
+    const catalog = structuredClone(fixtureCatalog);
+    const esc = catalog.parts.find(part => part.slot === 'esc')!;
+    esc.specs.continuousCurrentA = rating;
+    expect(run({}, catalog).findings.find(f => f.ruleId === 'esc-current')?.severity).toBe(severity);
+  });
+
+it('rejects oversized propellers and incompatible protocols', () => {
+  expect(run({
+    propeller: 'fixture-prop-15', esc: 'fixture-esc-12a-pwm', flightController: 'fixture-fc-dshot-only',
+  }).findings).toMatchObject([
+    { ruleId: 'esc-current', severity: 'error' },
+    { ruleId: 'propeller-diameter', severity: 'error' },
+    { ruleId: 'esc-protocol', severity: 'error' },
+  ]);
+});
+
+it.each([[1.49, 'error'], [1.5, 'warning'], [1.99, 'warning'], [2, undefined]] as const)(
+  'checks a thrust-to-weight ratio of %f', (ratio, severity) => {
+    const catalog = structuredClone(fixtureCatalog);
+    const motor = catalog.parts.find(part => part.slot === 'motor')!;
+    motor.specs.maxThrustG = ratio * 1700 / 4;
+    expect(run({}, catalog).findings.find(f => f.ruleId === 'thrust-to-weight')?.severity).toBe(severity);
+  });
+
+it('reports missing motor data without guessing any metrics', () => {
+  const { findings, metrics } = run({ motor: 'fixture-motor-unknown' });
+  expect(findings.map(f => f.ruleId)).toEqual([
+    'battery-cells-vs-motor', 'esc-current', 'unknown-mass', 'unknown-thrust', 'hover-current',
+  ]);
+  expect(findings.every(f => f.severity === 'info')).toBe(true);
+  expect(findings[2].message).toContain('Fixture motor with unknown specs');
+  expect(Object.values(metrics)).toEqual([null, null, null, null, null]);
+});
+
+it('keeps independent metrics when battery, frame and ESC data are unknown', () => {
+  const catalog = structuredClone(fixtureCatalog);
+  const battery = catalog.parts.find(part => part.slot === 'battery')!;
+  battery.specs.capacityMah = null;
+  battery.specs.cells = null;
+  catalog.parts.find(part => part.slot === 'frame')!.specs.maxPropIn = null;
+  catalog.parts.find(part => part.slot === 'esc')!.specs.protocols = [];
+  const { findings, metrics } = run({}, catalog);
+  expect(findings.map(f => f.ruleId)).toEqual([
+    'battery-cells-vs-motor', 'battery-cells-vs-esc', 'propeller-diameter', 'esc-protocol', 'battery-capacity',
+  ]);
+  expect(findings.every(f => f.severity === 'info')).toBe(true);
+  expect(metrics).toEqual({ ...run().metrics, flightTimeMin: null });
+});
+
+it('sorts errors before warnings before info, preserving ties', () => {
+  const catalog = structuredClone(fixtureCatalog);
+  catalog.parts.find(part => part.slot === 'esc')!.specs.minCells = null;
+  const changes = { motor: 'fixture-motor-6s', propeller: 'fixture-prop-15' };
+  const result = run(changes, catalog);
+  expect(result.findings.map(f => f.ruleId)).toEqual([
+    'battery-cells-vs-motor', 'propeller-diameter', 'esc-current', 'battery-cells-vs-esc',
+  ]);
+  expect(run(changes, catalog)).toEqual(result);
+});
+
+it('counts an optional camera once and isolates unknown weight', () => {
+  const catalog = structuredClone(fixtureCatalog);
+  const camera = {
+    id: 'fixture-camera', name: 'Fixture camera', slot: 'camera' as const,
+    manufacturer: 'Fixture', source: 'https://example.com/fixtures/camera',
+    massG: 50 as number | null, specs: {},
+  };
+  catalog.parts.push(camera);
+  const build = { camera: camera.id };
+  expect(run(build, catalog).metrics.allUpWeightG).toBeCloseTo(1750);
+  camera.massG = null;
+  const { findings, metrics } = run(build, catalog);
+  expect(findings).toMatchObject([{ severity: 'info', partIds: [camera.id] }]);
+  expect(metrics).toEqual({
+    allUpWeightG: null, totalMaxThrustG: 6000, thrustToWeight: null, hoverThrottle: null, flightTimeMin: 15,
+  });
+});
+
+it('cellRange collapses an equal range to one number', () => {
+  expect(cellRange(4, 4)).toBe('4');
+  expect(cellRange(3, 6)).toBe('3–6');
+});
