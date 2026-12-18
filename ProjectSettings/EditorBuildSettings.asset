@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/Hangar.unity
+    guid: a0818ab222c6f4f69a4dc8dd104f92c6
+  - enabled: 1
     path: Assets/_Project/Scenes/Bootstrap.unity
     guid: 29b451c3d60767c20aaf0e5c54e31aea
   - enabled: 1

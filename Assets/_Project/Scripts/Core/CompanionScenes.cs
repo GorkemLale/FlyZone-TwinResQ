@@ -13,6 +13,15 @@ namespace FlyZone.Core
         public const string BootstrapSceneName = "Bootstrap";
         public const string TrainingFieldSceneName = "TrainingField";
         public const string GameplaySceneName = "Gameplay";
+        public const string HangarSceneName = "Hangar";
+
+        /// <summary>Leaves the flight for the Hangar, which shows the build that was flown. False if the Hangar is not in the build.</summary>
+        public static bool ReturnToHangar()
+        {
+            if (!Application.CanStreamedLevelBeLoaded(HangarSceneName)) return false;
+            SceneManager.LoadScene(HangarSceneName);
+            return true;
+        }
 
         /// <summary>The scene to add, or null when nothing is missing (or Bootstrap is in charge).</summary>
         public static string Missing(bool trainingFieldLoaded, bool gameplayLoaded, bool bootstrapLoaded)

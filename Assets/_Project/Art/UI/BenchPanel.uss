@@ -110,3 +110,35 @@
 #bench-panel.is-compact {
     width: 380px;
 }
+
+#bench-panel #fly {
+    margin: 0 0 8px;
+    padding: 10px;
+    border-width: 0;
+    border-radius: 8px;
+    background-color: #1f6b4a;
+    background-image: none;
+    color: #f2f8fc;
+    font-size: 22px;
+    -unity-font-style: bold;
+}
+
+#bench-panel #fly:hover {
+    background-color: #28885e;
+}
+
+#bench-panel #fly:disabled {
+    opacity: 1;
+    background-color: #2a3a46;
+    color: #7f95a5;
+}
+
+#bench-panel #fly-reason {
+    color: #a9c3d4;
+    font-size: 17px;
+    margin-bottom: 8px;
+}
+
+#bench-panel.is-compact #fly-reason {
+    display: none;
+}

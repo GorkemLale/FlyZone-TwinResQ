@@ -10,7 +10,7 @@ namespace FlyZone.EditorTools
     /// </summary>
     static class HangarStartup
     {
-        internal const string HangarPath = "Assets/_Project/Scenes/Hangar.unity";
+        internal const string HangarPath = SceneBuilderUtility.HangarScenePath;
         public const string OpenMenuPath = "FlyZone/Open Hangar";
 
         internal static bool Exists => AssetDatabase.LoadAssetAtPath<SceneAsset>(HangarPath) != null;

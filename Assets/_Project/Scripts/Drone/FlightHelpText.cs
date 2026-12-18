@@ -14,13 +14,16 @@ namespace FlyZone.Drone
             "Arrows  fly forward, back, left, right\n" +
             "C       camera (chase / FPV)\n" +
             "R       back to the pad\n" +
+            "H       back to the hangar\n" +
             "F1      hide this panel\n" +
             "\n" +
             "GAMEPAD  Start arm, left stick throttle/turn,\n" +
             "         right stick fly, Y camera, Select reset";
 
         /// <summary>Status lines: armed state, throttle source and percent, altitude, and a hint when arming is blocked.</summary>
-        public static string Status(bool armed, float throttle, bool keyboardThrottle, float altitudeMetres, float armThreshold)
+        /// <param name="hoverThrottle">Throttle fraction this drone needs to hover; 0 or less hides the number.</param>
+        public static string Status(bool armed, float throttle, bool keyboardThrottle, float altitudeMetres, float armThreshold,
+            float hoverThrottle = DroneConfig.DefaultHoverThrottle)
         {
             var sb = new StringBuilder();
             sb.Append(armed ? "ARMED" : "DISARMED");
@@ -35,11 +38,19 @@ namespace FlyZone.Drone
             {
                 sb.Append('\n');
                 sb.Append(throttle < armThreshold
-                    ? "Press Space (or Start) to arm, then hold W to climb. Hover is near 60%."
+                    ? "Press Space (or Start) to arm, then hold W to climb." + HoverHint(hoverThrottle)
                     : "Lower the throttle to 0 to arm (S, or left stick down).");
             }
 
             return sb.ToString();
+        }
+
+        /// <summary>" Hover is near N%." for a drone that can hover; a warning when it is too heavy to lift off.</summary>
+        public static string HoverHint(float hoverThrottle)
+        {
+            if (!(hoverThrottle > 0f)) return "";
+            if (hoverThrottle >= 1f) return " This drone is too heavy to lift off.";
+            return " Hover is near " + Mathf.RoundToInt(hoverThrottle * 100f) + "%.";
         }
     }
 }

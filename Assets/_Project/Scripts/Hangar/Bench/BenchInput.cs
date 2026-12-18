@@ -4,7 +4,10 @@ using UnityEngine.InputSystem;
 
 namespace FlyZone.Hangar.Bench
 {
-    /// <summary>Keyboard alternative to the card's buttons: digit N toggles choice N of the shown part, Delete removes it.</summary>
+    /// <summary>
+    /// Keyboard alternative to the buttons: digit N toggles choice N of the shown part, Delete removes it,
+    /// F flies the finished drone.
+    /// </summary>
     public sealed class BenchInput : MonoBehaviour
     {
         [SerializeField] HangarCameraController controller;
@@ -24,8 +27,14 @@ namespace FlyZone.Hangar.Bench
         void Update()
         {
             var keys = Keyboard.current;
+            if (keys == null) return;
+            if (keys.fKey.wasPressedThisFrame)
+            {
+                bench.Fly();
+                return;
+            }
             var part = controller.CurrentPart;
-            if (keys == null || part == null) return;
+            if (part == null) return;
             if (keys.deleteKey.wasPressedThisFrame)
             {
                 bench.Remove(part.data.slot);

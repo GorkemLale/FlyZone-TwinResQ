@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Core.Rules;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace FlyZone.Hangar.Bench
 {
@@ -50,7 +52,11 @@ namespace FlyZone.Hangar.Bench
             if (build != null) return;
             catalog = Catalog.Parse(catalogJson.text);
             build = new DroneBuild(catalog);
-            if (!string.IsNullOrEmpty(startFrameId)) build.Install("frame", startFrameId);
+            // Back from a flight: show the drone the learner flew, not an empty frame.
+            var flown = LoadoutSession.Current?.Build;
+            if (flown != null)
+                foreach (var pair in flown) build.Install(pair.Key, pair.Value);
+            else if (!string.IsNullOrEmpty(startFrameId)) build.Install("frame", startFrameId);
             Apply();
         }
 
@@ -61,6 +67,19 @@ namespace FlyZone.Hangar.Bench
 
         /// <summary>Installs the part, or removes it when it is already installed.</summary>
         public bool Toggle(string slot, string id) => Build[slot] == id ? Remove(slot) : Install(slot, id);
+
+        /// <summary>Null when the build can fly; otherwise why not, in words for the learner.</summary>
+        public string FlyBlocker => LoadoutFromBuild.Create(Build).reason;
+
+        /// <summary>Hands the build to the flight (as a loadout in Core) and loads the training field.</summary>
+        public bool Fly()
+        {
+            var (loadout, _) = LoadoutFromBuild.Create(Build);
+            if (loadout == null) return false;
+            LoadoutSession.Set(loadout);
+            SceneManager.LoadScene(CompanionScenes.BootstrapSceneName);
+            return true;
+        }
 
         bool Changes(bool changed)
         {

@@ -23,14 +23,18 @@ namespace FlyZone.UI.Hangar
         void OnEnable()
         {
             panel = GetComponent<UIDocument>().rootVisualElement.Q("bench-panel");
+            panel.Q<Button>("fly").clicked += Fly;
             bench.Changed += Bind;
             controller.ViewChanged += OnView;
             Bind();
             OnView(controller.CurrentPart);
         }
 
+        void Fly() => bench.Fly();
+
         void OnDisable()
         {
+            panel.Q<Button>("fly").clicked -= Fly;
             bench.Changed -= Bind;
             controller.ViewChanged -= OnView;
         }
@@ -79,6 +83,9 @@ namespace FlyZone.UI.Hangar
             var (status, ready) = BenchPanelViewModel.Status(build.HasErrors, build.Metrics);
             panel.Q<Label>("status").text = status;
             panel.EnableInClassList("is-ready", ready);
+            var blocker = bench.FlyBlocker;
+            panel.Q<Button>("fly").SetEnabled(blocker == null);
+            panel.Q<Label>("fly-reason").text = BenchPanelViewModel.FlyHint(blocker, build.Metrics);
             OnView(controller.CurrentPart);
         }
     }

@@ -326,10 +326,11 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
-        public void BuildSettings_DefaultOrderIsBootstrapTrainingFieldGameplay()
+        public void BuildSettings_DefaultOrderIsHangarBootstrapTrainingFieldGameplay()
         {
             Assert.That(SceneBuilderUtility.DefaultBuildScenePaths, Is.EqualTo(new[]
             {
+                SceneBuilderUtility.HangarScenePath,
                 SceneBuilderUtility.BootstrapScenePath,
                 SceneBuilderUtility.TrainingFieldScenePath,
                 SceneBuilderUtility.GameplayScenePath,

@@ -1,0 +1,45 @@
+using System;
+using System.Collections.Generic;
+
+namespace FlyZone.Core
+{
+    /// <summary>
+    /// What the Hangar hands to the flight: the numbers that change how the drone flies, plus the build it came
+    /// from so the Hangar can show it again on return. Core owns it, so Hangar and Drone never reference each other.
+    /// </summary>
+    public sealed class DroneLoadout
+    {
+        // Same g as DroneConfigMath, so the hover throttle in flight equals the one the bench panel shows.
+        public const float Gravity = 9.81f;
+
+        public float TotalMassKg { get; }
+        public float MotorMaxThrustN { get; }
+        public float ArmLengthM { get; }
+        public IReadOnlyDictionary<string, string> Build { get; }
+
+        public DroneLoadout(float totalMassKg, float motorMaxThrustN, float armLengthM,
+            IReadOnlyDictionary<string, string> build)
+        {
+            if (!(totalMassKg > 0)) throw new ArgumentOutOfRangeException(nameof(totalMassKg));
+            if (!(motorMaxThrustN > 0)) throw new ArgumentOutOfRangeException(nameof(motorMaxThrustN));
+            if (!(armLengthM > 0)) throw new ArgumentOutOfRangeException(nameof(armLengthM));
+            TotalMassKg = totalMassKg;
+            MotorMaxThrustN = motorMaxThrustN;
+            ArmLengthM = armLengthM;
+            Build = new Dictionary<string, string>(build ?? new Dictionary<string, string>());
+        }
+
+        /// <summary>Throttle fraction needed to hover with four motors: m·g / (4·T).</summary>
+        public float HoverThrottle => TotalMassKg * Gravity / (4 * MotorMaxThrustN);
+    }
+
+    /// <summary>The loadout chosen in the Hangar for the next flight. Null means "fly the default DroneConfig".</summary>
+    public static class LoadoutSession
+    {
+        public static DroneLoadout Current { get; private set; }
+
+        public static void Set(DroneLoadout loadout) => Current = loadout;
+
+        public static void Clear() => Current = null;
+    }
+}

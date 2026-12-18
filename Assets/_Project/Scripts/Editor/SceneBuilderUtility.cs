@@ -25,8 +25,12 @@ namespace FlyZone.EditorTools
         public const string TrainingFieldScenePath = ScenesFolder + "/" + TrainingFieldSceneName + ".unity";
         public const string GameplayScenePath = ScenesFolder + "/" + GameplaySceneName + ".unity";
 
+        public const string HangarScenePath = ScenesFolder + "/Hangar.unity";
+
+        // The Hangar comes first: learners build a drone, then fly it (Bootstrap loads the field and the drone).
         public static readonly string[] DefaultBuildScenePaths =
         {
+            HangarScenePath,
             BootstrapScenePath,
             TrainingFieldScenePath,
             GameplayScenePath,
@@ -47,13 +51,14 @@ namespace FlyZone.EditorTools
             BootstrapSceneBuilder.BuildAtPath(BootstrapScenePath);
             TrainingFieldSceneBuilder.BuildAtPath(TrainingFieldScenePath);
             GameplaySceneBuilder.BuildAtPath(GameplayScenePath);
+            HangarSceneBuilder.Build();
             UpdateBuildSettings();
             Debug.Log("[FlyZone] Built Bootstrap, TrainingField and Gameplay scenes and updated Build Settings.");
         }
 
         /// <summary>
-        /// Replaces <see cref="EditorBuildSettings.scenes"/> with Bootstrap (0),
-        /// TrainingField (1) and Gameplay (2), dropping any other entries.
+        /// Replaces <see cref="EditorBuildSettings.scenes"/> with Hangar (0), Bootstrap (1),
+        /// TrainingField (2) and Gameplay (3), dropping any other entries.
         /// </summary>
         public static void UpdateBuildSettings()
         {

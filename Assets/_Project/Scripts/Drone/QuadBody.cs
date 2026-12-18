@@ -28,12 +28,26 @@ namespace FlyZone.Drone
         public event Action Landed;
 #pragma warning restore CS0067
 
+        private DroneConfig loadoutCopy;
+
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
+            // The Hangar's build, if any, flies as a runtime copy of the config (the asset is never changed).
+            var applied = LoadoutApplier.Apply(config, LoadoutSession.Current);
+            if (applied != config)
+            {
+                loadoutCopy = applied;
+                config = applied;
+            }
             // The force model treats the frame centre as the centre of mass; pin it so the collider shape
             // (rotor plane plus landing gear) never shifts it.
             body.centerOfMass = Vector3.zero;
+        }
+
+        private void OnDestroy()
+        {
+            if (loadoutCopy != null) Destroy(loadoutCopy);
         }
 
         /// <summary>Current thrust of motor <paramref name="index"/> as a fraction of its maximum, in [0, 1].</summary>

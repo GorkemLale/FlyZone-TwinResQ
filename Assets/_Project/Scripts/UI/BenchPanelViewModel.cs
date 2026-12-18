@@ -38,6 +38,12 @@ namespace FlyZone.UI.Hangar
             return ("Ready to fly", true);
         }
 
+        /// <summary>Under the Fly button: why it is off, or what the build will feel like in the air.</summary>
+        public static string FlyHint(string blocker, Metrics m) =>
+            blocker ?? (m.HoverThrottle.HasValue
+                ? $"It will hover near {(m.HoverThrottle.Value * 100).ToString("F0", CultureInfo.InvariantCulture)}% throttle."
+                : "");
+
         public static string Controls(bool overview) => overview
             ? "B  Bench     Click a stand or the bench"
             : "B  Bench     Click a row to see that part";
