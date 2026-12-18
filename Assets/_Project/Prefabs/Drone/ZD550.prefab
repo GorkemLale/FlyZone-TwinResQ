@@ -237,6 +237,7 @@ GameObject:
   - component: {fileID: 7089407331362839773}
   - component: {fileID: 7524788567733090185}
   - component: {fileID: 7070711574633727578}
+  - component: {fileID: 2591833399751456238}
   m_Layer: 0
   m_Name: ZD550
   m_TagString: Untagged
@@ -359,6 +360,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 35b1e64cc6345225f961eaad1524d4ba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FlyZone.Drone::FlyZone.Drone.DronePilot
+--- !u!114 &2591833399751456238
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2547138820009395399}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c1bd09d246e1f86c91e3a7d9e775a59, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FlyZone.Drone::FlyZone.Drone.FlightHelpOverlay
+  showControls: 1
 --- !u!1 &3573204148849572525
 GameObject:
   m_ObjectHideFlags: 0

@@ -19,9 +19,14 @@ namespace FlyZone.Drone.Input
         public const string ArmActionName = "Arm";
         public const string CameraToggleActionName = "CameraToggle";
         public const string ResetActionName = "Reset";
+        public const string KeyThrottleActionName = "KeyThrottle";
+        public const string KeyYawActionName = "KeyYaw";
+        public const string KeyPitchActionName = "KeyPitch";
+        public const string KeyRollActionName = "KeyRoll";
 
         private static readonly AxisCalibration FallbackThrottle = AxisCalibration.DefaultThrottle();
         private static readonly AxisCalibration FallbackCentered = AxisCalibration.DefaultCentered();
+        private static readonly KeyboardTuning FallbackKeyboard = KeyboardTuning.Default();
 
         [SerializeField, Tooltip("InputActionAsset containing the Flight action map (e.g. Assets/_Project/Settings/Input/FlyZone.inputactions).")]
         private InputActionAsset inputActions;
@@ -30,6 +35,7 @@ namespace FlyZone.Drone.Input
         private InputCalibration calibration;
 
         private readonly ArmGuard _armGuard = new ArmGuard();
+        private readonly KeyboardFlightKeys _keys = new KeyboardFlightKeys();
 
         private InputActionMap _flightMap;
         private InputAction _throttleAction;
@@ -39,6 +45,10 @@ namespace FlyZone.Drone.Input
         private InputAction _armAction;
         private InputAction _cameraToggleAction;
         private InputAction _resetAction;
+        private InputAction _keyThrottleAction;
+        private InputAction _keyYawAction;
+        private InputAction _keyPitchAction;
+        private InputAction _keyRollAction;
 
         /// <summary>Shaped throttle command in [0, 1].</summary>
         public float Throttle { get; private set; }
@@ -51,6 +61,14 @@ namespace FlyZone.Drone.Input
 
         /// <summary>Shaped roll command in [-1, 1].</summary>
         public float Roll { get; private set; }
+
+        /// <summary>True when the throttle comes from the keyboard (W/S) rather than a gamepad or transmitter.</summary>
+        public bool UsingKeyboardThrottle => _keys.UsesKeyboardThrottle;
+
+        /// <summary>Arming threshold in effect: throttle must be below it to arm.</summary>
+        public float ArmThrottleThreshold => calibration != null
+            ? calibration.ArmThrottleThreshold
+            : InputCalibration.DefaultArmThrottleThreshold;
 
         /// <summary>Whether the aircraft is currently armed.</summary>
         public bool Armed => _armGuard.IsArmed;
@@ -91,6 +109,11 @@ namespace FlyZone.Drone.Input
             _armAction = _flightMap.FindAction(ArmActionName, throwIfNotFound: false);
             _cameraToggleAction = _flightMap.FindAction(CameraToggleActionName, throwIfNotFound: false);
             _resetAction = _flightMap.FindAction(ResetActionName, throwIfNotFound: false);
+            _keyThrottleAction = _flightMap.FindAction(KeyThrottleActionName, throwIfNotFound: false);
+            _keyYawAction = _flightMap.FindAction(KeyYawActionName, throwIfNotFound: false);
+            _keyPitchAction = _flightMap.FindAction(KeyPitchActionName, throwIfNotFound: false);
+            _keyRollAction = _flightMap.FindAction(KeyRollActionName, throwIfNotFound: false);
+            _keys.Clear();
 
             if (_armAction != null)
             {
@@ -137,6 +160,11 @@ namespace FlyZone.Drone.Input
             _armAction = null;
             _cameraToggleAction = null;
             _resetAction = null;
+            _keyThrottleAction = null;
+            _keyYawAction = null;
+            _keyPitchAction = null;
+            _keyRollAction = null;
+            _keys.Clear();
 
             Throttle = 0f;
             Yaw = 0f;
@@ -160,6 +188,14 @@ namespace FlyZone.Drone.Input
         /// </summary>
         public void Disarm()
         {
+            // A keyboard has no stick position to disagree with, so disarming also cuts its throttle;
+            // otherwise the arming guard would silently refuse the next Space press.
+            _keys.ResetThrottle();
+            if (_keys.UsesKeyboardThrottle)
+            {
+                Throttle = 0f;
+            }
+
             if (_armGuard.Disarm())
             {
                 ArmedChanged?.Invoke(false);
@@ -180,6 +216,46 @@ namespace FlyZone.Drone.Input
             Roll = InputShaping.ShapeAxis(rawRoll, in rollCal);
         }
 
+        /// <summary>
+        /// Folds keyboard keys into the shaped pad axes set by <see cref="ApplyRawAxes"/>.
+        /// <paramref name="padThrottlePresent"/> is false when no gamepad or transmitter throttle is connected.
+        /// </summary>
+        internal void ApplyKeyboard(float rawPadThrottle, bool padThrottlePresent,
+            float throttleKeys, float yawKeys, float pitchKeys, float rollKeys, float dt)
+        {
+            KeyboardTuning tuning = calibration != null ? calibration.Keyboard : FallbackKeyboard;
+            _keys.ObservePadThrottle(rawPadThrottle, padThrottlePresent);
+            _keys.Step(throttleKeys, yawKeys, pitchKeys, rollKeys, dt, in tuning);
+
+            if (_keys.UsesKeyboardThrottle)
+            {
+                Throttle = _keys.Throttle;
+            }
+
+            Yaw = KeyboardFlightKeys.Merge(Yaw, _keys.Yaw);
+            Pitch = KeyboardFlightKeys.Merge(Pitch, _keys.Pitch);
+            Roll = KeyboardFlightKeys.Merge(Roll, _keys.Roll);
+        }
+
+        /// <summary>Toggles arming against the current throttle source; returns true if the state changed.</summary>
+        internal bool TryToggleArm(float padThrottle)
+        {
+            Throttle = _keys.UsesKeyboardThrottle ? _keys.Throttle : padThrottle;
+            if (!_armGuard.TryToggle(Throttle, ArmThrottleThreshold))
+            {
+                return false;
+            }
+
+            if (!Armed && _keys.UsesKeyboardThrottle)
+            {
+                _keys.ResetThrottle();
+                Throttle = 0f;
+            }
+
+            ArmedChanged?.Invoke(Armed);
+            return true;
+        }
+
         private void ReadAxes()
         {
             float rawThrottle = _throttleAction != null ? _throttleAction.ReadValue<float>() : 0f;
@@ -187,22 +263,23 @@ namespace FlyZone.Drone.Input
             float rawPitch = _pitchAction != null ? _pitchAction.ReadValue<float>() : 0f;
             float rawRoll = _rollAction != null ? _rollAction.ReadValue<float>() : 0f;
             ApplyRawAxes(rawThrottle, rawYaw, rawPitch, rawRoll);
+
+            bool padPresent = _throttleAction != null && _throttleAction.controls.Count > 0;
+            ApplyKeyboard(rawThrottle, padPresent,
+                ReadKey(_keyThrottleAction), ReadKey(_keyYawAction), ReadKey(_keyPitchAction), ReadKey(_keyRollAction),
+                Time.deltaTime);
+        }
+
+        private static float ReadKey(InputAction action)
+        {
+            return action != null ? action.ReadValue<float>() : 0f;
         }
 
         private void OnArmPerformed(InputAction.CallbackContext context)
         {
             AxisCalibration throttleCal = calibration != null ? calibration.Throttle : FallbackThrottle;
             float rawThrottle = _throttleAction != null ? _throttleAction.ReadValue<float>() : 0f;
-            Throttle = InputShaping.ShapeThrottle(rawThrottle, in throttleCal);
-
-            float threshold = calibration != null
-                ? calibration.ArmThrottleThreshold
-                : InputCalibration.DefaultArmThrottleThreshold;
-
-            if (_armGuard.TryToggle(Throttle, threshold))
-            {
-                ArmedChanged?.Invoke(Armed);
-            }
+            TryToggleArm(InputShaping.ShapeThrottle(rawThrottle, in throttleCal));
         }
 
         private void OnCameraTogglePerformed(InputAction.CallbackContext context)
@@ -212,6 +289,7 @@ namespace FlyZone.Drone.Input
 
         private void OnResetPerformed(InputAction.CallbackContext context)
         {
+            _keys.ResetThrottle();
             Reset?.Invoke();
         }
     }

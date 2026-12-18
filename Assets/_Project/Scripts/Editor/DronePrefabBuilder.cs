@@ -60,6 +60,7 @@ namespace FlyZone.EditorTools
                 SetReference(input, "inputActions", actions);
                 SetReference(input, "calibration", calibration);
                 root.AddComponent<DronePilot>();
+                root.AddComponent<FlightHelpOverlay>();
 
                 BuildVisual(root.transform, config.ArmLength);
 

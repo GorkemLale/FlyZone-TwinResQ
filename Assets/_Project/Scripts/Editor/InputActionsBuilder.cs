@@ -19,6 +19,7 @@ namespace FlyZone.EditorTools
         public const string AssetName = "FlyZone";
         public const string GamepadSchemeName = "Gamepad";
         public const string JoystickSchemeName = "Joystick";
+        public const string KeyboardSchemeName = "Keyboard";
 
         // Gamepad bindings follow RC Mode 2 (left stick: throttle/yaw, right stick: pitch/roll).
         public const string GamepadThrottlePath = "<Gamepad>/leftStick/y";
@@ -40,6 +41,19 @@ namespace FlyZone.EditorTools
         public const string JoystickArmPath = "<Joystick>/trigger";
         public const string JoystickCameraTogglePath = "<Joystick>/button2";
         public const string JoystickResetPath = "<Joystick>/button3";
+
+        // Keyboard: W/S step the throttle, A/D yaw, arrows pitch/roll (mode-2-like split across both hands).
+        public const string KeyThrottleUpPath = "<Keyboard>/w";
+        public const string KeyThrottleDownPath = "<Keyboard>/s";
+        public const string KeyYawLeftPath = "<Keyboard>/a";
+        public const string KeyYawRightPath = "<Keyboard>/d";
+        public const string KeyPitchForwardPath = "<Keyboard>/upArrow";
+        public const string KeyPitchBackPath = "<Keyboard>/downArrow";
+        public const string KeyRollLeftPath = "<Keyboard>/leftArrow";
+        public const string KeyRollRightPath = "<Keyboard>/rightArrow";
+        public const string KeyArmPath = "<Keyboard>/space";
+        public const string KeyCameraTogglePath = "<Keyboard>/c";
+        public const string KeyResetPath = "<Keyboard>/r";
 
         private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(false);
         private static readonly Regex IdFieldRegex = new Regex(
@@ -122,12 +136,18 @@ namespace FlyZone.EditorTools
             AddAxisAction(flightMap, FlightInput.PitchActionName, GamepadPitchPath, JoystickPitchPath);
             AddAxisAction(flightMap, FlightInput.RollActionName, GamepadRollPath, JoystickRollPath);
 
-            AddButtonAction(flightMap, FlightInput.ArmActionName, GamepadArmPath, JoystickArmPath);
-            AddButtonAction(flightMap, FlightInput.CameraToggleActionName, GamepadCameraTogglePath, JoystickCameraTogglePath);
-            AddButtonAction(flightMap, FlightInput.ResetActionName, GamepadResetPath, JoystickResetPath);
+            AddButtonAction(flightMap, FlightInput.ArmActionName, GamepadArmPath, JoystickArmPath, KeyArmPath);
+            AddButtonAction(flightMap, FlightInput.CameraToggleActionName, GamepadCameraTogglePath, JoystickCameraTogglePath, KeyCameraTogglePath);
+            AddButtonAction(flightMap, FlightInput.ResetActionName, GamepadResetPath, JoystickResetPath, KeyResetPath);
+
+            AddKeyAxisAction(flightMap, FlightInput.KeyThrottleActionName, KeyThrottleDownPath, KeyThrottleUpPath);
+            AddKeyAxisAction(flightMap, FlightInput.KeyYawActionName, KeyYawLeftPath, KeyYawRightPath);
+            AddKeyAxisAction(flightMap, FlightInput.KeyPitchActionName, KeyPitchBackPath, KeyPitchForwardPath);
+            AddKeyAxisAction(flightMap, FlightInput.KeyRollActionName, KeyRollLeftPath, KeyRollRightPath);
 
             asset.AddControlScheme(GamepadSchemeName).WithRequiredDevice("<Gamepad>");
             asset.AddControlScheme(JoystickSchemeName).WithRequiredDevice("<Joystick>");
+            asset.AddControlScheme(KeyboardSchemeName).WithRequiredDevice("<Keyboard>");
 
             return asset;
         }
@@ -149,12 +169,24 @@ namespace FlyZone.EditorTools
             InputActionMap map,
             string name,
             string gamepadPath,
-            string joystickPath)
+            string joystickPath,
+            string keyboardPath)
         {
             InputAction action = map.AddAction(name, type: InputActionType.Button);
             action.expectedControlType = "Button";
             action.AddBinding(path: gamepadPath, groups: GamepadSchemeName);
             action.AddBinding(path: joystickPath, groups: JoystickSchemeName);
+            action.AddBinding(path: keyboardPath, groups: KeyboardSchemeName);
+        }
+
+        // Keyboard axes are separate actions so FlightInput can ramp them; the gamepad sticks stay unramped.
+        private static void AddKeyAxisAction(InputActionMap map, string name, string negativePath, string positivePath)
+        {
+            InputAction action = map.AddAction(name, type: InputActionType.Value);
+            action.expectedControlType = "Axis";
+            action.AddCompositeBinding("1DAxis")
+                .With("Negative", negativePath, groups: KeyboardSchemeName)
+                .With("Positive", positivePath, groups: KeyboardSchemeName);
         }
 
         private static string NormalizeForComparison(string json)

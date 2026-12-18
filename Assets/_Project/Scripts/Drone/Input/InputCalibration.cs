@@ -29,6 +29,10 @@ namespace FlyZone.Drone.Input
         [Tooltip("Maximum shaped throttle [0, 1] allowed when arming. Arming is blocked at or above this value.")]
         [SerializeField] private float armThrottleThreshold = DefaultArmThrottleThreshold;
 
+        [Header("Keyboard")]
+        [Tooltip("Throttle ramp, axis ramp and deflection for keyboard flight.")]
+        [SerializeField] private KeyboardTuning keyboard = KeyboardTuning.Default();
+
         /// <summary>Throttle axis calibration (output mapped to [0, 1]).</summary>
         public AxisCalibration Throttle { get => throttle; internal set => throttle = value; }
 
@@ -44,6 +48,9 @@ namespace FlyZone.Drone.Input
         /// <summary>Shaped throttle must be strictly below this threshold to arm.</summary>
         public float ArmThrottleThreshold { get => armThrottleThreshold; internal set => armThrottleThreshold = value; }
 
+        /// <summary>Keyboard flight tunables.</summary>
+        public KeyboardTuning Keyboard { get => keyboard; internal set => keyboard = value; }
+
         /// <summary>
         /// Resets all calibration values to their defaults.
         /// </summary>
@@ -54,6 +61,7 @@ namespace FlyZone.Drone.Input
             pitch = AxisCalibration.DefaultCentered();
             roll = AxisCalibration.DefaultCentered();
             armThrottleThreshold = DefaultArmThrottleThreshold;
+            keyboard = KeyboardTuning.Default();
             ClampValues();
         }
 
@@ -66,6 +74,7 @@ namespace FlyZone.Drone.Input
             yaw.ClampValues();
             pitch.ClampValues();
             roll.ClampValues();
+            keyboard.ClampValues();
             armThrottleThreshold = !float.IsFinite(armThrottleThreshold)
                 ? DefaultArmThrottleThreshold
                 : Mathf.Clamp01(armThrottleThreshold);

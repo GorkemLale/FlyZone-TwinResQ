@@ -327,10 +327,11 @@ namespace FlyZone.Tests.EditMode
 
                 Assert.That(first.controlSchemes.Any(s => s.name == InputActionsBuilder.GamepadSchemeName), Is.True);
                 Assert.That(first.controlSchemes.Any(s => s.name == InputActionsBuilder.JoystickSchemeName), Is.True);
+                Assert.That(first.controlSchemes.Any(s => s.name == InputActionsBuilder.KeyboardSchemeName), Is.True);
 
                 InputActionMap flight = first.FindActionMap(FlightInput.ActionMapName, throwIfNotFound: false);
                 Assert.That(flight, Is.Not.Null);
-                Assert.That(flight.actions.Count, Is.EqualTo(7));
+                Assert.That(flight.actions.Count, Is.EqualTo(11));
 
                 AssertAxisAction(flight, FlightInput.ThrottleActionName,
                     InputActionsBuilder.GamepadThrottlePath, InputActionsBuilder.JoystickThrottlePath);
@@ -347,6 +348,14 @@ namespace FlyZone.Tests.EditMode
                     InputActionsBuilder.GamepadCameraTogglePath, InputActionsBuilder.JoystickCameraTogglePath);
                 AssertButtonAction(flight, FlightInput.ResetActionName,
                     InputActionsBuilder.GamepadResetPath, InputActionsBuilder.JoystickResetPath);
+
+                AssertKeyboardButton(flight, FlightInput.ArmActionName, InputActionsBuilder.KeyArmPath);
+                AssertKeyboardButton(flight, FlightInput.CameraToggleActionName, InputActionsBuilder.KeyCameraTogglePath);
+                AssertKeyboardButton(flight, FlightInput.ResetActionName, InputActionsBuilder.KeyResetPath);
+                AssertKeyAxis(flight, FlightInput.KeyThrottleActionName, InputActionsBuilder.KeyThrottleDownPath, InputActionsBuilder.KeyThrottleUpPath);
+                AssertKeyAxis(flight, FlightInput.KeyYawActionName, InputActionsBuilder.KeyYawLeftPath, InputActionsBuilder.KeyYawRightPath);
+                AssertKeyAxis(flight, FlightInput.KeyPitchActionName, InputActionsBuilder.KeyPitchBackPath, InputActionsBuilder.KeyPitchForwardPath);
+                AssertKeyAxis(flight, FlightInput.KeyRollActionName, InputActionsBuilder.KeyRollLeftPath, InputActionsBuilder.KeyRollRightPath);
 
                 InputActionAsset second = InputActionsBuilder.BuildAtPath(tempPath);
                 string secondGuid = AssetDatabase.AssetPathToGUID(tempPath);
@@ -385,6 +394,25 @@ namespace FlyZone.Tests.EditMode
                 Is.True, $"{actionName} missing gamepad binding {gamepadPath}.");
             Assert.That(action.bindings.Any(b => b.path == joystickPath && b.groups == InputActionsBuilder.JoystickSchemeName),
                 Is.True, $"{actionName} missing joystick binding {joystickPath}.");
+        }
+
+        private static void AssertKeyboardButton(InputActionMap map, string actionName, string keyPath)
+        {
+            InputAction action = map.FindAction(actionName, throwIfNotFound: false);
+            Assert.That(action.bindings.Any(b => b.path == keyPath && b.groups == InputActionsBuilder.KeyboardSchemeName),
+                Is.True, $"{actionName} missing keyboard binding {keyPath}.");
+        }
+
+        private static void AssertKeyAxis(InputActionMap map, string actionName, string negativePath, string positivePath)
+        {
+            InputAction action = map.FindAction(actionName, throwIfNotFound: false);
+            Assert.That(action, Is.Not.Null, $"Missing keyboard axis '{actionName}'.");
+            Assert.That(action.type, Is.EqualTo(InputActionType.Value), actionName);
+            Assert.That(action.bindings.Any(b => b.isComposite && b.path == "1DAxis"), Is.True, actionName);
+            Assert.That(action.bindings.Any(b => b.isPartOfComposite && string.Equals(b.name, "negative", StringComparison.OrdinalIgnoreCase) && b.path == negativePath
+                && b.groups == InputActionsBuilder.KeyboardSchemeName), Is.True, $"{actionName} negative should be {negativePath}.");
+            Assert.That(action.bindings.Any(b => b.isPartOfComposite && string.Equals(b.name, "positive", StringComparison.OrdinalIgnoreCase) && b.path == positivePath
+                && b.groups == InputActionsBuilder.KeyboardSchemeName), Is.True, $"{actionName} positive should be {positivePath}.");
         }
 
         private static void AssertButtonAction(
