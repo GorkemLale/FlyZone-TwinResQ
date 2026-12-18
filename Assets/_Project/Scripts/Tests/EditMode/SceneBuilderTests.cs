@@ -200,6 +200,13 @@ namespace FlyZone.Tests.EditMode
                 "Environment",
                 "LandingPad",
                 "Gates",
+                "GroundMarkings",
+                "Perimeter",
+                "BaseCamp",
+                "TrainingAids",
+                "ResponseVillage",
+                "ContainerYard",
+                "Trees",
             }));
 
             Light[] lights = FindComponentsInScene<Light>(reopened);
@@ -234,6 +241,38 @@ namespace FlyZone.Tests.EditMode
 
             GameObject landingPad = FindRoot(reopened, "LandingPad");
             Assert.That(landingPad.transform.Find("PadBase"), Is.Not.Null);
+
+            // Pad, ground and gates must be told apart at a glance: different materials, one per gate.
+            Material groundMaterial = ground.GetComponent<MeshRenderer>().sharedMaterial;
+            Material padMaterial = landingPad.transform.Find("PadBase").GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.That(groundMaterial, Is.Not.Null);
+            Assert.That(padMaterial, Is.Not.EqualTo(groundMaterial));
+            var gateMaterials = new HashSet<Material>();
+            for (int i = 0; i < gates.transform.childCount; i++)
+            {
+                Material gateMaterial = gates.transform.GetChild(i).Find("LeftPost").GetComponent<MeshRenderer>().sharedMaterial;
+                Assert.That(gateMaterial, Is.Not.EqualTo(groundMaterial));
+                Assert.That(gateMaterial, Is.Not.EqualTo(padMaterial));
+                gateMaterials.Add(gateMaterial);
+            }
+
+            Assert.That(gateMaterials.Count, Is.EqualTo(4), "Each gate has its own colour.");
+            Assert.That(AssetDatabase.GetAssetPath(groundMaterial), Does.StartWith(TrainingFieldAssets.MaterialFolder));
+
+            Assert.That(RenderSettings.fog, Is.True);
+            Assert.That(RenderSettings.skybox, Is.Not.Null);
+            Assert.That(FindRoot(reopened, "Trees").transform.childCount, Is.GreaterThanOrEqualTo(100));
+            Assert.That(GameObjectUtility.GetStaticEditorFlags(ground.gameObject) & StaticEditorFlags.BatchingStatic,
+                Is.EqualTo(StaticEditorFlags.BatchingStatic));
+
+            foreach (string group in TrainingFieldDressing.PropGroups)
+            {
+                Transform groupRoot = FindRoot(reopened, group).transform;
+                foreach (PropSpec spec in TrainingFieldDressing.Props.Where(p => p.Group == group))
+                {
+                    Assert.That(groupRoot.Find(spec.Name), Is.Not.Null, $"{group}/{spec.Name} missing.");
+                }
+            }
         }
 
         [Test]

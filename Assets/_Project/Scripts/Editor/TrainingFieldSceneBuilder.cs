@@ -3,15 +3,31 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using M = FlyZone.EditorTools.TrainingFieldAssets;
 
 namespace FlyZone.EditorTools
 {
     /// <summary>
-    /// Idempotent builder for the greybox <see cref="SceneBuilderUtility.TrainingFieldScenePath"/> scene.
-    /// Holds environment geometry (ProBuilder ground, landing pad, four gates) and lighting only.
+    /// Idempotent builder for the <see cref="SceneBuilderUtility.TrainingFieldScenePath"/> scene: an outdoor
+    /// training ground with the pad and four-gate loop from <see cref="TrainingFieldLayout"/>, plus the zones,
+    /// props, perimeter, trees and horizon from <see cref="TrainingFieldDressing"/>. Environment and lighting only;
+    /// the drone and cameras live in Gameplay.
     /// </summary>
     public static class TrainingFieldSceneBuilder
     {
+        public const string LightingRoot = "Lighting";
+        public const string EnvironmentRoot = "Environment";
+        public const string LandingPadRoot = "LandingPad";
+        public const string GatesRoot = "Gates";
+        public const string GroundMarkingsRoot = "GroundMarkings";
+        public const string PerimeterRoot = "Perimeter";
+        public const string TreesRoot = "Trees";
+
+        public static readonly Color FogColor = new Color(0.74f, 0.80f, 0.86f, 1f);
+        public const float FogStart = 90f;
+        public const float FogEnd = 420f;
+        public const int MownStripeCount = 9;
+
         /// <summary>
         /// Rebuilds TrainingField.unity and updates Build Settings.
         /// Suitable for batch mode via <c>-executeMethod FlyZone.EditorTools.TrainingFieldSceneBuilder.Build</c>.
@@ -36,30 +52,47 @@ namespace FlyZone.EditorTools
 
         private static void Populate(Scene scene)
         {
-            Material defaultMaterial = SceneBuilderUtility.GetDefaultMaterial();
+            M.BeginBuild();
+            var props = new TrainingFieldPropBuilder(
+                M.GetMesh("TF_Cone", () => LowPolyMeshes.Cone(12)),
+                M.GetMesh("TF_Prism", LowPolyMeshes.Prism),
+                M.GetMesh("TF_Rock", () => LowPolyMeshes.Rock(seed: 11, jitter: 0.18f)));
 
             BuildLighting();
-            BuildEnvironment(defaultMaterial);
-            BuildLandingPad(defaultMaterial);
-            BuildGates(defaultMaterial);
+            BuildEnvironment(props);
+            BuildLandingPad();
+            BuildGates();
+            BuildGroundMarkings();
+            BuildPerimeter();
+            BuildProps(props);
+            BuildTrees(props);
+
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root.name != LightingRoot)
+                {
+                    MarkStatic(root.transform);
+                }
+            }
         }
 
         private static void BuildLighting()
         {
-            var lightingRoot = new GameObject("Lighting");
+            var lightingRoot = new GameObject(LightingRoot);
 
             var lightGo = new GameObject("Directional Light");
             lightGo.transform.SetParent(lightingRoot.transform, false);
             lightGo.transform.localPosition = new Vector3(0f, 3f, 0f);
-            lightGo.transform.localRotation = Quaternion.Euler(50f, -30f, 0f);
+            lightGo.transform.localRotation = Quaternion.Euler(42f, -35f, 0f);
 
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Directional;
             light.color = Color.white;
-            light.intensity = 2f;
+            light.intensity = 1.7f;
             light.shadows = LightShadows.Soft;
+            light.shadowStrength = 0.85f;
             light.useColorTemperature = true;
-            light.colorTemperature = 5000f;
+            light.colorTemperature = 5600f;
 
             if (!lightGo.TryGetComponent<UniversalAdditionalLightData>(out _))
             {
@@ -67,37 +100,82 @@ namespace FlyZone.EditorTools
             }
 
             RenderSettings.sun = light;
-            RenderSettings.ambientMode = AmbientMode.Skybox;
+            RenderSettings.skybox = M.GetSkybox();
+
+            // Trilight ambient needs no light bake, so the scene looks right straight after a rebuild.
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.58f, 0.68f, 0.82f);
+            RenderSettings.ambientEquatorColor = new Color(0.52f, 0.55f, 0.52f);
+            RenderSettings.ambientGroundColor = new Color(0.30f, 0.28f, 0.24f);
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = FogColor;
+            RenderSettings.fogStartDistance = FogStart;
+            RenderSettings.fogEndDistance = FogEnd;
         }
 
-        private static void BuildEnvironment(Material material)
+        private static void BuildEnvironment(TrainingFieldPropBuilder props)
         {
-            var environmentRoot = new GameObject("Environment");
+            var environmentRoot = new GameObject(EnvironmentRoot);
             SceneBuilderUtility.CreateBox(
                 "Ground",
                 environmentRoot.transform,
                 TrainingFieldLayout.GroundCenterPosition,
                 TrainingFieldLayout.GroundSize,
-                material,
+                M.Get(M.Grass),
                 addCollider: true);
+
+            // Wide, slightly lower plain under the horizon so the field never ends at a cliff.
+            TrainingFieldPropBuilder.Box("GroundFar", environmentRoot.transform, new Vector3(0f, -0.1f, 0f),
+                new Vector3(2000f, 0.1f, 2000f), M.GrassFar);
+
+            var hillsRoot = new GameObject("Hills").transform;
+            hillsRoot.SetParent(environmentRoot.transform, false);
+            HillSpec[] hills = TrainingFieldDressing.BuildHills();
+            for (int i = 0; i < hills.Length; i++)
+            {
+                TrainingFieldPropBuilder.Shape($"Hill_{i:00}", props.Rock, hillsRoot, hills[i].Position,
+                    Quaternion.Euler(0f, hills[i].YawDegrees, 0f), hills[i].Scale, M.Hill, collider: false);
+            }
         }
 
-        private static void BuildLandingPad(Material material)
+        private static void BuildLandingPad()
         {
-            var padRoot = new GameObject("LandingPad");
+            var padRoot = new GameObject(LandingPadRoot);
             padRoot.transform.position = TrainingFieldLayout.LandingPadPosition;
+            Transform pad = padRoot.transform;
+
             SceneBuilderUtility.CreateBox(
                 "PadBase",
-                padRoot.transform,
+                pad,
                 TrainingFieldLayout.LandingPadCenterPosition,
                 TrainingFieldLayout.LandingPadScale,
-                material,
+                M.Get(M.PadDark),
                 addCollider: true);
+
+            float apron = TrainingFieldDressing.ApronSize;
+            float apronTop = TrainingFieldDressing.ApronTopY;
+            TrainingFieldPropBuilder.Box("Apron", pad, new Vector3(0f, apronTop * 0.5f, 0f),
+                new Vector3(apron, apronTop, apron), M.Concrete, collider: false);
+
+            // H and border painted on the pad top.
+            const float paint = 0.006f;
+            float y = TrainingFieldLayout.LandingPadHeight + paint * 0.5f;
+            float size = TrainingFieldLayout.LandingPadSize;
+            TrainingFieldPropBuilder.Box("Marking_H_Left", pad, new Vector3(-0.38f, y, 0f), new Vector3(0.18f, paint, 1.1f), M.PaintWhite, collider: false);
+            TrainingFieldPropBuilder.Box("Marking_H_Right", pad, new Vector3(0.38f, y, 0f), new Vector3(0.18f, paint, 1.1f), M.PaintWhite, collider: false);
+            TrainingFieldPropBuilder.Box("Marking_H_Bar", pad, new Vector3(0f, y, 0f), new Vector3(0.58f, paint, 0.18f), M.PaintWhite, collider: false);
+            float edge = size * 0.5f - 0.06f;
+            TrainingFieldPropBuilder.Box("Border_S", pad, new Vector3(0f, y, -edge), new Vector3(size - 0.04f, paint, 0.1f), M.PaintYellow, collider: false);
+            TrainingFieldPropBuilder.Box("Border_N", pad, new Vector3(0f, y, edge), new Vector3(size - 0.04f, paint, 0.1f), M.PaintYellow, collider: false);
+            TrainingFieldPropBuilder.Box("Border_W", pad, new Vector3(-edge, y, 0f), new Vector3(0.1f, paint, size - 0.04f), M.PaintYellow, collider: false);
+            TrainingFieldPropBuilder.Box("Border_E", pad, new Vector3(edge, y, 0f), new Vector3(0.1f, paint, size - 0.04f), M.PaintYellow, collider: false);
         }
 
-        private static void BuildGates(Material material)
+        private static void BuildGates()
         {
-            var gatesRoot = new GameObject("Gates");
+            var gatesRoot = new GameObject(GatesRoot);
 
             float postOffsetX = (TrainingFieldLayout.GateOpeningWidth + TrainingFieldLayout.GateBeamThickness) * 0.5f;
             var postSize = new Vector3(
@@ -113,6 +191,7 @@ namespace FlyZone.EditorTools
             for (int i = 0; i < TrainingFieldLayout.Gates.Length; i++)
             {
                 TrainingFieldLayout.GatePose pose = TrainingFieldLayout.Gates[i];
+                Material material = M.Get(M.GateMaterials[i % M.GateMaterials.Length]);
                 var gateRoot = new GameObject(pose.Name);
                 gateRoot.transform.SetParent(gatesRoot.transform, false);
                 gateRoot.transform.localPosition = pose.BasePosition;
@@ -141,6 +220,130 @@ namespace FlyZone.EditorTools
                     crossbarSize,
                     material,
                     addCollider: true);
+
+                TrainingFieldPropBuilder.Box("LeftFoot", gateRoot.transform, new Vector3(-postOffsetX, 0.05f, 0f),
+                    new Vector3(0.6f, 0.1f, 0.6f), M.GateFoot, collider: false);
+                TrainingFieldPropBuilder.Box("RightFoot", gateRoot.transform, new Vector3(postOffsetX, 0.05f, 0f),
+                    new Vector3(0.6f, 0.1f, 0.6f), M.GateFoot, collider: false);
+            }
+        }
+
+        private static void BuildGroundMarkings()
+        {
+            var root = new GameObject(GroundMarkingsRoot).transform;
+            float top = TrainingFieldDressing.PatchTopY;
+            foreach (GroundPatch patch in TrainingFieldDressing.GroundPatches)
+            {
+                if (patch.Surface != GroundSurface.Mown)
+                {
+                    TrainingFieldPropBuilder.Box(patch.Name, root, new Vector3(patch.Center.x, top * 0.5f, patch.Center.y),
+                        new Vector3(patch.Size.x, top, patch.Size.y), SurfaceMaterial(patch.Surface), collider: false);
+                    continue;
+                }
+
+                // Mown grass in alternating stripes along x: gives speed and drift cues from the air.
+                var mown = new GameObject(patch.Name).transform;
+                mown.SetParent(root, false);
+                int stripes = MownStripeCount;
+                float width = patch.Size.x / stripes;
+                for (int i = 0; i < stripes; i++)
+                {
+                    float x = patch.Center.x - patch.Size.x * 0.5f + width * (i + 0.5f);
+                    TrainingFieldPropBuilder.Box($"Stripe_{i:00}", mown, new Vector3(x, top * 0.5f, patch.Center.y),
+                        new Vector3(width, top, patch.Size.y), i % 2 == 0 ? M.GrassMown : M.GrassMownDark, collider: false);
+                }
+            }
+        }
+
+        private static string SurfaceMaterial(GroundSurface surface)
+        {
+            switch (surface)
+            {
+                case GroundSurface.Concrete: return M.Concrete;
+                case GroundSurface.Gravel: return M.Gravel;
+                default: return M.Dirt;
+            }
+        }
+
+        private static void BuildPerimeter()
+        {
+            var root = new GameObject(PerimeterRoot).transform;
+            float postH = TrainingFieldDressing.PerimeterPostHeight;
+            Vector2[] posts = TrainingFieldDressing.BuildPerimeterPosts();
+            for (int i = 0; i < posts.Length; i++)
+            {
+                TrainingFieldPropBuilder.Cylinder($"Post_{i:000}", root, new Vector3(posts[i].x, postH * 0.5f, posts[i].y),
+                    new Vector3(0.08f, postH * 0.5f, 0.08f), M.PaintWhite);
+            }
+
+            var ropes = TrainingFieldDressing.BuildPerimeterRopes();
+            for (int i = 0; i < ropes.Length; i++)
+            {
+                Vector2 a = ropes[i].Start;
+                Vector2 b = ropes[i].End;
+                Vector2 mid = (a + b) * 0.5f;
+                bool alongX = Mathf.Abs(b.x - a.x) > Mathf.Abs(b.y - a.y);
+                float length = (b - a).magnitude;
+                Vector3 size = alongX ? new Vector3(length, 0.04f, 0.04f) : new Vector3(0.04f, 0.04f, length);
+                TrainingFieldPropBuilder.Box($"Rope_{i}", root, new Vector3(mid.x, TrainingFieldDressing.PerimeterRopeHeight, mid.y),
+                    size, M.SafetyOrange, collider: false);
+            }
+        }
+
+        private static void BuildProps(TrainingFieldPropBuilder props)
+        {
+            foreach (string group in TrainingFieldDressing.PropGroups)
+            {
+                var root = new GameObject(group).transform;
+                foreach (PropSpec spec in TrainingFieldDressing.Props)
+                {
+                    if (spec.Group == group)
+                    {
+                        props.Build(spec, root);
+                    }
+                }
+            }
+        }
+
+        private static void BuildTrees(TrainingFieldPropBuilder props)
+        {
+            var root = new GameObject(TreesRoot).transform;
+            TreeSpec[] trees = TrainingFieldDressing.BuildTrees();
+            for (int i = 0; i < trees.Length; i++)
+            {
+                TreeSpec tree = trees[i];
+                var t = new GameObject($"Tree_{i:000}").transform;
+                t.SetParent(root, false);
+                t.localPosition = new Vector3(tree.Position.x, 0f, tree.Position.y);
+                t.localRotation = Quaternion.Euler(0f, tree.YawDegrees, 0f);
+
+                float h = tree.Height;
+                float r = tree.CanopyRadius;
+                float trunk = h * (tree.IsPine ? 0.3f : 0.45f);
+                TrainingFieldPropBuilder.Cylinder("Trunk", t, new Vector3(0f, trunk * 0.5f, 0f),
+                    new Vector3(0.28f, trunk * 0.5f, 0.28f), M.Bark);
+
+                if (tree.IsPine)
+                {
+                    TrainingFieldPropBuilder.Shape("Crown_Low", props.Cone, t, new Vector3(0f, h * 0.22f, 0f), Quaternion.identity,
+                        new Vector3(r * 2f, h * 0.5f, r * 2f), M.FoliageDark, collider: true);
+                    TrainingFieldPropBuilder.Shape("Crown_High", props.Cone, t, new Vector3(0f, h * 0.5f, 0f), Quaternion.identity,
+                        new Vector3(r * 1.4f, h * 0.5f, r * 1.4f), M.FoliageDark, collider: true);
+                }
+                else
+                {
+                    TrainingFieldPropBuilder.Shape("Crown", props.Rock, t, new Vector3(0f, trunk + r * 0.7f, 0f), Quaternion.identity,
+                        new Vector3(r * 2.2f, r * 1.8f, r * 2.2f), M.Foliage, collider: true);
+                }
+            }
+        }
+
+        private static void MarkStatic(Transform t)
+        {
+            GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.BatchingStatic);
+            for (int i = 0; i < t.childCount; i++)
+            {
+                MarkStatic(t.GetChild(i));
             }
         }
     }
