@@ -16,8 +16,7 @@ MonoBehaviour:
     slot: propeller
     id: tmotor-p14x4-8-cf
     displayName: P14x4.8 CF Propeller
-    description: Pushes air downward to lift the drone. TODO(human) Confirm missing
-      dimensions. TODO(human) Check missing mass or thrust data.
+    description: Pushes air downward to lift the drone.
     specs:
     - label: Mass
       value: 15
@@ -51,7 +50,7 @@ MonoBehaviour:
         known: 1
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: apc-12x4-5-mr
       displayName: 12x4.5MR (LP12045MR)
@@ -59,7 +58,7 @@ MonoBehaviour:
         known: 1
         value: 0.007100000000000001
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: tmotor-p14x4-8-cf
       displayName: P14x4.8 CF Propeller
@@ -67,7 +66,7 @@ MonoBehaviour:
         known: 1
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: tmotor-p16x5-4-cf
       displayName: P16x5.4 CF Propeller
@@ -75,7 +74,7 @@ MonoBehaviour:
         known: 1
         value: 0.01
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: hqprop-ethix-s5-5x4x3
       displayName: ETHIX S5 5x4x3
@@ -83,6 +82,6 @@ MonoBehaviour:
         known: 1
         value: -0.011300000000000001
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
   prefab: {fileID: 0}

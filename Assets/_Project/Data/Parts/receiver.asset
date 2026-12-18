@@ -16,8 +16,7 @@ MonoBehaviour:
     slot: receiver
     id: radiomaster-rp1-v2
     displayName: RP1 V2 ExpressLRS 2.4GHz Nano Receiver
-    description: Passes radio commands from the pilot to the flight controller. TODO(human)
-      Confirm missing dimensions. TODO(human) Check missing mass or thrust data.
+    description: Passes radio commands from the pilot to the flight controller.
     specs:
     - label: Mass
       value: 2.2
@@ -51,7 +50,7 @@ MonoBehaviour:
         known: 1
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: frsky-r-xsr
       displayName: R-XSR
@@ -59,7 +58,7 @@ MonoBehaviour:
         known: 1
         value: -0.0007000000000000002
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: tbs-crossfire-nano-rx
       displayName: Crossfire Nano RX
@@ -67,6 +66,6 @@ MonoBehaviour:
         known: 1
         value: -0.0017000000000000001
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
   prefab: {fileID: 0}

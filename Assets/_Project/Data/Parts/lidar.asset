@@ -16,8 +16,7 @@ MonoBehaviour:
     slot: lidar
     id: unitree-l2
     displayName: 4D LiDAR L2
-    description: Uses laser pulses to measure distances and map surroundings. TODO(human)
-      Check missing mass or thrust data.
+    description: Uses laser pulses to measure distances and map surroundings.
     specs:
     - label: Mass
       value: 230
@@ -51,6 +50,6 @@ MonoBehaviour:
         known: 1
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
   prefab: {fileID: 0}

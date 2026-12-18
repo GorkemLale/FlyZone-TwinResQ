@@ -25,7 +25,8 @@ namespace FlyZone.UI.Hangar
         static string Delta(Measurement delta, string label, string format, string unit)
         {
             if (!delta.known) return $"{label} unknown";
-            if (delta.value == 0) return "";
+            // Hide a delta that would print as zero ("+0.00 kg" says nothing).
+            if (System.Math.Abs(delta.value) < 0.5 * System.Math.Pow(10, -int.Parse(format.Substring(1)))) return "";
             var sign = delta.value > 0 ? "+" : "−";
             var number = System.Math.Abs(delta.value).ToString(format, CultureInfo.InvariantCulture);
             return $"{label} {sign}{number} {unit}";

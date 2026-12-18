@@ -16,8 +16,7 @@ MonoBehaviour:
     slot: gimbalCamera
     id: siyi-a8-mini
     displayName: A8 Mini 4K Gimbal Camera
-    description: Keeps the camera steady as the drone tilts. TODO(human) Check missing
-      mass or thrust data.
+    description: Keeps the camera steady as the drone tilts.
     specs:
     - label: Mass
       value: 95
@@ -51,6 +50,6 @@ MonoBehaviour:
         known: 1
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
   prefab: {fileID: 0}

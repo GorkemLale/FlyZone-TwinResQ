@@ -66,11 +66,23 @@ namespace FlyZone.Tests.EditMode
             Assert.That(motor.massDeltaKg.Value, Is.EqualTo(.001).Within(1e-9));
             Assert.That(motor.thrustDeltaN.Value, Is.EqualTo((1360 - 1730) * .00980665).Within(1e-9));
             Assert.IsNull(motors.Single(c => c.id == "tmotor-velox-v2207-v3-kv1950").thrustDeltaN.Value);
-            Assert.IsNull(Card("propeller").choices.First().thrustDeltaN.Value);
+            Assert.AreEqual(0, Card("propeller").choices.First().thrustDeltaN.Value);
             var computer = Card("companionComputer");
             Assert.IsNull(computer.dimensionsMm.length.Value);
             Assert.IsNull(computer.choices.First().massDeltaKg.Value);
             Assert.AreEqual("TODO(human)", computer.specs.Single(s => s.label == "Mass").value);
         }
-    }
+    
+        [Test]
+        public void LearnerTextHasNoDeveloperNotesAndOnlyMotorsHaveThrustEffects()
+        {
+            foreach (var part in cards)
+            {
+                StringAssert.DoesNotContain("TODO", part.description, part.slot);
+                if (part.slot == "motor") continue;
+                foreach (var choice in part.choices)
+                    Assert.IsTrue(choice.thrustDeltaN.known && choice.thrustDeltaN.value == 0, part.slot);
+            }
+        }
+}
 }

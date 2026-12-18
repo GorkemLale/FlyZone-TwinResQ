@@ -33,12 +33,13 @@ namespace FlyZone.Hangar.Parts
                     id = choice.Id,
                     displayName = choice.Name,
                     massDeltaKg = new Measurement((choice.MassG - part.MassG) / 1000),
-                    thrustDeltaN = new Measurement((choice.MaxThrustG - part.MaxThrustG) * NewtonsPerGramForce)
+                    // Only motors carry a thrust rating; for every other slot the thrust effect is zero, not unknown.
+                    thrustDeltaN = part.Slot == "motor"
+                        ? new Measurement((choice.MaxThrustG - part.MaxThrustG) * NewtonsPerGramForce)
+                        : new Measurement(0)
                 }).ToArray();
-                if (part.LengthMm == null || part.WidthMm == null || part.HeightMm == null)
-                    data.description += " TODO(human) Confirm missing dimensions.";
-                if (data.choices.Any(c => !c.massDeltaKg.known || !c.thrustDeltaN.known))
-                    data.description += " TODO(human) Check missing mass or thrust data.";
+                // The description is shown to learners: unknown values are flagged per value
+                // (Measurement.known, "TODO(human)" specs) instead of in this text.
                 return data;
             }).ToArray();
         }

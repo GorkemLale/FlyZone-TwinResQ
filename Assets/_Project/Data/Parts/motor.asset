@@ -16,8 +16,7 @@ MonoBehaviour:
     slot: motor
     id: tmotor-mn3508-kv380
     displayName: MN3508 KV380
-    description: Spins a propeller to produce thrust. TODO(human) Check missing mass
-      or thrust data.
+    description: Spins a propeller to produce thrust.
     specs:
     - label: Mass
       value: 103

@@ -16,8 +16,7 @@ MonoBehaviour:
     slot: gnss
     id: holybro-m10-gps-v2
     displayName: M10 GPS (standard, V2)
-    description: Uses satellite signals to estimate the drone's position. TODO(human)
-      Check missing mass or thrust data.
+    description: Uses satellite signals to estimate the drone's position.
     specs:
     - label: Mass
       value: 36.8
@@ -51,7 +50,7 @@ MonoBehaviour:
         known: 1
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: holybro-m9n-gps-v2
       displayName: M9N GPS (standard, V2)
@@ -59,6 +58,6 @@ MonoBehaviour:
         known: 1
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
   prefab: {fileID: 0}

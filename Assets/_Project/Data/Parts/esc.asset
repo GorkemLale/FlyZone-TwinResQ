@@ -16,8 +16,7 @@ MonoBehaviour:
     slot: esc
     id: tmotor-air-40a
     displayName: AIR 40A ESC
-    description: Controls motor speed by switching power to the motor. TODO(human)
-      Confirm missing dimensions. TODO(human) Check missing mass or thrust data.
+    description: Controls motor speed by switching power to the motor.
     specs:
     - label: Mass
       value: 26
@@ -51,7 +50,7 @@ MonoBehaviour:
         known: 1
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: holybro-tekko32-f4-45a
       displayName: Tekko32 F4 45A Single ESC
@@ -59,7 +58,7 @@ MonoBehaviour:
         known: 1
         value: -0.0202
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: holybro-blheli-s-20a
       displayName: BLHeli-S 20A Single ESC
@@ -67,7 +66,7 @@ MonoBehaviour:
         known: 0
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: speedybee-bls-50a-4in1
       displayName: BLS 50A 30x30 4-in-1 ESC
@@ -75,7 +74,7 @@ MonoBehaviour:
         known: 1
         value: -0.012199999999999999
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: hobbywing-xrotor-15a
       displayName: XRotor 15A ESC
@@ -83,6 +82,6 @@ MonoBehaviour:
         known: 1
         value: -0.0155
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
   prefab: {fileID: 0}

@@ -16,8 +16,7 @@ MonoBehaviour:
     slot: companionComputer
     id: raspberry-pi-5
     displayName: Raspberry Pi 5
-    description: Processes sensor data for tasks such as mapping. TODO(human) Confirm
-      missing dimensions. TODO(human) Check missing mass or thrust data.
+    description: Processes sensor data for tasks such as mapping.
     specs:
     - label: Mass
       value: TODO(human)
@@ -51,7 +50,7 @@ MonoBehaviour:
         known: 0
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: nvidia-jetson-orin-nano-super
       displayName: Jetson Orin Nano Super Developer Kit
@@ -59,6 +58,6 @@ MonoBehaviour:
         known: 0
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
   prefab: {fileID: 0}

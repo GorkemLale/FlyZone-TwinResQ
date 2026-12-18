@@ -38,5 +38,12 @@ namespace FlyZone.Tests.EditMode
             choice.massDeltaKg = new Measurement(null);
             Assert.That(InfoCardViewModel.FlightEffect(choice), Is.EqualTo("Mass unknown   ·   Thrust unknown"));
         }
-    }
+    
+        [Test]
+        public void HidesADeltaThatRoundsToZero()
+        {
+            var choice = new PartChoice { massDeltaKg = new Measurement(0.001), thrustDeltaN = new Measurement(0) };
+            Assert.AreEqual("", InfoCardViewModel.FlightEffect(choice));
+        }
+}
 }

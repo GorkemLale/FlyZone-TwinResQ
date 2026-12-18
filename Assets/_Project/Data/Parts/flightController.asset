@@ -17,7 +17,6 @@ MonoBehaviour:
     id: holybro-pixhawk-6c
     displayName: Pixhawk 6C (Plastic Case)
     description: Uses sensor readings to adjust motor speeds and stabilize flight.
-      TODO(human) Check missing mass or thrust data.
     specs:
     - label: Mass
       value: 34.6
@@ -48,7 +47,7 @@ MonoBehaviour:
         known: 1
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: holybro-pixhawk-6x
       displayName: Pixhawk 6X (Standard Baseboard)
@@ -56,7 +55,7 @@ MonoBehaviour:
         known: 1
         value: 0.0394
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: speedybee-f7-v3
       displayName: F7 V3 Flight Controller
@@ -64,7 +63,7 @@ MonoBehaviour:
         known: 1
         value: -0.0239
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: ardupilot-apm-2-8
       displayName: APM 2.8
@@ -72,6 +71,6 @@ MonoBehaviour:
         known: 0
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
   prefab: {fileID: 0}

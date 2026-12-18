@@ -16,8 +16,7 @@ MonoBehaviour:
     slot: camera
     id: runcam-phoenix-2-sp-v3
     displayName: Phoenix 2 SP V3
-    description: Shows the pilot a view from the drone. TODO(human) Confirm missing
-      dimensions. TODO(human) Check missing mass or thrust data.
+    description: Shows the pilot a view from the drone.
     specs:
     - label: Mass
       value: 7.5
@@ -48,7 +47,7 @@ MonoBehaviour:
         known: 1
         value: 0
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
     - id: caddx-ratel-2
       displayName: Ratel 2
@@ -56,6 +55,6 @@ MonoBehaviour:
         known: 1
         value: -0.0015999999999999996
       thrustDeltaN:
-        known: 0
+        known: 1
         value: 0
   prefab: {fileID: 0}
