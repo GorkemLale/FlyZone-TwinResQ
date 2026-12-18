@@ -15,7 +15,7 @@ MonoBehaviour:
   data:
     slot: flightController
     id: holybro-pixhawk-6c
-    displayName: Pixhawk 6C (Plastic Case)
+    displayName: HaloWorks PixelFalcon 6C
     description: Uses sensor readings to adjust motor speeds and stabilize flight.
     specs:
     - label: Mass
@@ -42,7 +42,7 @@ MonoBehaviour:
     cameraAngleDeg: 45
     choices:
     - id: holybro-pixhawk-6c
-      displayName: Pixhawk 6C (Plastic Case)
+      displayName: HaloWorks PixelFalcon 6C
       massDeltaKg:
         known: 1
         value: 0
@@ -50,7 +50,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: holybro-pixhawk-6x
-      displayName: Pixhawk 6X (Standard Baseboard)
+      displayName: HaloWorks PixelFalcon 6X
       massDeltaKg:
         known: 1
         value: 0.0394
@@ -58,7 +58,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: speedybee-f7-v3
-      displayName: F7 V3 Flight Controller
+      displayName: SwiftWasp F7 Flight Controller
       massDeltaKg:
         known: 1
         value: -0.0239
@@ -66,7 +66,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: ardupilot-apm-2-8
-      displayName: APM 2.8
+      displayName: MakerPilot Classic 2.8
       massDeltaKg:
         known: 0
         value: 0

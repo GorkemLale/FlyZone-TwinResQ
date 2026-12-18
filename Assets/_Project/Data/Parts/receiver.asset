@@ -15,7 +15,7 @@ MonoBehaviour:
   data:
     slot: receiver
     id: radiomaster-rp1-v2
-    displayName: RP1 V2 ExpressLRS 2.4GHz Nano Receiver
+    displayName: RadioWizard Nano 2.4GHz Receiver
     description: Passes radio commands from the pilot to the flight controller.
     specs:
     - label: Mass
@@ -45,7 +45,7 @@ MonoBehaviour:
     cameraAngleDeg: 40
     choices:
     - id: radiomaster-rp1-v2
-      displayName: RP1 V2 ExpressLRS 2.4GHz Nano Receiver
+      displayName: RadioWizard Nano 2.4GHz Receiver
       massDeltaKg:
         known: 1
         value: 0
@@ -53,7 +53,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: frsky-r-xsr
-      displayName: R-XSR
+      displayName: FrostSky Mini XS Receiver
       massDeltaKg:
         known: 1
         value: -0.0007000000000000002
@@ -61,7 +61,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: tbs-crossfire-nano-rx
-      displayName: Crossfire Nano RX
+      displayName: WhiteGoat Wildfire Nano Receiver
       massDeltaKg:
         known: 1
         value: -0.0017000000000000001

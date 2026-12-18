@@ -15,7 +15,7 @@ MonoBehaviour:
   data:
     slot: camera
     id: runcam-phoenix-2-sp-v3
-    displayName: Phoenix 2 SP V3
+    displayName: SprintCam Firebird 2
     description: Shows the pilot a view from the drone.
     specs:
     - label: Mass
@@ -42,7 +42,7 @@ MonoBehaviour:
     cameraAngleDeg: 15
     choices:
     - id: runcam-phoenix-2-sp-v3
-      displayName: Phoenix 2 SP V3
+      displayName: SprintCam Firebird 2
       massDeltaKg:
         known: 1
         value: 0
@@ -50,7 +50,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: caddx-ratel-2
-      displayName: Ratel 2
+      displayName: CaddieCam Badger 2
       massDeltaKg:
         known: 1
         value: -0.0015999999999999996
@@ -58,7 +58,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: caddx-ant
-      displayName: Ant
+      displayName: CaddieCam Midge
       massDeltaKg:
         known: 1
         value: -0.0055

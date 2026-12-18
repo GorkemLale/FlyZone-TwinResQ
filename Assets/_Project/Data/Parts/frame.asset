@@ -15,7 +15,7 @@ MonoBehaviour:
   data:
     slot: frame
     id: readytosky-zd550
-    displayName: ZD550 550mm Carbon Fiber Frame
+    displayName: SetToSoar Quad 550
     description: Holds the drone together and spaces the motors apart.
     specs:
     - label: Mass
@@ -42,7 +42,7 @@ MonoBehaviour:
     cameraAngleDeg: 35
     choices:
     - id: readytosky-zd550
-      displayName: ZD550 550mm Carbon Fiber Frame
+      displayName: SetToSoar Quad 550
       massDeltaKg:
         known: 1
         value: 0
@@ -50,7 +50,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: holybro-x500-v2
-      displayName: X500 V2 Carbon Fiber Frame
+      displayName: HaloWorks Cross 500
       massDeltaKg:
         known: 1
         value: -0.02
@@ -58,7 +58,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: holybro-s500-v2
-      displayName: S500 V2 Frame
+      displayName: HaloWorks Starter 500
       massDeltaKg:
         known: 0
         value: 0
@@ -66,7 +66,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: tarot-iron-man-650-tl65b01
-      displayName: Iron Man 650 (TL65B01)
+      displayName: Arcana Aero Steel 650
       massDeltaKg:
         known: 1
         value: -0.154
@@ -74,7 +74,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: tbs-source-one-v5
-      displayName: Source One V5 5-inch Frame
+      displayName: WhiteGoat Origin 5
       massDeltaKg:
         known: 1
         value: -0.5065

@@ -69,7 +69,8 @@ namespace FlyZone.Hangar.Bench
         void Ensure()
         {
             if (build != null) return;
-            catalog = Catalog.Parse(catalogJson.text);
+            // The game shows playful part names; the rules and data stay the real catalog.
+            catalog = Catalog.Parse(catalogJson.text, gameNames: true);
             build = new DroneBuild(catalog);
             // Back from a flight: show the drone the learner flew, not an empty frame.
             var flown = LoadoutSession.Current?.Build;

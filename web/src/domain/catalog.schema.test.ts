@@ -79,4 +79,18 @@ describe('parts catalog schema', () => {
       }
     }
   });
+
+  it('gives every real part a unique game name that hides the real brand and model', () => {
+    const parts = (realCatalog as unknown as Catalog).parts;
+    const leaks = parts
+      .filter((p) => {
+        const game = (p.gameName ?? '').toLowerCase();
+        return !game || !p.gameBrand ||
+          game.includes(p.manufacturer.toLowerCase()) || game.includes(p.name.toLowerCase());
+      })
+      .map((p) => p.id);
+    expect(leaks).toEqual([]);
+    const names = parts.map((p) => p.gameName);
+    expect(new Set(names).size).toBe(names.length);
+  });
 });

@@ -15,7 +15,7 @@ MonoBehaviour:
   data:
     slot: motor
     id: tmotor-mn3508-kv380
-    displayName: MN3508 KV380
+    displayName: Torqon Cruiser 3508 KV380
     description: Spins a propeller to produce thrust.
     specs:
     - label: Mass
@@ -45,7 +45,7 @@ MonoBehaviour:
     cameraAngleDeg: 25
     choices:
     - id: tmotor-mn3508-kv380
-      displayName: MN3508 KV380
+      displayName: Torqon Cruiser 3508 KV380
       massDeltaKg:
         known: 1
         value: 0
@@ -53,7 +53,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: tmotor-mn3508-kv700
-      displayName: MN3508 KV700
+      displayName: Torqon Cruiser 3508 KV700
       massDeltaKg:
         known: 1
         value: 0.001
@@ -61,7 +61,7 @@ MonoBehaviour:
         known: 1
         value: -3.6284605
     - id: tmotor-air2216-ii-kv920
-      displayName: AIR2216 II KV920
+      displayName: Torqon Breeze 2216 KV920
       massDeltaKg:
         known: 1
         value: -0.039
@@ -69,7 +69,7 @@ MonoBehaviour:
         known: 1
         value: -3.9030467
     - id: tmotor-mn4014-kv400
-      displayName: MN4014 KV400
+      displayName: Torqon Cruiser 4014 KV400
       massDeltaKg:
         known: 1
         value: 0.068
@@ -77,7 +77,7 @@ MonoBehaviour:
         known: 1
         value: 12.6505785
     - id: tmotor-velox-v2207-v3-kv1950
-      displayName: Velox V2207 V3 1950KV
+      displayName: Torqon Rapido 2207 KV1950
       massDeltaKg:
         known: 1
         value: -0.0659

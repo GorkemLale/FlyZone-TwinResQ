@@ -13,7 +13,7 @@ namespace FlyZone.EditorTools
         [MenuItem("FlyZone/Build/Part Definitions")]
         public static void Build()
         {
-            var catalog = Catalog.Parse(File.ReadAllText("data/parts/catalog.json"));
+            var catalog = Catalog.Parse(File.ReadAllText("data/parts/catalog.json"), gameNames: true);
             var cards = PartDefinitionMapper.Map(catalog);
             if (!AssetDatabase.IsValidFolder(Folder))
                 AssetDatabase.CreateFolder("Assets/_Project/Data", "Parts");

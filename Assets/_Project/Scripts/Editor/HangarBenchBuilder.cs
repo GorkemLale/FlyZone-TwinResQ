@@ -70,7 +70,7 @@ namespace FlyZone.EditorTools
             drone.localScale = Vector3.one * .001f;
 
             var bySlot = parts.ToDictionary(p => p.data.slot);
-            var catalog = Catalog.Parse(CatalogAsset().text);
+            var catalog = Catalog.Parse(CatalogAsset().text, gameNames: true);
             var mounts = new List<BenchMount>();
             int n = 0;
             foreach (var (slot, at, turn, anchor) in Layout())

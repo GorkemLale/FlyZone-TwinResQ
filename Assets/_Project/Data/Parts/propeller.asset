@@ -15,7 +15,7 @@ MonoBehaviour:
   data:
     slot: propeller
     id: tmotor-p14x4-8-cf
-    displayName: P14x4.8 CF Propeller
+    displayName: Torqon Carbon 14x4.8
     description: Pushes air downward to lift the drone.
     specs:
     - label: Mass
@@ -45,7 +45,7 @@ MonoBehaviour:
     cameraAngleDeg: 50
     choices:
     - id: apc-10x4-5-mr
-      displayName: 10x4.5MR (LP10045MR)
+      displayName: ProPitch 10x4.5 Multirotor
       massDeltaKg:
         known: 1
         value: 0
@@ -53,7 +53,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: apc-12x4-5-mr
-      displayName: 12x4.5MR (LP12045MR)
+      displayName: ProPitch 12x4.5 Multirotor
       massDeltaKg:
         known: 1
         value: 0.007100000000000001
@@ -61,7 +61,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: tmotor-p14x4-8-cf
-      displayName: P14x4.8 CF Propeller
+      displayName: Torqon Carbon 14x4.8
       massDeltaKg:
         known: 1
         value: 0
@@ -69,7 +69,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: tmotor-p16x5-4-cf
-      displayName: P16x5.4 CF Propeller
+      displayName: Torqon Carbon 16x5.4
       massDeltaKg:
         known: 1
         value: 0.01
@@ -77,7 +77,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: hqprop-ethix-s5-5x4x3
-      displayName: ETHIX S5 5x4x3
+      displayName: TopProp Racer 5x4x3
       massDeltaKg:
         known: 1
         value: -0.011300000000000001

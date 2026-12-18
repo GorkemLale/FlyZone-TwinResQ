@@ -15,7 +15,7 @@ MonoBehaviour:
   data:
     slot: lidar
     id: unitree-l2
-    displayName: 4D LiDAR L2
+    displayName: OmniLidar 4D
     description: Uses laser pulses to measure distances and map surroundings.
     specs:
     - label: Mass
@@ -45,7 +45,7 @@ MonoBehaviour:
     cameraAngleDeg: 25
     choices:
     - id: unitree-l2
-      displayName: 4D LiDAR L2
+      displayName: OmniLidar 4D
       massDeltaKg:
         known: 1
         value: 0
@@ -53,7 +53,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: livox-mid-360
-      displayName: Mid-360
+      displayName: LiVista Dome 360
       massDeltaKg:
         known: 1
         value: 0.035
@@ -61,7 +61,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: benewake-tfmini-s
-      displayName: TFmini-S
+      displayName: BeamWake PinPoint 12
       massDeltaKg:
         known: 1
         value: -0.225

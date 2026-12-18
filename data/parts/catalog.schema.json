@@ -24,6 +24,8 @@
         "slot": { "enum": ["frame", "motor", "esc", "propeller", "battery", "flightController", "camera", "receiver", "companionComputer", "gnss", "gimbalCamera", "lidar"] },
         "name": { "type": "string", "minLength": 1 },
         "manufacturer": { "type": "string", "minLength": 1 },
+        "gameName": { "type": "string", "minLength": 1, "description": "Playful, original name the game shows instead of the real one. The web builder keeps the real name." },
+        "gameBrand": { "type": "string", "minLength": 1, "description": "Made-up brand of gameName. Never a real trademark with a letter changed." },
         "massG": { "$ref": "#/$defs/nullableNumber", "description": "Mass of one unit in grams." },
         "source": { "type": "string", "format": "uri", "description": "Datasheet or shop page the specs come from." },
         "notes": { "type": "string" },

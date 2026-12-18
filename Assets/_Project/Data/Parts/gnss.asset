@@ -15,7 +15,7 @@ MonoBehaviour:
   data:
     slot: gnss
     id: holybro-m10-gps-v2
-    displayName: M10 GPS (standard, V2)
+    displayName: HaloWorks StarFinder M10
     description: Uses satellite signals to estimate the drone's position.
     specs:
     - label: Mass
@@ -45,7 +45,7 @@ MonoBehaviour:
     cameraAngleDeg: 40
     choices:
     - id: holybro-m10-gps-v2
-      displayName: M10 GPS (standard, V2)
+      displayName: HaloWorks StarFinder M10
       massDeltaKg:
         known: 1
         value: 0
@@ -53,7 +53,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: holybro-m9n-gps-v2
-      displayName: M9N GPS (standard, V2)
+      displayName: HaloWorks StarFinder M9N
       massDeltaKg:
         known: 1
         value: 0
@@ -61,7 +61,7 @@ MonoBehaviour:
         known: 1
         value: 0
     - id: holybro-micro-m10-gps
-      displayName: Micro M10 GPS
+      displayName: HaloWorks StarFinder Micro M10
       massDeltaKg:
         known: 1
         value: -0.020799999999999996

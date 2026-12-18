@@ -115,6 +115,10 @@ interface PartBase<S extends Slot, Specs> {
   slot: S;
   name: string;
   manufacturer: string;
+  /** Playful, original name shown in the Unity game instead of `name`. The web builder keeps the real name. */
+  gameName?: string;
+  /** Made-up brand of `gameName`. */
+  gameBrand?: string;
   /** Mass of one unit in grams. */
   massG: Maybe<number>;
   /** Datasheet or shop page the specs come from. */
