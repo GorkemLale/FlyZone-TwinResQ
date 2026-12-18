@@ -1,0 +1,27 @@
+{
+  "build": {
+    "frame": "holybro-x500-v2",
+    "motor": "tmotor-air2216-ii-kv920",
+    "esc": "holybro-tekko32-f4-45a",
+    "propeller": "apc-10x4-5-mr",
+    "battery": "tattu-5200mah-4s-35c",
+    "flightController": "holybro-pixhawk-6c",
+    "camera": null,
+    "receiver": "radiomaster-rp1-v2",
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [],
+    "metrics": {
+      "allUpWeightG": 1422.5,
+      "totalMaxThrustG": 5328,
+      "thrustToWeight": 3.746,
+      "hoverThrottle": 0.267,
+      "flightTimeMin": 17.333,
+      "payloadPowerW": 0
+    }
+  }
+}

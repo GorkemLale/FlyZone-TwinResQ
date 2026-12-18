@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fdd281defc4a54ae901b78c5e9e19f8, type: 3}
+  m_Name: lidar
+  m_EditorClassIdentifier: FlyZone.Hangar::FlyZone.Hangar.Parts.PartDefinition
+  data:
+    slot: lidar
+    id: unitree-l2
+    displayName: 4D LiDAR L2
+    description: Uses laser pulses to measure distances and map surroundings.
+    specs:
+    - label: Mass
+      value: 230
+      unit: g
+    - label: Range
+      value: 30
+      unit: m
+    - label: Field of view
+      value: 360x96
+      unit: "\xB0"
+    - label: Scan rate
+      value: 64000
+      unit: points/s
+    dimensionsMm:
+      length:
+        known: 1
+        value: 75
+      width:
+        known: 1
+        value: 75
+      height:
+        known: 1
+        value: 65
+    socketName: LiDAR
+    cameraDistanceM: 0.3
+    cameraAngleDeg: 25
+    choices:
+    - id: unitree-l2
+      displayName: 4D LiDAR L2
+      massDeltaKg:
+        known: 1
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
+  prefab: {fileID: 0}

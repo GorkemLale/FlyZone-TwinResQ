@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fdd281defc4a54ae901b78c5e9e19f8, type: 3}
+  m_Name: flightController
+  m_EditorClassIdentifier: FlyZone.Hangar::FlyZone.Hangar.Parts.PartDefinition
+  data:
+    slot: flightController
+    id: holybro-pixhawk-6c
+    displayName: Pixhawk 6C (Plastic Case)
+    description: Uses sensor readings to adjust motor speeds and stabilize flight.
+    specs:
+    - label: Mass
+      value: 34.6
+      unit: g
+    - label: Firmware
+      value: PX4, ArduPilot
+      unit: 
+    - label: ESC protocols
+      value: PWM, DShot150, DShot300, DShot600
+      unit: 
+    dimensionsMm:
+      length:
+        known: 1
+        value: 84.8
+      width:
+        known: 1
+        value: 44
+      height:
+        known: 1
+        value: 12.4
+    socketName: 
+    cameraDistanceM: 0.3
+    cameraAngleDeg: 45
+    choices:
+    - id: holybro-pixhawk-6c
+      displayName: Pixhawk 6C (Plastic Case)
+      massDeltaKg:
+        known: 1
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: holybro-pixhawk-6x
+      displayName: Pixhawk 6X (Standard Baseboard)
+      massDeltaKg:
+        known: 1
+        value: 0.0394
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: speedybee-f7-v3
+      displayName: F7 V3 Flight Controller
+      massDeltaKg:
+        known: 1
+        value: -0.0239
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: ardupilot-apm-2-8
+      displayName: APM 2.8
+      massDeltaKg:
+        known: 0
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
+  prefab: {fileID: 0}

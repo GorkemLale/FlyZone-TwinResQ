@@ -4,6 +4,7 @@ import addFormats from 'ajv-formats';
 import schema from '../../../data/parts/catalog.schema.json';
 import realCatalog from '../../../data/parts/catalog.json';
 import { fixtureCatalog } from '../test/fixtures';
+import { MISSION_SLOTS } from './types';
 import type { Catalog } from './types';
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -40,6 +41,28 @@ describe('parts catalog schema', () => {
     const frame = bad.parts.find((p) => p.slot === 'frame')!;
     (frame as { specs: unknown }).specs = { kv: 700, minCells: 3, maxCells: 4, maxCurrentA: 20, maxThrustG: 1500 };
     expect(errorsOf(bad)).not.toBe('');
+  });
+
+  it('requires powerW on a mission part and checks dimensions', () => {
+    const bad = structuredClone(fixtureCatalog) as unknown as { parts: Record<string, unknown>[] };
+    const lidar = bad.parts.find((p) => p.slot === 'lidar')!;
+    lidar.specs = {};
+    expect(errorsOf(bad)).not.toBe('');
+    const badSize = structuredClone(fixtureCatalog) as unknown as { parts: Record<string, unknown>[] };
+    badSize.parts.find((p) => p.slot === 'lidar')!.dimensionsMm = { lengthMm: 70, widthMm: 70 };
+    expect(errorsOf(badSize)).not.toBe('');
+  });
+
+  it('gives every real mission part dimensions and explains each unknown value', () => {
+    const missing = (realCatalog as unknown as Catalog).parts
+      .filter((p) => (MISSION_SLOTS as readonly string[]).includes(p.slot))
+      .filter((p) => {
+        const unknown = p.massG === null || Object.values(p.specs).includes(null) ||
+          !p.dimensionsMm || Object.values(p.dimensionsMm).includes(null);
+        return !p.dimensionsMm || (unknown && !p.notes?.includes('TODO(human)'));
+      })
+      .map((p) => p.id);
+    expect(missing).toEqual([]);
   });
 
   it('has unique part ids and reference builds that point at existing parts of the right slot', () => {

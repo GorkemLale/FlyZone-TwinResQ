@@ -1,0 +1,65 @@
+{
+  "build": {
+    "frame": "holybro-x500-v2",
+    "motor": "tmotor-air2216-ii-kv920",
+    "esc": "speedybee-bls-50a-4in1",
+    "propeller": "apc-12x4-5-mr",
+    "battery": "tattu-5200mah-4s-35c",
+    "flightController": "ardupilot-apm-2-8",
+    "camera": null,
+    "receiver": "radiomaster-rp1-v2",
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "propeller-diameter",
+        "severity": "error",
+        "message": "The 12x4.5MR (LP12045MR) is 12 inches across, but the X500 V2 Carbon Fiber Frame fits up to 10 inches.",
+        "slots": [
+          "propeller",
+          "frame"
+        ],
+        "partIds": [
+          "apc-12x4-5-mr",
+          "holybro-x500-v2"
+        ]
+      },
+      {
+        "ruleId": "esc-protocol",
+        "severity": "error",
+        "message": "The APM 2.8 uses PWM. The BLS 50A 30x30 4-in-1 ESC uses DShot300, DShot600. They share no protocol.",
+        "slots": [
+          "flightController",
+          "esc"
+        ],
+        "partIds": [
+          "ardupilot-apm-2-8",
+          "speedybee-bls-50a-4in1"
+        ]
+      },
+      {
+        "ruleId": "unknown-mass",
+        "severity": "info",
+        "message": "We need the mass of the APM 2.8 to calculate total weight.",
+        "slots": [
+          "flightController"
+        ],
+        "partIds": [
+          "ardupilot-apm-2-8"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": null,
+      "totalMaxThrustG": 5328,
+      "thrustToWeight": null,
+      "hoverThrottle": null,
+      "flightTimeMin": 17.333,
+      "payloadPowerW": 0
+    }
+  }
+}

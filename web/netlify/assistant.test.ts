@@ -10,7 +10,7 @@ const input: AssistantRequest = {
   findings: [{ ruleId: 'missing', severity: 'warning', message: 'Choose a motor.',
     slots: ['motor'], partIds: [] }],
   metrics: { allUpWeightG: 100, totalMaxThrustG: null, thrustToWeight: null,
-    hoverThrottle: null, flightTimeMin: null },
+    hoverThrottle: null, flightTimeMin: null, payloadPowerW: null },
 };
 const suggestions = [{ partId: 'frame-a', reason: 'Example' }, { partId: 'unknown', reason: 'Ignore' }];
 const reply = JSON.stringify({ answer: 'Try this', suggestions });

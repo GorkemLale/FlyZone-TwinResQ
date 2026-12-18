@@ -1,0 +1,67 @@
+#info-card {
+    position: absolute;
+    top: 6%;
+    right: 48px;
+    max-height: 88%;
+    width: 540px;
+    padding: 30px;
+    background-color: rgba(12, 29, 43, 0.97);
+    border-radius: 16px;
+    border-top-width: 5px;
+    border-top-color: #54e1db;
+    color: #f2f8fc;
+    font-size: 24px;
+    white-space: normal;
+    translate: 112% 0;
+    opacity: 0;
+    transition-property: translate, opacity;
+    transition-duration: 0.24s;
+    transition-timing-function: ease-out;
+}
+
+#info-card.is-visible {
+    translate: 0 0;
+    opacity: 1;
+}
+
+#info-card Label {
+    color: #f2f8fc;
+    white-space: normal;
+    margin: 4px 0;
+}
+
+#info-card .caption, #info-card #choices-title, #info-card #effect {
+    color: #76e5de;
+    font-size: 21px;
+}
+
+#info-card #part-name {
+    font-size: 34px;
+    -unity-font-style: bold;
+    margin-bottom: 12px;
+}
+
+#specs {
+    margin: 18px 0;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background-color: #20394b;
+}
+
+#choices Button:disabled {
+    opacity: 1;
+    margin: 10px 0 0;
+    padding: 10px;
+    background-color: #254559;
+    background-image: none;
+    color: #f2f8fc;
+    font-size: 23px;
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+
+#info-card #controls {
+    margin-top: 20px;
+    color: #bbcedc;
+    font-size: 21px;
+}

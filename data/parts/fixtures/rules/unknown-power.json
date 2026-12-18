@@ -1,0 +1,40 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn3508-kv380",
+    "esc": "tmotor-air-40a",
+    "propeller": "tmotor-p14x4-8-cf",
+    "battery": "tattu-10000mah-6s-25c",
+    "flightController": "holybro-pixhawk-6c",
+    "camera": null,
+    "receiver": null,
+    "companionComputer": null,
+    "gnss": "holybro-m10-gps-v2",
+    "gimbalCamera": "siyi-a8-mini",
+    "lidar": "unitree-l2"
+  },
+  "unknownPowerPartId": "unitree-l2",
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "unknown-power",
+        "severity": "info",
+        "message": "We need the power draw of the 4D LiDAR L2 to estimate flight time.",
+        "slots": [
+          "lidar"
+        ],
+        "partIds": [
+          "unitree-l2"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": 3119.4,
+      "totalMaxThrustG": 6920,
+      "thrustToWeight": 2.218,
+      "hoverThrottle": 0.451,
+      "flightTimeMin": null,
+      "payloadPowerW": null
+    }
+  }
+}

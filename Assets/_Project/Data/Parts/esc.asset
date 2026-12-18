@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fdd281defc4a54ae901b78c5e9e19f8, type: 3}
+  m_Name: esc
+  m_EditorClassIdentifier: FlyZone.Hangar::FlyZone.Hangar.Parts.PartDefinition
+  data:
+    slot: esc
+    id: tmotor-air-40a
+    displayName: AIR 40A ESC
+    description: Controls motor speed by switching power to the motor.
+    specs:
+    - label: Mass
+      value: 26
+      unit: g
+    - label: Channels
+      value: 1
+      unit: 
+    - label: Continuous current
+      value: 40
+      unit: A
+    - label: Protocols
+      value: PWM
+      unit: 
+    dimensionsMm:
+      length:
+        known: 0
+        value: 0
+      width:
+        known: 0
+        value: 0
+      height:
+        known: 0
+        value: 0
+    socketName: 
+    cameraDistanceM: 0.2
+    cameraAngleDeg: 40
+    choices:
+    - id: tmotor-air-40a
+      displayName: AIR 40A ESC
+      massDeltaKg:
+        known: 1
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: holybro-tekko32-f4-45a
+      displayName: Tekko32 F4 45A Single ESC
+      massDeltaKg:
+        known: 1
+        value: -0.0202
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: holybro-blheli-s-20a
+      displayName: BLHeli-S 20A Single ESC
+      massDeltaKg:
+        known: 0
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: speedybee-bls-50a-4in1
+      displayName: BLS 50A 30x30 4-in-1 ESC
+      massDeltaKg:
+        known: 1
+        value: -0.012199999999999999
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: hobbywing-xrotor-15a
+      displayName: XRotor 15A ESC
+      massDeltaKg:
+        known: 1
+        value: -0.0155
+      thrustDeltaN:
+        known: 1
+        value: 0
+  prefab: {fileID: 0}

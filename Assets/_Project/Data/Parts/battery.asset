@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fdd281defc4a54ae901b78c5e9e19f8, type: 3}
+  m_Name: battery
+  m_EditorClassIdentifier: FlyZone.Hangar::FlyZone.Hangar.Parts.PartDefinition
+  data:
+    slot: battery
+    id: tattu-10000mah-6s-25c
+    displayName: Plus 10000mAh 22.2V 25C 6S1P LiPo
+    description: Stores energy for the motors and electronics.
+    specs:
+    - label: Mass
+      value: 1517
+      unit: g
+    - label: Chemistry
+      value: LiPo
+      unit: 
+    - label: Cells in series
+      value: 6
+      unit: 
+    - label: Capacity
+      value: 10000
+      unit: mAh
+    dimensionsMm:
+      length:
+        known: 1
+        value: 186
+      width:
+        known: 1
+        value: 70
+      height:
+        known: 1
+        value: 63
+    socketName: 
+    cameraDistanceM: 0.5
+    cameraAngleDeg: 25
+    choices:
+    - id: tattu-5200mah-4s-35c
+      displayName: G-Tech 5200mAh 14.8V 35C 4S1P LiPo
+      massDeltaKg:
+        known: 1
+        value: -1.0805
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: tattu-10000mah-6s-25c
+      displayName: Plus 10000mAh 22.2V 25C 6S1P LiPo
+      massDeltaKg:
+        known: 1
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: tattu-1300mah-3s-45c
+      displayName: 1300mAh 11.1V 45C 3S1P LiPo
+      massDeltaKg:
+        known: 1
+        value: -1.398
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: tattu-rline-v3-1300mah-6s-120c
+      displayName: R-Line V3.0 1300mAh 22.2V 120C 6S1P LiPo
+      massDeltaKg:
+        known: 1
+        value: -1.309
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: flywoo-explorer-4500mah-6s-liion
+      displayName: Explorer Molicel P45B 4500mAh 6S1P Li-ion
+      massDeltaKg:
+        known: 1
+        value: -1.0833
+      thrustDeltaN:
+        known: 1
+        value: 0
+  prefab: {fileID: 0}

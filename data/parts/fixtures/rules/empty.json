@@ -1,0 +1,82 @@
+{
+  "build": {
+    "frame": null,
+    "motor": null,
+    "esc": null,
+    "propeller": null,
+    "battery": null,
+    "flightController": null,
+    "camera": null,
+    "receiver": null,
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "missing-slot",
+        "severity": "error",
+        "message": "Choose a part for the frame slot.",
+        "slots": [
+          "frame"
+        ],
+        "partIds": []
+      },
+      {
+        "ruleId": "missing-slot",
+        "severity": "error",
+        "message": "Choose a part for the motor slot.",
+        "slots": [
+          "motor"
+        ],
+        "partIds": []
+      },
+      {
+        "ruleId": "missing-slot",
+        "severity": "error",
+        "message": "Choose a part for the ESC slot.",
+        "slots": [
+          "esc"
+        ],
+        "partIds": []
+      },
+      {
+        "ruleId": "missing-slot",
+        "severity": "error",
+        "message": "Choose a part for the propeller slot.",
+        "slots": [
+          "propeller"
+        ],
+        "partIds": []
+      },
+      {
+        "ruleId": "missing-slot",
+        "severity": "error",
+        "message": "Choose a part for the battery slot.",
+        "slots": [
+          "battery"
+        ],
+        "partIds": []
+      },
+      {
+        "ruleId": "missing-slot",
+        "severity": "error",
+        "message": "Choose a part for the flight controller slot.",
+        "slots": [
+          "flightController"
+        ],
+        "partIds": []
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": null,
+      "totalMaxThrustG": null,
+      "thrustToWeight": null,
+      "hoverThrottle": null,
+      "flightTimeMin": null,
+      "payloadPowerW": 0
+    }
+  }
+}

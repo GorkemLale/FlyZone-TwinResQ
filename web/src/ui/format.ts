@@ -10,6 +10,10 @@ export const SLOT_LABELS: Record<Slot, string> = {
   flightController: 'Flight Controller',
   camera: 'Camera / VTX',
   receiver: 'Receiver',
+  companionComputer: 'Companion Computer',
+  gnss: 'GNSS / GPS',
+  gimbalCamera: 'Gimbal Camera',
+  lidar: 'LiDAR',
 };
 
 export const SLOT_SINGULAR: Record<Slot, string> = {
@@ -21,6 +25,10 @@ export const SLOT_SINGULAR: Record<Slot, string> = {
   flightController: 'flight controller',
   camera: 'camera / VTX',
   receiver: 'receiver',
+  companionComputer: 'companion computer',
+  gnss: 'GNSS module',
+  gimbalCamera: 'gimbal camera',
+  lidar: 'LiDAR',
 };
 
 export const SEVERITY_LABELS: Record<Severity, string> = {
@@ -99,6 +107,17 @@ export function formatSpecs(part: Part): string[] {
         part.specs.firmware.length > 0 ? part.specs.firmware.join(' / ') : 'Firmware —',
         part.specs.escProtocols.length > 0 ? part.specs.escProtocols.join(', ') : 'Protocols —',
       ];
+    case 'companionComputer':
+    case 'gnss':
+    case 'gimbalCamera':
+    case 'lidar':
+      return [
+        formatWatts(part.specs.powerW),
+        ...Object.entries(part.specs)
+          .filter(([key, value]) => key !== 'powerW' && value !== null && value !== undefined && value !== '')
+          .slice(0, 2)
+          .map(([key, value]) => `${key}: ${String(value)}`),
+      ];
     case 'camera':
     case 'receiver':
       return Object.entries(part.specs)
@@ -121,6 +140,11 @@ export function formatRatio(value: number | null): string {
 export function formatPercent(value: number | null): string {
   if (value === null) return '—';
   return `${Math.round(value * 100)}%`;
+}
+
+export function formatWatts(value: number | null): string {
+  if (value === null) return 'Power —';
+  return `${Number(value.toFixed(1))} W`;
 }
 
 export function formatMinutes(value: number | null): string {
