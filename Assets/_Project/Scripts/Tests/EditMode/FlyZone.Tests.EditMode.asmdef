@@ -9,7 +9,8 @@
         "FlyZone.Hangar",
         "FlyZone.Missions",
         "FlyZone.UI",
-        "FlyZone.EditorTools"
+        "FlyZone.EditorTools",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"
