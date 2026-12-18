@@ -28,7 +28,24 @@ namespace FlyZone.Drone
         public event Action Landed;
 #pragma warning restore CS0067
 
-        private void Awake() => body = GetComponent<Rigidbody>();
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody>();
+            // The force model treats the frame centre as the centre of mass; pin it so the collider shape
+            // (rotor plane plus landing gear) never shifts it.
+            body.centerOfMass = Vector3.zero;
+        }
+
+        /// <summary>Current thrust of motor <paramref name="index"/> as a fraction of its maximum, in [0, 1].</summary>
+        public float MotorOutput(int index)
+        {
+            if (config == null || index < 0 || index >= DroneConfigMath.QuadcopterMotorCount || config.MotorMaxThrust <= 0f)
+            {
+                return 0f;
+            }
+
+            return Mathf.Clamp01(thrustN[index] / config.MotorMaxThrust);
+        }
 
         /// <summary>Hold normalized thrust commands in QuadForceModel order until replaced.</summary>
         public void SetMotorCommands(float m0, float m1, float m2, float m3)

@@ -98,7 +98,7 @@ namespace FlyZone.Tests.EditMode
                 var input = new SerializedObject(first.GetComponent<FlightInput>());
                 Assert.That(input.FindProperty("inputActions").objectReferenceValue, Is.Not.Null);
                 Assert.That(input.FindProperty("calibration").objectReferenceValue, Is.Not.Null);
-                Assert.That(first.transform.Find(DronePrefabBuilder.VisualName).childCount, Is.EqualTo(11));
+                DroneModelTests.AssertModelStructure(first);
 
                 GameObject second = DronePrefabBuilder.BuildAtPath(path);
                 Assert.That(AssetDatabase.AssetPathToGUID(path), Is.EqualTo(guid));

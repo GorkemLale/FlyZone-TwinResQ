@@ -70,6 +70,61 @@ namespace FlyZone.EditorTools
             return builder.ToMesh("TF_Rock");
         }
 
+        /// <summary>
+        /// One propeller blade, root at the origin and tip at x = 1, chord along z, thickness along y.
+        /// Sections taper and twist from <paramref name="rootPitchDegrees"/> to <paramref name="tipPitchDegrees"/>
+        /// so the blade reads as a real, pitched prop. Chord and thickness are fractions of the length.
+        /// The leading edge is at +z, which suits a counter-clockwise (seen from above) rotor; mirror z for clockwise.
+        /// </summary>
+        public static Mesh Blade(float rootPitchDegrees, float tipPitchDegrees)
+        {
+            float[] t = { 0f, 0.12f, 0.3f, 0.55f, 0.8f, 0.95f, 1f };
+            float[] chord = { 0.07f, 0.11f, 0.125f, 0.105f, 0.075f, 0.05f, 0.03f };
+            float[] thick = { 0.035f, 0.03f, 0.022f, 0.016f, 0.012f, 0.009f, 0.007f };
+            var sections = new Vector3[t.Length][];
+            for (int i = 0; i < t.Length; i++)
+            {
+                float pitch = Mathf.Lerp(rootPitchDegrees, tipPitchDegrees, t[i]);
+                // Negative about +x raises the leading edge (+z) above the trailing edge.
+                Quaternion twist = Quaternion.AngleAxis(-pitch, Vector3.right);
+                float c = chord[i] * 0.5f;
+                float h = thick[i] * 0.5f;
+                // Leading edge, upper surface, trailing edge, lower surface (an airfoil-like diamond).
+                sections[i] = new[]
+                {
+                    new Vector3(t[i], 0f, c),
+                    new Vector3(t[i], h, c * 0.3f),
+                    new Vector3(t[i], 0f, -c),
+                    new Vector3(t[i], -h * 0.6f, c * 0.3f),
+                };
+                for (int k = 0; k < 4; k++)
+                {
+                    sections[i][k] = twist * sections[i][k];
+                }
+            }
+
+            var builder = new FlatMeshBuilder(Vector3.zero);
+            for (int i = 0; i < t.Length - 1; i++)
+            {
+                var axis = new Vector3((t[i] + t[i + 1]) * 0.5f, 0f, 0f);
+                for (int k = 0; k < 4; k++)
+                {
+                    int n = (k + 1) % 4;
+                    Vector3 a = sections[i][k], b = sections[i][n], c2 = sections[i + 1][n], d = sections[i + 1][k];
+                    builder.Triangle(a, b, c2, (a + b + c2) / 3f - axis);
+                    builder.Triangle(a, c2, d, (a + c2 + d) / 3f - axis);
+                }
+            }
+
+            Vector3[] root = sections[0];
+            Vector3[] tip = sections[t.Length - 1];
+            builder.Triangle(root[0], root[1], root[2], Vector3.left);
+            builder.Triangle(root[0], root[2], root[3], Vector3.left);
+            builder.Triangle(tip[0], tip[1], tip[2], Vector3.right);
+            builder.Triangle(tip[0], tip[2], tip[3], Vector3.right);
+            return builder.ToMesh("TF_Blade");
+        }
+
         private static Vector3 Ring(int i, int segments)
         {
             float a = Mathf.PI * 2f * i / segments;
@@ -152,8 +207,13 @@ namespace FlyZone.EditorTools
 
             public void Triangle(Vector3 a, Vector3 b, Vector3 c)
             {
+                Triangle(a, b, c, (a + b + c) / 3f - _interior);
+            }
+
+            /// <summary>Adds a triangle wound so its normal points along <paramref name="outward"/>.</summary>
+            public void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 outward)
+            {
                 Vector3 normal = Vector3.Cross(b - a, c - a);
-                Vector3 outward = (a + b + c) / 3f - _interior;
                 if (Vector3.Dot(normal, outward) < 0f)
                 {
                     (b, c) = (c, b);

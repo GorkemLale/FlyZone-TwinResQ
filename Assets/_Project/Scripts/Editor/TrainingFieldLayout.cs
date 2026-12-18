@@ -34,7 +34,8 @@ namespace FlyZone.EditorTools
         public const float GateOpeningHeight = 3.0f;
         public const float GateBeamThickness = 0.2f;
 
-        public const float DroneSpawnHeight = 0.15f;
+        /// <summary>Frame-centre height at spawn: the skids rest just above the pad.</summary>
+        public const float DroneSpawnHeight = LandingPadHeight + DroneModelSpec.SkidBottomBelowCenterM + 0.005f;
         public const float DefaultMockDroneSpeedMps = 4.0f;
 
         public const float LoopSpan = 24f;
