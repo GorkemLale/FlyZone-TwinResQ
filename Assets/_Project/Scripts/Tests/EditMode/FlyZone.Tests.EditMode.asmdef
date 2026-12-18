@@ -10,7 +10,9 @@
         "FlyZone.Missions",
         "FlyZone.UI",
         "FlyZone.EditorTools",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.ProBuilder",
+        "Unity.Cinemachine"
     ],
     "includePlatforms": [
         "Editor"
