@@ -21,6 +21,8 @@ namespace FlyZone.Hangar.Stands
 
         public event Action<PartDefinition> StandSelected;
 
+        internal Func<bool> CanSelect { get; set; }
+
         readonly IRaycastSource source = new PhysicsSource();
         Camera overview;
         PartStand hovered, selected;
@@ -43,10 +45,14 @@ namespace FlyZone.Hangar.Stands
         internal void Process(IRaycastSource rays, Ray ray, bool pressed)
         {
             Hover(rays.Hit(ray));
-            if (!pressed || !hovered) return;
+            if (pressed && hovered && (CanSelect == null || CanSelect())) Select(hovered);
+        }
 
-            if (selected && selected != hovered) selected.SetSelected(false);
-            selected = hovered;
+        internal void Select(PartStand next)
+        {
+            if (selected && selected != next) selected.SetSelected(false);
+            selected = next;
+            if (!selected) return;
             selected.SetSelected(true);
             StandSelected?.Invoke(selected.Definition);
         }
@@ -62,8 +68,7 @@ namespace FlyZone.Hangar.Stands
         void OnDisable()
         {
             Hover(null);
-            if (selected) selected.SetSelected(false);
-            selected = null;
+            Select(null);
         }
     }
 }

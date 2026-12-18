@@ -1,7 +1,9 @@
 using System;
 using System.IO;
 using System.Linq;
+using FlyZone.Hangar.Cameras;
 using FlyZone.Hangar.Parts;
+using Unity.Cinemachine;
 using FlyZone.Hangar.Stands;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -37,10 +39,10 @@ namespace FlyZone.EditorTools
             var model = Surface("Placeholder", new Color(.94f, .94f, .9f));
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Block("Floor", new Vector3(0, -.1f, 0), new Vector3(12, .2f, 12), floor);
-            Block("Back", new Vector3(0, 2, 4), new Vector3(12, 4, .2f), wall);
+            Block("Floor", new Vector3(0, -.1f, 0), new Vector3(32, .2f, 16), floor);
+            Block("Back", new Vector3(0, 3, 4), new Vector3(32, 6, .2f), wall);
             foreach (int side in new[] { -1, 1 })
-                Block("Side", new Vector3(side * 6, 2, 0), new Vector3(.2f, 4, 8), wall);
+                Block("Side", new Vector3(side * 16, 3, 0), new Vector3(.2f, 6, 8), wall);
             new GameObject("AssemblyBenchArea");
 
             var camera = new GameObject("Overview").AddComponent<Camera>();
@@ -50,6 +52,12 @@ namespace FlyZone.EditorTools
             camera.transform.rotation = Quaternion.Euler(38, 0, 0);
             camera.transform.position = Vector3.up * .65f - camera.transform.forward * 12;
             camera.gameObject.AddComponent<StandSelection>();
+            var settings = CameraSettings();
+            camera.gameObject.AddComponent<CinemachineBrain>().DefaultBlend = settings.blend;
+            var overview = View("Overview View", camera.transform.position,
+                camera.transform.rotation, camera.orthographicSize);
+            overview.Priority = 10;
+
             var key = new GameObject("Key").AddComponent<Light>();
             key.type = LightType.Directional;
             key.transform.rotation = Quaternion.Euler(55, -30, 0);
@@ -60,6 +68,8 @@ namespace FlyZone.EditorTools
             fill.intensity = 4;
             fill.range = 10;
 
+            var stands = new PartStand[parts.Length];
+            var views = new CinemachineCamera[parts.Length];
             var positions = Layout(parts.Length);
             for (int i = 0; i < parts.Length; i++)
             {
@@ -75,12 +85,44 @@ namespace FlyZone.EditorTools
                 // A visible index mark shows rotation even for cylindrical parts.
                 Primitive(pivot.transform, PrimitiveType.Cube, "Index", new Vector3(0, .085f, -.44f),
                     new Vector3(.05f, .01f, .12f), rim);
-                Placeholder(pivot.transform, part.data, model);
+                var bounds = Placeholder(pivot.transform, part.data, model).bounds;
+                var rotation = Quaternion.Euler(part.data.cameraAngleDeg, 0, 0);
+                // Keep the rotating, enlarged placeholder clear of the near plane.
+                float radius = bounds.extents.magnitude;
+                float distance = Mathf.Max(part.data.cameraDistanceM, radius + .02f);
+                views[i] = View(part.data.slot + " View", bounds.center - rotation * Vector3.forward * distance,
+                    rotation, Mathf.Max(radius * 1.2f, distance * .6f));
+                stands[i] = stand;
                 stand.Configure(part, pivot, ring, hover);
             }
 
+            camera.gameObject.AddComponent<HangarCameraController>().Configure(settings, overview, stands, views);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException($"Could not save {ScenePath}");
+        }
+
+        static HangarCameraSettings CameraSettings()
+        {
+            const string folder = "Assets/_Project/Settings";
+            const string path = folder + "/HangarCameraSettings.asset";
+            var settings = AssetDatabase.LoadAssetAtPath<HangarCameraSettings>(path);
+            if (settings) return settings;
+            if (File.Exists(path)) throw new IOException($"Unexpected asset at {path}");
+            if (!AssetDatabase.IsValidFolder(folder))
+                AssetDatabase.CreateFolder("Assets/_Project", "Settings");
+            settings = ScriptableObject.CreateInstance<HangarCameraSettings>();
+            AssetDatabase.CreateAsset(settings, path);
+            return settings;
+        }
+
+        static CinemachineCamera View(string name, Vector3 position, Quaternion rotation, float size)
+        {
+            var view = new GameObject(name).AddComponent<CinemachineCamera>();
+            view.transform.SetPositionAndRotation(position, rotation);
+            view.Lens.OrthographicSize = size;
+            view.Lens.NearClipPlane = .01f;
+            view.Priority = 0;
+            return view;
         }
 
         static PartDefinition[] LoadParts() =>
@@ -136,7 +178,7 @@ namespace FlyZone.EditorTools
             return renderer;
         }
 
-        static void Placeholder(Transform parent, PartDefinitionData part, Material material)
+        static Renderer Placeholder(Transform parent, PartDefinitionData part, Material material)
         {
             // Display measured parts at 3x scale. Fallback sizes are visual only.
             var d = part.dimensionsMm;
@@ -146,9 +188,8 @@ namespace FlyZone.EditorTools
             if (part.slot == "frame") size = new Vector3(.68f, .07f, .54f);
             float y = .08f + size.y / 2;
             if (part.slot is "motor" or "gnss" or "lidar")
-                Cylinder(parent, "Placeholder", y, size.x, size.y, material);
-            else
-                Primitive(parent, PrimitiveType.Cube, "Placeholder", Vector3.up * y, size, material);
+                return Cylinder(parent, "Placeholder", y, size.x, size.y, material);
+            return Primitive(parent, PrimitiveType.Cube, "Placeholder", Vector3.up * y, size, material);
         }
     }
 }

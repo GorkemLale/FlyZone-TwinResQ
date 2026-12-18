@@ -62,6 +62,12 @@ namespace FlyZone.Tests.EditMode
                 Assert.That(table.enabled, Is.False);
                 Assert.That(calls, Is.Zero);
 
+                selection.CanSelect = () => false;
+                selection.Process(source, default, true);
+                Assert.That(table.enabled, Is.False);
+                Assert.That(calls, Is.Zero);
+
+                selection.CanSelect = () => true;
                 selection.Process(source, default, true);
                 Assert.That(table.enabled, Is.True);
                 Assert.That(calls, Is.EqualTo(1));
