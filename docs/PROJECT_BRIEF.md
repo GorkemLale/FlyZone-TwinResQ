@@ -29,12 +29,14 @@ All part data lives in one catalog file (section 5) that the Unity hangar will r
 
 One continuous flow, with no avatar and no shopkeeper:
 
-1. **Hangar.** The learner stands in a drone hangar with 6–8 part stands. Clicking a stand moves the camera smoothly to it (Cinemachine blend), the part rotates on a turntable, and an info card slides in.
-2. **Configuration.** Some cards offer choices (battery, propellers). A choice changes the drone's mass and thrust in `DroneConfig`, so the configuration changes how the drone flies. This link is the demo's strongest moment: protect it.
+1. **Hangar: learn the parts.** The learner stands in a drone hangar with part stands. Clicking a stand moves the camera smoothly to it (Cinemachine blend), the part rotates on a turntable, and an info card slides in.
+2. **Assembly bench: build your own drone.** The drone sits on a stand next to trays of catalog parts, sorted by slot. The learner picks a part for each slot (click or drag, with a keyboard alternative), and it snaps into its socket on the model. The compatibility checks give the same results as the web rules engine. The finished build sets the drone's mass, thrust and battery in `DroneConfig`, so the build changes how the drone flies. This link is the demo's strongest moment: protect it.
 3. **Pre-flight check.** 3–4 clicks: propeller direction, battery, arm.
 4. **Mission.** Takeoff, hover, a few gates, landing, then a score screen.
 
-Hangar parts: frame, motor, ESC, flight controller, propeller, battery, camera/VTX, receiver. Each card shows the part's name, what it does, 3–5 key specs, and its effect on flight (if any).
+Hangar parts: frame, motor, ESC, flight controller, propeller, battery, camera/VTX, receiver, plus four mission parts: companion computer, GNSS/GPS module, gimbal camera and LiDAR (Unitree L2). Each card shows the part's name, what it does, 3–5 key specs, and its effect on flight (if any). The mission parts are optional slots: in the game they add mass and power draw.
+
+**Drone model.** The drone is built by an editor script at the real dimensions of the reference parts. Each dimension cites its datasheet, or is marked `TODO(human)` until it is measured. The model has a socket for every part the bench can mount. Team CAD exports replace the code-built parts when they exist.
 
 ## 3. Architecture
 
@@ -58,13 +60,13 @@ Hangar parts: frame, motor, ESC, flight controller, propeller, battery, camera/V
 
 ## 5. Code and data design
 
-Folders: `Assets/_Project/{Scripts, Prefabs, Scenes, Data, Art, Audio, Settings}`; third-party imports go in `Assets/ThirdParty/`. The web builder lives in `web/`. The shared parts catalog lives in `data/parts/catalog.json` (validated by a JSON schema next to it): the web builder reads it directly, and the Unity `PartDefinition` assets will be generated from it.
+Folders: `Assets/_Project/{Scripts, Prefabs, Scenes, Data, Art, Audio, Settings}`; third-party imports go in `Assets/ThirdParty/`. The web builder lives in `web/`. The shared parts catalog lives in `data/parts/catalog.json` (validated by a JSON schema next to it): the web builder reads it directly, and the Unity `PartDefinition` assets will be generated from it. The assembly bench uses a C# port of the rules engine; shared JSON fixtures (a build plus its expected findings) keep the two engines in agreement.
 
 Assemblies: Core, Drone, Hangar, Missions, UI, Tests. Missions, UI and Hangar talk to the drone only through interfaces.
 
 Data assets (ScriptableObjects):
 
-- **PartDefinition**: name, description, specs list, prefab, camera distance/angle, flight effect (mass delta, thrust delta).
+- **PartDefinition**: name, description, specs list, prefab, camera distance/angle, flight effect (mass delta, thrust delta), physical dimensions and the model socket it mounts on.
 - **DroneConfig**: total mass, arm length, motor max thrust, motor time constant, drag, PID gains, rates.
 - **MissionDefinition**: objectives, gates/checkpoints, time limit, scoring weights.
 
@@ -102,7 +104,8 @@ Scenes: Bootstrap, Hangar, TrainingField (environment), Gameplay (drone, cameras
 | EOI sprint (2 weeks, now) | Rules engine, assistant function | Catalog data, builder UI, CAD/BOM docs, README | Live web builder; public-ready repo |
 | Setup (2–3 days) | Ruleset, mergetool | Board, templates | Project opens on both machines |
 | Phase 1 (weeks 1–2) | Thrust model, angle-mode PID, gamepad + RC input, FPV/chase cameras | Hangar greybox, camera blend + info card, PartDefinition data, mission skeleton | Flight-ready: stable hover with the RC transmitter, flies through gates |
-| Phase 2 (weeks 3–4) | Acro mode, wind, crash/landing detection, tuning | Hangar models and lighting, part choice → flight, takeoff-gate-landing mission, scoring | Content complete: hangar → flight plays end to end |
+| Phase 1b (after first flight) | Realistic drone model at real dimensions, with sockets | Catalog: companion computer, GNSS, gimbal camera, LiDAR | The model and catalog are ready for the bench |
+| Phase 2 (weeks 3–4) | Acro mode, wind, crash/landing detection, tuning; controls and flight-feel pass | Hangar models and lighting, assembly bench (build → `DroneConfig`), takeoff-gate-landing mission, scoring | Content complete: hangar → bench → flight plays end to end |
 | Phase 3 (weeks 5–6) | Performance on the target PC, control settings menu | Main menu, audio, visual polish | Demo ready: v1.0-demo build runs cleanly on the target PC |
 
 The Unity phases start after the EOI sprint. No new features in Phase 3.
@@ -122,7 +125,7 @@ Out of scope for the demo (do not build, even if it seems easy):
 - flight inside collapsed structures;
 - anything that needs a closed-source asset we cannot redistribute.
 
-Assets: drone parts must be accurate (team CAD exports from Fusion 360, or real-part models with a compatible licence). AI-generated 3D is allowed only for background props, decals and textures. Keep one visual style. Record every third-party asset and its licence in `docs/ASSETS.md`.
+Assets: drone parts must be accurate (team CAD exports from Fusion 360, real-part models with a compatible licence, or code-built models at datasheet dimensions until CAD exists). AI-generated 3D is allowed only for background props, decals and textures. Keep one visual style. Record every third-party asset and its licence in `docs/ASSETS.md`.
 
 ## 9. How we work
 
@@ -146,7 +149,8 @@ Definition of done for any task:
 ## 10. Open questions (ask, don't assume)
 
 - Exact demo date and the target PC's specs.
-- Whether a scanning LiDAR will be added to the real aircraft (affects future hangar parts).
+- Whether a scanning LiDAR will be added to the real aircraft. The game includes a LiDAR (Unitree L2) as a learning part; that decision says nothing about the real aircraft.
+- Which companion computer, GNSS module and gimbal camera the team uses (the catalog lists candidates until then).
 - Final names and owners for developer roles A and B.
 - The exact bill of materials of the reference ZD550-class aircraft (motor, ESC, propeller, battery models).
 - LLM provider, account and monthly budget for the assistant.
