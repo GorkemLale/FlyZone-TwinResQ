@@ -1,4 +1,5 @@
-using FlyZone.Core;
+using FlyZone.Drone;
+using FlyZone.Drone.Input;
 using Unity.Cinemachine;
 using UnityEditor;
 using UnityEngine;
@@ -41,28 +42,39 @@ namespace FlyZone.EditorTools
             var droneSpawn = new GameObject("DroneSpawn");
             droneSpawn.transform.position = TrainingFieldLayout.DroneSpawnPosition;
 
-            BuildDrone();
-            BuildMainCamera();
-
-            var cameraRig = new GameObject("CameraRig");
-            cameraRig.transform.position = TrainingFieldLayout.DroneSpawnPosition;
+            GameObject drone = BuildDrone();
+            CinemachineBrain brain = BuildMainCamera();
+            BuildCameraRig(drone, brain);
 
             new GameObject("MissionManager");
             new GameObject("HUD");
         }
 
+        private static void BuildCameraRig(GameObject drone, CinemachineBrain brain)
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<CameraSettings>(DefaultCameraSettingsBuilder.DefaultAssetPath)
+                ?? DefaultCameraSettingsBuilder.BuildAtPath(DefaultCameraSettingsBuilder.DefaultAssetPath);
+
+            var rigGo = new GameObject("CameraRig");
+            rigGo.transform.position = TrainingFieldLayout.DroneSpawnPosition;
+            var rig = rigGo.AddComponent<DroneCameraRig>();
+            rig.Initialize(drone.transform, settings, brain);
+            rigGo.AddComponent<CameraToggleBinding>().Bind(drone.GetComponent<FlightInput>(), rig);
+        }
+
         internal const string DroneObjectName = "Drone";
 
-        private static void BuildDrone()
+        private static GameObject BuildDrone()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(DronePrefabBuilder.DefaultPrefabPath)
                 ?? DronePrefabBuilder.BuildAtPath(DronePrefabBuilder.DefaultPrefabPath);
             var drone = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             drone.name = DroneObjectName;
             drone.transform.position = TrainingFieldLayout.DroneSpawnPosition;
+            return drone;
         }
 
-        private static void BuildMainCamera()
+        private static CinemachineBrain BuildMainCamera()
         {
             var cameraGo = new GameObject("Main Camera");
             cameraGo.tag = "MainCamera";
@@ -81,7 +93,7 @@ namespace FlyZone.EditorTools
                 cameraGo.AddComponent<UniversalAdditionalCameraData>();
             }
 
-            cameraGo.AddComponent<CinemachineBrain>();
+            return cameraGo.AddComponent<CinemachineBrain>();
         }
     }
 }

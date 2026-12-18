@@ -268,6 +268,15 @@ namespace FlyZone.Tests.EditMode
             Assert.That(PrefabUtility.GetCorrespondingObjectFromSource(droneGo), Is.Not.Null, "The drone must be a prefab instance.");
             Assert.That(droneGo.transform.position, Is.EqualTo(TrainingFieldLayout.DroneSpawnPosition));
 
+            GameObject rigGo = FindRoot(reopened, "CameraRig");
+            var rig = rigGo.GetComponent<FlyZone.Drone.DroneCameraRig>();
+            Assert.That(rig, Is.Not.Null);
+            Assert.That(rig.Target, Is.EqualTo(droneGo.transform));
+            Assert.That(rig.Settings, Is.Not.Null);
+            var binding = new SerializedObject(rigGo.GetComponent<FlyZone.Drone.CameraToggleBinding>());
+            Assert.That(binding.FindProperty("input").objectReferenceValue, Is.Not.Null);
+            Assert.That(binding.FindProperty("rig").objectReferenceValue, Is.EqualTo(rig));
+
             GameObject cameraGo = FindRoot(reopened, "Main Camera");
             Assert.That(cameraGo.tag, Is.EqualTo("MainCamera"));
             Assert.That(cameraGo.GetComponent<Camera>(), Is.Not.Null);
