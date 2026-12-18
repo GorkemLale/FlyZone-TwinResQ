@@ -17,6 +17,9 @@ namespace FlyZone.Hangar.Bench
         public Vector3 basePosition;
         public string referenceId;
         public BenchVariant[] variants = Array.Empty<BenchVariant>(); // parts with known sizes, built to size
+        public float topMm;       // top of the reference model's body above the mount, before scaling
+        public int restsOn = -1;  // index of the mount this one sits on top of (a propeller on its motor)
+        public bool stack;        // shown only for a multi-channel board (a 4-in-1 ESC in the stack)
     }
 
     /// <summary>A part's own bench model, built at its real size from the catalog dimensions.</summary>
@@ -25,6 +28,7 @@ namespace FlyZone.Hangar.Bench
     {
         public string partId;
         public GameObject visual;
+        public float topMm;       // top of this model's body above the mount
     }
 
     /// <summary>
@@ -114,42 +118,59 @@ namespace FlyZone.Hangar.Bench
             var frame = build.Part("frame");
             var referenceFrame = Reference("frame");
             float size = frame == null ? 1 : BenchScale.Frame(frame, referenceFrame);
-            foreach (var m in mounts)
+            var tops = new float[mounts.Length];
+            for (int i = 0; i < mounts.Length; i++)
             {
+                var m = mounts[i];
                 var part = build.Part(m.slot);
-                GameObject own = null;
+                // A 4-in-1 ESC is one board in the stack; single ESCs sit on the arms.
+                if (part != null && m.slot == "esc" && m.stack != BenchScale.IsStackBoard(part)) part = null;
+                BenchVariant own = null;
                 foreach (var v in m.variants ?? Array.Empty<BenchVariant>())
-                    if (part != null && v.partId == part.Id) own = v.visual;
+                    if (part != null && v.partId == part.Id) own = v;
                 foreach (var v in m.variants ?? Array.Empty<BenchVariant>())
-                    v.visual.SetActive(v.visual == own);
+                    v.visual.SetActive(v == own);
                 m.visual.SetActive(part != null && own == null);
                 if (m.slot != "frame") m.mount.localPosition = m.basePosition * size;
-                if (part != null && own == null) m.visual.transform.localScale = BenchScale.Of(part, Find(m.slot, m.referenceId));
+                var scale = Vector3.one;
+                if (part != null && own == null)
+                    m.visual.transform.localScale = scale = BenchScale.Of(part, Find(m.slot, m.referenceId));
+                tops[i] = own != null ? own.topMm : m.topMm * scale.y;
             }
+            // Seat a part on the one below it (a propeller on its motor's bell), whatever their sizes.
+            foreach (var m in mounts)
+                if (m.restsOn >= 0 && m.restsOn < mounts.Length)
+                {
+                    var below = mounts[m.restsOn].mount.localPosition;
+                    m.mount.localPosition = new Vector3(m.mount.localPosition.x, below.y + tops[m.restsOn], m.mount.localPosition.z);
+                }
             RestOnLowestPart();
         }
 
-        // A part that hangs below the skids (a tall gimbal, a big battery on a small frame) carries the drone,
-        // as it would on a real table.
+        // The drone stands on its lowest point: the skids, or a part that hangs below them (a tall gimbal, a big
+        // battery on a small frame), as it would on a real table.
         void RestOnLowestPart()
         {
             var drone = Drone;
             if (drone == null) return;
             drone.localPosition = new Vector3(drone.localPosition.x, restHeight, drone.localPosition.z);
-            float lowest = 0;
+            float Bottom(BenchMount m) => m.mount.GetComponentsInChildren<Renderer>()
+                .Select(r => drone.InverseTransformPoint(new Vector3(drone.position.x, r.bounds.min.y, drone.position.z)).y)
+                .DefaultIfEmpty(float.PositiveInfinity).Min();
+            var frame = mounts.FirstOrDefault(m => m.slot == "frame");
+            float skids = frame == null ? 0 : Bottom(frame);
+            if (float.IsPositiveInfinity(skids)) skids = 0;
+            float lowest = skids;
             string slot = null;
             foreach (var m in mounts)
             {
                 if (m.slot == "frame" || build.Part(m.slot) == null) continue;
-                foreach (var r in m.mount.GetComponentsInChildren<Renderer>())
-                {
-                    float y = drone.InverseTransformPoint(new Vector3(drone.position.x, r.bounds.min.y, drone.position.z)).y;
-                    if (y < lowest - .5f) { lowest = y; slot = m.slot; }
-                }
+                float y = Bottom(m);
+                if (y < lowest - .5f) { lowest = y; slot = m.slot; }
             }
-            LiftMm = -lowest;
+            LiftMm = skids - lowest;
             RestingSlot = slot;
-            drone.localPosition += Vector3.up * (LiftMm * drone.localScale.y);
+            drone.localPosition += Vector3.up * (-lowest * drone.localScale.y);
         }
 
         Part Reference(string slot) => Find(slot, mounts.FirstOrDefault(m => m.slot == slot)?.referenceId);

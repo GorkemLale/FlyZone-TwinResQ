@@ -107,15 +107,17 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
-        public void VariantScaleFollowsTheCatalogAndUnknownSizesKeepScaleOne()
+        public void VariantScaleFollowsTheCatalogAndUnknownSizesFollowTheMass()
         {
             Part P(string id) => catalog.Parts.Single(p => p.Id == id);
             Assert.AreEqual(500f / 550f, BenchScale.Frame(P("holybro-x500-v2"), P("readytosky-zd550")), 1e-5f);
             var prop = BenchScale.Of(P("apc-10x4-5-mr"), P("tmotor-p14x4-8-cf"));
             Assert.AreEqual(10f / 14f, prop.x, 1e-5f);
             Assert.AreEqual(1f, prop.y);
-            Assert.AreEqual(Vector3.one, BenchScale.Of(P("tattu-5200mah-4s-35c"), P("tattu-10000mah-6s-25c")), "unknown size");
-            Assert.AreEqual(Vector3.one, BenchScale.Of(P("holybro-m9n-gps-v2"), P("holybro-m10-gps-v2")));
+            // No size in the catalog: same density as the reference, so length scales with the cube root of the mass.
+            Assert.AreEqual(Mathf.Pow(436.5f / 1517, 1f / 3), BenchScale.Of(P("tattu-5200mah-4s-35c"), P("tattu-10000mah-6s-25c")).x, 1e-4f);
+            Assert.AreEqual(Vector3.one, BenchScale.Of(P("holybro-m9n-gps-v2"), P("holybro-m10-gps-v2")), "same size in the catalog");
+            Assert.AreEqual(Vector3.one, BenchScale.Of(P("holybro-blheli-s-20a"), P("tmotor-air-40a")), "neither size nor mass known");
         }
     }
 
@@ -198,27 +200,7 @@ namespace FlyZone.Tests.EditMode
         AssemblyBench bench;
 
         [SetUp]
-        public void SetUp()
-        {
-            var parts = PartDefinitionMapper.Map(Catalog.Parse(File.ReadAllText("data/parts/catalog.json")))
-                .Select(data =>
-                {
-                    var definition = ScriptableObject.CreateInstance<PartDefinition>();
-                    definition.data = data;
-                    created.Add(definition);
-                    return definition;
-                }).ToArray();
-            var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            created.Add(material);
-            CinemachineCamera View(string name, Vector3 at, Quaternion turn, float size)
-            {
-                var view = new GameObject(name).AddComponent<CinemachineCamera>();
-                created.Add(view.gameObject);
-                return view;
-            }
-            (bench, _) = HangarBenchBuilder.Build(parts, material, material, View);
-            created.Add(bench.gameObject);
-        }
+        public void SetUp() => bench = BenchFixture.Create(created);
 
         [TearDown]
         public void TearDown()
@@ -325,7 +307,8 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(12, slots.Count);
             Assert.AreEqual(4, slots["motor"]);
             Assert.AreEqual(4, slots["propeller"]);
-            Assert.AreEqual(4, slots["esc"]);
+            Assert.AreEqual(5, slots["esc"], "four on the arms and one 4-in-1 board in the stack");
+            Assert.AreEqual(1, bench.Mounts.Count(m => m.stack));
             foreach (var m in bench.Mounts)
             {
                 Assert.Greater(m.visual.GetComponentsInChildren<Renderer>(true).Length, 0, m.slot);

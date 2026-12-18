@@ -16,6 +16,8 @@ namespace FlyZone.EditorTools
     {
         internal const string Folder = "Assets/_Project/Art/Materials/Hangar/Parts";
         internal const string AccessoriesName = "Accessories";
+        /// Model key for a 4-in-1 ESC board in the stack (the bench shows it instead of four arm ESCs).
+        internal const string EscStackModel = "escStack";
 
         // Largest extent of the part itself (wires and mounts excluded) in metres; the whole model,
         // accessories included, is then limited to MaxExtent. The plate is 1.05 m across.
@@ -81,6 +83,7 @@ namespace FlyZone.EditorTools
             "frame" => Frame,
             "motor" => Motor,
             "esc" => Esc,
+            EscStackModel => EscStack,
             "propeller" => Propeller,
             "battery" => Battery,
             "flightController" => FlightController,
@@ -167,6 +170,27 @@ namespace FlyZone.EditorTools
             k.Rod("PowerBlack", new Vector3(-l / 2, h / 2, -4), new Vector3(-l / 2 - 45, h / 2 - 2, -8), 3, M.WireBlack, acc);
             k.Rod("Signal", new Vector3(-l / 2, h / 2, 0), new Vector3(-l / 2 - 30, h / 2 + 2, 0), 1.2f, M.PlasticWhite, acc);
             k.Box("ServoPlug", new Vector3(-l / 2 - 33, h / 2 + 2, 0), new Vector3(6, 3, 8), M.PlasticDark, parent: acc);
+        }
+
+        static void EscStack(Kit k, Dimensions d)
+        {
+            // SpeedyBee BLS 50A 4-in-1: 30.5 mm mounting pattern (from its name). TODO(human): the board
+            // outline is not in the catalog; 41 × 41 × 6 mm is an approximation around that pattern.
+            float l = Dim(d.length, 41), w = Dim(d.width, 41), h = Dim(d.height, 6);
+            k.Box("Board", new Vector3(0, 1, 0), new Vector3(l, 2, w), M.PcbBlack);
+            k.Box("Chips", new Vector3(0, 3.5f, 0), new Vector3(l * .7f, 3, w * .7f), M.PlasticDark);
+            var acc = k.Group(AccessoriesName);
+            foreach (int x in new[] { -1, 1 })
+            foreach (int z in new[] { -1, 1 })
+            {
+                k.Cyl("Grommet", new Vector3(x * 15.25f, h / 2, z * 15.25f), 6, h, M.PlasticDark, parent: acc);
+                // Three motor pads at each corner, wires leaving diagonally towards that arm.
+                var corner = new Vector3(x, 0, z).normalized;
+                k.Rod("MotorWires", corner * (l * .45f) + Vector3.up * 2.5f, corner * (l * .45f + 18) + Vector3.up * 2.5f, 3, M.WireBlack, acc);
+            }
+            k.Cyl("Capacitor", new Vector3(0, 5, -w / 2 - 6), 10, 8, M.ShrinkBlue, Quaternion.Euler(90, 0, 0), acc); // lying on the plate
+            k.Rod("PowerRed", new Vector3(3, 2.5f, -w / 2), new Vector3(3, 2.5f, -w / 2 - 25), 3, M.WireRed, acc);
+            k.Rod("PowerBlack", new Vector3(-3, 2.5f, -w / 2), new Vector3(-3, 2.5f, -w / 2 - 25), 3, M.WireBlack, acc);
         }
 
         static void Propeller(Kit k, Dimensions d)

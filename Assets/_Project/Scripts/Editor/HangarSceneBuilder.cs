@@ -18,7 +18,7 @@ namespace FlyZone.EditorTools
     public static class HangarSceneBuilder
     {
         const string Materials = "Assets/_Project/Art/Materials/Hangar";
-        const string ScenePath = "Assets/_Project/Scenes/Hangar.unity";
+        internal const string ScenePath = "Assets/_Project/Scenes/Hangar.unity";
 
         [MenuItem("FlyZone/Build/Hangar Scene")]
         public static void Build()
