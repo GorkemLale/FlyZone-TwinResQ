@@ -40,6 +40,32 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(metrics.FlightTimeMin, build.Metrics.FlightTimeMin);
         }
 
+        // Issue #71: every slot offers real alternatives, and each one installs on the bench and adds its mass.
+        [TestCase("camera", "caddx-ant")]
+        [TestCase("companionComputer", "modalai-voxl-2")]
+        [TestCase("gnss", "holybro-micro-m10-gps")]
+        [TestCase("gimbalCamera", "siyi-zr10")]
+        [TestCase("gimbalCamera", "siyi-zr30")]
+        [TestCase("lidar", "livox-mid-360")]
+        [TestCase("lidar", "benewake-tfmini-s")]
+        public void NewAlternativesInstallAndAddTheirMass(string slot, string id)
+        {
+            var build = From("starter-compatible");
+            build.Remove(slot);
+            double? before = build.Metrics.AllUpWeightG;
+            Assert.IsTrue(build.Install(slot, id));
+            Assert.AreEqual(id, build[slot]);
+            Assert.AreEqual(before.Value + build.Part(slot).MassG.Value, build.Metrics.AllUpWeightG.Value, 1e-9);
+        }
+
+        [Test]
+        public void EverySlotOffersAtLeastThreeChoices()
+        {
+            var build = new DroneBuild(catalog);
+            foreach (string slot in catalog.Parts.Select(p => p.Slot).Distinct())
+                Assert.GreaterOrEqual(build.Choices(slot).Count(), 3, slot);
+        }
+
         [Test]
         public void EmptyRequiredSlotsAreErrorsAndACompatibleBuildHasNone()
         {

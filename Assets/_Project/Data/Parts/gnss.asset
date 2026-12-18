@@ -60,4 +60,12 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+    - id: holybro-micro-m10-gps
+      displayName: Micro M10 GPS
+      massDeltaKg:
+        known: 1
+        value: -0.020799999999999996
+      thrustDeltaN:
+        known: 1
+        value: 0
   prefab: {fileID: 0}

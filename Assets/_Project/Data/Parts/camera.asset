@@ -57,4 +57,12 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+    - id: caddx-ant
+      displayName: Ant
+      massDeltaKg:
+        known: 1
+        value: -0.0055
+      thrustDeltaN:
+        known: 1
+        value: 0
   prefab: {fileID: 0}

@@ -60,4 +60,12 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+    - id: modalai-voxl-2
+      displayName: VOXL 2
+      massDeltaKg:
+        known: 0
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
   prefab: {fileID: 0}

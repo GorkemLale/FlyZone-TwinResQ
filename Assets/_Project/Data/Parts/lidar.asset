@@ -52,4 +52,20 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+    - id: livox-mid-360
+      displayName: Mid-360
+      massDeltaKg:
+        known: 1
+        value: 0.035
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: benewake-tfmini-s
+      displayName: TFmini-S
+      massDeltaKg:
+        known: 1
+        value: -0.225
+      thrustDeltaN:
+        known: 1
+        value: 0
   prefab: {fileID: 0}

@@ -504,6 +504,21 @@
       }
     },
     {
+      "id": "caddx-ant",
+      "slot": "camera",
+      "name": "Ant",
+      "manufacturer": "Caddx",
+      "massG": 2,
+      "source": "https://www.caddxfpv.com/products/caddx-ant-analog-camera",
+      "notes": "Analog nano FPV camera, 1200TVL, in 4:3 or 16:9. TODO(human): the product page as read showed only the 1200TVL rating; the 2 g weight, 165° FOV and DC 5–25 V input come from the same page's indexed description and match retailer listings. Confirm them on the page.",
+      "specs": {
+        "type": "analog",
+        "resolution": "1200TVL",
+        "fovDeg": 165,
+        "inputVoltageV": "5-25"
+      }
+    },
+    {
       "id": "radiomaster-rp1-v2",
       "slot": "receiver",
       "name": "RP1 V2 ExpressLRS 2.4GHz Nano Receiver",
@@ -587,6 +602,27 @@
       }
     },
     {
+      "id": "modalai-voxl-2",
+      "slot": "companionComputer",
+      "name": "VOXL 2",
+      "manufacturer": "ModalAI",
+      "massG": 16,
+      "source": "https://docs.modalai.com/voxl2-feature-matrix/",
+      "notes": "Candidate companion computer built for drones (PX4 runs on board). The feature matrix lists \"Power Consumption 0.1 - 7W\"; powerW is the 7 W upper end. Qualcomm QRB5165, 8 cores up to 3.091 GHz, 8 GB LPDDR5, 128 GB flash, 15 TOPS NPU. Board 70 × 36 mm. TODO(human): board height and input voltage are not stated on the feature matrix.",
+      "specs": {
+        "powerW": 7,
+        "cpu": "Qualcomm QRB5165, 8 cores up to 3.091 GHz",
+        "ramGb": 8,
+        "aiPerformance": "15 TOPS NPU",
+        "powerRangeW": "0.1-7"
+      },
+      "dimensionsMm": {
+        "lengthMm": 70,
+        "widthMm": 36,
+        "heightMm": null
+      }
+    },
+    {
       "id": "holybro-m10-gps-v2",
       "slot": "gnss",
       "name": "M10 GPS (standard, V2)",
@@ -629,6 +665,27 @@
       }
     },
     {
+      "id": "holybro-micro-m10-gps",
+      "slot": "gnss",
+      "name": "Micro M10 GPS",
+      "manufacturer": "Holybro",
+      "massG": 16,
+      "source": "https://docs.holybro.com/gps-and-rtk-system/m8n-m9n-m10-gps/micro-m10-m9n-gps/overview",
+      "notes": "Candidate GNSS module. TODO(human): confirm which GNSS module the team uses. Small u-blox M10 receiver with IST8310 compass, up to 4 GNSS, JST-GH 6-pin. 34 × 28 × 11 mm and 16 g with its case (32 × 26 × 9 mm and 14 g without). Draws \"Less than 200mA @ 5V\"; powerW = 0.2 A × 5 V, an upper bound.",
+      "specs": {
+        "powerW": 1,
+        "receiver": "u-blox M10",
+        "compass": "IST8310",
+        "constellations": 4,
+        "inputVoltageV": "4.7-5.2"
+      },
+      "dimensionsMm": {
+        "lengthMm": 34,
+        "widthMm": 28,
+        "heightMm": 11
+      }
+    },
+    {
       "id": "siyi-a8-mini",
       "slot": "gimbalCamera",
       "name": "A8 Mini 4K Gimbal Camera",
@@ -650,6 +707,50 @@
       }
     },
     {
+      "id": "siyi-zr10",
+      "slot": "gimbalCamera",
+      "name": "ZR10 2K 30X Hybrid Zoom Gimbal Camera",
+      "manufacturer": "SIYI",
+      "massG": 381,
+      "source": "https://siyi.biz/en/product/tri-axis-single-camera-gimbal/zr10/spec/",
+      "notes": "3-axis stabilised zoom gimbal camera (pitch -135° to +45°, yaw -160° to +160°, roll -30° to +30°). 10× optical, 30× hybrid zoom. Power: average 4 W, peak (\"Summit\") 12 W; powerW uses the average. Working voltage 11–25.2 V (3S–6S); lots made before June 2023 were 11–16.5 V.",
+      "specs": {
+        "powerW": 4,
+        "sensor": "1/2.7-inch 4 MP",
+        "videoResolution": "2K 30fps",
+        "opticalZoom": 10,
+        "gimbalAxes": 3,
+        "inputVoltageV": "11-25.2"
+      },
+      "dimensionsMm": {
+        "lengthMm": 121,
+        "widthMm": 101,
+        "heightMm": 78
+      }
+    },
+    {
+      "id": "siyi-zr30",
+      "slot": "gimbalCamera",
+      "name": "ZR30 4K 180X Hybrid Zoom Gimbal Camera",
+      "manufacturer": "SIYI",
+      "massG": 668,
+      "source": "https://siyi.biz/en/product/tri-axis-single-camera-gimbal/zr30/spec/",
+      "notes": "3-axis stabilised long-zoom gimbal camera (pitch -90° to +25°, yaw -270° to +270°, roll -45° to +45°). 30× optical, 180× hybrid zoom. Weight and size include the 38 g quick-release board. Power: average 5 W, peak (\"Summit\") 12 W; powerW uses the average. Working voltage 11–25.2 V (3S–6S).",
+      "specs": {
+        "powerW": 5,
+        "sensor": "1/2.7-inch Sony 8 MP",
+        "videoResolution": "4K 25fps",
+        "opticalZoom": 30,
+        "gimbalAxes": 3,
+        "inputVoltageV": "11-25.2"
+      },
+      "dimensionsMm": {
+        "lengthMm": 132,
+        "widthMm": 100,
+        "heightMm": 180
+      }
+    },
+    {
       "id": "unitree-l2",
       "slot": "lidar",
       "name": "4D LiDAR L2",
@@ -668,6 +769,50 @@
         "lengthMm": 75,
         "widthMm": 75,
         "heightMm": 65
+      }
+    },
+    {
+      "id": "livox-mid-360",
+      "slot": "lidar",
+      "name": "Mid-360",
+      "manufacturer": "Livox",
+      "massG": 265,
+      "source": "https://www.livoxtech.com/mid-360/specs",
+      "notes": "360° × 59° (−7° to +52°) 3D LiDAR, 200 000 points/s, 10 Hz, 100BASE-TX Ethernet. Range 70 m at 80 % reflectivity, 40 m at 10 %. Power 6.5 W average (up to 14 W in self-heating mode below 0 °C); powerW uses 6.5 W. Supply 9–27 V DC.",
+      "specs": {
+        "powerW": 6.5,
+        "rangeM": 70,
+        "fovDeg": "360x59",
+        "pointsPerSecond": 200000,
+        "interface": "100BASE-TX Ethernet",
+        "inputVoltageV": "9-27"
+      },
+      "dimensionsMm": {
+        "lengthMm": 65,
+        "widthMm": 65,
+        "heightMm": 60
+      }
+    },
+    {
+      "id": "benewake-tfmini-s",
+      "slot": "lidar",
+      "name": "TFmini-S",
+      "manufacturer": "Benewake",
+      "massG": 5,
+      "source": "https://www.sparkfun.com/tfmini-s-micro-lidar-module.html",
+      "notes": "Single-point LiDAR rangefinder: it measures one distance (for example height above the ground), not a 3D scan. Range 0.1–12 m at 90 % reflectivity (0.1–7 m at 10 %), 2° FOV, 100 Hz, UART or I2C. Supply 5 V, ≤140 mA average, ≤0.7 W.",
+      "specs": {
+        "powerW": 0.7,
+        "rangeM": 12,
+        "fovDeg": 2,
+        "frameRateHz": 100,
+        "interface": "UART / I2C",
+        "inputVoltageV": 5
+      },
+      "dimensionsMm": {
+        "lengthMm": 42,
+        "widthMm": 15,
+        "heightMm": 16
       }
     }
   ],

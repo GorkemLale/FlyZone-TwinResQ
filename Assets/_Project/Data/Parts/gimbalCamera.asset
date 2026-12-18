@@ -52,4 +52,20 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+    - id: siyi-zr10
+      displayName: ZR10 2K 30X Hybrid Zoom Gimbal Camera
+      massDeltaKg:
+        known: 1
+        value: 0.286
+      thrustDeltaN:
+        known: 1
+        value: 0
+    - id: siyi-zr30
+      displayName: ZR30 4K 180X Hybrid Zoom Gimbal Camera
+      massDeltaKg:
+        known: 1
+        value: 0.573
+      thrustDeltaN:
+        known: 1
+        value: 0
   prefab: {fileID: 0}
