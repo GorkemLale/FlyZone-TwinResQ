@@ -1,0 +1,40 @@
+# FlyZone-TwinResQ Parts Catalog
+
+`catalog.json` is the single shared catalog of real, purchasable drone parts used by both the web Drone Builder (`web/`) and, later, the Unity hangar (`PartDefinition` ScriptableObjects). Its structure is enforced by `catalog.schema.json` and mirrored in `web/src/domain/types.ts`.
+
+The catalog covers six required slots (`frame`, `motor`, `esc`, `propeller`, `battery`, `flightController`) and two optional slots (`camera`, `receiver`), plus `referenceBuilds`. Most parts target a coherent 450–650 mm multirotor class (matching the ~3 kg ZD550-class PX4 reference aircraft), with a handful of parts from other classes (such as a 5-inch FPV frame, a 6S-only motor, a 15 A ESC, oversized 16-inch propellers, and PWM-only / DShot-only flight controllers) so the compatibility rules engine can be tested against real mismatches.
+
+## Sourcing rule: every value must be on the source page
+
+- **Never invent specs.** Every numeric value and protocol/firmware entry on a part must appear on the URL in that part's `source` field (manufacturer datasheet or major shop page).
+- **Unknown values are `null`.** If the source page does not state a value, set it to `null` and explain why in `notes` (with a `TODO(human)` marker when human verification or measurement is needed). Never estimate silently.
+- **Document unit conversions.** Units are grams (`massG`, `maxThrustG`), millimetres (`wheelbaseMm`), inches (`maxPropIn`, `diameterIn`, `pitchIn`), amps (`maxCurrentA`, `hoverCurrentA`, `continuousCurrentA`, `burstCurrentA`), and mAh (`capacityMah`). If a source reports ounces or another unit, convert explicitly and record the original value in `notes`.
+- **Single-unit mass.** `massG` is the mass of **one** unit. Quadcopter quantities (4 motors, 4 propellers, 4 single ESCs vs 1 4-in-1 ESC) are applied by the consumer.
+
+## How to add a part
+
+1. Find an official manufacturer page, datasheet, or major shop page for a real, purchasable product.
+2. Check the required fields and enums in `catalog.schema.json` for the target `slot`.
+3. Choose a unique, lowercase kebab-case `id` in `manufacturer-model` form (for example `tmotor-mn3508-kv380`).
+4. Copy specs strictly from the chosen `source` URL. Use `null` plus a `notes` explanation for any missing field.
+5. For motors, note the exact test voltage and propeller row from the manufacturer's thrust table used for `maxThrustG` and `hoverCurrentA`.
+6. Validate the catalog by running `npm test` inside `web/`.
+
+## Reference builds
+
+- **`zd550-class-reference`** — Stand-in build for a ~3 kg, 550 mm, PX4-on-Pixhawk quadcopter (~2.76 kg before wiring, GPS or payload; ~6.92 kg total max thrust). Marked `TODO(human)` until the exact BOM of the FlyZone-TwinResQ reference aircraft is finalised (see `docs/PROJECT_BRIEF.md` §10).
+- **`starter-compatible`** — Complete 500 mm 4S quadcopter (`holybro-x500-v2`, `tmotor-air2216-ii-kv920`, `holybro-tekko32-f4-45a`, `apc-10x4-5-mr`, `tattu-5200mah-4s-35c`, `holybro-pixhawk-6c`, `radiomaster-rp1-v2`) with all required specs populated; intended to pass every compatibility rule.
+
+## Deliberately incompatible combinations
+
+Use these combinations to test and demonstrate the compatibility rules engine (rule IDs are the contract conventions described in `web/src/domain/types.ts` and `docs/PROJECT_BRIEF.md` §2a):
+
+| Combination (part IDs) | Rule that should fire | Why it is incompatible |
+| --- | --- | --- |
+| `tattu-10000mah-6s-25c` + `tmotor-mn3508-kv700` | `battery-cells-vs-motor` | 6S battery exceeds the motor's 3–4S maximum cell rating. |
+| `tattu-1300mah-3s-45c` + `tmotor-velox-v2207-v3-kv1950` | `battery-cells-vs-motor` | 3S battery is below the motor's 6S-only minimum cell rating. |
+| `tattu-5200mah-4s-35c` + `hobbywing-xrotor-15a` | `battery-cells-vs-esc` | 4S battery exceeds the ESC's 2–3S maximum cell rating (likewise any 6S pack with `holybro-blheli-s-20a`, which is rated 2–4S). |
+| `hobbywing-xrotor-15a` + `tmotor-mn4014-kv400` | `esc-current-vs-motor` | ESC is rated 15 A continuous while the motor is rated up to 30 A max continuous (likewise `holybro-blheli-s-20a` at 20 A with `tmotor-velox-v2207-v3-kv1950` at 45 A). |
+| `tmotor-p16x5-4-cf` + `readytosky-zd550` | `propeller-size-vs-frame` | 16 in propeller exceeds the ZD550 frame's 15 in maximum propeller size (likewise `apc-12x4-5-mr` on `holybro-x500-v2`, or `apc-10x4-5-mr` on `tbs-source-one-v5`). |
+| `speedybee-f7-v3` + `tmotor-air-40a` | `esc-fc-protocol` | Flight controller lists DShot300/600 only while the ESC supports PWM only, leaving no shared ESC protocol. |
+| `ardupilot-apm-2-8` + `speedybee-bls-50a-4in1` | `esc-fc-protocol` | Flight controller outputs PWM only while the 4-in-1 ESC lists DShot300/600 only, leaving no shared ESC protocol. |
