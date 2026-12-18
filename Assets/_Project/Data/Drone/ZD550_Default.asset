@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebb86c999a4840fb7aa95a494aecca72, type: 3}
+  m_Name: ZD550_Default
+  m_EditorClassIdentifier: FlyZone.Drone::FlyZone.Drone.DroneConfig
+  totalMass: 3
+  armLength: 0.275
+  motorMaxThrust: 12.2625
+  motorTimeConstant: 0.05
+  linearDrag: 0.2
+  angularDrag: 0.5
+  yawTorqueCoefficient: 0.02
+  attitudeRollPid:
+    kp: 4.5
+    ki: 0
+    kd: 0
+    maxIntegral: 0
+  attitudePitchPid:
+    kp: 4.5
+    ki: 0
+    kd: 0
+    maxIntegral: 0
+  attitudeYawPid:
+    kp: 2
+    ki: 0
+    kd: 0
+    maxIntegral: 0
+  rateRollPid:
+    kp: 0.15
+    ki: 0.05
+    kd: 0.003
+    maxIntegral: 0.3
+  ratePitchPid:
+    kp: 0.15
+    ki: 0.05
+    kd: 0.003
+    maxIntegral: 0.3
+  rateYawPid:
+    kp: 0.2
+    ki: 0.1
+    kd: 0
+    maxIntegral: 0.3
+  maxRollRate: 220
+  maxPitchRate: 220
+  maxYawRate: 120
+  maxTiltAngle: 35

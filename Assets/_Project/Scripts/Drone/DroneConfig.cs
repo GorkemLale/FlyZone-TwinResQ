@@ -1,0 +1,238 @@
+using UnityEngine;
+
+namespace FlyZone.Drone
+{
+    /// <summary>
+    /// Flight model tunables for a quadcopter. Defaults represent a ZD550-class
+    /// reference aircraft (~3.0 kg, hovering at 60% throttle).
+    /// </summary>
+    [CreateAssetMenu(fileName = "NewDroneConfig", menuName = "FlyZone/Drone Config", order = 0)]
+    public class DroneConfig : ScriptableObject
+    {
+        public const float MinMassKg = 0.01f;
+        public const float MinArmLengthM = 0.01f;
+        public const float MinMotorMaxThrustN = 0.01f;
+        public const float MinMotorTimeConstantS = 0.001f;
+        public const float MaxAllowedTiltAngleDeg = 89f;
+
+        public const float DefaultTotalMassKg = 3.0f;
+        public const float DefaultArmLengthM = 0.275f; // TODO(human): verify exact ZD550 motor-to-center radius
+        public const float DefaultHoverThrottle = 0.60f;
+        // Chosen so m * g / (4 * T_max) = 3.0 * 9.81 / (4 * 12.2625) = 0.60 exactly.
+        public const float DefaultMotorMaxThrustN =
+            (DefaultTotalMassKg * DroneConfigMath.StandardGravityMps2)
+            / (DroneConfigMath.QuadcopterMotorCount * DefaultHoverThrottle);
+        public const float DefaultMotorTimeConstantS = 0.05f; // TODO(human): tune
+        public const float DefaultLinearDrag = 0.2f; // TODO(human): tune
+        public const float DefaultAngularDrag = 0.5f; // TODO(human): tune
+        public const float DefaultYawTorqueCoefficient = 0.02f; // TODO(human): tune
+        public const float DefaultMaxRollRateDegPerSec = 220f; // TODO(human): tune
+        public const float DefaultMaxPitchRateDegPerSec = 220f; // TODO(human): tune
+        public const float DefaultMaxYawRateDegPerSec = 120f; // TODO(human): tune
+        public const float DefaultMaxTiltAngleDeg = 35f; // TODO(human): tune
+
+        private static readonly PidGains DefaultAttitudeRollPid = new PidGains(4.5f, 0f, 0f, 0f); // TODO(human): tune
+        private static readonly PidGains DefaultAttitudePitchPid = new PidGains(4.5f, 0f, 0f, 0f); // TODO(human): tune
+        private static readonly PidGains DefaultAttitudeYawPid = new PidGains(2.0f, 0f, 0f, 0f); // TODO(human): tune
+        private static readonly PidGains DefaultRateRollPid = new PidGains(0.15f, 0.05f, 0.003f, 0.3f); // TODO(human): tune
+        private static readonly PidGains DefaultRatePitchPid = new PidGains(0.15f, 0.05f, 0.003f, 0.3f); // TODO(human): tune
+        private static readonly PidGains DefaultRateYawPid = new PidGains(0.2f, 0.1f, 0f, 0.3f); // TODO(human): tune
+
+        [Header("Airframe & Propulsion")]
+        [Min(MinMassKg)]
+        [Tooltip("Total aircraft mass including battery and payload (kg).")]
+        [SerializeField] private float totalMass = DefaultTotalMassKg;
+
+        [Min(MinArmLengthM)]
+        [Tooltip("Distance from the drone center to each motor shaft (m).")]
+        [SerializeField] private float armLength = DefaultArmLengthM;
+
+        [Min(MinMotorMaxThrustN)]
+        [Tooltip("Maximum static thrust per motor and propeller at full throttle (N).")]
+        [SerializeField] private float motorMaxThrust = DefaultMotorMaxThrustN;
+
+        [Min(MinMotorTimeConstantS)]
+        [Tooltip("First-order motor and ESC lag time constant tau (s).")]
+        [SerializeField] private float motorTimeConstant = DefaultMotorTimeConstantS;
+
+        [Min(0f)]
+        [Tooltip("Linear aerodynamic damping applied to the Rigidbody (1/s).")]
+        [SerializeField] private float linearDrag = DefaultLinearDrag;
+
+        [Min(0f)]
+        [Tooltip("Angular aerodynamic damping applied to the Rigidbody (1/s).")]
+        [SerializeField] private float angularDrag = DefaultAngularDrag;
+
+        [Min(0f)]
+        [Tooltip("Ratio of rotor reaction yaw torque to motor thrust (N*m/N, equivalent to m).")]
+        [SerializeField] private float yawTorqueCoefficient = DefaultYawTorqueCoefficient;
+
+        [Header("Attitude PID (Outer Loop)")]
+        [Tooltip("Roll attitude PID gains (error in deg, target rate output in deg/s; Kp in 1/s, Ki in 1/s^2, Kd dimensionless).")]
+        [SerializeField] private PidGains attitudeRollPid = DefaultAttitudeRollPid;
+
+        [Tooltip("Pitch attitude PID gains (error in deg, target rate output in deg/s; Kp in 1/s, Ki in 1/s^2, Kd dimensionless).")]
+        [SerializeField] private PidGains attitudePitchPid = DefaultAttitudePitchPid;
+
+        [Tooltip("Yaw attitude PID gains (error in deg, target rate output in deg/s; Kp in 1/s, Ki in 1/s^2, Kd dimensionless).")]
+        [SerializeField] private PidGains attitudeYawPid = DefaultAttitudeYawPid;
+
+        [Header("Rate PID (Inner Loop)")]
+        [Tooltip("Roll rate PID gains (error in deg/s, normalized output [-1, 1]; Kp in s/deg, Ki in 1/deg, Kd in s^2/deg).")]
+        [SerializeField] private PidGains rateRollPid = DefaultRateRollPid;
+
+        [Tooltip("Pitch rate PID gains (error in deg/s, normalized output [-1, 1]; Kp in s/deg, Ki in 1/deg, Kd in s^2/deg).")]
+        [SerializeField] private PidGains ratePitchPid = DefaultRatePitchPid;
+
+        [Tooltip("Yaw rate PID gains (error in deg/s, normalized output [-1, 1]; Kp in s/deg, Ki in 1/deg, Kd in s^2/deg).")]
+        [SerializeField] private PidGains rateYawPid = DefaultRateYawPid;
+
+        [Header("Control Limits")]
+        [Min(0f)]
+        [Tooltip("Maximum commanded roll angular rate (deg/s).")]
+        [SerializeField] private float maxRollRate = DefaultMaxRollRateDegPerSec;
+
+        [Min(0f)]
+        [Tooltip("Maximum commanded pitch angular rate (deg/s).")]
+        [SerializeField] private float maxPitchRate = DefaultMaxPitchRateDegPerSec;
+
+        [Min(0f)]
+        [Tooltip("Maximum commanded yaw angular rate (deg/s).")]
+        [SerializeField] private float maxYawRate = DefaultMaxYawRateDegPerSec;
+
+        [Range(0f, MaxAllowedTiltAngleDeg)]
+        [Tooltip("Maximum commanded roll or pitch tilt angle in angle mode (deg).")]
+        [SerializeField] private float maxTiltAngle = DefaultMaxTiltAngleDeg;
+
+        /// <summary>Total aircraft mass (kg).</summary>
+        public float TotalMass { get => totalMass; internal set => totalMass = value; }
+
+        /// <summary>Distance from drone center to each motor shaft (m).</summary>
+        public float ArmLength { get => armLength; internal set => armLength = value; }
+
+        /// <summary>Maximum static thrust per motor (N).</summary>
+        public float MotorMaxThrust { get => motorMaxThrust; internal set => motorMaxThrust = value; }
+
+        /// <summary>First-order motor lag time constant tau (s).</summary>
+        public float MotorTimeConstant { get => motorTimeConstant; internal set => motorTimeConstant = value; }
+
+        /// <summary>Linear aerodynamic damping (1/s).</summary>
+        public float LinearDrag { get => linearDrag; internal set => linearDrag = value; }
+
+        /// <summary>Angular aerodynamic damping (1/s).</summary>
+        public float AngularDrag { get => angularDrag; internal set => angularDrag = value; }
+
+        /// <summary>Ratio of reaction yaw torque to thrust (N*m/N).</summary>
+        public float YawTorqueCoefficient { get => yawTorqueCoefficient; internal set => yawTorqueCoefficient = value; }
+
+        /// <summary>Outer-loop roll attitude PID gains.</summary>
+        public PidGains AttitudeRollPid { get => attitudeRollPid; internal set => attitudeRollPid = value; }
+
+        /// <summary>Outer-loop pitch attitude PID gains.</summary>
+        public PidGains AttitudePitchPid { get => attitudePitchPid; internal set => attitudePitchPid = value; }
+
+        /// <summary>Outer-loop yaw attitude PID gains.</summary>
+        public PidGains AttitudeYawPid { get => attitudeYawPid; internal set => attitudeYawPid = value; }
+
+        /// <summary>Inner-loop roll rate PID gains.</summary>
+        public PidGains RateRollPid { get => rateRollPid; internal set => rateRollPid = value; }
+
+        /// <summary>Inner-loop pitch rate PID gains.</summary>
+        public PidGains RatePitchPid { get => ratePitchPid; internal set => ratePitchPid = value; }
+
+        /// <summary>Inner-loop yaw rate PID gains.</summary>
+        public PidGains RateYawPid { get => rateYawPid; internal set => rateYawPid = value; }
+
+        /// <summary>Maximum commanded roll rate (deg/s).</summary>
+        public float MaxRollRate { get => maxRollRate; internal set => maxRollRate = value; }
+
+        /// <summary>Maximum commanded pitch rate (deg/s).</summary>
+        public float MaxPitchRate { get => maxPitchRate; internal set => maxPitchRate = value; }
+
+        /// <summary>Maximum commanded yaw rate (deg/s).</summary>
+        public float MaxYawRate { get => maxYawRate; internal set => maxYawRate = value; }
+
+        /// <summary>Maximum commanded tilt angle in angle mode (deg).</summary>
+        public float MaxTiltAngle { get => maxTiltAngle; internal set => maxTiltAngle = value; }
+
+        /// <summary>Combined maximum static thrust across all four motors (N).</summary>
+        public float TotalMaxThrust => DroneConfigMath.TotalMaxThrust(motorMaxThrust);
+
+        /// <summary>Derived hover throttle fraction m * g / (4 * T_max).</summary>
+        public float HoverThrottle => DroneConfigMath.HoverThrottle(totalMass, motorMaxThrust);
+
+        /// <summary>Derived static thrust-to-weight ratio (dimensionless).</summary>
+        public float ThrustToWeight => DroneConfigMath.ThrustToWeight(totalMass, motorMaxThrust);
+
+        /// <summary>
+        /// Resets all tunables to the ZD550-class defaults.
+        /// </summary>
+        public void ApplyDefaults()
+        {
+            totalMass = DefaultTotalMassKg;
+            armLength = DefaultArmLengthM;
+            motorMaxThrust = DefaultMotorMaxThrustN;
+            motorTimeConstant = DefaultMotorTimeConstantS;
+            linearDrag = DefaultLinearDrag;
+            angularDrag = DefaultAngularDrag;
+            yawTorqueCoefficient = DefaultYawTorqueCoefficient;
+
+            attitudeRollPid = DefaultAttitudeRollPid;
+            attitudePitchPid = DefaultAttitudePitchPid;
+            attitudeYawPid = DefaultAttitudeYawPid;
+            rateRollPid = DefaultRateRollPid;
+            ratePitchPid = DefaultRatePitchPid;
+            rateYawPid = DefaultRateYawPid;
+
+            maxRollRate = DefaultMaxRollRateDegPerSec;
+            maxPitchRate = DefaultMaxPitchRateDegPerSec;
+            maxYawRate = DefaultMaxYawRateDegPerSec;
+            maxTiltAngle = DefaultMaxTiltAngleDeg;
+
+            ClampValues();
+        }
+
+        /// <summary>
+        /// Clamps all fields to physically valid ranges.
+        /// </summary>
+        internal void ClampValues()
+        {
+            totalMass = ClampMin(totalMass, MinMassKg);
+            armLength = ClampMin(armLength, MinArmLengthM);
+            motorMaxThrust = ClampMin(motorMaxThrust, MinMotorMaxThrustN);
+            motorTimeConstant = ClampMin(motorTimeConstant, MinMotorTimeConstantS);
+            linearDrag = ClampMin(linearDrag, 0f);
+            angularDrag = ClampMin(angularDrag, 0f);
+            yawTorqueCoefficient = ClampMin(yawTorqueCoefficient, 0f);
+
+            attitudeRollPid.ClampNonNegative();
+            attitudePitchPid.ClampNonNegative();
+            attitudeYawPid.ClampNonNegative();
+            rateRollPid.ClampNonNegative();
+            ratePitchPid.ClampNonNegative();
+            rateYawPid.ClampNonNegative();
+
+            maxRollRate = ClampMin(maxRollRate, 0f);
+            maxPitchRate = ClampMin(maxPitchRate, 0f);
+            maxYawRate = ClampMin(maxYawRate, 0f);
+            maxTiltAngle = float.IsNaN(maxTiltAngle)
+                ? 0f
+                : Mathf.Clamp(maxTiltAngle, 0f, MaxAllowedTiltAngleDeg);
+        }
+
+        private void Reset()
+        {
+            ApplyDefaults();
+        }
+
+        private void OnValidate()
+        {
+            ClampValues();
+        }
+
+        private static float ClampMin(float value, float min)
+        {
+            return !float.IsFinite(value) || value < min ? min : value;
+        }
+    }
+}
