@@ -311,8 +311,9 @@ namespace FlyZone.Tests.EditMode
         {
             const string tempFolder = "Assets/_Project/Settings/Input";
             bool folderExisted = AssetDatabase.IsValidFolder(tempFolder);
-            string tempPath = AssetDatabase.GenerateUniqueAssetPath(
-                tempFolder + "/FlyZone_BuilderTest.inputactions");
+            const string candidatePath = tempFolder + "/FlyZone_BuilderTest.inputactions";
+            // GenerateUniqueAssetPath returns "" when the folder does not exist yet.
+            string tempPath = folderExisted ? AssetDatabase.GenerateUniqueAssetPath(candidatePath) : candidatePath;
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
             string fullPath = Path.Combine(projectRoot, tempPath);
 

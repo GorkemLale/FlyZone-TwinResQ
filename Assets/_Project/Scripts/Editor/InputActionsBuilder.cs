@@ -62,7 +62,7 @@ namespace FlyZone.EditorTools
             EnsureParentFolderExists(assetPath);
 
             string json;
-            InputActionAsset tempAsset = CreateAssetInMemory();
+            InputActionAsset tempAsset = CreateAssetInMemory(Path.GetFileNameWithoutExtension(assetPath));
             try
             {
                 json = tempAsset.ToJson();
@@ -108,10 +108,12 @@ namespace FlyZone.EditorTools
             return AssetDatabase.LoadAssetAtPath<InputActionAsset>(assetPath);
         }
 
-        private static InputActionAsset CreateAssetInMemory()
+        // The Input System importer rewrites the JSON "name" to match the file name,
+        // so the asset is named after its file to keep reruns byte-identical.
+        private static InputActionAsset CreateAssetInMemory(string assetName)
         {
             var asset = ScriptableObject.CreateInstance<InputActionAsset>();
-            asset.name = AssetName;
+            asset.name = assetName;
 
             InputActionMap flightMap = asset.AddActionMap(FlightInput.ActionMapName);
 
