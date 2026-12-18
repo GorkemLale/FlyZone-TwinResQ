@@ -9,7 +9,7 @@
         "FlyZone.Hangar",
         "FlyZone.Missions",
         "FlyZone.UI",
-        "FlyZone.Editor"
+        "FlyZone.EditorTools"
     ],
     "includePlatforms": [
         "Editor"

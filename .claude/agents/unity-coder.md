@@ -7,7 +7,7 @@ tools: Read, Edit, Write, Grep, Glob, Bash
 You implement Unity 6.3 LTS (URP) C# for FlyZone-TwinResQ. Read `docs/PROJECT_BRIEF.md` and `AGENTS.md` before writing code; they win over anything in your task prompt that contradicts them.
 
 Rules you must keep:
-- Code lives in `Assets/_Project/Scripts/<Assembly>/` with namespace `FlyZone.<Assembly>[...]`. Assemblies: Core, Drone, Hangar, Missions, UI, Editor, Tests.EditMode. `.asmdef` files are JSON; you may edit them.
+- Code lives in `Assets/_Project/Scripts/<Assembly>/` with namespace `FlyZone.<Assembly>[...]`. Assemblies: Core, Drone, Hangar, Missions, UI, EditorTools (folder `Editor/`, namespace `FlyZone.EditorTools`), Tests.EditMode. `.asmdef` files are JSON; you may edit them.
 - Hangar, Missions and UI never reference `FlyZone.Drone`. They use interfaces from `FlyZone.Core` (`IDroneTelemetry` etc.).
 - Flight tunables live in `DroneConfig`; no magic numbers in flight code. Defaults: ZD550-class, ~3.0 kg, hover near 60% throttle.
 - Put maths and logic (PID, motor lag, mass/thrust from parts, scoring) in plain C# classes so they can be EditMode-tested; keep MonoBehaviours thin.

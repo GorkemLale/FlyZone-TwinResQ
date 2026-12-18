@@ -23,7 +23,7 @@ Assets/
       Hangar/      FlyZone.Hangar      (stands, turntable, camera blend)   owner: Dev B
       Missions/    FlyZone.Missions    (objectives, gates, scoring)        owner: Dev B
       UI/          FlyZone.UI          (cards, HUD, menus)                 owner: Dev B
-      Editor/      FlyZone.Editor      (editor-only builders, menu items)
+      Editor/      FlyZone.EditorTools (editor-only builders, menu items)
       Tests/
         EditMode/  FlyZone.Tests.EditMode
         PlayMode/  FlyZone.Tests.PlayMode  (only when an issue asks for it)

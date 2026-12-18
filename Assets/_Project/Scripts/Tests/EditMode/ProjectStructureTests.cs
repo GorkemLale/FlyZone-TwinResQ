@@ -20,7 +20,7 @@ namespace FlyZone.Tests.EditMode
         static readonly string[] ExpectedAssemblies =
         {
             "FlyZone.Core", "FlyZone.Drone", "FlyZone.Hangar", "FlyZone.Missions",
-            "FlyZone.UI", "FlyZone.Editor", "FlyZone.Tests.EditMode",
+            "FlyZone.UI", "FlyZone.EditorTools", "FlyZone.Tests.EditMode",
         };
 
         // Must never depend on the flight model, directly or through another FlyZone assembly.
@@ -140,13 +140,13 @@ namespace FlyZone.Tests.EditMode
         public void RuntimeAssemblies_DoNotReferenceEditorAssembly()
         {
             foreach (var runtime in new[] { "FlyZone.Core", "FlyZone.Drone", "FlyZone.Hangar", "FlyZone.Missions", "FlyZone.UI" })
-                Assert.That(ReachableFrom(runtime), Does.Not.Contain("FlyZone.Editor"), runtime);
+                Assert.That(ReachableFrom(runtime), Does.Not.Contain("FlyZone.EditorTools"), runtime);
         }
 
         [Test]
         public void EditorAssembly_IsEditorOnly()
         {
-            Assert.That(_asmdefs["FlyZone.Editor"].includePlatforms, Is.EquivalentTo(new[] { "Editor" }));
+            Assert.That(_asmdefs["FlyZone.EditorTools"].includePlatforms, Is.EquivalentTo(new[] { "Editor" }));
         }
 
         [TestCase("com.unity.cinemachine", 3)]

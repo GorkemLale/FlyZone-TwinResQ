@@ -1,6 +1,6 @@
 {
-    "name": "FlyZone.Editor",
-    "rootNamespace": "FlyZone.Editor",
+    "name": "FlyZone.EditorTools",
+    "rootNamespace": "FlyZone.EditorTools",
     "references": [
         "FlyZone.Core",
         "FlyZone.Drone",
