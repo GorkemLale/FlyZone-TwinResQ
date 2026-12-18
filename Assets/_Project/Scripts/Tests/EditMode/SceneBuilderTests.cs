@@ -253,7 +253,7 @@ namespace FlyZone.Tests.EditMode
             Assert.That(GetRootNames(reopened), Is.EquivalentTo(new[]
             {
                 "DroneSpawn",
-                "MockDrone",
+                "Drone",
                 "Main Camera",
                 "CameraRig",
                 "MissionManager",
@@ -263,13 +263,10 @@ namespace FlyZone.Tests.EditMode
             GameObject droneSpawn = FindRoot(reopened, "DroneSpawn");
             Assert.That(droneSpawn.transform.position, Is.EqualTo(TrainingFieldLayout.DroneSpawnPosition));
 
-            GameObject mockDroneGo = FindRoot(reopened, "MockDrone");
-            var mockDrone = mockDroneGo.GetComponent<MockDrone>();
-            Assert.That(mockDrone, Is.Not.Null);
-            var serialized = new SerializedObject(mockDrone);
-            SerializedProperty waypointsProp = serialized.FindProperty("_waypoints");
-            Assert.That(waypointsProp, Is.Not.Null);
-            Assert.That(waypointsProp.arraySize, Is.EqualTo(TrainingFieldLayout.BuildDefaultWaypointLoop().Length));
+            GameObject droneGo = FindRoot(reopened, "Drone");
+            Assert.That(droneGo.GetComponent<FlyZone.Drone.DronePilot>(), Is.Not.Null);
+            Assert.That(PrefabUtility.GetCorrespondingObjectFromSource(droneGo), Is.Not.Null, "The drone must be a prefab instance.");
+            Assert.That(droneGo.transform.position, Is.EqualTo(TrainingFieldLayout.DroneSpawnPosition));
 
             GameObject cameraGo = FindRoot(reopened, "Main Camera");
             Assert.That(cameraGo.tag, Is.EqualTo("MainCamera"));

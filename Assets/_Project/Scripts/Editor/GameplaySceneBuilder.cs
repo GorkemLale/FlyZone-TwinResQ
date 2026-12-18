@@ -9,7 +9,7 @@ namespace FlyZone.EditorTools
 {
     /// <summary>
     /// Idempotent builder for <see cref="SceneBuilderUtility.GameplayScenePath"/>.
-    /// Holds drone spawn, placeholder MockDrone, camera rig, mission manager and HUD
+    /// Holds drone spawn, the flyable drone prefab, camera rig, mission manager and HUD
     /// placeholders. Lights and ground live in TrainingField.
     /// </summary>
     public static class GameplaySceneBuilder
@@ -41,7 +41,7 @@ namespace FlyZone.EditorTools
             var droneSpawn = new GameObject("DroneSpawn");
             droneSpawn.transform.position = TrainingFieldLayout.DroneSpawnPosition;
 
-            BuildMockDrone();
+            BuildDrone();
             BuildMainCamera();
 
             var cameraRig = new GameObject("CameraRig");
@@ -51,26 +51,15 @@ namespace FlyZone.EditorTools
             new GameObject("HUD");
         }
 
-        private static void BuildMockDrone()
+        internal const string DroneObjectName = "Drone";
+
+        private static void BuildDrone()
         {
-            // Placeholder until the real physics drone prefab is wired in.
-            var droneGo = new GameObject("MockDrone");
-            droneGo.transform.position = TrainingFieldLayout.DroneSpawnPosition;
-
-            var mockDrone = droneGo.AddComponent<MockDrone>();
-            Vector3[] waypoints = TrainingFieldLayout.BuildDefaultWaypointLoop();
-
-            var serialized = new SerializedObject(mockDrone);
-            SerializedProperty waypointsProp = SceneBuilderUtility.FindRequiredProperty(serialized, "_waypoints");
-            waypointsProp.arraySize = waypoints.Length;
-            for (int i = 0; i < waypoints.Length; i++)
-            {
-                waypointsProp.GetArrayElementAtIndex(i).vector3Value = waypoints[i];
-            }
-
-            SerializedProperty speedProp = SceneBuilderUtility.FindRequiredProperty(serialized, "_speed");
-            speedProp.floatValue = TrainingFieldLayout.DefaultMockDroneSpeedMps;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(DronePrefabBuilder.DefaultPrefabPath)
+                ?? DronePrefabBuilder.BuildAtPath(DronePrefabBuilder.DefaultPrefabPath);
+            var drone = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            drone.name = DroneObjectName;
+            drone.transform.position = TrainingFieldLayout.DroneSpawnPosition;
         }
 
         private static void BuildMainCamera()
