@@ -170,6 +170,8 @@ namespace FlyZone.EditorTools
             return property;
         }
 
+        internal static void EnsureFolderFor(string assetPath) => EnsureParentFolderExists(assetPath);
+
         private static void EnsureParentFolderExists(string assetPath)
         {
             int lastSlash = assetPath.LastIndexOf('/');

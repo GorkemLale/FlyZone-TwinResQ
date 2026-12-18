@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="MissionHud.uss" />
+    <ui:VisualElement name="mission-root" picking-mode="Ignore">
+        <ui:VisualElement name="mission-hud" picking-mode="Ignore">
+            <ui:Label name="title" text="TRAINING FLIGHT" />
+            <ui:Label name="timer" text="0:00 / 4:00" />
+            <ui:VisualElement name="objectives" picking-mode="Ignore" />
+            <ui:Label name="status" />
+        </ui:VisualElement>
+        <ui:VisualElement name="mission-result" picking-mode="Ignore">
+            <ui:Label name="result-title" />
+            <ui:Label name="result-score" />
+            <ui:Label name="result-detail" />
+            <ui:Label name="result-hint" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

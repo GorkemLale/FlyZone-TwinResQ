@@ -1,10 +1,16 @@
+using System.IO;
+using FlyZone.Core;
 using FlyZone.Drone;
 using FlyZone.Drone.Input;
+using FlyZone.Missions;
+using FlyZone.UI.Missions;
 using Unity.Cinemachine;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+using M = FlyZone.EditorTools.TrainingFieldAssets;
 
 namespace FlyZone.EditorTools
 {
@@ -46,8 +52,84 @@ namespace FlyZone.EditorTools
             CinemachineBrain brain = BuildMainCamera();
             BuildCameraRig(drone, brain);
 
-            new GameObject("MissionManager");
-            new GameObject("HUD");
+            MissionDirector director = BuildMission(drone);
+            BuildHud(director);
+        }
+
+        internal const string MockDroneName = "MockDrone";
+        internal const string PanelSettingsPath = "Assets/_Project/Settings/GameplayPanel.asset";
+        const string HudUxmlPath = "Assets/_Project/Art/UI/MissionHud.uxml";
+        const string ThemePath = "Assets/_Project/Art/UI/Hangar.tss";
+
+        // The mission manager runs Training_01 against the flyable drone. Its "Use Mock Drone" box swaps in the
+        // scripted MockDrone (a child, off by default) that flies the whole mission on its own.
+        private static MissionDirector BuildMission(GameObject drone)
+        {
+            var manager = new GameObject("MissionManager");
+            MockDrone mock = BuildMockDrone(manager.transform);
+            var director = manager.AddComponent<MissionDirector>();
+            director.Configure(MissionDefinitionBuilder.LoadOrBuild(), drone.GetComponent<QuadBody>(), mock);
+            return director;
+        }
+
+        private static MockDrone BuildMockDrone(Transform parent)
+        {
+            var go = new GameObject(MockDroneName);
+            go.transform.SetParent(parent, false);
+            go.transform.position = TrainingFieldLayout.DroneSpawnPosition;
+            var mock = go.AddComponent<MockDrone>();
+            mock.Configure(TrainingFieldLayout.BuildDefaultWaypointLoop(), TrainingFieldLayout.DefaultMockDroneSpeedMps,
+                TrainingFieldLayout.BuildDefaultWaypointPauses());
+
+            // A simple orange stand-in, so it is clearly not the real drone.
+            TrainingFieldPropBuilder.Box("Body", go.transform, Vector3.zero, new Vector3(0.28f, 0.08f, 0.28f), M.PadDark, collider: false);
+            TrainingFieldPropBuilder.Box("ArmA", go.transform, Vector3.zero, new Vector3(0.62f, 0.03f, 0.04f), M.GateYellow, collider: false)
+                .transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+            TrainingFieldPropBuilder.Box("ArmB", go.transform, Vector3.zero, new Vector3(0.62f, 0.03f, 0.04f), M.GateYellow, collider: false)
+                .transform.localRotation = Quaternion.Euler(0f, -45f, 0f);
+
+            // Its own follow camera draws over the main camera while the mock flies.
+            var cameraGo = new GameObject("MockCamera");
+            cameraGo.transform.SetParent(go.transform, false);
+            cameraGo.transform.localPosition = new Vector3(0f, 1.6f, -3.6f);
+            cameraGo.transform.localRotation = Quaternion.Euler(16f, 0f, 0f);
+            var camera = cameraGo.AddComponent<Camera>();
+            camera.depth = 10f;
+            camera.fieldOfView = 60f;
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 1000f;
+            cameraGo.AddComponent<UniversalAdditionalCameraData>();
+
+            go.SetActive(false);
+            return mock;
+        }
+
+        private static void BuildHud(MissionDirector director)
+        {
+            var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(HudUxmlPath);
+            var theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
+            if (!tree || !theme) throw new IOException("Missing mission HUD UI assets.");
+
+            var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+            if (!panel)
+            {
+                if (File.Exists(PanelSettingsPath)) throw new IOException($"Unexpected asset at {PanelSettingsPath}");
+                panel = ScriptableObject.CreateInstance<PanelSettings>();
+                AssetDatabase.CreateAsset(panel, PanelSettingsPath);
+            }
+            panel.themeStyleSheet = theme;
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(1920, 1080);
+            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            panel.match = .5f;
+            EditorUtility.SetDirty(panel);
+            AssetDatabase.SaveAssetIfDirty(panel);
+
+            var hud = new GameObject("HUD");
+            var document = hud.AddComponent<UIDocument>();
+            document.panelSettings = panel;
+            document.visualTreeAsset = tree;
+            hud.AddComponent<MissionHudPresenter>().Configure(director);
         }
 
         private static void BuildCameraRig(GameObject drone, CinemachineBrain brain)

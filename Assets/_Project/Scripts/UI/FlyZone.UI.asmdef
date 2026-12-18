@@ -3,7 +3,8 @@
     "rootNamespace": "FlyZone.UI",
     "references": [
         "FlyZone.Core",
-        "FlyZone.Hangar"
+        "FlyZone.Hangar",
+        "FlyZone.Missions"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

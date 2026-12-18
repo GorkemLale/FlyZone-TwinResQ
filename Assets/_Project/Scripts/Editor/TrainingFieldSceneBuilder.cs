@@ -1,3 +1,4 @@
+using FlyZone.Missions;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -220,6 +221,14 @@ namespace FlyZone.EditorTools
                     crossbarSize,
                     material,
                     addCollider: true);
+
+                // A yellow diamond above the crossbar marks the next gate to fly through (the mission turns it on).
+                GameObject marker = TrainingFieldPropBuilder.Box("NextMarker", gateRoot.transform,
+                    new Vector3(0f, crossbarY + 0.8f, 0f), new Vector3(0.55f, 0.55f, 0.08f), M.PaintYellow, collider: false);
+                marker.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                marker.SetActive(false);
+                gateRoot.AddComponent<GateTrigger>().Configure(i,
+                    new Vector2(TrainingFieldLayout.GateOpeningWidth, TrainingFieldLayout.GateOpeningHeight), marker);
 
                 TrainingFieldPropBuilder.Box("LeftFoot", gateRoot.transform, new Vector3(-postOffsetX, 0.05f, 0f),
                     new Vector3(0.6f, 0.1f, 0.6f), M.GateFoot, collider: false);

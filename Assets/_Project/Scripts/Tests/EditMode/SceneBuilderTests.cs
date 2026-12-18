@@ -237,6 +237,12 @@ namespace FlyZone.Tests.EditMode
                 Assert.That(gate.Find("LeftPost"), Is.Not.Null);
                 Assert.That(gate.Find("RightPost"), Is.Not.Null);
                 Assert.That(gate.Find("Crossbar"), Is.Not.Null);
+
+                var trigger = gate.GetComponent<FlyZone.Missions.GateTrigger>();
+                Assert.That(trigger, Is.Not.Null, "Each gate reports passes to the mission.");
+                Assert.That(trigger.Index, Is.EqualTo(i));
+                Assert.That(trigger.OpeningSize, Is.EqualTo(new Vector2(TrainingFieldLayout.GateOpeningWidth, TrainingFieldLayout.GateOpeningHeight)));
+                Assert.That(gate.Find("NextMarker").gameObject.activeSelf, Is.False, "The next-gate marker starts hidden.");
             }
 
             GameObject landingPad = FindRoot(reopened, "LandingPad");
@@ -321,6 +327,23 @@ namespace FlyZone.Tests.EditMode
             Assert.That(cameraGo.GetComponent<Camera>(), Is.Not.Null);
             Assert.That(cameraGo.GetComponent<AudioListener>(), Is.Not.Null);
             Assert.That(cameraGo.GetComponent<CinemachineBrain>(), Is.Not.Null);
+
+            GameObject managerGo = FindRoot(reopened, "MissionManager");
+            var director = new SerializedObject(managerGo.GetComponent<FlyZone.Missions.MissionDirector>());
+            Assert.That(director.FindProperty("definition").objectReferenceValue,
+                Is.EqualTo(AssetDatabase.LoadAssetAtPath<FlyZone.Missions.MissionDefinition>(MissionDefinitionBuilder.Training01Path)));
+            Assert.That(director.FindProperty("drone").objectReferenceValue, Is.EqualTo(droneGo.GetComponent<FlyZone.Drone.QuadBody>()));
+            Assert.That(director.FindProperty("useMockDrone").boolValue, Is.False, "The learner flies by default.");
+            Transform mock = managerGo.transform.Find(GameplaySceneBuilder.MockDroneName);
+            Assert.That(mock.gameObject.activeSelf, Is.False);
+            Assert.That(director.FindProperty("mockDrone").objectReferenceValue, Is.EqualTo(mock.GetComponent<MockDrone>()));
+
+            GameObject hudGo = FindRoot(reopened, "HUD");
+            var document = hudGo.GetComponent<UnityEngine.UIElements.UIDocument>();
+            Assert.That(document.visualTreeAsset, Is.Not.Null);
+            Assert.That(document.panelSettings, Is.Not.Null);
+            Assert.That(new SerializedObject(hudGo.GetComponent<FlyZone.UI.Missions.MissionHudPresenter>())
+                .FindProperty("director").objectReferenceValue, Is.EqualTo(managerGo.GetComponent<FlyZone.Missions.MissionDirector>()));
 
             Assert.That(FindComponentsInScene<Light>(reopened), Is.Empty);
         }

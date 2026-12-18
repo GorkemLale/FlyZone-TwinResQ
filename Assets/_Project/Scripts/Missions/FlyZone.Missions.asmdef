@@ -2,7 +2,8 @@
     "name": "FlyZone.Missions",
     "rootNamespace": "FlyZone.Missions",
     "references": [
-        "FlyZone.Core"
+        "FlyZone.Core",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

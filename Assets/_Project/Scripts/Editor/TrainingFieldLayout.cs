@@ -67,6 +67,10 @@ namespace FlyZone.EditorTools
             return gate.BasePosition + Vector3.up * (GateOpeningHeight * 0.5f);
         }
 
+        /// <summary>Seconds the scripted MockDrone waits at each waypoint of <see cref="BuildDefaultWaypointLoop"/>:
+        /// a moment on the pad, then a hover above it for the mission's hover objective.</summary>
+        public static float[] BuildDefaultWaypointPauses() => new[] { 1f, 4f };
+
         /// <summary>
         /// Builds a closed-loop waypoint path that takes off from the landing pad,
         /// flies straight through the centre of all four gates, and lands back on the pad.

@@ -1,0 +1,112 @@
+#mission-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+#mission-hud {
+    position: absolute;
+    top: 32px;
+    right: 40px;
+    width: 400px;
+    padding: 20px 24px;
+    background-color: rgba(12, 29, 43, 0.88);
+    border-radius: 16px;
+    border-top-width: 5px;
+    border-top-color: #f5a524;
+    font-size: 21px;
+}
+
+#mission-hud Label {
+    color: #f2f8fc;
+    white-space: normal;
+    margin: 2px 0;
+}
+
+#mission-hud #title {
+    color: #f5c66b;
+    font-size: 19px;
+}
+
+#mission-hud #timer {
+    font-size: 34px;
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+
+#mission-hud #timer.is-low {
+    color: #ff7a6b;
+}
+
+#mission-hud .objective {
+    color: #8fa6b6;
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+
+#mission-hud .objective.is-current {
+    color: #ffffff;
+    background-color: #28506a;
+    -unity-font-style: bold;
+}
+
+#mission-hud .objective.is-done {
+    color: #54e18a;
+}
+
+#mission-hud #status {
+    margin-top: 10px;
+    color: #f5c66b;
+}
+
+#mission-result {
+    position: absolute;
+    top: 18%;
+    left: 50%;
+    translate: -50% 0;
+    width: 760px;
+    padding: 32px 40px;
+    align-items: center;
+    background-color: rgba(12, 29, 43, 0.94);
+    border-radius: 20px;
+    border-top-width: 6px;
+    border-top-color: #54e18a;
+}
+
+#mission-result.is-failed {
+    border-top-color: #ff7a6b;
+}
+
+#mission-result Label {
+    color: #f2f8fc;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+#mission-result #result-title {
+    font-size: 44px;
+    -unity-font-style: bold;
+    color: #54e18a;
+}
+
+#mission-result.is-failed #result-title {
+    color: #ff7a6b;
+}
+
+#mission-result #result-score {
+    font-size: 36px;
+    margin: 8px 0;
+}
+
+#mission-result #result-detail {
+    font-size: 21px;
+    color: #b9cbd8;
+}
+
+#mission-result #result-hint {
+    margin-top: 18px;
+    font-size: 20px;
+    color: #f5c66b;
+}
