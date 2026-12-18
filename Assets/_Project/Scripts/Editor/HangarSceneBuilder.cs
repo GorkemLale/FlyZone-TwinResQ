@@ -37,8 +37,9 @@ namespace FlyZone.EditorTools
             var wall = Surface("Wall", new Color(.62f, .68f, .72f));
             var baseMat = Surface("Plinth", new Color(.12f, .17f, .22f));
             var rim = Surface("Rim", new Color(.08f, .65f, .75f));
+            // A light turntable top keeps dark parts (carbon, black plastic) readable.
+            var plate = Surface("Turntable", new Color(.62f, .64f, .67f));
             var hover = Surface("Hover", new Color(1, .62f, .08f));
-            var model = Surface("Placeholder", new Color(.94f, .94f, .9f));
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Block("Floor", new Vector3(0, -.1f, 0), new Vector3(32, .2f, 16), floor);
@@ -83,17 +84,17 @@ namespace FlyZone.EditorTools
                 var pivot = new GameObject("Turntable").AddComponent<Turntable>();
                 pivot.transform.SetParent(stand.transform, false);
                 pivot.transform.localPosition = Vector3.up * .9f;
-                Cylinder(pivot.transform, "Plate", .04f, 1.05f, .08f, baseMat);
+                Cylinder(pivot.transform, "Plate", .04f, 1.05f, .08f, plate);
                 // A visible index mark shows rotation even for cylindrical parts.
                 Primitive(pivot.transform, PrimitiveType.Cube, "Index", new Vector3(0, .085f, -.44f),
                     new Vector3(.05f, .01f, .12f), rim);
-                var bounds = Placeholder(pivot.transform, part.data, model).bounds;
+                var bounds = HangarPartModels.Build(pivot.transform, part.data, .085f);
                 var rotation = Quaternion.Euler(part.data.cameraAngleDeg, 0, 0);
                 // Keep the rotating, enlarged placeholder clear of the near plane.
                 float radius = bounds.extents.magnitude;
                 float distance = Mathf.Max(part.data.cameraDistanceM, radius + .02f);
                 views[i] = View(part.data.slot + " View", bounds.center - rotation * Vector3.forward * distance,
-                    rotation, Mathf.Max(radius * 1.2f, distance * .6f));
+                    rotation, Mathf.Max(.14f, radius * .95f));
                 stands[i] = stand;
                 stand.Configure(part, pivot, ring, hover);
             }
@@ -209,20 +210,6 @@ namespace FlyZone.EditorTools
             var renderer = obj.GetComponent<Renderer>();
             renderer.sharedMaterial = material;
             return renderer;
-        }
-
-        static Renderer Placeholder(Transform parent, PartDefinitionData part, Material material)
-        {
-            // Display measured parts at 3x scale. Fallback sizes are visual only.
-            var d = part.dimensionsMm;
-            var size = new Vector3((float)(d.length.Value ?? 110), (float)(d.height.Value ?? 45),
-                (float)(d.width.Value ?? 80)) * .003f;
-            if (part.slot == "propeller") size = new Vector3(.85f, .04f, .09f);
-            if (part.slot == "frame") size = new Vector3(.68f, .07f, .54f);
-            float y = .08f + size.y / 2;
-            if (part.slot is "motor" or "gnss" or "lidar")
-                return Cylinder(parent, "Placeholder", y, size.x, size.y, material);
-            return Primitive(parent, PrimitiveType.Cube, "Placeholder", Vector3.up * y, size, material);
         }
     }
 }
