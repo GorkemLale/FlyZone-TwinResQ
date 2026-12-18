@@ -12,3 +12,14 @@ For the two developers (Ubuntu 24.04 or Windows). Rules for working in the repo 
 5. Check everything works: `tools/compile-check.sh` (editor closed) and `tools/run-tests.sh`.
 
 Agents: Claude Code (`claude`), Codex (`npm i -g @openai/codex`, then `codex login`), Antigravity (`agy login`). GitHub CLI: `gh auth login`.
+
+## Web Drone Builder on Netlify (one-time, human)
+
+1. In Netlify: **Add new site → Import an existing project → GitHub →** `GorkemLale/FlyZone-TwinResQ`. Netlify reads `netlify.toml` (base `web/`); leave the build settings as detected.
+2. Grant the Netlify GitHub app access to this repository (it is private).
+3. Deploy previews are on by default: every PR touching `web/` or `data/` gets a preview URL in its checks.
+4. Assistant variables (only after #23 is merged), under **Site configuration → Environment variables**, scope "Functions":
+   - `LLM_PROVIDER`: `gemini`, `openai` or `anthropic`
+   - `LLM_API_KEY`: the provider key (never commit it)
+   - `LLM_MODEL`: the model id
+5. Put the production URL in `README.md` (replace `TODO(human): live demo URL`).

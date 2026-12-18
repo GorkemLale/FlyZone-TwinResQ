@@ -1,0 +1,24 @@
+# Netlify site for the web Drone Builder (docs/PROJECT_BRIEF.md §2a).
+# The app imports ../data/parts, so the whole repo is checked out and the build runs in web/.
+[build]
+  base    = "web"
+  command = "npm ci && npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+  # Skip deploys when neither the app nor the catalog changed (Unity-only commits).
+  ignore  = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../data ../netlify.toml"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Single-page app: unknown paths serve index.html.
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy        = "strict-origin-when-cross-origin"
