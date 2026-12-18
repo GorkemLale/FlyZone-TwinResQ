@@ -1,0 +1,68 @@
+name: Feature / Task
+description: Propose a new feature or development task with acceptance criteria.
+title: "feat(area): "
+labels:
+  - "type:feature"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read `AGENTS.md` and `docs/PROJECT_BRIEF.md` before filing an issue. Make sure the work is within scope (see `docs/PROJECT_BRIEF.md` §8).
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why is this needed? Reference relevant sections of `docs/PROJECT_BRIEF.md`, `AGENTS.md`, or related issues.
+      placeholder: Background, motivation, and references...
+    validations:
+      required: true
+
+  - type: textarea
+    id: task
+    attributes:
+      label: Task
+      description: What needs to be built or changed? Mention relevant assemblies, interfaces, or editor scripts.
+      placeholder: Concrete deliverables and implementation notes...
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance criteria
+      description: Measurable conditions that define when this issue is done (including EditMode tests where applicable).
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+
+  - type: dropdown
+    id: owner
+    attributes:
+      label: Owner
+      description: Developer role responsible for this area (see `AGENTS.md` §2 and `docs/PROJECT_BRIEF.md` §9).
+      options:
+        - "Dev A (flight)"
+        - "Dev B (hangar & content)"
+        - "Unassigned"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Primary area of the repository this issue belongs to.
+      options:
+        - "area:core"
+        - "area:drone"
+        - "area:hangar"
+        - "area:missions"
+        - "area:ui"
+        - "area:editor"
+        - "area:tooling"
+        - "area:assets"
+    validations:
+      required: true

@@ -1,0 +1,68 @@
+name: Bug Report
+description: Report a defect, regression, or unexpected behaviour in the project.
+title: "fix(area): "
+labels:
+  - "type:bug"
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps needed to trigger the issue.
+      placeholder: |
+        1. Open scene '...'
+        2. Run '...'
+        3. Observe '...'
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What you expected to happen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What actually happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: log_excerpt
+    attributes:
+      label: Log excerpt
+      description: Relevant Unity Console output or excerpt from the editor log (Linux `~/.config/unity3d/Editor.log`, Windows `%LOCALAPPDATA%\Unity\Editor\Editor.log`).
+      render: shell
+    validations:
+      required: false
+
+  - type: input
+    id: unity_version
+    attributes:
+      label: Unity version
+      description: Editor version used (source of truth is `ProjectSettings/ProjectVersion.txt`).
+      value: "6000.3.30f1"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Primary area of the repository where the bug occurs.
+      options:
+        - "area:core"
+        - "area:drone"
+        - "area:hangar"
+        - "area:missions"
+        - "area:ui"
+        - "area:editor"
+        - "area:tooling"
+        - "area:assets"
+    validations:
+      required: true
