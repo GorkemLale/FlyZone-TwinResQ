@@ -1,0 +1,218 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace FlyZone.Drone.Input
+{
+    /// <summary>
+    /// Thin MonoBehaviour that reads the <c>Flight</c> action map from an <see cref="InputActionAsset"/>,
+    /// applies <see cref="InputCalibration"/> and <see cref="InputShaping"/>, enforces the
+    /// <see cref="ArmGuard"/>, and exposes shaped axes and discrete button events for the flight model.
+    /// </summary>
+    public sealed class FlightInput : MonoBehaviour
+    {
+        public const string ActionMapName = "Flight";
+        public const string ThrottleActionName = "Throttle";
+        public const string YawActionName = "Yaw";
+        public const string PitchActionName = "Pitch";
+        public const string RollActionName = "Roll";
+        public const string ArmActionName = "Arm";
+        public const string CameraToggleActionName = "CameraToggle";
+        public const string ResetActionName = "Reset";
+
+        private static readonly AxisCalibration FallbackThrottle = AxisCalibration.DefaultThrottle();
+        private static readonly AxisCalibration FallbackCentered = AxisCalibration.DefaultCentered();
+
+        [SerializeField, Tooltip("InputActionAsset containing the Flight action map (e.g. Assets/_Project/Settings/Input/FlyZone.inputactions).")]
+        private InputActionAsset inputActions;
+
+        [SerializeField, Tooltip("Per-axis calibration, deadzone, expo, inversion and arm throttle guard threshold.")]
+        private InputCalibration calibration;
+
+        private readonly ArmGuard _armGuard = new ArmGuard();
+
+        private InputActionMap _flightMap;
+        private InputAction _throttleAction;
+        private InputAction _yawAction;
+        private InputAction _pitchAction;
+        private InputAction _rollAction;
+        private InputAction _armAction;
+        private InputAction _cameraToggleAction;
+        private InputAction _resetAction;
+
+        /// <summary>Shaped throttle command in [0, 1].</summary>
+        public float Throttle { get; private set; }
+
+        /// <summary>Shaped yaw command in [-1, 1].</summary>
+        public float Yaw { get; private set; }
+
+        /// <summary>Shaped pitch command in [-1, 1].</summary>
+        public float Pitch { get; private set; }
+
+        /// <summary>Shaped roll command in [-1, 1].</summary>
+        public float Roll { get; private set; }
+
+        /// <summary>Whether the aircraft is currently armed.</summary>
+        public bool Armed => _armGuard.IsArmed;
+
+        /// <summary>Raised whenever <see cref="Armed"/> changes.</summary>
+        public event Action<bool> ArmedChanged;
+
+        /// <summary>Raised when the camera toggle action is performed.</summary>
+        public event Action CameraToggle;
+
+        /// <summary>Raised when the reset action is performed.</summary>
+        public event Action Reset;
+
+        private void OnEnable()
+        {
+            if (calibration == null)
+            {
+                Debug.LogWarning("[FlyZone] FlightInput has no InputCalibration assigned; using built-in defaults.", this);
+            }
+
+            if (inputActions == null)
+            {
+                Debug.LogWarning("[FlyZone] FlightInput has no InputActionAsset assigned.", this);
+                return;
+            }
+
+            _flightMap = inputActions.FindActionMap(ActionMapName, throwIfNotFound: false);
+            if (_flightMap == null)
+            {
+                Debug.LogWarning($"[FlyZone] InputActionAsset '{inputActions.name}' does not contain a '{ActionMapName}' action map.", this);
+                return;
+            }
+
+            _throttleAction = _flightMap.FindAction(ThrottleActionName, throwIfNotFound: false);
+            _yawAction = _flightMap.FindAction(YawActionName, throwIfNotFound: false);
+            _pitchAction = _flightMap.FindAction(PitchActionName, throwIfNotFound: false);
+            _rollAction = _flightMap.FindAction(RollActionName, throwIfNotFound: false);
+            _armAction = _flightMap.FindAction(ArmActionName, throwIfNotFound: false);
+            _cameraToggleAction = _flightMap.FindAction(CameraToggleActionName, throwIfNotFound: false);
+            _resetAction = _flightMap.FindAction(ResetActionName, throwIfNotFound: false);
+
+            if (_armAction != null)
+            {
+                _armAction.performed += OnArmPerformed;
+            }
+
+            if (_cameraToggleAction != null)
+            {
+                _cameraToggleAction.performed += OnCameraTogglePerformed;
+            }
+
+            if (_resetAction != null)
+            {
+                _resetAction.performed += OnResetPerformed;
+            }
+
+            _flightMap.Enable();
+            ReadAxes();
+        }
+
+        private void OnDisable()
+        {
+            if (_armAction != null)
+            {
+                _armAction.performed -= OnArmPerformed;
+            }
+
+            if (_cameraToggleAction != null)
+            {
+                _cameraToggleAction.performed -= OnCameraTogglePerformed;
+            }
+
+            if (_resetAction != null)
+            {
+                _resetAction.performed -= OnResetPerformed;
+            }
+
+            _flightMap?.Disable();
+            _flightMap = null;
+            _throttleAction = null;
+            _yawAction = null;
+            _pitchAction = null;
+            _rollAction = null;
+            _armAction = null;
+            _cameraToggleAction = null;
+            _resetAction = null;
+
+            Throttle = 0f;
+            Yaw = 0f;
+            Pitch = 0f;
+            Roll = 0f;
+            Disarm();
+        }
+
+        private void Update()
+        {
+            if (_flightMap == null || !_flightMap.enabled)
+            {
+                return;
+            }
+
+            ReadAxes();
+        }
+
+        /// <summary>
+        /// Immediately disarms the aircraft regardless of throttle.
+        /// </summary>
+        public void Disarm()
+        {
+            if (_armGuard.Disarm())
+            {
+                ArmedChanged?.Invoke(false);
+            }
+        }
+
+        internal void ApplyRawAxes(float rawThrottle, float rawYaw, float rawPitch, float rawRoll)
+        {
+            bool hasCal = calibration != null;
+            AxisCalibration throttleCal = hasCal ? calibration.Throttle : FallbackThrottle;
+            AxisCalibration yawCal = hasCal ? calibration.Yaw : FallbackCentered;
+            AxisCalibration pitchCal = hasCal ? calibration.Pitch : FallbackCentered;
+            AxisCalibration rollCal = hasCal ? calibration.Roll : FallbackCentered;
+
+            Throttle = InputShaping.ShapeThrottle(rawThrottle, in throttleCal);
+            Yaw = InputShaping.ShapeAxis(rawYaw, in yawCal);
+            Pitch = InputShaping.ShapeAxis(rawPitch, in pitchCal);
+            Roll = InputShaping.ShapeAxis(rawRoll, in rollCal);
+        }
+
+        private void ReadAxes()
+        {
+            float rawThrottle = _throttleAction != null ? _throttleAction.ReadValue<float>() : 0f;
+            float rawYaw = _yawAction != null ? _yawAction.ReadValue<float>() : 0f;
+            float rawPitch = _pitchAction != null ? _pitchAction.ReadValue<float>() : 0f;
+            float rawRoll = _rollAction != null ? _rollAction.ReadValue<float>() : 0f;
+            ApplyRawAxes(rawThrottle, rawYaw, rawPitch, rawRoll);
+        }
+
+        private void OnArmPerformed(InputAction.CallbackContext context)
+        {
+            AxisCalibration throttleCal = calibration != null ? calibration.Throttle : FallbackThrottle;
+            float rawThrottle = _throttleAction != null ? _throttleAction.ReadValue<float>() : 0f;
+            Throttle = InputShaping.ShapeThrottle(rawThrottle, in throttleCal);
+
+            float threshold = calibration != null
+                ? calibration.ArmThrottleThreshold
+                : InputCalibration.DefaultArmThrottleThreshold;
+
+            if (_armGuard.TryToggle(Throttle, threshold))
+            {
+                ArmedChanged?.Invoke(Armed);
+            }
+        }
+
+        private void OnCameraTogglePerformed(InputAction.CallbackContext context)
+        {
+            CameraToggle?.Invoke();
+        }
+
+        private void OnResetPerformed(InputAction.CallbackContext context)
+        {
+            Reset?.Invoke();
+        }
+    }
+}
