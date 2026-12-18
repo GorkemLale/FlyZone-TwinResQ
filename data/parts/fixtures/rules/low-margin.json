@@ -1,0 +1,96 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-air2216-ii-kv920",
+    "esc": "hobbywing-xrotor-15a",
+    "propeller": "tmotor-p14x4-8-cf",
+    "battery": "tattu-10000mah-6s-25c",
+    "flightController": "holybro-pixhawk-6c",
+    "camera": "caddx-ratel-2",
+    "receiver": null,
+    "companionComputer": null,
+    "gnss": "holybro-m10-gps-v2",
+    "gimbalCamera": "siyi-a8-mini",
+    "lidar": "unitree-l2"
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "battery-cells-vs-motor",
+        "severity": "error",
+        "message": "The Plus 10000mAh 22.2V 25C 6S1P LiPo battery has 6 cells, but the AIR2216 II KV920 supports 4 cells.",
+        "slots": [
+          "battery",
+          "motor"
+        ],
+        "partIds": [
+          "tattu-10000mah-6s-25c",
+          "tmotor-air2216-ii-kv920"
+        ]
+      },
+      {
+        "ruleId": "battery-cells-vs-esc",
+        "severity": "error",
+        "message": "The Plus 10000mAh 22.2V 25C 6S1P LiPo battery has 6 cells, but the XRotor 15A ESC supports 2–3 cells.",
+        "slots": [
+          "battery",
+          "esc"
+        ],
+        "partIds": [
+          "tattu-10000mah-6s-25c",
+          "hobbywing-xrotor-15a"
+        ]
+      },
+      {
+        "ruleId": "esc-current",
+        "severity": "error",
+        "message": "The AIR2216 II KV920 can draw 17 A. The XRotor 15A ESC can supply 15 A continuously. That is too little.",
+        "slots": [
+          "esc",
+          "motor"
+        ],
+        "partIds": [
+          "hobbywing-xrotor-15a",
+          "tmotor-air2216-ii-kv920"
+        ]
+      },
+      {
+        "ruleId": "thrust-to-weight",
+        "severity": "warning",
+        "message": "With the AIR2216 II KV920, thrust is 1.83 times the build’s weight. Aim for at least 2 times its weight.",
+        "slots": [
+          "frame",
+          "motor",
+          "esc",
+          "propeller",
+          "battery",
+          "flightController",
+          "camera",
+          "gnss",
+          "gimbalCamera",
+          "lidar"
+        ],
+        "partIds": [
+          "readytosky-zd550",
+          "tmotor-air2216-ii-kv920",
+          "hobbywing-xrotor-15a",
+          "tmotor-p14x4-8-cf",
+          "tattu-10000mah-6s-25c",
+          "holybro-pixhawk-6c",
+          "caddx-ratel-2",
+          "holybro-m10-gps-v2",
+          "siyi-a8-mini",
+          "unitree-l2"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": 2907.3,
+      "totalMaxThrustG": 5328,
+      "thrustToWeight": 1.833,
+      "hoverThrottle": 0.546,
+      "flightTimeMin": 31.745,
+      "payloadPowerW": 16
+    }
+  }
+}

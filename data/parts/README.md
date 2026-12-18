@@ -44,3 +44,13 @@ Use these combinations to test and demonstrate the compatibility rules engine (r
 | `tmotor-p16x5-4-cf` + `readytosky-zd550` | `propeller-size-vs-frame` | 16 in propeller exceeds the ZD550 frame's 15 in maximum propeller size (likewise `apc-12x4-5-mr` on `holybro-x500-v2`, or `apc-10x4-5-mr` on `tbs-source-one-v5`). |
 | `speedybee-f7-v3` + `tmotor-air-40a` | `esc-fc-protocol` | Flight controller lists DShot300/600 only while the ESC supports PWM only, leaving no shared ESC protocol. |
 | `ardupilot-apm-2-8` + `speedybee-bls-50a-4in1` | `esc-fc-protocol` | Flight controller outputs PWM only while the 4-in-1 ESC lists DShot300/600 only, leaving no shared ESC protocol. |
+
+## Shared rules fixtures
+
+Each file in `fixtures/rules/` supplies a complete slot map in `build`. From `web/`,
+run `UPDATE_RULES=1 npm test -- src/rules/fixtures.test.ts` to regenerate
+`expected` from the TypeScript engine. Review the diff, then run `npm test`
+and Unity EditMode tests. Both compare ordered findings including messages
+and metrics rounded to three decimal places. Since all mission parts currently
+have power ratings, `unknownPowerPartId` clears that part's power only in
+the fixture's private catalog copy.

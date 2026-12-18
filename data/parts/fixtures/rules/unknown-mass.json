@@ -1,0 +1,39 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn3508-kv380",
+    "esc": "tmotor-air-40a",
+    "propeller": "tmotor-p14x4-8-cf",
+    "battery": "tattu-10000mah-6s-25c",
+    "flightController": "holybro-pixhawk-6c",
+    "camera": null,
+    "receiver": null,
+    "companionComputer": "raspberry-pi-5",
+    "gnss": "holybro-m10-gps-v2",
+    "gimbalCamera": "siyi-a8-mini",
+    "lidar": "unitree-l2"
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "unknown-mass",
+        "severity": "info",
+        "message": "We need the mass of the Raspberry Pi 5 to calculate total weight.",
+        "slots": [
+          "companionComputer"
+        ],
+        "partIds": [
+          "raspberry-pi-5"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": null,
+      "totalMaxThrustG": 6920,
+      "thrustToWeight": null,
+      "hoverThrottle": null,
+      "flightTimeMin": 35.696,
+      "payloadPowerW": 41
+    }
+  }
+}

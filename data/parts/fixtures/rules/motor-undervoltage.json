@@ -1,0 +1,87 @@
+{
+  "build": {
+    "frame": "holybro-x500-v2",
+    "motor": "tmotor-velox-v2207-v3-kv1950",
+    "esc": "holybro-blheli-s-20a",
+    "propeller": "apc-10x4-5-mr",
+    "battery": "tattu-1300mah-3s-45c",
+    "flightController": "holybro-pixhawk-6c",
+    "camera": null,
+    "receiver": "radiomaster-rp1-v2",
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "battery-cells-vs-motor",
+        "severity": "error",
+        "message": "The 1300mAh 11.1V 45C 3S1P LiPo battery has 3 cells, but the Velox V2207 V3 1950KV supports 6 cells.",
+        "slots": [
+          "battery",
+          "motor"
+        ],
+        "partIds": [
+          "tattu-1300mah-3s-45c",
+          "tmotor-velox-v2207-v3-kv1950"
+        ]
+      },
+      {
+        "ruleId": "esc-current",
+        "severity": "error",
+        "message": "The Velox V2207 V3 1950KV can draw 45 A. The BLHeli-S 20A Single ESC can supply 20 A continuously. That is too little.",
+        "slots": [
+          "esc",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-blheli-s-20a",
+          "tmotor-velox-v2207-v3-kv1950"
+        ]
+      },
+      {
+        "ruleId": "unknown-mass",
+        "severity": "info",
+        "message": "We need the mass of the BLHeli-S 20A Single ESC to calculate total weight.",
+        "slots": [
+          "esc"
+        ],
+        "partIds": [
+          "holybro-blheli-s-20a"
+        ]
+      },
+      {
+        "ruleId": "unknown-thrust",
+        "severity": "info",
+        "message": "We need the maximum thrust of the Velox V2207 V3 1950KV to estimate hover throttle.",
+        "slots": [
+          "motor"
+        ],
+        "partIds": [
+          "tmotor-velox-v2207-v3-kv1950"
+        ]
+      },
+      {
+        "ruleId": "hover-current",
+        "severity": "info",
+        "message": "We need a positive hover current for the Velox V2207 V3 1950KV to estimate flight time.",
+        "slots": [
+          "motor"
+        ],
+        "partIds": [
+          "tmotor-velox-v2207-v3-kv1950"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": null,
+      "totalMaxThrustG": null,
+      "thrustToWeight": null,
+      "hoverThrottle": null,
+      "flightTimeMin": null,
+      "payloadPowerW": 0
+    }
+  }
+}
