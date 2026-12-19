@@ -34,6 +34,8 @@ namespace FlyZone.EditorTools
             if (!AssetDatabase.IsValidFolder(Materials))
                 AssetDatabase.CreateFolder("Assets/_Project/Art/Materials", "Hangar");
 
+            PartMeshes.BeginBuild();
+            PartCanvas.BeginBuild();
             var floor = HangarLook.Surface("Floor", new Color(.24f, .27f, .3f), .55f);
             var wall = HangarLook.Surface("Wall", new Color(.68f, .71f, .74f), .2f);
             var baseMat = HangarLook.Surface("Plinth", new Color(.2f, .25f, .31f), .35f);
@@ -101,6 +103,8 @@ namespace FlyZone.EditorTools
             camera.gameObject.AddComponent<BenchInput>().Configure(controller, bench);
             camera.gameObject.AddComponent<BenchFocus>().Configure(controller, bench, benchFocus, benchView, settings);
             BuildUi(controller, bench);
+            PartMeshes.EndBuild();
+            PartCanvas.EndBuild();
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException($"Could not save {ScenePath}");
         }

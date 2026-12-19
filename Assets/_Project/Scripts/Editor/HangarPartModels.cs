@@ -12,10 +12,11 @@ namespace FlyZone.EditorTools
     // bottom-centred, front facing -Z (towards the stand camera), then scaled to a readable display size.
     // Envelope parts (the measured outer shape) sit directly under the model; wires, mounts and other
     // extras sit under "Accessories" so tests can check the envelope against the catalog dimensions.
-    internal static class HangarPartModels
+    internal static partial class HangarPartModels
     {
         internal const string Folder = "Assets/_Project/Art/Materials/Hangar/Parts";
         internal const string AccessoriesName = "Accessories";
+        internal const string CameraBracketName = "CameraBracket";
         /// Model key for a 4-in-1 ESC board in the stack (the bench shows it instead of four arm ESCs).
         internal const string EscStackModel = "escStack";
 
@@ -38,7 +39,7 @@ namespace FlyZone.EditorTools
             root.SetParent(turntable, false);
             root.localScale = Vector3.one * .001f;
             var kit = new Kit(root);
-            ModelFor(part)(kit, part.dimensionsMm);
+            ModelFor(part, false)(kit, part.dimensionsMm);
 
             float scale = turntable.lossyScale.x;
             root.localScale *= DisplaySize(part.slot) / (Extent(WorldBounds(root, envelopeOnly: true)) / scale);
@@ -52,11 +53,12 @@ namespace FlyZone.EditorTools
 
         /// Builds the model at the parent's scale with no display scaling: millimetres when the parent is
         /// scaled by 0.001 (the assembly bench builds the drone at real size this way).
-        internal static Transform BuildRaw(Transform parent, PartDefinitionData part)
+        /// A clockwise propeller is the mirror image of a counter-clockwise one (seen from above).
+        internal static Transform BuildRaw(Transform parent, PartDefinitionData part, bool clockwise = false)
         {
             var root = new GameObject("Model").transform;
             root.SetParent(parent, false);
-            ModelFor(part)(new Kit(root), part.dimensionsMm);
+            ModelFor(part, clockwise)(new Kit(root), part.dimensionsMm);
             return root;
         }
 
@@ -81,8 +83,16 @@ namespace FlyZone.EditorTools
         /// <summary>True for a frame drawn as an FPV frame (flat plates, no landing gear) rather than the ZD550.</summary>
         internal static bool IsFpvFrame(string id) => id != null && SourceOneSpec.FrameIds.Contains(id);
 
-        static Action<Kit, Dimensions> ModelFor(PartDefinitionData part) =>
-            part.slot == "frame" && IsFpvFrame(part.id) ? FpvFrame : Model(part.slot);
+        /// True when every catalog part of the slot has a model of its own at real size (no scaled stand-in).
+        internal static bool HasOwnModels(string slot) => slot == "flightController" || slot == "propeller";
+
+        static Action<Kit, Dimensions> ModelFor(PartDefinitionData part, bool clockwise) => part.slot switch
+        {
+            "frame" when IsFpvFrame(part.id) => FpvFrame,
+            "propeller" => (kit, d) => Propeller(kit, part, clockwise),
+            "flightController" => (kit, d) => FlightController(kit, part),
+            _ => Model(part.slot),
+        };
 
         static Action<Kit, Dimensions> Model(string slot) => slot switch
         {
@@ -90,9 +100,7 @@ namespace FlyZone.EditorTools
             "motor" => Motor,
             "esc" => Esc,
             EscStackModel => EscStack,
-            "propeller" => Propeller,
             "battery" => Battery,
-            "flightController" => FlightController,
             "camera" => FpvCamera,
             "receiver" => Receiver,
             "companionComputer" => CompanionComputer,
@@ -115,38 +123,54 @@ namespace FlyZone.EditorTools
         // front 30 mm and rear 22 mm standoffs (so it slopes up to the front) and camera plates at the front.
         static void FpvFrame(Kit k, Dimensions d)
         {
-            const float reach = SourceOneSpec.Reach, thick = SourceOneSpec.ArmThickness;
+            const float reach = SourceOneSpec.Reach, thick = SourceOneSpec.ArmThickness, pad = SourceOneSpec.MotorPadDiameter / 2;
+            const float half = SourceOneSpec.ArmWidth / 2;
+            float neck = reach - Mathf.Sqrt(pad * pad - half * half);
             for (int i = 0; i < 4; i++)
             {
                 var dir = SourceOneSpec.ArmDirection(i);
-                float inner = 20, outer = reach + SourceOneSpec.ArmTipBeyondMotor;
-                k.Box("Arm", dir * (inner + outer) / 2 + Vector3.up * thick / 2,
-                    new Vector3(SourceOneSpec.ArmWidth, thick, outer - inner), M.Carbon, Quaternion.LookRotation(dir));
-                k.Cyl("MotorMount", dir * reach + Vector3.up * thick / 2, SourceOneSpec.MotorPadDiameter, thick, M.Carbon);
+                var turn = Quaternion.LookRotation(dir);
+                // The inner end is a right-angled point, so the four arms close the middle without overlapping.
+                k.Solid("Arm", "Source One arm", () => PartMeshes.Plate(new[]
+                    { new Vector2(half, half), new Vector2(half, neck), new Vector2(-half, neck), new Vector2(-half, half), Vector2.zero }, thick,
+                    0, PartMeshes.Move(PartMeshes.RoundedRect(5, 30, 2.4f), new Vector2(0, 66))), M.CarbonWeave, rotation: turn);
+                k.Solid("MotorMount", "Source One motor pad", () => PartMeshes.Plate(PartMeshes.Circle(pad * 2, 32), thick, 0,
+                    PartMeshes.Circle(6, 12)), M.CarbonWeave, dir * reach, turn);
             }
-            k.Box("BottomPlate", Vector3.up * (SourceOneSpec.ArmTop + SourceOneSpec.BottomPlate / 2),
-                new Vector3(SourceOneSpec.PlateWidth, SourceOneSpec.BottomPlate, SourceOneSpec.PlateLength), M.Carbon);
+            float stackZ = HangarBenchBuilder.FpvStackZ;
+            k.Solid("BottomPlate", "Source One bottom plate", () => PartMeshes.Plate(PartMeshes.RoundedRect(SourceOneSpec.PlateWidth, SourceOneSpec.PlateLength, 8),
+                SourceOneSpec.BottomPlate, .2f, Corners(15.25f, 15.25f).Select(p => PartMeshes.Circle(3.2f, 12, p + new Vector2(0, stackZ)))
+                    .Append(PartMeshes.Move(PartMeshes.RoundedRect(16, 12, 3), new Vector2(0, 44))).Append(PartMeshes.Move(PartMeshes.RoundedRect(14, 10, 3), new Vector2(0, -38))).ToArray()),
+                M.CarbonWeave, Vector3.up * SourceOneSpec.ArmTop);
             foreach (int x in new[] { -1, 1 })
             foreach (int z in new[] { -1, 1 })
             {
                 float height = z < 0 ? SourceOneSpec.FrontStandoff : SourceOneSpec.RearStandoff;
-                var foot = new Vector3(x * SourceOneSpec.StandoffX, SourceOneSpec.DeckTop, z * SourceOneSpec.StandoffZ);
-                k.Rod("Standoff", foot, foot + Vector3.up * height, SourceOneSpec.StandoffDiameter, M.Aluminium);
+                k.Solid("Standoff", $"Standoff {height}", () => PartMeshes.Plate(PartMeshes.Circle(SourceOneSpec.StandoffDiameter, 16), height, .4f), M.AnodRed,
+                    new Vector3(x * SourceOneSpec.StandoffX, SourceOneSpec.DeckTop, z * SourceOneSpec.StandoffZ));
             }
-            float topMid = (SourceOneSpec.TopPlateFrontUnderside + SourceOneSpec.TopPlateRearUnderside) / 2 + SourceOneSpec.TopPlate / 2;
-            k.Box("TopPlate", Vector3.up * topMid, new Vector3(SourceOneSpec.TopPlateWidth, SourceOneSpec.TopPlate, SourceOneSpec.TopPlateLength),
-                M.Carbon, Quaternion.Euler(SourceOneSpec.TopPlateSlope, 0, 0));
+            var slope = Quaternion.Euler(SourceOneSpec.TopPlateSlope, 0, 0);
+            float topMid = (SourceOneSpec.TopPlateFrontUnderside + SourceOneSpec.TopPlateRearUnderside) / 2;
+            k.Solid("TopPlate", "Source One top plate", () => PartMeshes.Plate(PartMeshes.RoundedRect(SourceOneSpec.TopPlateWidth, SourceOneSpec.TopPlateLength, 6),
+                SourceOneSpec.TopPlate, .2f, new[] { -36, 0, 36 }.Select(z => PartMeshes.Move(PartMeshes.RoundedRect(18, 5, 2), new Vector2(0, z))).ToArray()),
+                M.CarbonWeave, Vector3.up * topMid, slope);
             float camTop = SourceOneSpec.TopPlateTop(SourceOneSpec.CameraPlateFrontZ + SourceOneSpec.CameraPlateLength) - SourceOneSpec.TopPlate;
             float camHeight = camTop - SourceOneSpec.DeckTop;
             foreach (int x in new[] { -1, 1 })
-                k.Box("CameraPlate", new Vector3(x * (SourceOneSpec.CameraWidth + SourceOneSpec.CameraPlate) / 2,
+                // Stood on edge: the plate's thickness runs along X, its slot lets the camera tilt.
+                k.Solid("CameraPlate", "Source One camera plate", () => PartMeshes.Plate(PartMeshes.RoundedRect(camHeight, SourceOneSpec.CameraPlateLength, 5), SourceOneSpec.CameraPlate, .2f,
+                        PartMeshes.Move(PartMeshes.RoundedRect(3, 12, 1.4f), new Vector2(4, 2))), M.CarbonWeave,
+                    new Vector3(x * (SourceOneSpec.CameraWidth + SourceOneSpec.CameraPlate) / 2 + SourceOneSpec.CameraPlate / 2,
                         SourceOneSpec.DeckTop + camHeight / 2, SourceOneSpec.CameraPlateFrontZ + SourceOneSpec.CameraPlateLength / 2),
-                    new Vector3(SourceOneSpec.CameraPlate, camHeight, SourceOneSpec.CameraPlateLength), M.Carbon);
+                    Quaternion.Euler(0, 0, 90));
             var acc = k.Group(AccessoriesName);
-            k.Box("BatteryPad", new Vector3(0, SourceOneSpec.TopPlateTop(0) + .5f, 0), new Vector3(30, 1, 90), M.Foam,
-                Quaternion.Euler(SourceOneSpec.TopPlateSlope, 0, 0), acc);
-            k.Box("FrontMarker", new Vector3(0, SourceOneSpec.TopPlateTop(-58) + 1, -58), new Vector3(24, 1, 8), M.Orange,
-                Quaternion.Euler(SourceOneSpec.TopPlateSlope, 0, 0), acc);
+            k.Solid("BatteryPad", "Battery pad", () => PartMeshes.Box(new Vector3(30, 1, 90), 3, .2f), M.Foam, new Vector3(0, SourceOneSpec.TopPlateTop(0), 0), slope, acc);
+            k.Solid("FrontMarker", "Front marker", () => PartMeshes.Box(new Vector3(20, .4f, 4), 1, .1f), M.Orange,
+                new Vector3(0, SourceOneSpec.TopPlateTop(-61), -61), slope, acc);
+            foreach (int x in new[] { -1, 1 })
+            foreach (int z in new[] { -1, 1 })
+                k.Solid("Screw", "Screw 5", () => Screw(5), M.AnodBlack,
+                    new Vector3(x * SourceOneSpec.StandoffX, SourceOneSpec.TopPlateTop(z * SourceOneSpec.StandoffZ), z * SourceOneSpec.StandoffZ), slope, acc);
         }
 
         static void Frame(Kit k, Dimensions d)
@@ -245,30 +269,6 @@ namespace FlyZone.EditorTools
             k.Rod("PowerBlack", new Vector3(-3, 2.5f, -w / 2), new Vector3(-3, 2.5f, -w / 2 - 25), 3, M.WireBlack, acc);
         }
 
-        static void Propeller(Kit k, Dimensions d)
-        {
-            // T-Motor P14×4.8 carbon: 355.6 mm diameter (catalog spec). Chord and twist are approximations.
-            const float radius = 355.6f / 2, hub = 14;
-            k.Cyl("Hub", new Vector3(0, 4.5f, 0), hub * 2, 9, M.Carbon);
-            k.Cyl("Bore", new Vector3(0, 4.6f, 0), 9, 9.2f, M.Aluminium);
-            const int sections = 6;
-            for (int side = 0; side < 2; side++)
-            {
-                var blade = k.Group("Blade", Quaternion.Euler(0, side * 180, 0));
-                for (int i = 0; i < sections; i++)
-                {
-                    float t0 = (float)i / sections, t1 = (float)(i + 1) / sections;
-                    float r = Mathf.Lerp(hub - 2, radius, (t0 + t1) / 2), len = (radius - hub + 2) / sections + .5f;
-                    float chord = Mathf.Lerp(32, 13, (t0 + t1) / 2), pitch = Mathf.Lerp(24, 7, (t0 + t1) / 2);
-                    k.Box("Section", new Vector3(r, 4.5f, 0), new Vector3(len, 2.6f, chord), M.Carbon,
-                        Quaternion.Euler(pitch, 0, 0), blade);
-                }
-                if (side == 0)
-                    k.Box("Logo", new Vector3(radius * .55f, 6.2f, 0), new Vector3(26, .3f, 8), M.PlasticWhite,
-                        Quaternion.Euler(14, 0, 0), blade);
-            }
-        }
-
         static void Battery(Kit k, Dimensions d)
         {
             // Tattu 6S 10000 mAh: 186 × 70 × 63 mm (catalog).
@@ -287,27 +287,6 @@ namespace FlyZone.EditorTools
             k.Box("BalancePlug", new Vector3(l / 2 + 41, h * .2f, 28), new Vector3(10, 6, 22), M.PlasticWhite, parent: acc);
         }
 
-        static void FlightController(Kit k, Dimensions d)
-        {
-            // Pixhawk 6C: 84.8 × 44 × 12.4 mm (catalog). Length runs along the flight direction.
-            float l = Dim(d.length, 84.8f), w = Dim(d.width, 44), h = Dim(d.height, 12.4f);
-            k.Box("Body", new Vector3(0, (h - .6f) / 2, 0), new Vector3(w, h - .6f, l), M.PlasticDark);
-            k.Box("TopCover", new Vector3(0, h - .3f, 0), new Vector3(w - 3, .6f, l - 4), M.PlasticGrey);
-            var acc = k.Group(AccessoriesName);
-            k.Box("ArrowShaft", new Vector3(0, h + .1f, 6), new Vector3(4, .4f, 26), M.PlasticWhite, parent: acc);
-            k.Box("ArrowHeadL", new Vector3(-4, h + .1f, 20), new Vector3(3.5f, .4f, 13), M.PlasticWhite, Quaternion.Euler(0, 40, 0), acc);
-            k.Box("ArrowHeadR", new Vector3(4, h + .1f, 20), new Vector3(3.5f, .4f, 13), M.PlasticWhite, Quaternion.Euler(0, -40, 0), acc);
-            for (int i = 0; i < 5; i++)
-            {
-                float x = -w / 2 + 6 + i * (w - 12) / 4;
-                k.Box("PortFront", new Vector3(x, h * .45f, -l / 2 - .8f), new Vector3(6, 3.5f, 2), M.PlasticWhite, parent: acc);
-                k.Box("PortBack", new Vector3(x, h * .45f, l / 2 + .8f), new Vector3(6, 3.5f, 2), M.PlasticWhite, parent: acc);
-            }
-            k.Box("Led", new Vector3(w / 2 - 6, h + .1f, -l / 2 + 8), new Vector3(3, .4f, 3), M.LedGreen, parent: acc);
-            foreach (var c in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
-                k.Cyl("Screw", new Vector3(c.x * (w / 2 - 3), h + .1f, c.y * (l / 2 - 3)), 2.5f, .4f, M.Aluminium, parent: acc);
-        }
-
         static void FpvCamera(Kit k, Dimensions d)
         {
             // RunCam Phoenix 2 class, 19 mm micro camera. TODO(human): no catalog dimensions; 19 × 19 × 20 mm.
@@ -316,10 +295,12 @@ namespace FlyZone.EditorTools
             k.Cyl("Lens", new Vector3(0, s / 2 + 2, -10), 14, 9, M.AnodBlack, Quaternion.Euler(90, 0, 0));
             k.Cyl("Glass", new Vector3(0, s / 2 + 2, -14.6f), 10, .6f, M.Glass, Quaternion.Euler(90, 0, 0));
             var acc = k.Group(AccessoriesName);
+            // Left out on a frame that has its own camera plates.
+            var bracket = k.Group(CameraBracketName, parent: acc);
             foreach (int side in new[] { -1, 1 })
             {
-                k.Box("Bracket", new Vector3(side * (s / 2 + 1), s / 2, 2), new Vector3(2, s + 4, 20), M.Orange, parent: acc);
-                k.Cyl("Screw", new Vector3(side * (s / 2 + 2.2f), s / 2 + 2, 2), 3, 1, M.Aluminium, Quaternion.Euler(0, 0, 90), acc);
+                k.Box("Bracket", new Vector3(side * (s / 2 + 1), s / 2, 2), new Vector3(2, s + 4, 20), M.Orange, parent: bracket);
+                k.Cyl("Screw", new Vector3(side * (s / 2 + 2.2f), s / 2 + 2, 2), 3, 1, M.Aluminium, Quaternion.Euler(0, 0, 90), bracket);
             }
             k.Rod("Cable", new Vector3(0, s / 2, 10), new Vector3(0, 4, 40), 2.5f, M.WireBlack, acc);
             k.Box("Plug", new Vector3(0, 4, 43), new Vector3(8, 3, 5), M.PlasticWhite, parent: acc);
@@ -453,10 +434,10 @@ namespace FlyZone.EditorTools
             readonly Transform root;
             public Kit(Transform root) => this.root = root;
 
-            public Transform Group(string name, Quaternion? rotation = null)
+            public Transform Group(string name, Quaternion? rotation = null, Transform parent = null)
             {
                 var group = new GameObject(name).transform;
-                group.SetParent(root, false);
+                group.SetParent(parent ? parent : root, false);
                 group.localRotation = rotation ?? Quaternion.identity;
                 return group;
             }
@@ -476,6 +457,18 @@ namespace FlyZone.EditorTools
                 Make(PrimitiveType.Cylinder, name, (from + to) / 2,
                     new Vector3(diameter, Vector3.Distance(from, to) / 2, diameter),
                     Quaternion.FromToRotation(Vector3.up, to - from), material, parent);
+
+            /// A generated mesh, shared by everything that asks for the same key (see PartMeshes.Get).
+            public void Solid(string name, string key, Func<PartMeshBuilder> generate, Material material,
+                Vector3 centre = default, Quaternion? rotation = null, Transform parent = null)
+            {
+                var obj = new GameObject(name);
+                obj.transform.SetParent(parent ? parent : root, false);
+                obj.transform.localPosition = centre;
+                obj.transform.localRotation = rotation ?? Quaternion.identity;
+                obj.AddComponent<MeshFilter>().sharedMesh = PartMeshes.Get(key, generate);
+                obj.AddComponent<MeshRenderer>().sharedMaterial = material;
+            }
 
             void Make(PrimitiveType type, string name, Vector3 centre, Vector3 scale, Quaternion? rotation,
                 Material material, Transform parent)
@@ -519,7 +512,37 @@ namespace FlyZone.EditorTools
             public static Material Foam => Get("HP_Foam", new Color(.08f, .08f, .08f), 0, .05f);
             public static Material Orange => Get("HP_Orange", new Color(.96f, .45f, .05f), 0, .5f);
             public static Material LedGreen => Get("HP_LedGreen", new Color(.1f, 1, .35f), 0, .8f, true);
+            public static Material LedBlue => Get("HP_LedBlue", new Color(.15f, .4f, 1), 0, .8f, true);
+            public static Material Connector => Get("HP_Connector", new Color(.87f, .81f, .64f), 0, .4f);
+            public static Material Chip => Get("HP_Chip", new Color(.055f, .055f, .06f), 0, .45f);
+            public static Material Ceramic => Get("HP_Ceramic", new Color(.55f, .42f, .28f), 0, .4f);
+            public static Material PropDark => Get("HP_PropDark", new Color(.13f, .135f, .145f), 0, .45f);
+            public static Material PropPale => Get("HP_PropPale", new Color(.5f, .53f, .57f), 0, .6f);
             public static Material LedRed => Get("HP_LedRed", new Color(1, .1f, .08f), 0, .8f, true);
+
+            /// Woven carbon plate, for generated meshes (their texture coordinates are in millimetres).
+            public static Material CarbonWeave => Textured("HP_CarbonWeave", new Color(.13f, .132f, .14f), .15f, .62f,
+                () => PartCanvas.Texture("CarbonWeave", () => PartCanvas.Weave(false), repeat: true),
+                () => PartCanvas.Texture("CarbonWeave_Normal", () => PartCanvas.Weave(true), repeat: true, normal: true));
+
+            /// A case or board whose top face is painted in code.
+            public static Material Printed(string name, Func<PartCanvas> paint) =>
+                Textured("HP_Print_" + name, Color.white, 0, .42f, () => PartCanvas.Texture(name, paint));
+
+            static Material Textured(string name, Color tint, float metallic, float smoothness, Func<Texture2D> albedo, Func<Texture2D> normal = null)
+            {
+                var material = Get(name, tint, metallic, smoothness);
+                var map = albedo(); // asked for every time, so that a full build repaints it
+                var bump = normal?.Invoke();
+                if (material.GetTexture("_BaseMap") != map) material.SetTexture("_BaseMap", map);
+                if (bump != null && material.GetTexture("_BumpMap") != bump)
+                {
+                    material.SetTexture("_BumpMap", bump);
+                    material.SetFloat("_BumpScale", .45f);
+                    material.EnableKeyword("_NORMALMAP");
+                }
+                return material;
+            }
 
             static readonly Dictionary<string, Material> Cache = new Dictionary<string, Material>();
 

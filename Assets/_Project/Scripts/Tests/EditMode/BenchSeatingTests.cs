@@ -163,15 +163,15 @@ namespace FlyZone.Tests.EditMode
             {
                 Assert.IsTrue(Put("frame", frame) && Put("esc", "tmotor-air-40a"));
                 // A rotated rod's renderer box is too tall: take the arm's real underside from its diameter. A flat
-                // FPV arm is a box turned about Y only, so its renderer box is exact.
+                // FPV arm is a plate turned about Y only, so its renderer box is exact.
                 var drone = bench.Mounts[0].mount.parent;
                 var arms = bench.Mounts.Single(m => m.slot == "frame").mount.GetComponentsInChildren<Renderer>()
                     .Where(r => r.name == "Arm")
                     .Select(r =>
                     {
                         var centre = drone.InverseTransformPoint(r.bounds.center);
-                        bool box = r.GetComponent<MeshFilter>().sharedMesh.name.StartsWith("Cube");
-                        float underside = box ? centre.y - r.bounds.extents.y * 1000 : centre.y - r.transform.lossyScale.x * 1000 / 2;
+                        bool rod = r.GetComponent<MeshFilter>().sharedMesh.name.StartsWith("Cylinder");
+                        float underside = !rod ? centre.y - r.bounds.extents.y * 1000 : centre.y - r.transform.lossyScale.x * 1000 / 2;
                         return (centre, underside);
                     })
                     .ToArray();

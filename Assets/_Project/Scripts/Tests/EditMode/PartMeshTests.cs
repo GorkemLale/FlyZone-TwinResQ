@@ -1,0 +1,188 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using FlyZone.Core.Rules;
+using FlyZone.EditorTools;
+using FlyZone.Hangar.Bench;
+using FlyZone.Hangar.Parts;
+using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace FlyZone.Tests.EditMode
+{
+    // Issue #116: the generated part shapes are closed, face outwards and keep the sizes they were asked for.
+    public sealed class PartMeshTests
+    {
+        static IEnumerable<TestCaseData> Shapes()
+        {
+            TestCaseData Case(string name, PartMeshBuilder shape, float volume, float tolerance = .05f) =>
+                new TestCaseData(shape, volume, tolerance).SetName("AClosedShapeFacesOutwards_" + name);
+            yield return Case("Box", PartMeshes.Box(new Vector3(10, 4, 20), 0, 0), 800);
+            yield return Case("RoundedBox", PartMeshes.Box(new Vector3(10, 4, 20), 2, .3f), 790);
+            yield return Case("TinyBevelledBox", PartMeshes.Box(new Vector3(1.8f, .6f, 1), .1f, .1f), 1.02f, .06f);
+            yield return Case("PlateWithHoles", PartMeshes.Plate(PartMeshes.RoundedRect(20, 20, 0), 2, 0,
+                PartMeshes.Circle(4, 32, new Vector2(-5, 0)), PartMeshes.Circle(4, 32, new Vector2(5, 3))), 2 * (400 - 2 * Mathf.PI * 4));
+            yield return Case("Lathe", PartMeshes.Lathe(48, new Vector2(5, 0), new Vector2(5, 10)), Mathf.PI * 250);
+            yield return Case("StraightWire", PartMeshes.Wire(2, Vector3.zero, new Vector3(0, 0, 20)), Mathf.PI * 20, .12f);
+            yield return Case("UprightWire", PartMeshes.Wire(2, Vector3.zero, new Vector3(0, 20, 0)), Mathf.PI * 20, .12f);
+            yield return Case("Case", PartMeshes.Case(44, 85, 2, 1, new Vector2(-42.5f, 10), new Vector2(0, 10), new Vector2(5, 12), new Vector2(42.5f, 12)), 44 * (42.5f * 10 + 5 * 11 + 37.5f * 12), .06f);
+            // A hollow block: the rim and the floor overlap nowhere.
+            yield return Case("Socket", PartMeshes.Socket(12, 5, 4, 1), (60 - 30) * 4 + 11 * 4 * .6f, .12f);
+            foreach (bool clockwise in new[] { false, true })
+                yield return Case(clockwise ? "BladeCw" : "BladeCcw", PartMeshes.Blade(14, 178, 122, 29, 2.6f, 4.5f, clockwise), 3600, .05f);
+        }
+
+        [TestCaseSource(nameof(Shapes))]
+        public void AClosedShapeFacesOutwards(object shape, float expected, float tolerance)
+        {
+            var mesh = ((PartMeshBuilder)shape).Bake("test");
+            try
+            {
+                var v = mesh.vertices;
+                var t = mesh.triangles;
+                float volume = 0;
+                var edges = new Dictionary<(Vector3Int, Vector3Int), int>();
+                Vector3Int Key(Vector3 p) => Vector3Int.RoundToInt(p * 1000);
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    volume += Vector3.Dot(v[t[i]], Vector3.Cross(v[t[i + 1]], v[t[i + 2]])) / 6;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var edge = (Key(v[t[i + k]]), Key(v[t[i + (k + 1) % 3]]));
+                        edges[edge] = edges.TryGetValue(edge, out int n) ? n + 1 : 1;
+                    }
+                }
+                Assert.AreEqual(expected, volume, expected * tolerance, "signed volume (negative: inside out)");
+                int open = edges.Count(e => !edges.ContainsKey((e.Key.Item2, e.Key.Item1)));
+                Assert.LessOrEqual(open, edges.Count / 50, "edges without a neighbour");
+                foreach (var n in mesh.normals) Assert.AreEqual(1, n.magnitude, .01f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
+        [Test]
+        public void ThePortNamesCanAllBeWritten()
+        {
+            foreach (var name in HangarPartModels.Pixhawk6CPorts) Assert.IsTrue(PartCanvas.CanWrite(name), name);
+            Assert.IsFalse(PartCanvas.CanWrite("É"));
+        }
+
+        [Test]
+        public void TextPaintsInkInsideItsWidth()
+        {
+            var canvas = new PartCanvas(20, 10, 200, 100, Color.black);
+            canvas.Text("GPS1", Vector2.zero, 3, Color.white, maxWidth: 8);
+            var lit = Enumerable.Range(0, 200 * 100).Where(i => canvas.Pixels[i].r > .5f).ToArray();
+            Assert.Greater(lit.Length, 100);
+            Assert.GreaterOrEqual(lit.Min(i => i % 200), 100 - 43);
+            Assert.LessOrEqual(lit.Max(i => i % 200), 100 + 43);
+        }
+    }
+
+    // Issue #116: each flight controller and propeller in the catalog is drawn as itself.
+    public sealed class ControllerAndPropellerModelTests
+    {
+        readonly List<Object> created = new List<Object>();
+        AssemblyBench bench;
+
+        [SetUp]
+        public void SetUp() => bench = BenchFixture.Create(created);
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in created) Object.DestroyImmediate(o);
+            created.Clear();
+        }
+
+        bool Put(string slot, string id) => bench.Build[slot] == id || bench.Install(slot, id);
+
+        BenchMount[] Shown(string slot) =>
+            bench.Mounts.Where(m => m.slot == slot && m.mount.GetComponentsInChildren<Renderer>().Length > 0).ToArray();
+
+        [Test]
+        public void EveryFlightControllerHasItsOwnModelAtItsPublishedSize()
+        {
+            var faces = new HashSet<Material>();
+            foreach (var part in bench.Catalog.Parts.Where(p => p.Slot == "flightController"))
+            {
+                Assert.IsTrue(Put("flightController", part.Id), part.Id);
+                var mount = Shown("flightController").Single();
+                var body = mount.mount.GetComponentsInChildren<Renderer>().Single(r => r.name == "Body");
+                Assert.IsTrue(faces.Add(body.sharedMaterial), $"{part.Id} has its own printed face");
+                Assert.IsNotNull(body.sharedMaterial.GetTexture("_BaseMap"), part.Id);
+                if (!part.LengthMm.HasValue) continue;
+                var size = BenchFixture.Box(mount).Value.size;
+                Assert.AreEqual((float)part.LengthMm, size.z, 1, part.Id + " length");
+                Assert.AreEqual((float)part.WidthMm, size.x, 1, part.Id + " width");
+                Assert.AreEqual((float)part.HeightMm, size.y, .3f, part.Id + " height");
+            }
+            Assert.AreEqual(4, faces.Count);
+        }
+
+        [Test]
+        public void PropellersHaveTheCatalogDiameterAndBladeCountOnEveryFrame()
+        {
+            foreach (var frame in new[] { "readytosky-zd550", "tbs-source-one-v5" })
+            {
+                Assert.IsTrue(Put("frame", frame));
+                foreach (var part in bench.Catalog.Parts.Where(p => p.Slot == "propeller"))
+                {
+                    Assert.IsTrue(Put("propeller", part.Id), part.Id);
+                    var shown = Shown("propeller");
+                    Assert.AreEqual(4, shown.Length);
+                    foreach (var mount in shown)
+                    {
+                        var blades = mount.mount.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "Blade").ToArray();
+                        Assert.AreEqual(System.Convert.ToInt32(part.Specs["blades"]), blades.Length, part.Id);
+                        Assert.AreEqual((float)part.DiameterIn * 25.4f / 2, blades[0].sharedMesh.bounds.max.x, .5f, part.Id + " radius");
+                        Assert.AreEqual(1000, 1 / mount.mount.GetComponentInChildren<MeshFilter>().transform.lossyScale.x, 1, "real size, not a scaled stand-in");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void TwoDiagonalPropellersAreMirrored()
+        {
+            Assert.IsTrue(Put("propeller", "tmotor-p14x4-8-cf"));
+            var pairs = Shown("propeller").Select(m =>
+            {
+                var at = m.mount.localPosition;
+                // The leading edge is the higher one, and lies on the side the blade moves to.
+                var mesh = m.mount.GetComponentsInChildren<MeshFilter>().First(f => f.name == "Blade").sharedMesh;
+                var highest = mesh.vertices.Where(v => v.x > 40 && v.x < 80).OrderByDescending(v => v.y).First();
+                return (at, counterClockwise: highest.z > 0);
+            }).ToArray();
+            // Front is -Z and right is -X here: front-right and rear-left turn counter-clockwise (PX4 motors 1 and 2).
+            foreach (var (at, counterClockwise) in pairs)
+                Assert.AreEqual(at.x * at.z > 0, counterClockwise, $"rotor at {at}");
+            Assert.AreEqual(2, pairs.Count(p => p.counterClockwise));
+        }
+
+        [Test]
+        public void TheFpvArmsMeetAndTheStackAndCameraAreHeld()
+        {
+            Assert.IsTrue(Put("frame", "tbs-source-one-v5"));
+            Assert.IsTrue(Put("esc", "speedybee-bls-50a-4in1") && Put("flightController", "speedybee-f7-v3") && Put("camera", "caddx-ratel-2"));
+            var drone = bench.Mounts[0].mount.parent;
+            foreach (var arm in bench.Mounts.Single(m => m.slot == "frame").mount.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "Arm"))
+                Assert.Less(arm.sharedMesh.vertices.Min(v => BenchFixture.Flat(drone.InverseTransformPoint(arm.transform.TransformPoint(v))).magnitude), .1f, "reaches the middle");
+
+            var posts = BenchFixture.Box(Shown("esc").Single(), accessories: true, named: "Grommet").Value;
+            var controller = Shown("flightController").Single();
+            var standoffs = BenchFixture.Box(controller, accessories: true, named: "Standoff").Value;
+            Assert.AreEqual(posts.max.y, standoffs.min.y, .5f, "the standoffs stand on the 4-in-1");
+            Assert.GreaterOrEqual(standoffs.max.y, BenchFixture.Box(controller).Value.min.y, "and carry the flight controller");
+
+            bool Bracket() => Shown("camera").Single().mount.GetComponentsInChildren<Renderer>().Any(r => r.name == "Bracket");
+            Assert.IsFalse(Bracket(), "the frame's camera plates hold the camera");
+            Assert.IsTrue(Put("frame", "readytosky-zd550"));
+            Assert.IsTrue(Bracket(), "a frame without camera plates needs the bracket");
+        }
+    }
+}

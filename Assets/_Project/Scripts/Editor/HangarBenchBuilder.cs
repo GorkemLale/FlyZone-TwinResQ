@@ -70,7 +70,8 @@ namespace FlyZone.EditorTools
         // the stack, battery strapped on the sloped top plate. Payloads a 5-inch rarely carries get a plausible
         // place (GNSS at the rear of the top plate, LiDAR at its front, gimbal and companion hung under the arms).
         // Keyed by the slot and its arm (0-3 for motors, ESCs and propellers).
-        internal const float FpvStackZ = 5, FpvFlightControllerGap = 6;
+        // A 4-in-1 ESC is 6 mm high; the flight controller's standoffs stand on it.
+        internal const float FpvStackZ = 5, FpvEscHeight = 6;
         internal static readonly Vector3 FpvBattery = new Vector3(0, 0, -10);
 
         static (Vector3 at, Quaternion turn, bool sitsOn)? Fpv(string slot, int arm)
@@ -86,7 +87,7 @@ namespace FlyZone.EditorTools
                 // Strapped along the frame, leads to the rear, as on any 5-inch (the bench model lies along X).
                 case "battery": return (OnTop(FpvBattery.x, FpvBattery.z), tilt * Quaternion.Euler(0, -90, 0), true);
                 case "flightController":
-                    return (new Vector3(0, SourceOneSpec.DeckTop + FpvFlightControllerGap + 6, FpvStackZ), Quaternion.identity, false);
+                    return (new Vector3(0, SourceOneSpec.DeckTop + FpvEscHeight, FpvStackZ), Quaternion.identity, false);
                 case "camera": return (new Vector3(0, SourceOneSpec.DeckTop, SourceOneSpec.CameraPlateFrontZ + 12), Quaternion.identity, false);
                 case "receiver": return (new Vector3(0, SourceOneSpec.DeckTop, 45), Quaternion.identity, false);
                 case "gnss": return (OnTop(0, 70), tilt, true);
@@ -126,13 +127,15 @@ namespace FlyZone.EditorTools
                 var mount = new GameObject($"Mount_{slot}_{n++}").transform;
                 mount.SetParent(drone, false);
                 mount.localPosition = at;
-                var (visual, top) = Visual(mount, "Visual", part, turn, anchor);
-                // Parts with known sizes get their own model, built to size by the same model code.
+                // Seen from above, the front-left and rear-right rotors (arms 1 and 3) turn clockwise, as PX4 numbers them.
+                bool clockwise = slot == "propeller" && arm % 2 == 1;
+                var (visual, top) = Visual(mount, "Visual", part, turn, anchor, clockwise);
+                // Parts with known sizes or a model of their own are built to size by the same model code.
                 var variants = catalog.Parts
-                    .Where(p => p.Slot == slot && p.Id != part.id && HasSize(p) && slot != "frame" && slot != "propeller")
+                    .Where(p => p.Slot == slot && p.Id != part.id && slot != "frame" && (HasSize(p) || HangarPartModels.HasOwnModels(slot)))
                     .Select(p =>
                     {
-                        var (own, ownTop) = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor);
+                        var (own, ownTop) = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor, clockwise);
                         return new BenchVariant { partId = p.Id, visual = own, topMm = ownTop };
                     })
                     // FPV frames have their own model, at real size (no landing gear, flat plates).
@@ -150,6 +153,8 @@ namespace FlyZone.EditorTools
                     slot = slot, mount = mount, visual = visual, basePosition = at, referenceId = part.id, variants = variants,
                     topMm = top, hasFpvPosition = fpv.HasValue, fpvPosition = fpv?.at ?? Vector3.zero,
                     fpvRotation = fpv?.turn ?? Quaternion.identity, fpvSitsOn = fpv?.sitsOn ?? false,
+                    hiddenOnFpv = mount.GetComponentsInChildren<Transform>(true)
+                        .Where(t => t.name == HangarPartModels.CameraBracketName).Select(t => t.gameObject).ToArray(),
                 });
             }
             // Each propeller sits on the motor at the end of its arm.
@@ -191,16 +196,17 @@ namespace FlyZone.EditorTools
         // Builds a part's model on a mount: centred on its body (wires and other accessories left out, so a
         // motor stands on its pad however its leads run), resting on (Sit) or hanging from (Hang) the mount.
         // Returns the model and the top of its body above the mount, in millimetres.
-        static (GameObject visual, float topMm) Visual(Transform mount, string name, PartDefinitionData part, Quaternion turn, Anchor anchor)
+        static (GameObject visual, float topMm) Visual(Transform mount, string name, PartDefinitionData part, Quaternion turn, Anchor anchor, bool clockwise = false)
         {
             var visual = new GameObject(name).transform;
             visual.SetParent(mount, false);
             visual.localRotation = turn;
-            var model = HangarPartModels.BuildRaw(visual, part);
+            var model = HangarPartModels.BuildRaw(visual, part, clockwise);
             var body = HangarPartModels.WorldBounds(model, envelopeOnly: true);
             // A propeller rests on its hub, not on the tip of a pitched blade.
             var hub = model.Find("Hub");
             var whole = hub != null ? hub.GetComponent<Renderer>().bounds : HangarPartModels.WorldBounds(model);
+            if (hub != null) body = whole; // three blades do not balance around the axis as a box does
             var target = mount.position;
             if (anchor != Anchor.Origin)
                 model.position += new Vector3(target.x - body.center.x,

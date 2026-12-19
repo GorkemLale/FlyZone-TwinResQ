@@ -26,6 +26,7 @@ namespace FlyZone.Hangar.Bench
         public Vector3 fpvPosition;
         public Quaternion fpvRotation = Quaternion.identity;
         public bool fpvSitsOn;    // lifted so its lowest point rests on fpvPosition (on the sloped top plate)
+        public GameObject[] hiddenOnFpv = Array.Empty<GameObject>(); // brackets the FPV frame brings itself
     }
 
     /// <summary>A part's own bench model, built at its real size from the catalog dimensions.</summary>
@@ -150,6 +151,7 @@ namespace FlyZone.Hangar.Bench
                 bool atFpv = fpv && m.hasFpvPosition;
                 if (m.slot != "frame") m.mount.localPosition = atFpv ? m.fpvPosition : m.basePosition * size;
                 m.mount.localRotation = atFpv ? m.fpvRotation : Quaternion.identity;
+                foreach (var extra in m.hiddenOnFpv ?? Array.Empty<GameObject>()) extra.SetActive(!atFpv);
                 var scale = Vector3.one;
                 if (part != null && own == null)
                     m.visual.transform.localScale = scale = BenchScale.Of(part, Find(m.slot, m.referenceId));

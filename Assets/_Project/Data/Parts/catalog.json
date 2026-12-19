@@ -491,13 +491,19 @@
       "gameBrand": "HaloWorks",
       "massG": 74,
       "source": "https://holybro.com/products/pixhawk-6x",
-      "notes": "Weight is 23 g FMU module + 51 g standard baseboard = 74 g (mini baseboard is 26.5 g). Powered via regulated 5 V power module (max 6 V input), so battery cell range depends on the paired power module. 16 PWM outputs; supports DShot via firmware.",
+      "notes": "Weight is 23 g FMU module + 51 g standard baseboard = 74 g (mini baseboard is 26.5 g). Powered via regulated 5 V power module (max 6 V input), so battery cell range depends on the paired power module. 16 PWM outputs; supports DShot via firmware. Size is the standard baseboard's (103.4 × 52.4 × 16.7 mm); the FMU module on it is 38.8 × 31.8 × 14.6 mm.",
       "specs": {
         "firmware": ["PX4", "ArduPilot"],
         "escProtocols": ["PWM", "DShot150", "DShot300", "DShot600"],
         "minCells": null,
         "maxCells": null
-      }
+      },
+      "dimensionsMm": {
+        "lengthMm": 103.4,
+        "widthMm": 52.4,
+        "heightMm": 16.7
+      },
+      "dimensionsSource": "https://docs.px4.io/main/en/flight_controller/pixhawk6x.html"
     },
     {
       "id": "speedybee-f7-v3",
@@ -508,12 +514,17 @@
       "gameBrand": "SwiftWasp",
       "massG": 10.7,
       "source": "https://www.speedybee.com/speedybee-f7-v3-flight-controller/",
-      "notes": "Weight 10.7 g (FC only). Official spec lists 3–6S LiPo input and DShot300/600 ESC protocol support (no PWM listed), allowing ESC protocol mismatch testing with PWM-only ESCs.",
+      "notes": "Weight 10.7 g (FC only). Official spec lists 3–6S LiPo input and DShot300/600 ESC protocol support (no PWM listed), allowing ESC protocol mismatch testing with PWM-only ESCs. Size is the specification table's 41(L) x 38(W) x 8.1(H) mm; TODO(human): a note on the same page gives 36.5 x 36.5 x 7.0 mm, measure one.",
       "specs": {
         "firmware": ["Betaflight", "INAV"],
         "escProtocols": ["DShot300", "DShot600"],
         "minCells": 3,
         "maxCells": 6
+      },
+      "dimensionsMm": {
+        "lengthMm": 41,
+        "widthMm": 38,
+        "heightMm": 8.1
       }
     },
     {
