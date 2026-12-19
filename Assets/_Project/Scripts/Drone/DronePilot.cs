@@ -1,5 +1,6 @@
 using FlyZone.Drone.Input;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace FlyZone.Drone
 {
@@ -21,6 +22,15 @@ namespace FlyZone.Drone
         /// <summary>When false, input is ignored and the controller's setpoints are left to another driver (tests, demos).</summary>
         public bool PilotEnabled { get; set; } = true;
 
+        private readonly AltitudeHold altitudeHold = new AltitudeHold();
+        private float lastThrottle;
+
+        /// <summary>The altitude-hold assist: W/S (or the stick around its middle) climb and descend, neutral holds.</summary>
+        public bool AltitudeHoldOn { get; private set; }
+
+        /// <summary>The height the assist holds, or null.</summary>
+        public float? HeldAltitude => AltitudeHoldOn ? altitudeHold.TargetAltitude : null;
+
         private void Awake() => Init();
 
         internal void Init()
@@ -31,6 +41,21 @@ namespace FlyZone.Drone
             body = GetComponent<Rigidbody>();
             spawnPosition = transform.position;
             spawnRotation = transform.rotation;
+            AltitudeHoldOn = quad != null && quad.Config != null ? quad.Config.AltHoldOnByDefault : DroneConfig.DefaultAltHoldOn;
+        }
+
+        private void Update()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.gKey.wasPressedThisFrame) ToggleAltitudeHold();
+        }
+
+        /// <summary>Switches the assist (G). Switching off hands the keyboard the throttle in use, so nothing jumps.</summary>
+        public void ToggleAltitudeHold()
+        {
+            AltitudeHoldOn = !AltitudeHoldOn;
+            if (!AltitudeHoldOn && input != null && input.Armed) input.SetKeyboardThrottle(lastThrottle);
+            altitudeHold.Reset();
         }
 
         private void OnEnable()
@@ -59,7 +84,21 @@ namespace FlyZone.Drone
             if (quad != null && quad.HasCrashed && input.Armed) OnCrashed();
 
             PilotCommand command = PilotMapping.Map(input.Throttle, input.Roll, input.Pitch, input.Yaw, input.Armed);
-            controller.Throttle = command.Throttle;
+            float throttle = command.Throttle;
+            if (command.Armed && AltitudeHoldOn && quad != null && quad.Config != null)
+            {
+                float climb = AltitudeHoldInput.Climb(input.UsingKeyboardThrottle, input.ThrottleKeys, input.Throttle,
+                    quad.Config.AltHoldStickDeadband);
+                throttle = altitudeHold.Step(climb, quad.AltitudeAgl, body.linearVelocity.y,
+                    Vector3.Dot(transform.up, Vector3.up), Time.fixedDeltaTime, quad.Config);
+            }
+            else
+            {
+                altitudeHold.Reset();
+            }
+
+            lastThrottle = command.Armed ? throttle : 0f;
+            controller.Throttle = throttle;
             controller.Roll = command.Roll;
             controller.Pitch = command.Pitch;
             controller.Yaw = command.Yaw;

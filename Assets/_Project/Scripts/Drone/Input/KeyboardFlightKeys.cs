@@ -97,6 +97,7 @@ namespace FlyZone.Drone.Input
             }
 
             float throttleInput = Clean(throttleKeys);
+            ThrottleKeys = throttleInput;
             if (Mathf.Abs(throttleInput) > 0.01f)
             {
                 ThrottleActive = true;
@@ -109,6 +110,15 @@ namespace FlyZone.Drone.Input
             Roll = Mathf.MoveTowards(Roll, Clean(rollKeys) * tuning.axisScale, maxStep);
         }
 
+        /// <summary>W/S as last stepped, in [-1, 1].</summary>
+        public float ThrottleKeys { get; private set; }
+
+        /// <summary>Sets the keyboard throttle, so it takes over smoothly from the altitude-hold assist.</summary>
+        public void SetThrottle(float throttle)
+        {
+            Throttle = float.IsFinite(throttle) ? Mathf.Clamp01(throttle) : 0f;
+        }
+
         /// <summary>Cuts the keyboard throttle to zero (on disarm and reset).</summary>
         public void ResetThrottle()
         {
@@ -119,6 +129,7 @@ namespace FlyZone.Drone.Input
         public void Clear()
         {
             Throttle = 0f;
+            ThrottleKeys = 0f;
             ThrottleActive = false;
             Yaw = 0f;
             Pitch = 0f;

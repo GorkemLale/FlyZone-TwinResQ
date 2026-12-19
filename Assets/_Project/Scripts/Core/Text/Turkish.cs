@@ -133,7 +133,7 @@ namespace FlyZone.Core.Text
             ["No score this time"] = "Bu sefer puan yok",
             ["Try again: every objective counts."] = "Tekrar dene: her hedef puan getirir.",
             ["Time {0}   ·   Gates {1}/{2}   ·   Landed {3:0.00} m from the centre"] = "Süre {0}   ·   Kapılar {1}/{2}   ·   Merkezden {3:0.00} m uzağa indin",
-            ["KEYBOARD\nSpace   arm / disarm (throttle at 0)\nW / S   throttle up / down (holds)\nA / D   turn left / right\nArrows  fly forward, back, left, right\nC       camera (chase / FPV)\nR       back to the pad\nH       back to the hangar\nF1      hide this panel\n\nGAMEPAD  Start arm, left stick throttle/turn,\n         right stick fly, Y camera, Select reset"] = "KLAVYE\nBoşluk  motorları çalıştır / durdur (gaz 0'dayken)\nW / S   gazı artır / azalt (gaz kalır)\nA / D   sola / sağa dön\nOklar   ileri, geri, sola, sağa uç\nC       kamera (takip / FPV)\nR       piste geri dön\nH       hangara dön\nF1      bu paneli gizle\n\nGAMEPAD  Start motorlar, sol çubuk gaz/dönüş,\n         sağ çubuk uçuş, Y kamera, Select sıfırla",
+            ["KEYBOARD\nSpace   arm / disarm (throttle at 0)\nW / S   climb / descend (throttle without G)\nG       altitude hold on / off\nA / D   turn left / right\nArrows  fly forward, back, left, right\nC       camera (chase / FPV)\nR       back to the pad\nH       back to the hangar\nF1      hide this panel\n\nGAMEPAD  Start arm, left stick throttle/turn,\n         right stick fly, Y camera, Select reset"] = "KLAVYE\nBoşluk  motorları çalıştır / durdur (gaz 0'dayken)\nW / S   yüksel / alçal (G kapalıyken gaz)\nG       yükseklik sabitleme aç / kapat\nA / D   sola / sağa dön\nOklar   ileri, geri, sola, sağa uç\nC       kamera (takip / FPV)\nR       piste geri dön\nH       hangara dön\nF1      bu paneli gizle\n\nGAMEPAD  Start motorlar, sol çubuk gaz/dönüş,\n         sağ çubuk uçuş, Y kamera, Select sıfırla",
             // Pre-flight check.
             ["Finish the pre-flight check to arm."] = "Motorları çalıştırmak için önce uçuş öncesi kontrolü bitir.",
             ["PRE-FLIGHT CHECK"] = "UÇUŞ ÖNCESİ KONTROL",
@@ -155,6 +155,8 @@ namespace FlyZone.Core.Text
             ["The battery is ready   (Enter)"] = "Batarya hazır   (Enter)",
             ["ARM   (Space or Enter)"] = "MOTORLARI ÇALIŞTIR   (Boşluk ya da Enter)",
             ["Crashed! Press R (or Select) to go back to the pad."] = "Düştün! Piste dönmek için R tuşuna (ya da Select) bas.",
+            ["Altitude hold ON (G): W climbs, S descends, let go to hold."] = "Yükseklik sabitleme AÇIK (G): W yükseltir, S alçaltır, bırakınca yükseklik sabit kalır.",
+            ["Altitude hold OFF (G): W/S set the throttle."] = "Yükseklik sabitleme KAPALI (G): W/S gazı ayarlar.",
             ["ARMED"] = "MOTORLAR ÇALIŞIYOR",
             ["DISARMED"] = "MOTORLAR DURUYOR",
             ["Throttle {0}%"] = "Gaz %{0}",

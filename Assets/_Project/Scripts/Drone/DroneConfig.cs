@@ -37,6 +37,12 @@ namespace FlyZone.Drone
         public const float DefaultAirborneHeightM = 0.6f; // TODO(human): tune
         public const float DefaultLandedMaxSpeedMps = 0.3f; // TODO(human): tune
         public const float DefaultLandedSettleSeconds = 0.5f; // TODO(human): tune
+        public const bool DefaultAltHoldOn = true; // TODO(human): decide (assist on for beginners)
+        public const float DefaultAltHoldMaxClimbRateMps = 1.5f; // TODO(human): tune
+        public const float DefaultAltHoldMaxDescentRateMps = 1.0f; // TODO(human): tune
+        public const float DefaultAltHoldAltitudeGain = 1.2f; // TODO(human): tune
+        public const float DefaultAltHoldMaxAccelMps2 = 6f; // TODO(human): tune
+        public const float DefaultAltHoldStickDeadband = 0.1f; // TODO(human): tune
 
         private static readonly PidGains DefaultAttitudeRollPid = new PidGains(4.5f, 0f, 0f, 0f); // TODO(human): tune
         private static readonly PidGains DefaultAttitudePitchPid = new PidGains(4.5f, 0f, 0f, 0f); // TODO(human): tune
@@ -44,6 +50,7 @@ namespace FlyZone.Drone
         private static readonly PidGains DefaultRateRollPid = new PidGains(0.004f, 0.001f, 0.00005f, 0.3f); // TODO(human): tune
         private static readonly PidGains DefaultRatePitchPid = new PidGains(0.004f, 0.001f, 0.00005f, 0.3f); // TODO(human): tune
         private static readonly PidGains DefaultRateYawPid = new PidGains(0.2f, 0.1f, 0f, 0.3f); // TODO(human): tune
+        private static readonly PidGains DefaultAltHoldClimbPid = new PidGains(2.5f, 0.8f, 0f, 3f); // TODO(human): tune
 
         [Header("Airframe & Propulsion")]
         [Min(MinMassKg)]
@@ -136,6 +143,33 @@ namespace FlyZone.Drone
         [Tooltip("How long the drone must stay settled on the ground for a landing (s).")]
         [SerializeField] private float landedSettleSeconds = DefaultLandedSettleSeconds;
 
+        [Header("Altitude Hold Assist")]
+        [Tooltip("Start each flight with the altitude-hold assist on (G toggles it).")]
+        [SerializeField] private bool altHoldOnByDefault = DefaultAltHoldOn;
+
+        [Min(0.1f)]
+        [Tooltip("Climb rate at full up command (m/s).")]
+        [SerializeField] private float altHoldMaxClimbRate = DefaultAltHoldMaxClimbRateMps;
+
+        [Min(0.1f)]
+        [Tooltip("Descent rate at full down command (m/s).")]
+        [SerializeField] private float altHoldMaxDescentRate = DefaultAltHoldMaxDescentRateMps;
+
+        [Min(0f)]
+        [Tooltip("Height loop gain: climb-rate target per metre of height error (1/s).")]
+        [SerializeField] private float altHoldAltitudeGain = DefaultAltHoldAltitudeGain;
+
+        [Tooltip("Climb-rate PI gains (error in m/s, output vertical acceleration in m/s^2; Kp in 1/s, Ki in 1/s^2).")]
+        [SerializeField] private PidGains altHoldClimbPid = DefaultAltHoldClimbPid;
+
+        [Min(0.1f)]
+        [Tooltip("Largest vertical acceleration the assist asks for, up or down (m/s^2).")]
+        [SerializeField] private float altHoldMaxAccel = DefaultAltHoldMaxAccelMps2;
+
+        [Range(0f, 0.9f)]
+        [Tooltip("Hold band around the throttle stick's middle, as a fraction of its half travel.")]
+        [SerializeField] private float altHoldStickDeadband = DefaultAltHoldStickDeadband;
+
         /// <summary>Total aircraft mass (kg).</summary>
         public float TotalMass { get => totalMass; internal set => totalMass = value; }
 
@@ -205,6 +239,14 @@ namespace FlyZone.Drone
         /// <summary>Time settled on the ground for a landing (s).</summary>
         public float LandedSettleSeconds { get => landedSettleSeconds; internal set => landedSettleSeconds = value; }
 
+        public bool AltHoldOnByDefault { get => altHoldOnByDefault; internal set => altHoldOnByDefault = value; }
+        public float AltHoldMaxClimbRate { get => altHoldMaxClimbRate; internal set => altHoldMaxClimbRate = value; }
+        public float AltHoldMaxDescentRate { get => altHoldMaxDescentRate; internal set => altHoldMaxDescentRate = value; }
+        public float AltHoldAltitudeGain { get => altHoldAltitudeGain; internal set => altHoldAltitudeGain = value; }
+        public PidGains AltHoldClimbPid { get => altHoldClimbPid; internal set => altHoldClimbPid = value; }
+        public float AltHoldMaxAccel { get => altHoldMaxAccel; internal set => altHoldMaxAccel = value; }
+        public float AltHoldStickDeadband { get => altHoldStickDeadband; internal set => altHoldStickDeadband = value; }
+
         /// <summary>The crash and landing limits as one value for <see cref="CrashDetector"/>.</summary>
         public CrashLimits CrashLimits => new CrashLimits(crashImpactSpeed, crashTipAngle, crashTipSeconds,
             airborneHeight, landedMaxSpeed, landedSettleSeconds);
@@ -250,6 +292,14 @@ namespace FlyZone.Drone
             landedMaxSpeed = DefaultLandedMaxSpeedMps;
             landedSettleSeconds = DefaultLandedSettleSeconds;
 
+            altHoldOnByDefault = DefaultAltHoldOn;
+            altHoldMaxClimbRate = DefaultAltHoldMaxClimbRateMps;
+            altHoldMaxDescentRate = DefaultAltHoldMaxDescentRateMps;
+            altHoldAltitudeGain = DefaultAltHoldAltitudeGain;
+            altHoldClimbPid = DefaultAltHoldClimbPid;
+            altHoldMaxAccel = DefaultAltHoldMaxAccelMps2;
+            altHoldStickDeadband = DefaultAltHoldStickDeadband;
+
             ClampValues();
         }
 
@@ -286,6 +336,13 @@ namespace FlyZone.Drone
             airborneHeight = ClampMin(airborneHeight, 0f);
             landedMaxSpeed = ClampMin(landedMaxSpeed, 0f);
             landedSettleSeconds = ClampMin(landedSettleSeconds, 0f);
+
+            altHoldMaxClimbRate = ClampMin(altHoldMaxClimbRate, 0.1f);
+            altHoldMaxDescentRate = ClampMin(altHoldMaxDescentRate, 0.1f);
+            altHoldAltitudeGain = ClampMin(altHoldAltitudeGain, 0f);
+            altHoldClimbPid.ClampNonNegative();
+            altHoldMaxAccel = ClampMin(altHoldMaxAccel, 0.1f);
+            altHoldStickDeadband = float.IsFinite(altHoldStickDeadband) ? Mathf.Clamp(altHoldStickDeadband, 0f, 0.9f) : DefaultAltHoldStickDeadband;
         }
 
         private void Reset()

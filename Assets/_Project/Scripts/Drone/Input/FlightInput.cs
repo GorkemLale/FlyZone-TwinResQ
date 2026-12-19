@@ -64,6 +64,16 @@ namespace FlyZone.Drone.Input
         /// <summary>Shaped roll command in [-1, 1].</summary>
         public float Roll { get; private set; }
 
+        /// <summary>W/S held right now: 1 up, -1 down, 0 neither (the altitude-hold assist's climb command).</summary>
+        public float ThrottleKeys => _keys.ThrottleKeys;
+
+        /// <summary>Hands the keyboard a throttle value, so switching the altitude-hold assist off does not jump.</summary>
+        public void SetKeyboardThrottle(float throttle)
+        {
+            _keys.SetThrottle(throttle);
+            if (_keys.UsesKeyboardThrottle) Throttle = _keys.Throttle;
+        }
+
         /// <summary>True when the throttle comes from the keyboard (W/S) rather than a gamepad or transmitter.</summary>
         public bool UsingKeyboardThrottle => _keys.UsesKeyboardThrottle;
 

@@ -11,7 +11,8 @@ namespace FlyZone.Drone
         const string EnglishControls =
             "KEYBOARD\n" +
             "Space   arm / disarm (throttle at 0)\n" +
-            "W / S   throttle up / down (holds)\n" +
+            "W / S   climb / descend (throttle without G)\n" +
+            "G       altitude hold on / off\n" +
             "A / D   turn left / right\n" +
             "Arrows  fly forward, back, left, right\n" +
             "C       camera (chase / FPV)\n" +
@@ -28,8 +29,10 @@ namespace FlyZone.Drone
         /// <param name="hoverThrottle">Throttle fraction this drone needs to hover; 0 or less hides the number.</param>
         /// <param name="armingLocked">True while the pre-flight check holds the arm switch.</param>
         /// <param name="crashed">True after a crash, until the drone is reset.</param>
+        /// <param name="altitudeHold">The assist's state, or null to leave the line out.</param>
         public static string Status(bool armed, float throttle, bool keyboardThrottle, float altitudeMetres, float armThreshold,
-            float hoverThrottle = DroneConfig.DefaultHoverThrottle, bool armingLocked = false, bool crashed = false)
+            float hoverThrottle = DroneConfig.DefaultHoverThrottle, bool armingLocked = false, bool crashed = false,
+            bool? altitudeHold = null)
         {
             var sb = new StringBuilder();
             sb.Append(Loc.T(armed ? "ARMED" : "DISARMED"));
@@ -38,6 +41,13 @@ namespace FlyZone.Drone
             if (float.IsFinite(altitudeMetres))
             {
                 sb.Append("   ").Append(Loc.F("Height {0:0.0} m", altitudeMetres));
+            }
+
+            if (altitudeHold.HasValue)
+            {
+                sb.Append('\n').Append(Loc.T(altitudeHold.Value
+                    ? "Altitude hold ON (G): W climbs, S descends, let go to hold."
+                    : "Altitude hold OFF (G): W/S set the throttle."));
             }
 
             if (crashed)

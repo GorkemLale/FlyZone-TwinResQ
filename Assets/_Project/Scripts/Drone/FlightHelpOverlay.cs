@@ -16,12 +16,14 @@ namespace FlyZone.Drone
 
         private FlightInput _input;
         private QuadBody _body;
+        private DronePilot _pilot;
         private GUIStyle _style;
 
         private void Awake()
         {
             _input = GetComponent<FlightInput>();
             _body = GetComponent<QuadBody>();
+            _pilot = GetComponent<DronePilot>();
         }
 
         private void Update()
@@ -63,7 +65,7 @@ namespace FlyZone.Drone
             float hover = config != null ? DroneConfigMath.HoverThrottle(config.TotalMass, config.MotorMaxThrust) : 0f;
             string text = FlightHelpText.Status(_input.Armed, _input.Throttle, _input.UsingKeyboardThrottle,
                 altitude, _input.ArmThrottleThreshold, hover, _input.ArmingLocked,
-                _body != null && _body.HasCrashed);
+                _body != null && _body.HasCrashed, _pilot != null ? _pilot.AltitudeHoldOn : (bool?)null);
             if (showControls)
             {
                 text += "\n\n" + FlightHelpText.Controls;
