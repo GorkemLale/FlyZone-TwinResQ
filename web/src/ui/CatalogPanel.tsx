@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import type { DragEvent, KeyboardEvent } from 'react';
 import { partsForSlot } from '../domain/catalog';
 import { SLOTS } from '../domain/types';
+import { useI18n } from '../i18n';
 import type { Build, Catalog, Part, Slot } from '../domain/types';
 import {
   DRAG_MIME,
@@ -39,6 +40,8 @@ export function CatalogPanel({
   onDragEndPart,
 }: CatalogPanelProps) {
   const tabRefs = useRef<Partial<Record<CatalogFilter, HTMLButtonElement | null>>>({});
+  const i18n = useI18n();
+  const { t } = i18n;
 
   const visibleParts: Part[] =
     activeFilter === 'all' ? catalog.parts : partsForSlot(catalog, activeFilter);
@@ -72,14 +75,14 @@ export function CatalogPanel({
   return (
     <section className="panel catalog-panel" aria-labelledby="catalog-heading">
       <div className="panel-header">
-        <h2 id="catalog-heading">Parts Catalog</h2>
-        <span className="panel-meta">{catalog.parts.length} total</span>
+        <h2 id="catalog-heading">{t('Parts Catalog')}</h2>
+        <span className="panel-meta">{t('{0} total', catalog.parts.length)}</span>
       </div>
 
-      <div className="catalog-tabs" role="tablist" aria-label="Filter parts by slot">
+      <div className="catalog-tabs" role="tablist" aria-label={t('Filter parts by slot')}>
         {FILTER_OPTIONS.map((filter, index) => {
           const isActive = activeFilter === filter;
-          const label = filter === 'all' ? 'All' : SLOT_LABELS[filter];
+          const label = t(filter === 'all' ? 'All' : SLOT_LABELS[filter]);
           const count = countFor(filter);
           return (
             <button
@@ -111,18 +114,19 @@ export function CatalogPanel({
         className="catalog-list-wrap"
       >
         {catalog.parts.length === 0 ? (
-          <p className="empty-state">No parts in the catalog yet.</p>
+          <p className="empty-state">{t('No parts in the catalog yet.')}</p>
         ) : visibleParts.length === 0 ? (
           <p className="empty-state">
-            No {SLOT_SINGULAR[activeFilter as Slot]} parts in the catalog yet.
+            {t('No {0} parts in the catalog yet.', t(SLOT_SINGULAR[activeFilter as Slot]))}
           </p>
         ) : (
-          <ul className="catalog-list" aria-label="Available parts">
+          <ul className="catalog-list" aria-label={t('Available parts')}>
             {visibleParts.map((part) => {
               const currentId = build[part.slot];
               const isSelected = currentId === part.id;
               const isOccupied = Boolean(currentId) && !isSelected;
-              const specs = formatSpecs(part);
+              const specs = formatSpecs(i18n, part);
+              const singular = t(SLOT_SINGULAR[part.slot]);
               const qty = partQuantity(part);
 
               return (
@@ -135,15 +139,15 @@ export function CatalogPanel({
                   >
                     <div className="part-card-top">
                       <div>
-                        <span className="part-slot-tag">{SLOT_LABELS[part.slot]}</span>
+                        <span className="part-slot-tag">{t(SLOT_LABELS[part.slot])}</span>
                         <h3 className="part-name">{part.name}</h3>
                         <p className="part-manufacturer">{part.manufacturer}</p>
                       </div>
-                      <span className="part-mass">{formatMass(part.massG, qty)}</span>
+                      <span className="part-mass">{formatMass(i18n, part.massG, qty)}</span>
                     </div>
 
                     {specs.length > 0 && (
-                      <ul className="part-specs" aria-label="Key specifications">
+                      <ul className="part-specs" aria-label={t('Key specifications')}>
                         {specs.map((spec) => (
                           <li key={spec} className="part-spec">
                             {spec}
@@ -154,7 +158,7 @@ export function CatalogPanel({
 
                     <div className="part-card-footer">
                       <span className="drag-hint" aria-hidden="true">
-                        Drag to {SLOT_LABELS[part.slot]}
+                        {t('Drag to {0}', t(SLOT_LABELS[part.slot]))}
                       </span>
                       <button
                         type="button"
@@ -162,16 +166,16 @@ export function CatalogPanel({
                         disabled={isSelected}
                         aria-label={
                           isSelected
-                            ? `${part.name} is already added`
+                            ? t('{0} is already added', part.name)
                             : isOccupied
-                              ? `Replace ${SLOT_SINGULAR[part.slot]} with ${part.name}`
-                              : `Add ${part.name}`
+                              ? t('Replace {0} with {1}', singular, part.name)
+                              : t('Add {0}', part.name)
                         }
                         onClick={() =>
                           isOccupied ? onReplace(part.slot, part.id) : onAdd(part.slot, part.id)
                         }
                       >
-                        {isSelected ? 'Added' : isOccupied ? 'Replace' : 'Add'}
+                        {t(isSelected ? 'Added' : isOccupied ? 'Replace' : 'Add')}
                       </button>
                     </div>
                   </article>

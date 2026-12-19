@@ -182,8 +182,12 @@ export interface Finding {
   /** Stable id, e.g. "battery-cells-vs-motor". */
   ruleId: string;
   severity: Severity;
-  /** Plain-English message naming the parts involved. */
+  /** Plain-English message naming the parts involved: `template` filled with `args`. */
   message: string;
+  /** The English message with "{0}" / "{1:F2}" placeholders. The UI translates it; the Unity engine uses the same text. */
+  template: string;
+  /** Placeholder values: part names, lists and numbers. */
+  args: (string | number)[];
   slots: Slot[];
   partIds: string[];
 }

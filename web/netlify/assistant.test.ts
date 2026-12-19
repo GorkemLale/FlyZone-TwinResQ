@@ -32,6 +32,15 @@ it('validates the domain shape and question limit', () => {
   ]) expect(validRequest({ ...input, ...change })).toBe(false);
 });
 
+it('accepts an English or Turkish answer language and asks for Turkish when chosen', () => {
+  expect(validRequest({ ...input, language: 'tr' })).toBe(true);
+  expect(validRequest({ ...input, language: 'en' })).toBe(true);
+  expect(validRequest({ ...input, language: 'de' })).toBe(false);
+  expect(buildPrompt({ ...input, language: 'tr' }, parts).system).toContain('in Turkish (Türkçe)');
+  expect(buildPrompt(input, parts).system).toContain('in plain English');
+  expect(buildPrompt(input, parts).system).not.toContain('Turkish');
+});
+
 it('includes findings verbatim and the allowed ids and names', () => {
   const prompt = buildPrompt(input, parts);
   expect(prompt.user).toContain(JSON.stringify(input.findings));

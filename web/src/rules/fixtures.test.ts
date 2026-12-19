@@ -5,6 +5,7 @@ import { expect, it } from 'vitest';
 import catalog from '../../../data/parts/catalog.json';
 import type { Build, Catalog } from '../domain/types';
 import { evaluate } from './evaluate';
+import { fill } from './template';
 
 const directory = '../data/parts/fixtures/rules';
 const files = readdirSync(directory).filter(name => name.endsWith('.json'));
@@ -19,7 +20,11 @@ it.each(files)('matches shared rules fixture %s', name => {
     if (!part || !('powerW' in part.specs)) throw new Error('Expected a mission part');
     part.specs.powerW = null;
   }
-  const { findings, metrics } = evaluate(fixture.build, parts);
+  const evaluation = evaluate(fixture.build, parts);
+  for (const f of evaluation.findings) expect(fill(f.template, f.args)).toBe(f.message);
+  // The shared fixtures (also read by the Unity engine) hold the message, not the template.
+  const findings = evaluation.findings.map(({ template: _template, args: _args, ...shared }) => shared);
+  const { metrics } = evaluation;
   const rounded = Object.entries(metrics).map(([key, value]) =>
     [key, value === null ? null : Number(value.toFixed(3))]);
   const actual = { findings, metrics: Object.fromEntries(rounded) };

@@ -46,8 +46,10 @@ export const evaluate: Evaluate = (build, catalog) => {
   for (const slot of REQUIRED_SLOTS) {
     if (parts.some(part => part.slot === slot)) continue;
     const label = slot === 'flightController' ? 'flight controller' : slot === 'esc' ? 'ESC' : slot;
+    // One whole sentence per slot, so each can be translated on its own.
+    const message = `Choose a part for the ${label} slot.`;
     findings.push({
-      ruleId: 'missing-slot', severity: 'error', message: `Choose a part for the ${label} slot.`,
+      ruleId: 'missing-slot', severity: 'error', message, template: message, args: [],
       slots: [slot], partIds: [],
     });
   }
@@ -66,13 +68,13 @@ export const evaluate: Evaluate = (build, catalog) => {
 
   for (const part of parts) {
     if (part.massG === null) {
-      findings.push(finding('unknown-mass', 'info', `We need the mass of the ${part.name} to calculate total weight.`, part));
+      findings.push(finding('unknown-mass', 'info', 'We need the mass of the {0} to calculate total weight.', [part.name], part));
     }
   }
   const allUpWeightG = weight(parts);
   const thrust = motor?.specs.maxThrustG;
   if (motor && thrust == null) {
-    findings.push(finding('unknown-thrust', 'info', `We need the maximum thrust of the ${motor.name} to estimate hover throttle.`, motor));
+    findings.push(finding('unknown-thrust', 'info', 'We need the maximum thrust of the {0} to estimate hover throttle.', [motor.name], motor));
   }
   const totalMaxThrustG = thrust == null ? null : thrust * QUAD_MOTOR_COUNT;
   const thrustToWeight = allUpWeightG && totalMaxThrustG !== null ? totalMaxThrustG / allUpWeightG : null;
@@ -83,22 +85,22 @@ export const evaluate: Evaluate = (build, catalog) => {
   const capacity = battery?.specs.capacityMah;
   const current = motor?.specs.hoverCurrentA;
   if (battery && capacity == null) {
-    findings.push(finding('battery-capacity', 'info', `We need the capacity of the ${battery.name} battery to estimate flight time.`, battery));
+    findings.push(finding('battery-capacity', 'info', 'We need the capacity of the {0} battery to estimate flight time.', [battery.name], battery));
   }
   if (motor && !current) {
-    findings.push(finding('hover-current', 'info', `We need a positive hover current for the ${motor.name} to estimate flight time.`, motor));
+    findings.push(finding('hover-current', 'info', 'We need a positive hover current for the {0} to estimate flight time.', [motor.name], motor));
   }
 
   const mission = parts.filter(isMission);
   for (const part of mission) {
     if (part.specs.powerW === null) {
-      findings.push(finding('unknown-power', 'info', `We need the power draw of the ${part.name} to estimate flight time.`, part));
+      findings.push(finding('unknown-power', 'info', 'We need the power draw of the {0} to estimate flight time.', [part.name], part));
     }
   }
   const payloadPowerW = payloadPower(mission);
   const voltage = battery ? packVoltage(battery) : null;
   if (battery && payloadPowerW && voltage === null) {
-    findings.push(finding('pack-voltage', 'info', `We need the cell count and chemistry of the ${battery.name} battery to include the mission parts in flight time.`, battery));
+    findings.push(finding('pack-voltage', 'info', 'We need the cell count and chemistry of the {0} battery to include the mission parts in flight time.', [battery.name], battery));
   }
   const payloadCurrentA = payloadPowerW === 0 ? 0 : payloadPowerW !== null && voltage ? payloadPowerW / voltage : null;
   const flightTimeMin = capacity != null && current && payloadCurrentA !== null

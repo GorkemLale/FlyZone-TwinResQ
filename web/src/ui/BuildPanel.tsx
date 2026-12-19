@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { DragEvent, KeyboardEvent } from 'react';
 import { findPart } from '../domain/catalog';
 import { REQUIRED_SLOTS, SLOTS } from '../domain/types';
+import { useI18n } from '../i18n';
 import type { Build, Catalog, Finding, Severity, Slot } from '../domain/types';
 import {
   DRAG_MIME,
@@ -50,6 +51,8 @@ export function BuildPanel({
   onSelectSlot,
 }: BuildPanelProps) {
   const [dragOverSlot, setDragOverSlot] = useState<Slot | null>(null);
+  const i18n = useI18n();
+  const { t } = i18n;
 
   const filledRequired = REQUIRED_SLOTS.filter((slot) => Boolean(findPart(catalog, build[slot]))).length;
 
@@ -88,13 +91,13 @@ export function BuildPanel({
   return (
     <section className="panel build-panel" aria-labelledby="build-heading">
       <div className="panel-header">
-        <h2 id="build-heading">Your Build</h2>
+        <h2 id="build-heading">{t('Your Build')}</h2>
         <span className="panel-meta">
-          {filledRequired} / {REQUIRED_SLOTS.length} required
+          {t('{0} / {1} required', filledRequired, REQUIRED_SLOTS.length)}
         </span>
       </div>
 
-      <ul className="slot-grid" aria-label="Build slots">
+      <ul className="slot-grid" aria-label={t('Build slots')}>
         {SLOTS.map((slot) => {
           const part = findPart(catalog, build[slot]);
           const required = isRequiredSlot(slot);
@@ -103,7 +106,8 @@ export function BuildPanel({
           const isDropReady = draggingSlot === slot && !isDropActive;
           const severity = part ? highestCompatibilitySeverity(slot, findings) : null;
           const qtyHint = slotQuantityHint(slot);
-          const label = SLOT_LABELS[slot];
+          const label = t(SLOT_LABELS[slot]);
+          const singular = t(SLOT_SINGULAR[slot]);
 
           const cardClasses = [
             'slot-card',
@@ -117,8 +121,10 @@ export function BuildPanel({
             .join(' ');
 
           const ariaLabel = part
-            ? `${label} slot (${required ? 'required' : 'optional'}): ${part.name}`
-            : `${label} slot (${required ? 'required' : 'optional'}): empty. Press Enter to browse ${SLOT_SINGULAR[slot]} parts.`;
+            ? t(required ? '{0} slot (required): {1}' : '{0} slot (optional): {1}', label, part.name)
+            : t(required
+              ? '{0} slot (required): empty. Press Enter to browse {1} parts.'
+              : '{0} slot (optional): empty. Press Enter to browse {1} parts.', label, singular);
 
           return (
             <li
@@ -143,7 +149,7 @@ export function BuildPanel({
                   {qtyHint && <span className="slot-qty">{qtyHint}</span>}
                 </div>
                 <span className={`slot-badge ${required ? 'badge-required' : 'badge-optional'}`}>
-                  {required ? 'Required' : 'Optional'}
+                  {t(required ? 'Required' : 'Optional')}
                 </span>
               </div>
 
@@ -151,17 +157,17 @@ export function BuildPanel({
                 <div className="slot-body">
                   <p className="slot-part-name">{part.name}</p>
                   <p className="slot-part-meta">
-                    {part.manufacturer} · {formatMass(part.massG, partQuantity(part))}
+                    {part.manufacturer} · {formatMass(i18n, part.massG, partQuantity(part))}
                   </p>
-                  <p className="slot-part-specs">{formatSpecs(part).slice(0, 2).join(' · ')}</p>
+                  <p className="slot-part-specs">{formatSpecs(i18n, part).slice(0, 2).join(' · ')}</p>
                   <div className="slot-actions">
                     <button
                       type="button"
                       className="btn btn-sm btn-ghost"
-                      aria-label={`Remove ${part.name} from ${label}`}
+                      aria-label={t('Remove {0} from {1}', part.name, label)}
                       onClick={() => onRemove(slot)}
                     >
-                      Remove
+                      {t('Remove')}
                     </button>
                   </div>
                 </div>
@@ -169,8 +175,8 @@ export function BuildPanel({
                 <div className="slot-empty">
                   <p>
                     {isDropActive
-                      ? `Drop to assign ${SLOT_SINGULAR[slot]}`
-                      : `Drag a ${SLOT_SINGULAR[slot]} here or click Add in the catalog`}
+                      ? t('Drop to assign {0}', singular)
+                      : t('Drag a {0} here or click Add in the catalog', singular)}
                   </p>
                 </div>
               )}

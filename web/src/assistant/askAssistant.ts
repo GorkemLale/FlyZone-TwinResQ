@@ -1,8 +1,16 @@
-import type { Build, Evaluation } from '../domain/types';
+import type { Build, Finding, Metrics } from '../domain/types';
+import type { Lang } from '../i18n';
 
-export interface AssistantRequest extends Evaluation {
+/** A finding as the assistant sees it: the English message, without the template used for translation. */
+export type AssistantFinding = Omit<Finding, 'template' | 'args'>;
+
+export interface AssistantRequest {
   build: Build;
+  findings: AssistantFinding[];
+  metrics: Metrics;
   question?: string;
+  /** The language the answer should be written in; English when missing. */
+  language?: Lang;
 }
 
 export interface AssistantReply {
@@ -25,7 +33,12 @@ export async function askAssistant(input: AssistantRequest): Promise<AssistantRe
     response = await fetch('/api/assistant', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
+      // The assistant reads the English messages; templates only serve the UI's translation.
+      body: JSON.stringify({
+        ...input,
+        findings: input.findings.map(({ ruleId, severity, message, slots, partIds }) =>
+          ({ ruleId, severity, message, slots, partIds })),
+      }),
       signal: AbortSignal.timeout(20000),
     });
   } catch {

@@ -1,4 +1,5 @@
 import type { Metrics } from '../domain/types';
+import { useI18n } from '../i18n';
 import { formatGrams, formatMinutes, formatPercent, formatRatio, formatWatts } from './format';
 
 interface MetricsBarProps {
@@ -6,27 +7,30 @@ interface MetricsBarProps {
 }
 
 export function MetricsBar({ metrics }: MetricsBarProps) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const items = [
-    { label: 'AUW', value: formatGrams(metrics.allUpWeightG), title: 'All-up weight' },
-    { label: 'Total thrust', value: formatGrams(metrics.totalMaxThrustG), title: 'Sum of all 4 motors' },
-    { label: 'Thrust / weight', value: formatRatio(metrics.thrustToWeight), title: 'Thrust-to-weight ratio' },
-    { label: 'Hover throttle', value: formatPercent(metrics.hoverThrottle), title: 'Estimated hover throttle' },
-    { label: 'Flight time', value: formatMinutes(metrics.flightTimeMin), title: 'Estimated hover flight time' },
+    { id: 'auw', label: t('AUW'), value: formatGrams(i18n, metrics.allUpWeightG), title: t('All-up weight') },
+    { id: 'thrust', label: t('Total thrust'), value: formatGrams(i18n, metrics.totalMaxThrustG), title: t('Sum of all 4 motors') },
+    { id: 'ratio', label: t('Thrust / weight'), value: formatRatio(i18n, metrics.thrustToWeight), title: t('Thrust-to-weight ratio') },
+    { id: 'hover', label: t('Hover throttle'), value: formatPercent(i18n, metrics.hoverThrottle), title: t('Estimated hover throttle') },
+    { id: 'time', label: t('Flight time'), value: formatMinutes(i18n, metrics.flightTimeMin), title: t('Estimated hover flight time') },
     {
-      label: 'Payload power',
-      value: metrics.payloadPowerW === null ? '—' : formatWatts(metrics.payloadPowerW),
-      title: 'Power drawn by the mission parts',
+      id: 'payload',
+      label: t('Payload power'),
+      value: metrics.payloadPowerW === null ? '—' : formatWatts(i18n, metrics.payloadPowerW),
+      title: t('Power drawn by the mission parts'),
     },
   ];
 
   return (
     <section className="panel metrics-panel" aria-labelledby="metrics-heading">
       <div className="panel-header">
-        <h2 id="metrics-heading">Build Metrics</h2>
+        <h2 id="metrics-heading">{t('Build Metrics')}</h2>
       </div>
       <dl className="metrics-grid">
         {items.map((item) => (
-          <div key={item.label} className="metric-item" title={item.title}>
+          <div key={item.id} className="metric-item" title={item.title}>
             <dt className="metric-label">{item.label}</dt>
             <dd className="metric-value">{item.value}</dd>
           </div>
