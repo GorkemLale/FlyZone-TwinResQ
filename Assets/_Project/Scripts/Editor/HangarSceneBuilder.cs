@@ -94,11 +94,12 @@ namespace FlyZone.EditorTools
                 stand.Configure(part, pivot, ring, hover);
             }
 
-            var (bench, benchView) = HangarBenchBuilder.Build(parts, benchTop, benchLegs, View);
+            var (bench, benchView, benchFocus) = HangarBenchBuilder.Build(parts, benchTop, benchLegs, View);
             HangarLook.BenchProps(bench.transform, HangarBenchBuilder.TableHeight);
             var controller = camera.gameObject.AddComponent<HangarCameraController>();
             controller.Configure(settings, overview, stands, views, benchView);
             camera.gameObject.AddComponent<BenchInput>().Configure(controller, bench);
+            camera.gameObject.AddComponent<BenchFocus>().Configure(controller, bench, benchFocus, benchView, settings);
             BuildUi(controller, bench);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException($"Could not save {ScenePath}");

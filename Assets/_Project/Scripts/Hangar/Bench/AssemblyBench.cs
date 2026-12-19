@@ -45,6 +45,9 @@ namespace FlyZone.Hangar.Bench
 
         public event Action Changed;
 
+        /// <summary>Raised with the slot after a part was installed (not when one was removed).</summary>
+        public event Action<string> Installed;
+
         Catalog catalog;
         DroneBuild build;
 
@@ -86,7 +89,12 @@ namespace FlyZone.Hangar.Bench
 
         void Awake() => Ensure();
 
-        public bool Install(string slot, string id) => Changes(Build.Install(slot, id));
+        public bool Install(string slot, string id)
+        {
+            if (!Changes(Build.Install(slot, id))) return false;
+            Installed?.Invoke(slot);
+            return true;
+        }
         public bool Remove(string slot) => Changes(Build.Remove(slot));
 
         /// <summary>Installs the part, or removes it when it is already installed.</summary>
@@ -171,6 +179,24 @@ namespace FlyZone.Hangar.Bench
             LiftMm = skids - lowest;
             RestingSlot = slot;
             drone.localPosition += Vector3.up * (-lowest * drone.localScale.y);
+        }
+
+        /// <summary>The visible models of a slot's installed part (four for motors), for the bench close-up.</summary>
+        public Transform[] PartMounts(string slot) => mounts
+            .Where(m => m.slot == slot && m.mount != null && m.mount.GetComponentsInChildren<Renderer>(false).Length > 0)
+            .Select(m => m.mount).ToArray();
+
+        /// <summary>World bounds of a slot's installed part, or null when nothing of it shows.</summary>
+        public Bounds? PartBounds(string slot)
+        {
+            Bounds? all = null;
+            foreach (var mount in PartMounts(slot))
+                foreach (var r in mount.GetComponentsInChildren<Renderer>(false))
+                {
+                    if (all is Bounds b) { b.Encapsulate(r.bounds); all = b; }
+                    else all = r.bounds;
+                }
+            return all;
         }
 
         Part Reference(string slot) => Find(slot, mounts.FirstOrDefault(m => m.slot == slot)?.referenceId);

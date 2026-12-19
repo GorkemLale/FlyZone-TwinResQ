@@ -65,7 +65,9 @@ namespace FlyZone.EditorTools
             yield return ("lidar", new Vector3(0, TopPlate + RiserHeight, -10), Quaternion.Euler(0, 90, 0), Anchor.Sit);
         }
 
-        internal static (AssemblyBench bench, CinemachineCamera view) Build(PartDefinition[] parts,
+        internal const float BenchViewSize = .35f, BenchViewCentreM = .2f, BenchViewShiftM = .17f;
+
+        internal static (AssemblyBench bench, CinemachineCamera view, CinemachineCamera focus) Build(PartDefinition[] parts,
             Material tableTop, Material legs, System.Func<string, Vector3, Quaternion, float, CinemachineCamera> view)
         {
             var root = new GameObject("AssemblyBench");
@@ -129,12 +131,15 @@ namespace FlyZone.EditorTools
 
             bench.Configure(CatalogAsset(), mounts.ToArray(), StartFrameId);
             _ = bench.Build; // parse once so the saved scene shows the start state
-            // A low, wide view that keeps the drone right of the bench panel.
+            // A low view that fills the space right of the bench panel with the drone (it stands about
+            // 0.5 m tall with a mission payload, its centre near 0.2 m above the table).
             var rotation = Quaternion.Euler(24, -28, 0);
-            var centre = root.transform.position + Vector3.up * (TableHeight + .14f);
-            var camera = view("Bench View", centre - rotation * Vector3.forward * 3 - rotation * Vector3.right * .2f,
-                rotation, .46f);
-            return (bench, camera);
+            var centre = root.transform.position + Vector3.up * (TableHeight + BenchViewCentreM);
+            var camera = view("Bench View", centre - rotation * Vector3.forward * 3 - rotation * Vector3.right * BenchViewShiftM,
+                rotation, BenchViewSize);
+            // The close-up BenchFocus aims at the newest part when the bench opens.
+            var focus = view("Bench Focus View", camera.transform.position, rotation, BenchViewSize);
+            return (bench, camera, focus);
         }
 
         // Builds a part's model on a mount: centred on its body (wires and other accessories left out, so a

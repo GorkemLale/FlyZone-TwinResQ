@@ -34,7 +34,7 @@ namespace FlyZone.Tests.EditMode
                 created.Add(view.gameObject);
                 return view;
             }
-            var (bench, _) = HangarBenchBuilder.Build(parts, material, material, View);
+            var (bench, _, _) = HangarBenchBuilder.Build(parts, material, material, View);
             created.Add(bench.gameObject);
             return bench;
         }
