@@ -154,6 +154,7 @@ namespace FlyZone.Core.Text
             ["The directions are right   (Enter)"] = "Yönler doğru   (Enter)",
             ["The battery is ready   (Enter)"] = "Batarya hazır   (Enter)",
             ["ARM   (Space or Enter)"] = "MOTORLARI ÇALIŞTIR   (Boşluk ya da Enter)",
+            ["Crashed! Press R (or Select) to go back to the pad."] = "Düştün! Piste dönmek için R tuşuna (ya da Select) bas.",
             ["ARMED"] = "MOTORLAR ÇALIŞIYOR",
             ["DISARMED"] = "MOTORLAR DURUYOR",
             ["Throttle {0}%"] = "Gaz %{0}",

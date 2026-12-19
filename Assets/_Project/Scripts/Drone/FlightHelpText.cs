@@ -27,8 +27,9 @@ namespace FlyZone.Drone
         /// <summary>Status lines: armed state, throttle source and percent, altitude, and a hint when arming is blocked.</summary>
         /// <param name="hoverThrottle">Throttle fraction this drone needs to hover; 0 or less hides the number.</param>
         /// <param name="armingLocked">True while the pre-flight check holds the arm switch.</param>
+        /// <param name="crashed">True after a crash, until the drone is reset.</param>
         public static string Status(bool armed, float throttle, bool keyboardThrottle, float altitudeMetres, float armThreshold,
-            float hoverThrottle = DroneConfig.DefaultHoverThrottle, bool armingLocked = false)
+            float hoverThrottle = DroneConfig.DefaultHoverThrottle, bool armingLocked = false, bool crashed = false)
         {
             var sb = new StringBuilder();
             sb.Append(Loc.T(armed ? "ARMED" : "DISARMED"));
@@ -39,7 +40,11 @@ namespace FlyZone.Drone
                 sb.Append("   ").Append(Loc.F("Height {0:0.0} m", altitudeMetres));
             }
 
-            if (!armed && armingLocked)
+            if (crashed)
+            {
+                sb.Append('\n').Append(Loc.T("Crashed! Press R (or Select) to go back to the pad."));
+            }
+            else if (!armed && armingLocked)
             {
                 sb.Append('\n').Append(Loc.T("Finish the pre-flight check to arm."));
             }

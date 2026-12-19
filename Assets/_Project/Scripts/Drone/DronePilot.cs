@@ -5,7 +5,7 @@ namespace FlyZone.Drone
 {
     /// <summary>
     /// Glue between the pilot's input and the flight controller. Runs before
-    /// <see cref="FlightController"/> each physics step and handles Reset (back to spawn, disarmed).
+    /// <see cref="FlightController"/> each physics step, handles Reset (back to spawn, disarmed) and disarms on a crash.
     /// </summary>
     [RequireComponent(typeof(FlightInput), typeof(FlightController), typeof(Rigidbody))]
     [DefaultExecutionOrder(-2)]
@@ -13,6 +13,7 @@ namespace FlyZone.Drone
     {
         private FlightInput input;
         private FlightController controller;
+        private QuadBody quad;
         private Rigidbody body;
         private Vector3 spawnPosition;
         private Quaternion spawnRotation;
@@ -26,6 +27,7 @@ namespace FlyZone.Drone
         {
             input = GetComponent<FlightInput>();
             controller = GetComponent<FlightController>();
+            quad = GetComponent<QuadBody>();
             body = GetComponent<Rigidbody>();
             spawnPosition = transform.position;
             spawnRotation = transform.rotation;
@@ -34,16 +36,27 @@ namespace FlyZone.Drone
         private void OnEnable()
         {
             if (input != null) input.Reset += ResetToSpawn;
+            if (quad != null) quad.Crashed += OnCrashed;
         }
 
         private void OnDisable()
         {
             if (input != null) input.Reset -= ResetToSpawn;
+            if (quad != null) quad.Crashed -= OnCrashed;
+        }
+
+        /// <summary>A crash stops the motors, as a flight controller's crash detection would.</summary>
+        internal void OnCrashed()
+        {
+            if (input != null) input.Disarm();
+            controller.Armed = false;
         }
 
         private void FixedUpdate()
         {
             if (!PilotEnabled) return;
+            // Re-arming after a crash does nothing until the drone is reset (R).
+            if (quad != null && quad.HasCrashed && input.Armed) OnCrashed();
 
             PilotCommand command = PilotMapping.Map(input.Throttle, input.Roll, input.Pitch, input.Yaw, input.Armed);
             controller.Throttle = command.Throttle;
@@ -58,6 +71,7 @@ namespace FlyZone.Drone
         {
             if (input != null) input.Disarm();
             controller.Armed = false;
+            if (quad != null) quad.ResetDetection();
             body.position = spawnPosition;
             body.rotation = spawnRotation;
             transform.SetPositionAndRotation(spawnPosition, spawnRotation);

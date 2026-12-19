@@ -15,18 +15,44 @@ namespace FlyZone.Drone
         private Vector4 commands;
         private Vector4 thrustN;
 
-        public Vector3 Position => body.position;
-        public Vector3 Velocity => body.linearVelocity;
-        public Quaternion Attitude => body.rotation;
-        public float AltitudeAgl => Physics.Raycast(Position, Vector3.down, out var hit,
-            Mathf.Infinity, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-            ? hit.distance : Mathf.Max(0f, Position.y);
+        private Rigidbody Body => body != null ? body : body = GetComponent<Rigidbody>();
 
-        // TODO(missions): Raise these in the Phase 2 crash/landing detection issue.
-#pragma warning disable CS0067
+        public Vector3 Position => Body.position;
+        public Vector3 Velocity => Body.linearVelocity;
+        public Quaternion Attitude => Body.rotation;
+
+        // Several hits, because the downward ray from the centre also meets the drone's own landing-gear collider.
+        private readonly RaycastHit[] groundHits = new RaycastHit[8];
+
+        /// <summary>Height of the drone's centre above the first collider below it that is not part of the drone (m).</summary>
+        public float AltitudeAgl
+        {
+            get
+            {
+                int count = Physics.RaycastNonAlloc(Position, Vector3.down, groundHits, Mathf.Infinity,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                float nearest = float.PositiveInfinity;
+                for (int i = 0; i < count; i++)
+                {
+                    if (groundHits[i].rigidbody == Body) continue;
+                    nearest = Mathf.Min(nearest, groundHits[i].distance);
+                }
+
+                return float.IsPositiveInfinity(nearest) ? Mathf.Max(0f, Position.y) : nearest;
+            }
+        }
+
+        /// <summary>A hard impact, or lying tipped over on the ground. Fires once until <see cref="ResetDetection"/>.</summary>
         public event Action Crashed;
+
+        /// <summary>A gentle touchdown after a flight. Fires once per touchdown.</summary>
         public event Action Landed;
-#pragma warning restore CS0067
+
+        private readonly CrashDetector detector = new CrashDetector();
+        private bool touching;
+
+        /// <summary>True from a crash until the drone is reset.</summary>
+        public bool HasCrashed => detector.HasCrashed;
 
         private DroneConfig loadoutCopy;
 
@@ -67,9 +93,44 @@ namespace FlyZone.Drone
             commands = new Vector4(m0, m1, m2, m3);
         }
 
+        /// <summary>Clears the crash and landing state (the drone was put back on the pad).</summary>
+        public void ResetDetection()
+        {
+            detector.Reset();
+            touching = false;
+        }
+
+        /// <summary>A collision began at <paramref name="impactSpeed"/> m/s.</summary>
+        internal void ReportImpact(float impactSpeed)
+        {
+            touching = true;
+            if (config != null) Raise(detector.Impact(impactSpeed, config.CrashLimits));
+        }
+
+        /// <summary>One detection step from the last physics step's contacts and the current state.</summary>
+        internal void StepDetection(bool touchedGround, float altitude, float speed, float tiltDegrees, float dt)
+        {
+            if (config != null) Raise(detector.Step(touchedGround, altitude, speed, tiltDegrees, dt, config.CrashLimits));
+        }
+
+        private void Raise(CrashEvent e)
+        {
+            if (e == CrashEvent.Crashed) Crashed?.Invoke();
+            else if (e == CrashEvent.Landed) Landed?.Invoke();
+        }
+
+        private void OnCollisionEnter(Collision collision) => ReportImpact(collision.relativeVelocity.magnitude);
+
+        private void OnCollisionStay(Collision collision) => touching = true;
+
         private void FixedUpdate()
         {
             if (config == null) return;
+
+            // Contacts from the last simulation step arrive after FixedUpdate, so they are read here and cleared.
+            StepDetection(touching, AltitudeAgl, body.linearVelocity.magnitude, Vector3.Angle(transform.up, Vector3.up),
+                Time.fixedDeltaTime);
+            touching = false;
 
             body.mass = config.TotalMass;
             body.inertiaTensorRotation = Quaternion.identity;

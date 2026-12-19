@@ -160,6 +160,7 @@ namespace FlyZone.Tests.EditMode
             shown.Add(FlightHelpText.Status(false, 0f, false, float.NaN, .05f, 1.2f));
             shown.Add(FlightHelpText.Status(true, .6f, false, 1.5f, .05f));
             shown.Add(FlightHelpText.Status(false, 0f, true, 0f, .05f, .6f, armingLocked: true));
+            shown.Add(FlightHelpText.Status(false, 0f, true, 0f, .05f, .6f, crashed: true));
 
             // Pre-flight check.
             shown.AddRange(new[] { PreflightViewModel.Title, PreflightViewModel.Front, PreflightViewModel.Clockwise,

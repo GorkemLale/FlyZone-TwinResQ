@@ -30,6 +30,13 @@ namespace FlyZone.Drone
         public const float DefaultMaxPitchRateDegPerSec = 220f; // TODO(human): tune
         public const float DefaultMaxYawRateDegPerSec = 120f; // TODO(human): tune
         public const float DefaultMaxTiltAngleDeg = 35f; // TODO(human): tune
+        public const float DefaultCrashImpactSpeedMps = 3.5f; // TODO(human): tune (how hard a hit breaks props or gear)
+        public const float DefaultCrashTipAngleDeg = 75f; // TODO(human): tune
+        public const float DefaultCrashTipSeconds = 1.0f; // TODO(human): tune
+        // The skids sit 0.222 m below the centre (DroneModelSpec), so 0.6 m means the skids are clearly off the ground.
+        public const float DefaultAirborneHeightM = 0.6f; // TODO(human): tune
+        public const float DefaultLandedMaxSpeedMps = 0.3f; // TODO(human): tune
+        public const float DefaultLandedSettleSeconds = 0.5f; // TODO(human): tune
 
         private static readonly PidGains DefaultAttitudeRollPid = new PidGains(4.5f, 0f, 0f, 0f); // TODO(human): tune
         private static readonly PidGains DefaultAttitudePitchPid = new PidGains(4.5f, 0f, 0f, 0f); // TODO(human): tune
@@ -104,6 +111,31 @@ namespace FlyZone.Drone
         [Tooltip("Maximum commanded roll or pitch tilt angle in angle mode (deg).")]
         [SerializeField] private float maxTiltAngle = DefaultMaxTiltAngleDeg;
 
+        [Header("Crash & Landing Detection")]
+        [Min(0.1f)]
+        [Tooltip("A collision at this relative speed or faster is a crash (m/s).")]
+        [SerializeField] private float crashImpactSpeed = DefaultCrashImpactSpeedMps;
+
+        [Range(10f, 180f)]
+        [Tooltip("Lying on the ground tilted this far or more counts as tipped over (deg).")]
+        [SerializeField] private float crashTipAngle = DefaultCrashTipAngleDeg;
+
+        [Min(0f)]
+        [Tooltip("How long the drone may lie tipped over before it counts as a crash (s).")]
+        [SerializeField] private float crashTipSeconds = DefaultCrashTipSeconds;
+
+        [Min(0f)]
+        [Tooltip("Height of the drone's centre above the ground that counts as airborne (m). A landing needs a flight first.")]
+        [SerializeField] private float airborneHeight = DefaultAirborneHeightM;
+
+        [Min(0f)]
+        [Tooltip("Touching the ground slower than this counts as settled for a landing (m/s).")]
+        [SerializeField] private float landedMaxSpeed = DefaultLandedMaxSpeedMps;
+
+        [Min(0f)]
+        [Tooltip("How long the drone must stay settled on the ground for a landing (s).")]
+        [SerializeField] private float landedSettleSeconds = DefaultLandedSettleSeconds;
+
         /// <summary>Total aircraft mass (kg).</summary>
         public float TotalMass { get => totalMass; internal set => totalMass = value; }
 
@@ -155,6 +187,28 @@ namespace FlyZone.Drone
         /// <summary>Maximum commanded tilt angle in angle mode (deg).</summary>
         public float MaxTiltAngle { get => maxTiltAngle; internal set => maxTiltAngle = value; }
 
+        /// <summary>A collision at this relative speed or faster is a crash (m/s).</summary>
+        public float CrashImpactSpeed { get => crashImpactSpeed; internal set => crashImpactSpeed = value; }
+
+        /// <summary>Tilt on the ground that counts as tipped over (deg).</summary>
+        public float CrashTipAngle { get => crashTipAngle; internal set => crashTipAngle = value; }
+
+        /// <summary>Time tipped over on the ground before a crash (s).</summary>
+        public float CrashTipSeconds { get => crashTipSeconds; internal set => crashTipSeconds = value; }
+
+        /// <summary>Height of the centre above ground that counts as airborne (m).</summary>
+        public float AirborneHeight { get => airborneHeight; internal set => airborneHeight = value; }
+
+        /// <summary>Speed below which a touching drone is settled (m/s).</summary>
+        public float LandedMaxSpeed { get => landedMaxSpeed; internal set => landedMaxSpeed = value; }
+
+        /// <summary>Time settled on the ground for a landing (s).</summary>
+        public float LandedSettleSeconds { get => landedSettleSeconds; internal set => landedSettleSeconds = value; }
+
+        /// <summary>The crash and landing limits as one value for <see cref="CrashDetector"/>.</summary>
+        public CrashLimits CrashLimits => new CrashLimits(crashImpactSpeed, crashTipAngle, crashTipSeconds,
+            airborneHeight, landedMaxSpeed, landedSettleSeconds);
+
         /// <summary>Combined maximum static thrust across all four motors (N).</summary>
         public float TotalMaxThrust => DroneConfigMath.TotalMaxThrust(motorMaxThrust);
 
@@ -189,6 +243,13 @@ namespace FlyZone.Drone
             maxYawRate = DefaultMaxYawRateDegPerSec;
             maxTiltAngle = DefaultMaxTiltAngleDeg;
 
+            crashImpactSpeed = DefaultCrashImpactSpeedMps;
+            crashTipAngle = DefaultCrashTipAngleDeg;
+            crashTipSeconds = DefaultCrashTipSeconds;
+            airborneHeight = DefaultAirborneHeightM;
+            landedMaxSpeed = DefaultLandedMaxSpeedMps;
+            landedSettleSeconds = DefaultLandedSettleSeconds;
+
             ClampValues();
         }
 
@@ -218,6 +279,13 @@ namespace FlyZone.Drone
             maxTiltAngle = float.IsNaN(maxTiltAngle)
                 ? 0f
                 : Mathf.Clamp(maxTiltAngle, 0f, MaxAllowedTiltAngleDeg);
+
+            crashImpactSpeed = ClampMin(crashImpactSpeed, 0.1f);
+            crashTipAngle = float.IsNaN(crashTipAngle) ? DefaultCrashTipAngleDeg : Mathf.Clamp(crashTipAngle, 10f, 180f);
+            crashTipSeconds = ClampMin(crashTipSeconds, 0f);
+            airborneHeight = ClampMin(airborneHeight, 0f);
+            landedMaxSpeed = ClampMin(landedMaxSpeed, 0f);
+            landedSettleSeconds = ClampMin(landedSettleSeconds, 0f);
         }
 
         private void Reset()
