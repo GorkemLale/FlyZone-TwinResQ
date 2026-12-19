@@ -11,7 +11,7 @@ namespace FlyZone.Drone
     /// </summary>
     [RequireComponent(typeof(FlightInput), typeof(FlightController), typeof(Rigidbody))]
     [DefaultExecutionOrder(-2)]
-    public sealed class DronePilot : MonoBehaviour
+    public sealed class DronePilot : MonoBehaviour, IPilotSticks
     {
         private FlightInput input;
         private FlightController controller;
@@ -37,6 +37,26 @@ namespace FlyZone.Drone
 
         /// <summary>The assist flies the throttle only in angle mode; acro leaves the throttle to the pilot.</summary>
         private bool AssistActive => AltitudeHoldOn && Mode == FlightMode.Angle;
+
+        private float lastRoll, lastPitch, lastYaw;
+        private bool lastArmed;
+
+        float IPilotSticks.Throttle => lastThrottle;
+        float IPilotSticks.Roll => lastRoll;
+        float IPilotSticks.Pitch => lastPitch;
+        float IPilotSticks.Yaw => lastYaw;
+        bool IPilotSticks.Armed => lastArmed;
+        bool IPilotSticks.AssistFliesThrottle => lastArmed && AssistActive;
+
+        float IPilotSticks.HoverThrottle
+        {
+            get
+            {
+                if (quad == null || quad.Config == null) return float.NaN;
+                float hover = DroneConfigMath.HoverThrottle(quad.Config.TotalMass, quad.Config.MotorMaxThrust);
+                return hover > 0f ? hover : float.NaN;
+            }
+        }
 
         private void Awake() => Init();
 
@@ -136,6 +156,10 @@ namespace FlyZone.Drone
             }
 
             lastThrottle = command.Armed ? throttle : 0f;
+            lastRoll = command.Armed ? -command.Roll : 0f; // the pilot's stick, before the controller's sign flip
+            lastPitch = command.Armed ? command.Pitch : 0f;
+            lastYaw = command.Armed ? command.Yaw : 0f;
+            lastArmed = command.Armed;
             controller.Throttle = throttle;
             controller.Roll = command.Roll;
             controller.Pitch = command.Pitch;
@@ -149,6 +173,8 @@ namespace FlyZone.Drone
         {
             if (input != null) input.Disarm();
             controller.Armed = false;
+            lastThrottle = lastRoll = lastPitch = lastYaw = 0f;
+            lastArmed = false;
             Mode = FlightMode.Angle; // back on the pad, the drone levels itself again
             controller.Mode = Mode;
             altitudeHold.Reset();

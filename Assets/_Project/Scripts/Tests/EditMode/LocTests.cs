@@ -164,6 +164,12 @@ namespace FlyZone.Tests.EditMode
             shown.Add(FlightHelpText.Status(true, .6f, true, 1f, .05f, .6f, altitudeHold: true));
             shown.Add(FlightHelpText.Status(true, .6f, true, 1f, .05f, .6f, altitudeHold: false));
             shown.Add(FlightHelpText.Status(true, .6f, true, 1f, .05f, .6f, altitudeHold: true, acro: true));
+            // On-screen sticks.
+            shown.Add(FlyZone.UI.Flight.StickHudViewModel.LeftLabel);
+            shown.Add(FlyZone.UI.Flight.StickHudViewModel.RightLabel);
+            shown.Add(FlyZone.UI.Flight.StickHudViewModel.HoverLabel);
+            shown.Add(FlyZone.UI.Flight.StickHudViewModel.AssistTag);
+            shown.Add(FlyZone.UI.Flight.StickHudViewModel.ThrottleText(.5f));
             // Settings menu.
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Title);
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Paused);

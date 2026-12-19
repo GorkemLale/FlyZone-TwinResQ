@@ -3,6 +3,7 @@ using FlyZone.Core;
 using FlyZone.Drone;
 using FlyZone.Drone.Input;
 using FlyZone.Missions;
+using FlyZone.UI.Flight;
 using FlyZone.UI.Missions;
 using Unity.Cinemachine;
 using UnityEditor;
@@ -56,6 +57,7 @@ namespace FlyZone.EditorTools
             PanelSettings panel = BuildHud(director);
             BuildPreflight(panel, drone, director);
             BuildSettings(panel, drone);
+            BuildStickHud(panel, drone);
             BuildWindsock(drone);
         }
 
@@ -101,6 +103,8 @@ namespace FlyZone.EditorTools
         const string HudUxmlPath = "Assets/_Project/Art/UI/MissionHud.uxml";
         const string PreflightUxmlPath = "Assets/_Project/Art/UI/Preflight.uxml";
         const string SettingsUxmlPath = "Assets/_Project/Art/UI/Settings.uxml";
+        const string StickHudUxmlPath = "Assets/_Project/Art/UI/StickHud.uxml";
+        internal const string StickHudObjectName = "StickHud";
         internal const string SettingsObjectName = "Settings";
         internal const string PreflightObjectName = "Preflight";
         const string ThemePath = "Assets/_Project/Art/UI/Hangar.tss";
@@ -203,6 +207,18 @@ namespace FlyZone.EditorTools
             document.visualTreeAsset = tree;
             document.sortingOrder = 2;
             settings.AddComponent<SettingsPresenter>().Configure(drone.GetComponent<FlightInput>());
+        }
+
+        private static void BuildStickHud(PanelSettings panel, GameObject drone)
+        {
+            var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(StickHudUxmlPath);
+            if (!tree) throw new IOException($"Missing {StickHudUxmlPath}.");
+
+            var sticks = new GameObject(StickHudObjectName);
+            var document = sticks.AddComponent<UIDocument>();
+            document.panelSettings = panel;
+            document.visualTreeAsset = tree;
+            sticks.AddComponent<StickHudPresenter>().Configure(drone.GetComponent<DronePilot>());
         }
 
         private static void BuildCameraRig(GameObject drone, CinemachineBrain brain)

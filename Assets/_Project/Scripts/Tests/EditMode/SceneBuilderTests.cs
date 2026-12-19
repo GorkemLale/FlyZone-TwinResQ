@@ -306,6 +306,7 @@ namespace FlyZone.Tests.EditMode
                 GameplaySceneBuilder.PreflightObjectName,
                 GameplaySceneBuilder.WindsockName,
                 GameplaySceneBuilder.SettingsObjectName,
+                GameplaySceneBuilder.StickHudObjectName,
             }));
 
             GameObject droneSpawn = FindRoot(reopened, "DroneSpawn");
@@ -367,6 +368,15 @@ namespace FlyZone.Tests.EditMode
             Assert.That(settingsDocument.sortingOrder, Is.GreaterThan(preflightDocument.sortingOrder));
             Assert.That(new SerializedObject(settingsGo.GetComponent<FlyZone.UI.Missions.SettingsPresenter>()).FindProperty("drone").objectReferenceValue,
                 Is.EqualTo(droneGo.GetComponent<FlyZone.Drone.Input.FlightInput>()));
+
+            // The on-screen sticks share the HUD panel and read the drone's pilot.
+            GameObject sticksGo = FindRoot(reopened, GameplaySceneBuilder.StickHudObjectName);
+            var sticksDocument = sticksGo.GetComponent<UnityEngine.UIElements.UIDocument>();
+            Assert.That(sticksDocument.visualTreeAsset, Is.Not.Null);
+            Assert.That(sticksDocument.panelSettings, Is.EqualTo(document.panelSettings));
+            Assert.That(sticksDocument.sortingOrder, Is.LessThan(preflightDocument.sortingOrder), "the check and the menu draw over the sticks");
+            Assert.That(new SerializedObject(sticksGo.GetComponent<FlyZone.UI.Flight.StickHudPresenter>()).FindProperty("drone").objectReferenceValue,
+                Is.EqualTo(droneGo.GetComponent<FlyZone.Drone.DronePilot>()));
 
             // The windsock shows the flyable drone's wind.
             GameObject windsockGo = FindRoot(reopened, GameplaySceneBuilder.WindsockName);

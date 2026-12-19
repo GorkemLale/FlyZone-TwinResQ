@@ -1,0 +1,135 @@
+#stick-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+#stick-hud {
+    position: absolute;
+    bottom: 28px;
+    left: 0;
+    right: 0;
+    align-items: center;
+}
+
+#stick-hud.is-disarmed .stick-dot {
+    background-color: #8fa6b6;
+}
+
+.stick-row {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 14px 18px 10px 18px;
+    background-color: rgba(12, 29, 43, 0.72);
+    border-radius: 14px;
+}
+
+.stick {
+    align-items: center;
+}
+
+.stick-box {
+    width: 128px;
+    height: 128px;
+    border-radius: 12px;
+    border-width: 2px;
+    border-color: rgba(242, 248, 252, 0.45);
+    background-color: rgba(242, 248, 252, 0.06);
+    overflow: hidden;
+}
+
+.cross-h {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 50%;
+    height: 1px;
+    background-color: rgba(242, 248, 252, 0.25);
+}
+
+.cross-v {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 50%;
+    width: 1px;
+    background-color: rgba(242, 248, 252, 0.25);
+}
+
+.stick-dot {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    margin-left: -11px;
+    margin-top: -11px;
+    border-radius: 11px;
+    background-color: #f5a524;
+    border-width: 2px;
+    border-color: #ffffff;
+}
+
+.stick-label {
+    color: #f2f8fc;
+    font-size: 15px;
+    margin-top: 6px;
+    -unity-text-align: middle-center;
+}
+
+.throttle {
+    align-items: center;
+    margin: 0 22px;
+}
+
+#throttle-bar {
+    width: 26px;
+    height: 128px;
+    border-radius: 6px;
+    border-width: 2px;
+    border-color: rgba(242, 248, 252, 0.45);
+    background-color: rgba(242, 248, 252, 0.06);
+}
+
+#throttle-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0;
+    border-radius: 4px;
+    background-color: #54e18a;
+}
+
+#hover-line {
+    position: absolute;
+    left: -6px;
+    right: -6px;
+    height: 3px;
+    margin-bottom: -1px;
+    background-color: #ffffff;
+}
+
+#hover-label {
+    position: absolute;
+    left: 38px;
+    top: -9px;
+    font-size: 12px;
+    color: #ffffff;
+    padding: 0;
+    margin: 0;
+}
+
+#stick-tag {
+    color: #0c1d2b;
+    background-color: #8fa6b6;
+    font-size: 14px;
+    -unity-font-style: bold;
+    padding: 3px 10px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+}
+
+#stick-tag.is-assist {
+    background-color: #54e18a;
+}
