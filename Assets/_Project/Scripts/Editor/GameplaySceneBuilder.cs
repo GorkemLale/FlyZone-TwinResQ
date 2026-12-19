@@ -66,36 +66,74 @@ namespace FlyZone.EditorTools
         const float WindsockLengthM = 1.8f;
         const int WindsockBands = 5;
 
-        /// <summary>A mast with an orange and white sock that shows the wind acting on the drone.</summary>
-        private static void BuildWindsock(GameObject drone)
+        internal const float WindsockMastRadiusM = 0.03f;
+        internal const float WindsockRingRadiusM = 0.225f;
+        // The arm holds the ring this far from the mast axis, so the sock never touches the mast.
+        internal const float WindsockArmM = 0.34f;
+        internal const string WindsockSwivelName = "Swivel";
+
+        /// <summary>
+        /// A mast with an orange and white sock that shows the wind acting on the drone. As on an airfield frame, a
+        /// swivel at the mast top carries an arm with a rigid ring hanging from it; the sock is a chain of tapering
+        /// bands, each on its own joint, so it can curl like fabric.
+        /// </summary>
+        internal static GameObject BuildWindsock(GameObject drone)
         {
             var root = new GameObject(WindsockName);
             root.transform.position = TrainingFieldLayout.WindsockPosition;
 
             TrainingFieldPropBuilder.Cylinder("Mast", root.transform, new Vector3(0f, WindsockMastHeightM * 0.5f, 0f),
-                new Vector3(0.06f, WindsockMastHeightM * 0.5f, 0.06f), M.Metal);
+                new Vector3(WindsockMastRadiusM * 2f, WindsockMastHeightM * 0.5f, WindsockMastRadiusM * 2f), M.Metal);
             TrainingFieldPropBuilder.Cylinder("Base", root.transform, new Vector3(0f, 0.05f, 0f),
                 new Vector3(0.4f, 0.05f, 0.4f), M.Concrete);
 
-            var pivot = new GameObject("SockPivot").transform;
-            pivot.SetParent(root.transform, false);
-            pivot.localPosition = new Vector3(0f, WindsockMastHeightM, 0f);
-            pivot.localRotation = Quaternion.Euler(75f, 0f, 0f);
-
-            TrainingFieldPropBuilder.Cylinder("Ring", pivot, Vector3.zero, new Vector3(0.47f, 0.01f, 0.47f), M.MetalDark, collider: false)
+            var swivel = new GameObject(WindsockSwivelName).transform;
+            swivel.SetParent(root.transform, false);
+            swivel.localPosition = new Vector3(0f, WindsockMastHeightM, 0f);
+            TrainingFieldPropBuilder.Cylinder("Cap", swivel, new Vector3(0f, 0.03f, 0f), new Vector3(0.09f, 0.04f, 0.09f), M.MetalDark, collider: false);
+            TrainingFieldPropBuilder.Cylinder("Arm", swivel, new Vector3(0f, 0.02f, WindsockArmM * 0.5f),
+                    new Vector3(0.035f, WindsockArmM * 0.5f, 0.035f), M.MetalDark, collider: false)
                 .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
 
-            // Five tapering bands along +Z, orange and white like an airfield sock.
-            float band = WindsockLengthM / WindsockBands;
-            for (int i = 0; i < WindsockBands; i++)
+            // The ring hangs from the arm's end: its top touches the arm, its plane faces downwind.
+            var mouth = new Vector3(0f, 0.02f - WindsockRingRadiusM, WindsockArmM);
+            // An open hoop of short bars, so the sock's mouth stays open (a flat cylinder would cap it like a lid).
+            var ring = new GameObject("Ring").transform;
+            ring.SetParent(swivel, false);
+            ring.localPosition = mouth;
+            const int hoopBars = 16;
+            float bar = 2f * Mathf.PI * WindsockRingRadiusM / hoopBars * 1.08f;
+            for (int i = 0; i < hoopBars; i++)
             {
-                float diameter = Mathf.Lerp(0.45f, 0.22f, (i + 0.5f) / WindsockBands);
-                var segment = TrainingFieldPropBuilder.Cylinder($"Band{i + 1}", pivot, new Vector3(0f, 0f, (i + 0.5f) * band),
-                    new Vector3(diameter, band * 0.5f, diameter), i % 2 == 0 ? M.SafetyOrange : M.PaintWhite, collider: false);
-                segment.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                float angle = i * 360f / hoopBars;
+                Vector3 at = Quaternion.Euler(0f, 0f, angle) * new Vector3(WindsockRingRadiusM, 0f, 0f);
+                TrainingFieldPropBuilder.Box($"Hoop{i + 1}", ring, at, new Vector3(0.016f, bar, 0.02f), M.MetalDark, collider: false)
+                    .transform.localRotation = Quaternion.Euler(0f, 0f, angle);
             }
 
-            root.AddComponent<Windsock>().Configure(drone.GetComponent<QuadBody>(), pivot);
+            // Five tapering bands, orange and white like an airfield sock, each on a joint at the end of the last.
+            float band = WindsockLengthM / WindsockBands;
+            var joints = new Transform[WindsockBands];
+            var bands = new Transform[WindsockBands];
+            Transform parent = swivel;
+            for (int i = 0; i < WindsockBands; i++)
+            {
+                var joint = new GameObject($"Joint{i + 1}").transform;
+                joint.SetParent(parent, false);
+                joint.localPosition = i == 0 ? mouth : new Vector3(0f, 0f, band);
+                float diameter = Mathf.Lerp(WindsockRingRadiusM * 2f, 0.22f, (i + 0.5f) / WindsockBands);
+                var segment = TrainingFieldPropBuilder.Cylinder($"Band{i + 1}", joint, new Vector3(0f, 0f, band * 0.5f),
+                    new Vector3(diameter, band * 0.5f, diameter), i % 2 == 0 ? M.SafetyOrange : M.PaintWhite, collider: false);
+                segment.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                joints[i] = joint;
+                bands[i] = segment.transform;
+                parent = joint;
+            }
+
+            var windsock = root.AddComponent<Windsock>();
+            windsock.Configure(drone != null ? drone.GetComponent<QuadBody>() : null, swivel, joints, bands, band);
+            windsock.Pose(windsock.LimpDroop, windsock.LimpLength); // the scene opens with the sock hanging limp
+            return root;
         }
 
         internal const string MockDroneName = "MockDrone";

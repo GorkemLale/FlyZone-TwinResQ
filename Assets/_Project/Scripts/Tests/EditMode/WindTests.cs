@@ -1,3 +1,4 @@
+using System.Linq;
 using FlyZone.Drone;
 using NUnit.Framework;
 using UnityEngine;
@@ -116,6 +117,79 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(1f, WindsockMath.Extension(20f, 7.7f));
             Assert.AreEqual(0f, WindsockMath.Extension(float.NaN, 7.7f));
         }
+
+        // #110: the droop is shared along the sock like fabric.
+        [Test]
+        public void TheSockCurlsAlongItsJointsAndTheTailEndsAtTheFullDroop()
+        {
+            float sum = 0f, previous = float.MaxValue;
+            for (int i = 0; i < 5; i++)
+            {
+                float pitch = WindsockMath.JointPitch(85f, i, 5);
+                Assert.Greater(pitch, 0f);
+                Assert.Less(pitch, previous, "each joint bends a little less than the one before");
+                previous = pitch;
+                sum += pitch;
+            }
+            Assert.AreEqual(85f, sum, 1e-3f, "the tail hangs at the full droop");
+            Assert.AreEqual(85f * 6f / 20f, WindsockMath.JointPitch(85f, 0, 5), 1e-4f);
+            Assert.AreEqual(0f, WindsockMath.JointPitch(85f, 5, 5), "outside the chain");
+            Assert.AreEqual(0f, WindsockMath.JointPitch(85f, 0, 0));
+            Assert.AreEqual(85f, WindsockMath.Droop(0f, 7.7f, 85f, 4f));
+            Assert.AreEqual(4f, WindsockMath.Droop(20f, 7.7f, 85f, 4f));
+        }
+
+        // #110: the mast never runs through the sock, at any heading, droop or length.
+        [Test]
+        public void TheSockAndItsRingStayClearOfTheMast()
+        {
+            GameObject root = FlyZone.EditorTools.GameplaySceneBuilder.BuildWindsock(null);
+            try
+            {
+                var windsock = root.GetComponent<Windsock>();
+                Transform mast = root.transform.Find("Mast");
+                float mastRadius = FlyZone.EditorTools.GameplaySceneBuilder.WindsockMastRadiusM;
+                float mastTop = mast.position.y + mast.lossyScale.y;
+                Transform ring = windsock.Swivel.Find("Ring");
+                Assert.Greater(Horizontal(ring.position - mast.position), mastRadius + .2f, "the ring hangs clear of the mast");
+                Assert.AreEqual(16, ring.childCount, "an open hoop, not a lid over the mouth");
+                foreach (Transform hoop in ring)
+                    Assert.Greater(Horizontal(hoop.position - mast.position), mastRadius + .2f);
+
+                foreach (float yaw in new[] { 0f, 90f, 200f })
+                foreach (float droop in new[] { 0f, 40f, 85f, 90f })
+                foreach (float length in new[] { .7f, 1f })
+                {
+                    windsock.Swivel.rotation = Quaternion.Euler(0f, yaw, 0f);
+                    windsock.Pose(droop, length);
+                    for (int i = 1; i <= 5; i++)
+                    {
+                        Transform band = windsock.Swivel.GetComponentsInChildren<Transform>().First(t => t.name == $"Band{i}");
+                        float radius = band.lossyScale.x * .5f;
+                        // Sample the band's axis (a cylinder's local Y, half-length = scale.y) and its rim.
+                        for (float s = -1f; s <= 1.001f; s += .25f)
+                        {
+                            Vector3 p = band.position + band.up * (band.lossyScale.y * s);
+                            if (p.y - radius > mastTop) continue;
+                            float clear = Horizontal(p - mast.position) - radius - mastRadius;
+                            Assert.Greater(clear, 0f, $"Band{i} touches the mast at yaw {yaw}, droop {droop}, length {length}");
+                        }
+                    }
+                }
+
+                windsock.Pose(85f, .7f);
+                Transform tail = windsock.Swivel.GetComponentsInChildren<Transform>().First(t => t.name == "Band5");
+                Assert.Less(tail.up.y, -.9f, "limp, the tail hangs nearly straight down");
+                windsock.Pose(4f, 1f);
+                Assert.AreEqual(0f, tail.up.y, .1f, "in a full wind the sock is nearly level");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        static float Horizontal(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
         [Test]
         public void WindTunablesHaveDefaultsAndValidRanges()

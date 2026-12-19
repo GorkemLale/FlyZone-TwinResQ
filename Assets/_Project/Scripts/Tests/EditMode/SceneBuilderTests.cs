@@ -398,7 +398,9 @@ namespace FlyZone.Tests.EditMode
             GameObject windsockGo = FindRoot(reopened, GameplaySceneBuilder.WindsockName);
             var windsock = new SerializedObject(windsockGo.GetComponent<FlyZone.Drone.Windsock>());
             Assert.That(windsock.FindProperty("source").objectReferenceValue, Is.EqualTo(droneGo.GetComponent<FlyZone.Drone.QuadBody>()));
-            Assert.That(windsock.FindProperty("sock").objectReferenceValue, Is.EqualTo(windsockGo.transform.Find("SockPivot")));
+            Assert.That(windsock.FindProperty("swivel").objectReferenceValue, Is.EqualTo(windsockGo.transform.Find(GameplaySceneBuilder.WindsockSwivelName)));
+            Assert.That(windsock.FindProperty("joints").arraySize, Is.EqualTo(5));
+            Assert.That(windsock.FindProperty("bands").arraySize, Is.EqualTo(5));
             Assert.That(windsockGo.transform.position, Is.EqualTo(TrainingFieldLayout.WindsockPosition));
 
             Assert.That(FindComponentsInScene<Light>(reopened), Is.Empty);

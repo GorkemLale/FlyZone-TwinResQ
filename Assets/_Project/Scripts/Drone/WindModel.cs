@@ -113,5 +113,21 @@ namespace FlyZone.Drone
             float droop = Mathf.Lerp(limpDroopDegrees, fullDroopDegrees, Extension(horizontal.magnitude, fullSpeed));
             return heading * Quaternion.Euler(droop, 0f, 0f);
         }
+
+        /// <summary>Droop in degrees below level for a horizontal wind of <paramref name="speed"/> m/s.</summary>
+        public static float Droop(float speed, float fullSpeed, float limpDroopDegrees, float fullDroopDegrees) =>
+            Mathf.Lerp(limpDroopDegrees, fullDroopDegrees, Extension(speed, fullSpeed));
+
+        /// <summary>
+        /// Bend at joint <paramref name="index"/> of a sock made of <paramref name="count"/> bands, so the droop is shared
+        /// along it like fabric: the joints bend in the ratio n+1 : n : … : 2, each a little less than the one before,
+        /// and the tail ends at the full <paramref name="droopDegrees"/>. Limp, the sock curls down from its ring;
+        /// in a full wind it is nearly straight.
+        /// </summary>
+        public static float JointPitch(float droopDegrees, int index, int count)
+        {
+            if (count <= 0 || index < 0 || index >= count) return 0f;
+            return droopDegrees * (count + 1 - index) / (count * (count + 3) * 0.5f);
+        }
     }
 }
