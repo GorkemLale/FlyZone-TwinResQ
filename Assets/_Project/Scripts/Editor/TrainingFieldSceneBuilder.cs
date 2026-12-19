@@ -174,8 +174,8 @@ namespace FlyZone.EditorTools
             TrainingFieldPropBuilder.Box("Apron", pad, new Vector3(0f, apronTop * 0.5f, 0f),
                 new Vector3(apron, apronTop, apron), M.Concrete, collider: false);
 
-            // H and border painted on the pad top.
-            const float paint = 0.006f;
+            // H and border painted on the pad top, thin enough that a 5-inch drone lying on its arms does not sink in.
+            const float paint = 0.002f;
             float y = TrainingFieldLayout.LandingPadHeight + paint * 0.5f;
             float size = TrainingFieldLayout.LandingPadSize;
             TrainingFieldPropBuilder.Box("Marking_H_Left", pad, new Vector3(-0.38f, y, 0f), new Vector3(0.18f, paint, 1.1f), M.PaintWhite, collider: false);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Core.Rules;
 using FlyZone.EditorTools;
 using FlyZone.Hangar.Bench;
@@ -47,7 +48,7 @@ namespace FlyZone.Tests.EditMode
         }
 
         /// <summary>Union of a mount's active renderers in drone millimetres; body only, or accessories only.</summary>
-        public static Bounds? Box(BenchMount m, bool accessories = false, string named = null)
+        public static Bounds? Box(PartMount m, bool accessories = false, string named = null)
         {
             var drone = m.mount.parent;
             Bounds? box = null;
@@ -103,7 +104,7 @@ namespace FlyZone.Tests.EditMode
             created.Clear();
         }
 
-        IEnumerable<BenchMount> Shown(string slot) =>
+        IEnumerable<PartMount> Shown(string slot) =>
             bench.Mounts.Where(m => m.slot == slot && m.mount.GetComponentsInChildren<Renderer>().Length > 0);
 
         Bounds[] FramePieces(string name) => bench.Mounts.Single(m => m.slot == "frame").mount
@@ -239,7 +240,7 @@ namespace FlyZone.Tests.EditMode
             Mathf.Min(a.max.y, b.max.y) - Mathf.Max(a.min.y, b.min.y) > tolerance &&
             Mathf.Min(a.max.z, b.max.z) - Mathf.Max(a.min.z, b.min.z) > tolerance;
 
-        IEnumerable<Bounds> Pieces(BenchMount m)
+        IEnumerable<Bounds> Pieces(PartMount m)
         {
             var drone = m.mount.parent;
             return m.mount.GetComponentsInChildren<Renderer>()

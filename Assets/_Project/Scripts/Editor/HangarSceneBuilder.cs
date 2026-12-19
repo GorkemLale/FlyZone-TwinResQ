@@ -97,6 +97,7 @@ namespace FlyZone.EditorTools
             }
 
             var (bench, benchView, benchFocus) = HangarBenchBuilder.Build(parts, benchTop, benchLegs, View);
+            HangarBenchBuilder.SaveDronePrefab(bench);
             HangarLook.BenchProps(bench.transform, HangarBenchBuilder.TableHeight);
             var controller = camera.gameObject.AddComponent<HangarCameraController>();
             controller.Configure(settings, overview, stands, views, benchView);

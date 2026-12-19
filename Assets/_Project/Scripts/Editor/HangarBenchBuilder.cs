@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Core.Rules;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Parts;
@@ -107,15 +108,53 @@ namespace FlyZone.EditorTools
             var bench = root.AddComponent<AssemblyBench>();
             Table(root.transform, tableTop, legs);
 
-            var drone = new GameObject("Drone").transform;
-            drone.SetParent(root.transform, false);
+            var drone = Drone(parts);
+            drone.transform.SetParent(root.transform, false);
             // The drone's origin on the table top; the bench lifts it onto its lowest point (AssemblyBench).
-            drone.localPosition = Vector3.up * TableHeight;
+            drone.transform.localPosition = Vector3.up * TableHeight;
+
+            bench.Configure(drone, StartFrameId);
+            _ = bench.Build; // parse once so the saved scene shows the start state
+            // A low view that fills the space right of the bench panel with the drone (it stands about
+            // 0.5 m tall with a mission payload, its centre near 0.2 m above the table).
+            var rotation = Quaternion.Euler(24, -28, 0);
+            var centre = root.transform.position + Vector3.up * (TableHeight + BenchViewCentreM);
+            var camera = view("Bench View", centre - rotation * Vector3.forward * 3 - rotation * Vector3.right * BenchViewShiftM,
+                rotation, BenchViewSize);
+            // The close-up BenchFocus aims at the newest part when the bench opens.
+            var focus = view("Bench Focus View", camera.transform.position, rotation, BenchViewSize);
+            return (bench, camera, focus);
+        }
+
+        internal const string DronePrefabPath = "Assets/_Project/Prefabs/Drone/BuiltDrone.prefab";
+
+        /// <summary>
+        /// Saves the bench drone as the prefab the flying drone wears (#118) and leaves the bench with an instance of
+        /// it, so both always show the same models.
+        /// </summary>
+        internal static void SaveDronePrefab(AssemblyBench bench)
+        {
+            var drone = bench.Mounts[0].mount.parent.gameObject;
+            PrefabUtility.SaveAsPrefabAssetAndConnect(drone, DronePrefabPath, InteractionMode.AutomatedAction, out bool saved);
+            if (!saved) throw new System.IO.IOException($"Could not save {DronePrefabPath}");
+        }
+
+        /// <summary>The saved bench drone; the Hangar builder makes it.</summary>
+        internal static DroneBuildView DronePrefab()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<DroneBuildView>(DronePrefabPath);
+            return prefab ? prefab : throw new System.IO.FileNotFoundException("Run FlyZone/Build/Hangar Scene first.", DronePrefabPath);
+        }
+
+        // The drone with every part of the catalog on its mounts, hidden until a build shows them.
+        static DroneBuildView Drone(PartDefinition[] parts)
+        {
+            var drone = new GameObject("Drone").transform;
             drone.localScale = Vector3.one * .001f;
 
             var bySlot = parts.ToDictionary(p => p.data.slot);
             var catalog = Catalog.Parse(CatalogAsset().text, gameNames: true);
-            var mounts = new List<BenchMount>();
+            var mounts = new List<PartMount>();
             int n = 0;
             var arms = new Dictionary<string, int>();
             foreach (var (slot, at, turn, anchor) in Layout())
@@ -132,13 +171,13 @@ namespace FlyZone.EditorTools
                 var (visual, top) = Visual(mount, "Visual", part, turn, anchor, clockwise);
                 // Every other part of the slot is built by the same model code, with its own look.
                 var variants = catalog.Parts
-                    .Where(p => p.Slot == slot && p.Id != part.id && slot != "frame" && !BenchScale.IsStackBoard(p))
+                    .Where(p => p.Slot == slot && p.Id != part.id && slot != "frame" && !PartScale.IsStackBoard(p))
                     .Select(p =>
                     {
                         // No published size, and the model does not know it either: scaled as the mass suggests.
-                        float scale = HasSize(p) || HangarPartModels.HasOwnModels(slot) || HangarPartModels.StatorSize(p).HasValue ? 1 : BenchScale.Of(p, catalog.Parts.First(q => q.Id == part.id)).x;
+                        float scale = HasSize(p) || HangarPartModels.HasOwnModels(slot) || HangarPartModels.StatorSize(p).HasValue ? 1 : PartScale.Of(p, catalog.Parts.First(q => q.Id == part.id)).x;
                         var (own, ownTop) = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor, clockwise, scale);
-                        return new BenchVariant { partId = p.Id, visual = own, topMm = ownTop };
+                        return new PartVariant { partId = p.Id, visual = own, topMm = ownTop };
                     })
                     // FPV frames have their own model, at real size (no landing gear, flat plates).
                     .Concat(catalog.Parts
@@ -146,11 +185,11 @@ namespace FlyZone.EditorTools
                         .Select(p =>
                         {
                             var (own, ownTop) = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor);
-                            return new BenchVariant { partId = p.Id, visual = own, topMm = ownTop, fpvLayout = true };
+                            return new PartVariant { partId = p.Id, visual = own, topMm = ownTop, fpvLayout = true, centreMm = SourceOneSpec.DeckTop };
                         }))
                     .ToArray();
                 foreach (var v in variants) v.visual.SetActive(false);
-                mounts.Add(new BenchMount
+                mounts.Add(new PartMount
                 {
                     slot = slot, mount = mount, visual = visual, basePosition = at, referenceId = part.id, variants = variants,
                     topMm = top, hasFpvPosition = fpv.HasValue, fpvPosition = fpv?.at ?? Vector3.zero,
@@ -165,7 +204,7 @@ namespace FlyZone.EditorTools
                     Vector2.Distance(new Vector2(m.basePosition.x, m.basePosition.z), new Vector2(prop.basePosition.x, prop.basePosition.z)) < 1);
             // A 4-in-1 ESC is one board on the bottom plate, between the plates, behind the FPV camera, its
             // leads to the rear (on a small frame the camera reaches back towards the middle).
-            var board = catalog.Parts.FirstOrDefault(BenchScale.IsStackBoard);
+            var board = catalog.Parts.FirstOrDefault(PartScale.IsStackBoard);
             if (board != null)
             {
                 var mount = new GameObject($"Mount_esc_{n++}_stack").transform;
@@ -175,24 +214,16 @@ namespace FlyZone.EditorTools
                 var data = Data(board);
                 data.slot = HangarPartModels.EscStackModel;
                 var (visual, top) = Visual(mount, "Visual", data, Quaternion.Euler(0, 180, 0), Anchor.Sit);
-                mounts.Add(new BenchMount
+                mounts.Add(new PartMount
                 {
                     slot = "esc", mount = mount, visual = visual, basePosition = at, referenceId = board.Id, topMm = top, stack = true,
                     hasFpvPosition = true, fpvPosition = new Vector3(0, SourceOneSpec.DeckTop, FpvStackZ),
                 });
             }
 
-            bench.Configure(CatalogAsset(), mounts.ToArray(), StartFrameId);
-            _ = bench.Build; // parse once so the saved scene shows the start state
-            // A low view that fills the space right of the bench panel with the drone (it stands about
-            // 0.5 m tall with a mission payload, its centre near 0.2 m above the table).
-            var rotation = Quaternion.Euler(24, -28, 0);
-            var centre = root.transform.position + Vector3.up * (TableHeight + BenchViewCentreM);
-            var camera = view("Bench View", centre - rotation * Vector3.forward * 3 - rotation * Vector3.right * BenchViewShiftM,
-                rotation, BenchViewSize);
-            // The close-up BenchFocus aims at the newest part when the bench opens.
-            var focus = view("Bench Focus View", camera.transform.position, rotation, BenchViewSize);
-            return (bench, camera, focus);
+            var built = drone.gameObject.AddComponent<DroneBuildView>();
+            built.Configure(CatalogAsset(), mounts.ToArray(), ArmY);
+            return built;
         }
 
         // Builds a part's model on a mount: centred on its body (wires and other accessories left out, so a

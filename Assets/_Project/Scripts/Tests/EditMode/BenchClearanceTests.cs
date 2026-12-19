@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Core.Rules;
 using FlyZone.EditorTools;
 using FlyZone.Hangar.Bench;
@@ -34,7 +35,7 @@ namespace FlyZone.Tests.EditMode
         void Expect(bool ok, string what) { if (!ok) problems.Add(what); }
         void Report() => Assert.IsEmpty(problems, $"{problems.Count} problems:\n" + string.Join("\n", problems));
 
-        BenchMount Shown(string slot) =>
+        PartMount Shown(string slot) =>
             bench.Mounts.Single(m => m.slot == slot && m.mount.GetComponentsInChildren<Renderer>().Length > 0);
 
         IEnumerable<Part> Gimbals => bench.Catalog.Parts.Where(p => p.Slot == "gimbalCamera");

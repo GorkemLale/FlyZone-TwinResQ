@@ -2,14 +2,14 @@ using System;
 using FlyZone.Core.Rules;
 using UnityEngine;
 
-namespace FlyZone.Hangar.Bench
+namespace FlyZone.Core
 {
     /// <summary>
-    /// How much bigger or smaller a variant looks than the bench's reference model, from catalog data only:
+    /// How much bigger or smaller a variant looks than the reference model, from catalog data only:
     /// the wheelbase for frames, the diameter for propellers, the dimensions when both parts have them,
     /// otherwise the cube root of the mass ratio (same density). With neither, the reference size (scale 1).
     /// </summary>
-    public static class BenchScale
+    public static class PartScale
     {
         /// <summary>Frame size ratio from the wheelbase; also moves the motor, ESC and propeller mounts.</summary>
         public static float Frame(Part variant, Part reference) =>

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Core.Rules;
 using FlyZone.EditorTools;
 using FlyZone.Hangar.Bench;
@@ -101,7 +102,7 @@ namespace FlyZone.Tests.EditMode
 
         bool Put(string slot, string id) => bench.Build[slot] == id || bench.Install(slot, id);
 
-        BenchMount[] Shown(string slot) =>
+        PartMount[] Shown(string slot) =>
             bench.Mounts.Where(m => m.slot == slot && m.mount.GetComponentsInChildren<Renderer>().Length > 0).ToArray();
 
         [Test]

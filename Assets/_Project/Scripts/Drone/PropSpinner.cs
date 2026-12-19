@@ -22,7 +22,7 @@ namespace FlyZone.Drone
         internal GameObject[] Blades => blades;
         internal GameObject[] Discs => discs;
 
-        /// <summary>Points the spinner at another set of rotors (the visual of another frame, <see cref="FrameVisualSwitch"/>).</summary>
+        /// <summary>Points the spinner at another set of rotors (the drone built on the bench, <see cref="BuiltDroneVisual"/>).</summary>
         public void Bind(Transform[] rotorSet, GameObject[] bladeSet, GameObject[] discSet)
         {
             rotors = rotorSet ?? new Transform[4];

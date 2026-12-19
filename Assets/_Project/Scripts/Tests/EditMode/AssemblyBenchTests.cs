@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Core.Rules;
 using FlyZone.EditorTools;
 using FlyZone.Hangar.Bench;
@@ -110,14 +111,14 @@ namespace FlyZone.Tests.EditMode
         public void VariantScaleFollowsTheCatalogAndUnknownSizesFollowTheMass()
         {
             Part P(string id) => catalog.Parts.Single(p => p.Id == id);
-            Assert.AreEqual(500f / 550f, BenchScale.Frame(P("holybro-x500-v2"), P("readytosky-zd550")), 1e-5f);
-            var prop = BenchScale.Of(P("apc-10x4-5-mr"), P("tmotor-p14x4-8-cf"));
+            Assert.AreEqual(500f / 550f, PartScale.Frame(P("holybro-x500-v2"), P("readytosky-zd550")), 1e-5f);
+            var prop = PartScale.Of(P("apc-10x4-5-mr"), P("tmotor-p14x4-8-cf"));
             Assert.AreEqual(10f / 14f, prop.x, 1e-5f);
             Assert.AreEqual(1f, prop.y);
             // No size in the catalog: same density as the reference, so length scales with the cube root of the mass.
-            Assert.AreEqual(Mathf.Pow(436.5f / 1517, 1f / 3), BenchScale.Of(P("tattu-5200mah-4s-35c"), P("tattu-10000mah-6s-25c")).x, 1e-4f);
-            Assert.AreEqual(Vector3.one, BenchScale.Of(P("holybro-m9n-gps-v2"), P("holybro-m10-gps-v2")), "same size in the catalog");
-            Assert.AreEqual(Vector3.one, BenchScale.Of(P("holybro-blheli-s-20a"), P("tmotor-air-40a")), "neither size nor mass known");
+            Assert.AreEqual(Mathf.Pow(436.5f / 1517, 1f / 3), PartScale.Of(P("tattu-5200mah-4s-35c"), P("tattu-10000mah-6s-25c")).x, 1e-4f);
+            Assert.AreEqual(Vector3.one, PartScale.Of(P("holybro-m9n-gps-v2"), P("holybro-m10-gps-v2")), "same size in the catalog");
+            Assert.AreEqual(Vector3.one, PartScale.Of(P("holybro-blheli-s-20a"), P("tmotor-air-40a")), "neither size nor mass known");
         }
     }
 
@@ -212,7 +213,7 @@ namespace FlyZone.Tests.EditMode
             { "battery", "flightController", "camera", "receiver", "companionComputer", "gnss", "gimbalCamera", "lidar" };
 
         // Active renderers of one mount, as boxes in drone millimetres.
-        IEnumerable<Bounds> Boxes(BenchMount m)
+        IEnumerable<Bounds> Boxes(PartMount m)
         {
             var drone = m.mount.parent;
             foreach (var r in m.mount.GetComponentsInChildren<Renderer>())
