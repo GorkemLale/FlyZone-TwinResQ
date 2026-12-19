@@ -1,0 +1,26 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Preflight.uss" />
+    <ui:VisualElement name="preflight-root" picking-mode="Ignore">
+        <ui:VisualElement name="preflight">
+            <ui:VisualElement name="preflight-head">
+                <ui:Label name="preflight-title" text="PRE-FLIGHT CHECK" />
+                <ui:VisualElement name="preflight-steps" />
+            </ui:VisualElement>
+            <ui:VisualElement name="preflight-main">
+                <ui:VisualElement name="preflight-diagram-slot" />
+                <ui:VisualElement name="preflight-text">
+                    <ui:Label name="preflight-heading" />
+                    <ui:Label name="preflight-body-text" />
+                    <ui:VisualElement name="preflight-legend">
+                        <ui:VisualElement class="swatch swatch-cw" />
+                        <ui:Label name="legend-cw" text="clockwise" />
+                        <ui:VisualElement class="swatch swatch-ccw" />
+                        <ui:Label name="legend-ccw" text="anticlockwise" />
+                    </ui:VisualElement>
+                    <ui:Label name="preflight-hint" />
+                    <ui:Button name="preflight-action" text="OK" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

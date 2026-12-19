@@ -17,8 +17,14 @@ namespace FlyZone.Core
         public float ArmLengthM { get; }
         public IReadOnlyDictionary<string, string> Build { get; }
 
+        /// <summary>The battery's cell count in series (the "S" in 6S), or null when unknown.</summary>
+        public int? BatteryCells { get; }
+
+        /// <summary>The battery's capacity in mAh, or null when unknown.</summary>
+        public float? BatteryCapacityMah { get; }
+
         public DroneLoadout(float totalMassKg, float motorMaxThrustN, float armLengthM,
-            IReadOnlyDictionary<string, string> build)
+            IReadOnlyDictionary<string, string> build, int? batteryCells = null, float? batteryCapacityMah = null)
         {
             if (!(totalMassKg > 0)) throw new ArgumentOutOfRangeException(nameof(totalMassKg));
             if (!(motorMaxThrustN > 0)) throw new ArgumentOutOfRangeException(nameof(motorMaxThrustN));
@@ -27,6 +33,8 @@ namespace FlyZone.Core
             MotorMaxThrustN = motorMaxThrustN;
             ArmLengthM = armLengthM;
             Build = new Dictionary<string, string>(build ?? new Dictionary<string, string>());
+            BatteryCells = batteryCells > 0 ? batteryCells : null;
+            BatteryCapacityMah = batteryCapacityMah > 0 ? batteryCapacityMah : null;
         }
 
         /// <summary>Throttle fraction needed to hover with four motors: m·g / (4·T).</summary>

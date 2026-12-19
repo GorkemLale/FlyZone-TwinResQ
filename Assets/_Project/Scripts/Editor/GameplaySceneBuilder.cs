@@ -53,12 +53,15 @@ namespace FlyZone.EditorTools
             BuildCameraRig(drone, brain);
 
             MissionDirector director = BuildMission(drone);
-            BuildHud(director);
+            PanelSettings panel = BuildHud(director);
+            BuildPreflight(panel, drone, director);
         }
 
         internal const string MockDroneName = "MockDrone";
         internal const string PanelSettingsPath = "Assets/_Project/Settings/GameplayPanel.asset";
         const string HudUxmlPath = "Assets/_Project/Art/UI/MissionHud.uxml";
+        const string PreflightUxmlPath = "Assets/_Project/Art/UI/Preflight.uxml";
+        internal const string PreflightObjectName = "Preflight";
         const string ThemePath = "Assets/_Project/Art/UI/Hangar.tss";
 
         // The mission manager runs Training_01 against the flyable drone. Its "Use Mock Drone" box swaps in the
@@ -104,7 +107,7 @@ namespace FlyZone.EditorTools
             return mock;
         }
 
-        private static void BuildHud(MissionDirector director)
+        private static PanelSettings BuildHud(MissionDirector director)
         {
             var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(HudUxmlPath);
             var theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
@@ -130,6 +133,21 @@ namespace FlyZone.EditorTools
             document.panelSettings = panel;
             document.visualTreeAsset = tree;
             hud.AddComponent<MissionHudPresenter>().Configure(director);
+            return panel;
+        }
+
+        // The pre-flight check (propellers, battery, arm) holds the drone's arm switch until it is done.
+        private static void BuildPreflight(PanelSettings panel, GameObject drone, MissionDirector director)
+        {
+            var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(PreflightUxmlPath);
+            if (!tree) throw new IOException($"Missing {PreflightUxmlPath}.");
+
+            var preflight = new GameObject(PreflightObjectName);
+            var document = preflight.AddComponent<UIDocument>();
+            document.panelSettings = panel;
+            document.visualTreeAsset = tree;
+            document.sortingOrder = 1;
+            preflight.AddComponent<PreflightPresenter>().Configure(drone.GetComponent<FlightInput>(), director);
         }
 
         private static void BuildCameraRig(GameObject drone, CinemachineBrain brain)

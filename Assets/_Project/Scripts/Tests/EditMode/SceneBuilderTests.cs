@@ -303,6 +303,7 @@ namespace FlyZone.Tests.EditMode
                 "CameraRig",
                 "MissionManager",
                 "HUD",
+                GameplaySceneBuilder.PreflightObjectName,
             }));
 
             GameObject droneSpawn = FindRoot(reopened, "DroneSpawn");
@@ -344,6 +345,17 @@ namespace FlyZone.Tests.EditMode
             Assert.That(document.panelSettings, Is.Not.Null);
             Assert.That(new SerializedObject(hudGo.GetComponent<FlyZone.UI.Missions.MissionHudPresenter>())
                 .FindProperty("director").objectReferenceValue, Is.EqualTo(managerGo.GetComponent<FlyZone.Missions.MissionDirector>()));
+
+            // The pre-flight check shares the HUD panel and holds the drone's own arm switch.
+            GameObject preflightGo = FindRoot(reopened, GameplaySceneBuilder.PreflightObjectName);
+            var preflightDocument = preflightGo.GetComponent<UnityEngine.UIElements.UIDocument>();
+            Assert.That(preflightDocument.visualTreeAsset, Is.Not.Null);
+            Assert.That(preflightDocument.panelSettings, Is.EqualTo(document.panelSettings));
+            var preflight = new SerializedObject(preflightGo.GetComponent<FlyZone.UI.Missions.PreflightPresenter>());
+            Assert.That(preflight.FindProperty("drone").objectReferenceValue,
+                Is.EqualTo(droneGo.GetComponent<FlyZone.Drone.Input.FlightInput>()));
+            Assert.That(preflight.FindProperty("director").objectReferenceValue,
+                Is.EqualTo(managerGo.GetComponent<FlyZone.Missions.MissionDirector>()));
 
             Assert.That(FindComponentsInScene<Light>(reopened), Is.Empty);
         }

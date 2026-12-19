@@ -2,13 +2,16 @@ namespace FlyZone.Drone.Input
 {
     /// <summary>
     /// Tracks armed state and enforces the throttle-low arming guard.
-    /// Arming is allowed only when throttle is strictly below the configured threshold;
-    /// disarming is always permitted regardless of throttle.
+    /// Arming is allowed only when throttle is strictly below the configured threshold and the guard is not
+    /// <see cref="Locked"/>; disarming is always permitted regardless of throttle.
     /// </summary>
     public sealed class ArmGuard
     {
         /// <summary>Whether the aircraft is currently armed.</summary>
         public bool IsArmed { get; private set; }
+
+        /// <summary>While true, arming is refused (the pre-flight check is not finished). Disarming still works.</summary>
+        public bool Locked { get; set; }
 
         /// <summary>
         /// Returns true when both values are finite and <paramref name="throttle"/> is
@@ -23,7 +26,7 @@ namespace FlyZone.Drone.Input
 
         /// <summary>
         /// Attempts to arm at the given <paramref name="throttle"/>.
-        /// Returns true if already armed or arming succeeded; false if blocked by the guard.
+        /// Returns true if already armed or arming succeeded; false if blocked by the throttle or the lock.
         /// </summary>
         public bool TryArm(float throttle, float threshold)
         {
@@ -32,7 +35,7 @@ namespace FlyZone.Drone.Input
                 return true;
             }
 
-            if (!CanArm(throttle, threshold))
+            if (Locked || !CanArm(throttle, threshold))
             {
                 return false;
             }
@@ -57,7 +60,7 @@ namespace FlyZone.Drone.Input
 
         /// <summary>
         /// Toggles the armed state. Disarming always succeeds; arming requires throttle below
-        /// <paramref name="threshold"/>. Returns true if <see cref="IsArmed"/> changed.
+        /// <paramref name="threshold"/> and an unlocked guard. Returns true if <see cref="IsArmed"/> changed.
         /// </summary>
         public bool TryToggle(float throttle, float threshold)
         {

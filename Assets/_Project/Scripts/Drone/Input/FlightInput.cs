@@ -1,4 +1,5 @@
 using System;
+using FlyZone.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,8 +9,9 @@ namespace FlyZone.Drone.Input
     /// Thin MonoBehaviour that reads the <c>Flight</c> action map from an <see cref="InputActionAsset"/>,
     /// applies <see cref="InputCalibration"/> and <see cref="InputShaping"/>, enforces the
     /// <see cref="ArmGuard"/>, and exposes shaped axes and discrete button events for the flight model.
+    /// It is also the drone's <see cref="IDroneArming"/> switch for the pre-flight check.
     /// </summary>
-    public sealed class FlightInput : MonoBehaviour
+    public sealed class FlightInput : MonoBehaviour, IDroneArming
     {
         public const string ActionMapName = "Flight";
         public const string ThrottleActionName = "Throttle";
@@ -72,6 +74,13 @@ namespace FlyZone.Drone.Input
 
         /// <summary>Whether the aircraft is currently armed.</summary>
         public bool Armed => _armGuard.IsArmed;
+
+        /// <summary>While true the arm key does nothing (the pre-flight check is not finished).</summary>
+        public bool ArmingLocked
+        {
+            get => _armGuard.Locked;
+            set => _armGuard.Locked = value;
+        }
 
         /// <summary>Raised whenever <see cref="Armed"/> changes.</summary>
         public event Action<bool> ArmedChanged;
@@ -235,6 +244,19 @@ namespace FlyZone.Drone.Input
             Yaw = KeyboardFlightKeys.Merge(Yaw, _keys.Yaw);
             Pitch = KeyboardFlightKeys.Merge(Pitch, _keys.Pitch);
             Roll = KeyboardFlightKeys.Merge(Roll, _keys.Roll);
+        }
+
+        /// <summary>Arms against the current throttle source (the pre-flight check's ARM button). True when armed afterwards.</summary>
+        public bool TryArm()
+        {
+            if (Armed)
+            {
+                return true;
+            }
+
+            AxisCalibration throttleCal = calibration != null ? calibration.Throttle : FallbackThrottle;
+            float rawThrottle = _throttleAction != null ? _throttleAction.ReadValue<float>() : 0f;
+            return TryToggleArm(InputShaping.ShapeThrottle(rawThrottle, in throttleCal)) && Armed;
         }
 
         /// <summary>Toggles arming against the current throttle source; returns true if the state changed.</summary>

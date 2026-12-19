@@ -159,6 +159,20 @@ namespace FlyZone.Tests.EditMode
             shown.Add(FlightHelpText.Status(false, .5f, true, .2f, .05f));
             shown.Add(FlightHelpText.Status(false, 0f, false, float.NaN, .05f, 1.2f));
             shown.Add(FlightHelpText.Status(true, .6f, false, 1.5f, .05f));
+            shown.Add(FlightHelpText.Status(false, 0f, true, 0f, .05f, .6f, armingLocked: true));
+
+            // Pre-flight check.
+            shown.AddRange(new[] { PreflightViewModel.Title, PreflightViewModel.Front, PreflightViewModel.Clockwise,
+                PreflightViewModel.Anticlockwise, PreflightViewModel.ArmBlocked, PreflightViewModel.BatteryTag(6) });
+            for (var step = PreflightStep.Propellers; step < PreflightStep.Done; step++)
+            {
+                shown.Add(PreflightViewModel.StepLabel(step, PreflightStep.Battery));
+                shown.Add(PreflightViewModel.Heading(step));
+                shown.Add(PreflightViewModel.Body(step, 6, 10000));
+                shown.Add(PreflightViewModel.Button(step));
+            }
+            shown.Add(PreflightViewModel.Body(PreflightStep.Battery, 4));
+            shown.Add(PreflightViewModel.Body(PreflightStep.Battery));
 
             Assert.IsEmpty(Loc.Missing, "untranslated: " + string.Join(" | ", Loc.Missing));
             Assert.That(string.Join("\n", shown), Does.Contain("Şasi").And.Contain("Uçmaya hazır").And.Contain("%30"));

@@ -23,8 +23,12 @@ namespace FlyZone.Hangar.Bench
 
             // Catalog thrust is in gram-force; convert with the flight model's g so hover throttle matches the panel.
             float thrustN = (float)(motor.MaxThrustG.Value / 1000 * DroneLoadout.Gravity);
+            // The pre-flight check shows the battery; unknown values stay null.
+            var battery = build.Part("battery");
             return (new DroneLoadout((float)(weightG.Value / 1000), thrustN, (float)(mm / 2000),
-                build.Slots.ToDictionary(p => p.Key, p => p.Value)), null);
+                build.Slots.ToDictionary(p => p.Key, p => p.Value),
+                battery?.Cells is double cells ? (int)System.Math.Round(cells) : (int?)null,
+                battery?.CapacityMah is double mah ? (float)mah : (float?)null), null);
         }
     }
 }
