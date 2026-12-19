@@ -180,11 +180,6 @@ namespace FlyZone.Tests.EditMode
                 Assert.That(TileableNoise.Sample(x + period, y, period, 3), Is.EqualTo(v).Within(1e-5f));
                 Assert.That(TileableNoise.Sample(x, y - period, period, 3), Is.EqualTo(v).Within(1e-5f));
             }
-
-            float[] grid = TileableNoise.Generate(32, 2, 3, 7);
-            Assert.That(grid, Is.EqualTo(TileableNoise.Generate(32, 2, 3, 7)));
-            Assert.That(grid.All(v => v >= 0f && v <= 1f), Is.True);
-            Assert.That(grid.Max() - grid.Min(), Is.GreaterThan(0.2f), "Noise should not be flat.");
         }
 
         [Test]

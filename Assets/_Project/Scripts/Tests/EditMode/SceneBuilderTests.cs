@@ -273,6 +273,8 @@ namespace FlyZone.Tests.EditMode
             Assert.That(gateMaterials.Count, Is.EqualTo(4), "Each gate has its own colour.");
             Assert.That(AssetDatabase.GetAssetPath(groundMaterial), Does.StartWith(TrainingFieldAssets.MaterialFolder));
 
+            AssertMetricUvs(reopened);
+
             Assert.That(RenderSettings.fog, Is.True);
             Assert.That(RenderSettings.skybox, Is.Not.Null);
             Assert.That(FindRoot(reopened, "Trees").transform.childCount, Is.GreaterThanOrEqualTo(100));
@@ -287,6 +289,42 @@ namespace FlyZone.Tests.EditMode
                     Assert.That(groupRoot.Find(spec.Name), Is.Not.Null, $"{group}/{spec.Name} missing.");
                 }
             }
+        }
+
+        /// <summary>One UV unit is one metre: each triangle covers the same area in UV space as in the scene.</summary>
+        private static void AssertMetricUvs(Scene scene)
+        {
+            int checkedCount = 0;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (!TrainingFieldAssets.NeedsMetricUv(renderer.sharedMaterial))
+                    {
+                        continue;
+                    }
+
+                    checkedCount++;
+                    Mesh mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+                    Vector3[] p = mesh.vertices.Select(renderer.transform.TransformPoint).ToArray();
+                    Vector2[] uv = mesh.uv;
+                    int[] t = mesh.triangles;
+                    float world = 0f;
+                    float mapped = 0f;
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        world += Vector3.Cross(p[t[i + 1]] - p[t[i]], p[t[i + 2]] - p[t[i]]).magnitude;
+                        Vector2 a = uv[t[i + 1]] - uv[t[i]];
+                        Vector2 b = uv[t[i + 2]] - uv[t[i]];
+                        mapped += Mathf.Abs(a.x * b.y - a.y * b.x);
+                    }
+
+                    Assert.That(mapped, Is.EqualTo(world).Within(world * 0.03f), $"{renderer.name} does not unwrap in metres.");
+                    Assert.That(mesh.tangents.Length, Is.EqualTo(mesh.vertexCount), $"{renderer.name} has no tangents for its normal map.");
+                }
+            }
+
+            Assert.That(checkedCount, Is.GreaterThan(40));
         }
 
         [Test]

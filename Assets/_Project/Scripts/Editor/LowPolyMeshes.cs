@@ -219,11 +219,13 @@ namespace FlyZone.EditorTools
                     (b, c) = (c, b);
                 }
 
+                // Unwrapped face by face in the mesh's own units, so a texture is not smeared down the steep sides.
+                Vector3 face = Vector3.Cross(b - a, c - a).normalized;
                 foreach (Vector3 p in new[] { a, b, c })
                 {
                     _triangles.Add(_vertices.Count);
                     _vertices.Add(p);
-                    _uvs.Add(new Vector2(p.x + p.y, p.z + p.y));
+                    _uvs.Add(MetricUv.Project(p, face));
                 }
             }
 

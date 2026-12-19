@@ -7,8 +7,9 @@ using UnityEngine;
 namespace FlyZone.EditorTools
 {
     /// <summary>
-    /// Materials, the ground noise texture and the low-poly meshes used by <see cref="TrainingFieldSceneBuilder"/>.
-    /// Materials and the texture are created only when missing, so hand tuning in the editor survives a rebuild.
+    /// Materials, surface textures and the low-poly meshes used by <see cref="TrainingFieldSceneBuilder"/>.
+    /// Materials and textures are created only when missing, so hand tuning in the editor survives a rebuild;
+    /// <see cref="RewriteMaterials"/> puts them back to the values in this file.
     /// Meshes are regenerated in place (GUID kept) because they come from code.
     /// </summary>
     internal static class TrainingFieldAssets
@@ -16,7 +17,6 @@ namespace FlyZone.EditorTools
         public const string MaterialFolder = "Assets/_Project/Art/Materials/TrainingField";
         public const string TextureFolder = "Assets/_Project/Art/Textures/TrainingField";
         public const string MeshFolder = "Assets/_Project/Art/Models/TrainingField";
-        public const string NoiseTexturePath = TextureFolder + "/TF_GroundNoise.png";
         public const string SkyboxMaterialPath = MaterialFolder + "/TF_Sky.mat";
 
         public const string Grass = "Grass";
@@ -64,30 +64,91 @@ namespace FlyZone.EditorTools
         public static readonly string[] GateMaterials = { GateGreen, GateBlue, GateYellow, GateRed };
         public static readonly string[] ContainerMaterials = { ContainerBlue, ContainerRed, ContainerGreen, ContainerYellow };
 
-        private readonly struct MaterialSpec
+        /// <summary>How a material uses its surface: what it is made of, how large one tile is and how deep the relief reads.</summary>
+        internal readonly struct MaterialSpec
         {
             public readonly Color Color;
             public readonly float Smoothness;
-            public readonly float TileMetres;
+            public readonly Surface Surface;
+            public readonly Vector2 Tile;
+            public readonly float Relief;
 
-            public MaterialSpec(Color color, float smoothness, float tileMetres = 0f)
+            /// <summary>The tile is in metres and the mesh needs <see cref="MetricUv"/>; otherwise it is in the mesh's own UV units.</summary>
+            public readonly bool Metric;
+
+            public MaterialSpec(Color color, float smoothness, Surface surface = Surface.None, float tile = 1f,
+                float relief = 1f, bool metric = true, float tileV = 0f)
             {
                 Color = color;
                 Smoothness = smoothness;
-                TileMetres = tileMetres;
+                Surface = surface;
+                Tile = new Vector2(tile, tileV > 0f ? tileV : tile);
+                Relief = relief;
+                Metric = metric && surface != Surface.None;
             }
         }
 
-        private static readonly Dictionary<string, MaterialSpec> Specs = new Dictionary<string, MaterialSpec>
+        internal enum Surface
         {
-            { Grass, new MaterialSpec(Rgb(0.40f, 0.56f, 0.27f), 0.05f, 6f) },
-            { GrassMown, new MaterialSpec(Rgb(0.49f, 0.65f, 0.32f), 0.05f, 3f) },
-            { GrassMownDark, new MaterialSpec(Rgb(0.43f, 0.59f, 0.29f), 0.05f, 3f) },
-            { GrassFar, new MaterialSpec(Rgb(0.36f, 0.50f, 0.26f), 0.0f) },
-            { Concrete, new MaterialSpec(Rgb(0.66f, 0.66f, 0.63f), 0.1f, 4f) },
-            { Gravel, new MaterialSpec(Rgb(0.55f, 0.52f, 0.47f), 0.05f, 2f) },
-            { Dirt, new MaterialSpec(Rgb(0.58f, 0.48f, 0.36f), 0.05f, 4f) },
-            { PadDark, new MaterialSpec(Rgb(0.20f, 0.22f, 0.24f), 0.2f) },
+            None,
+            Grass,
+            Concrete,
+            Gravel,
+            Dirt,
+            Plaster,
+            RoofTiles,
+            Shingles,
+            Corrugated,
+            Bark,
+            Leaves,
+            Asphalt,
+        }
+
+        /// <summary>One generated texture set. <see cref="Depth"/> is the relief's full height as a fraction of the tile.</summary>
+        private readonly struct SurfaceSpec
+        {
+            public readonly int Size;
+            public readonly float Depth;
+            public readonly Func<int, SurfaceMap> Generate;
+
+            public SurfaceSpec(int size, float depth, Func<int, SurfaceMap> generate)
+            {
+                Size = size;
+                Depth = depth;
+                Generate = generate;
+            }
+        }
+
+        private static readonly Dictionary<Surface, SurfaceSpec> Surfaces = new Dictionary<Surface, SurfaceSpec>
+        {
+            { Surface.Grass, new SurfaceSpec(1024, 0.006f, size => SurfaceTextures.GrassBlades(size).AsDetail()) },
+            { Surface.Concrete, new SurfaceSpec(1024, 0.0015f, SurfaceTextures.Concrete) },
+            { Surface.Gravel, new SurfaceSpec(1024, 0.010f, SurfaceTextures.Gravel) },
+            { Surface.Dirt, new SurfaceSpec(1024, 0.012f, SurfaceTextures.Dirt) },
+            { Surface.Plaster, new SurfaceSpec(512, 0.004f, SurfaceTextures.Plaster) },
+            { Surface.RoofTiles, new SurfaceSpec(512, 0.030f, SurfaceTextures.RoofTiles) },
+            { Surface.Shingles, new SurfaceSpec(512, 0.012f, SurfaceTextures.Shingles) },
+            { Surface.Corrugated, new SurfaceSpec(512, 0.030f, SurfaceTextures.Corrugated) },
+            { Surface.Bark, new SurfaceSpec(512, 0.030f, SurfaceTextures.Bark) },
+            { Surface.Leaves, new SurfaceSpec(512, 0.030f, SurfaceTextures.Leaves) },
+            { Surface.Asphalt, new SurfaceSpec(512, 0.004f, SurfaceTextures.Asphalt) },
+        };
+
+        /// <summary>Side of one tile of the soft grass colour patches, in metres.</summary>
+        internal const float GrassPatchTile = 36f;
+        private const float MatteSmoothness = 0.05f;
+        private const string GrassPatchesName = "GrassPatches";
+
+        internal static readonly Dictionary<string, MaterialSpec> Specs = new Dictionary<string, MaterialSpec>
+        {
+            { Grass, new MaterialSpec(Rgb(0.44f, 0.55f, 0.29f), 0.05f, Surface.Grass, 2.4f) },
+            { GrassMown, new MaterialSpec(Rgb(0.55f, 0.66f, 0.36f), 0.05f, Surface.Grass, 1.8f, relief: 0.6f) },
+            { GrassMownDark, new MaterialSpec(Rgb(0.46f, 0.57f, 0.31f), 0.05f, Surface.Grass, 1.8f, relief: 0.6f) },
+            { GrassFar, new MaterialSpec(Rgb(0.43f, 0.54f, 0.29f), 0.0f, Surface.Grass, 2.4f) },
+            { Concrete, new MaterialSpec(Rgb(0.66f, 0.66f, 0.63f), 0.1f, Surface.Concrete, 3f) },
+            { Gravel, new MaterialSpec(Rgb(0.82f, 0.79f, 0.73f), 0.05f, Surface.Gravel, 1.6f) },
+            { Dirt, new MaterialSpec(Rgb(0.68f, 0.57f, 0.44f), 0.05f, Surface.Dirt, 3f) },
+            { PadDark, new MaterialSpec(Rgb(0.20f, 0.22f, 0.24f), 0.2f, Surface.Asphalt, 1f) },
             { PaintWhite, new MaterialSpec(Rgb(0.93f, 0.93f, 0.90f), 0.2f) },
             { PaintYellow, new MaterialSpec(Rgb(0.98f, 0.78f, 0.12f), 0.2f) },
             { SafetyOrange, new MaterialSpec(Rgb(0.96f, 0.45f, 0.10f), 0.25f) },
@@ -101,30 +162,29 @@ namespace FlyZone.EditorTools
             { MetalDark, new MaterialSpec(Rgb(0.30f, 0.31f, 0.33f), 0.4f) },
             { Rubber, new MaterialSpec(Rgb(0.08f, 0.08f, 0.09f), 0.1f) },
             { Glass, new MaterialSpec(Rgb(0.14f, 0.20f, 0.27f), 0.8f) },
-            { PlasterWarm, new MaterialSpec(Rgb(0.88f, 0.82f, 0.72f), 0.1f) },
-            { PlasterCool, new MaterialSpec(Rgb(0.76f, 0.80f, 0.82f), 0.1f) },
-            { PlasterSand, new MaterialSpec(Rgb(0.86f, 0.74f, 0.55f), 0.1f) },
-            { RoofTerracotta, new MaterialSpec(Rgb(0.66f, 0.32f, 0.22f), 0.15f) },
-            { RoofSlate, new MaterialSpec(Rgb(0.32f, 0.34f, 0.37f), 0.2f) },
-            { WarehouseWall, new MaterialSpec(Rgb(0.55f, 0.62f, 0.66f), 0.3f) },
-            { Rubble, new MaterialSpec(Rgb(0.62f, 0.60f, 0.56f), 0.05f) },
-            { RubbleDark, new MaterialSpec(Rgb(0.42f, 0.40f, 0.38f), 0.05f) },
-            { ContainerBlue, new MaterialSpec(Rgb(0.16f, 0.36f, 0.62f), 0.3f) },
-            { ContainerRed, new MaterialSpec(Rgb(0.66f, 0.21f, 0.16f), 0.3f) },
-            { ContainerGreen, new MaterialSpec(Rgb(0.21f, 0.46f, 0.32f), 0.3f) },
-            { ContainerYellow, new MaterialSpec(Rgb(0.88f, 0.66f, 0.16f), 0.3f) },
+            { PlasterWarm, new MaterialSpec(Rgb(0.88f, 0.82f, 0.72f), 0.1f, Surface.Plaster, 2f) },
+            { PlasterCool, new MaterialSpec(Rgb(0.76f, 0.80f, 0.82f), 0.1f, Surface.Plaster, 2f) },
+            { PlasterSand, new MaterialSpec(Rgb(0.86f, 0.74f, 0.55f), 0.1f, Surface.Plaster, 2f) },
+            { RoofTerracotta, new MaterialSpec(Rgb(0.84f, 0.50f, 0.37f), 0.15f, Surface.RoofTiles, 1.8f) },
+            { RoofSlate, new MaterialSpec(Rgb(0.42f, 0.44f, 0.48f), 0.2f, Surface.Shingles, 2f) },
+            { WarehouseWall, new MaterialSpec(Rgb(0.55f, 0.62f, 0.66f), 0.3f, Surface.Corrugated, 1.4f) },
+            { Rubble, new MaterialSpec(Rgb(0.62f, 0.60f, 0.56f), 0.05f, Surface.Concrete, 3f) },
+            { RubbleDark, new MaterialSpec(Rgb(0.42f, 0.40f, 0.38f), 0.05f, Surface.Concrete, 3f) },
+            { ContainerBlue, new MaterialSpec(Rgb(0.16f, 0.36f, 0.62f), 0.3f, Surface.Corrugated, 1.12f) },
+            { ContainerRed, new MaterialSpec(Rgb(0.66f, 0.21f, 0.16f), 0.3f, Surface.Corrugated, 1.12f) },
+            { ContainerGreen, new MaterialSpec(Rgb(0.21f, 0.46f, 0.32f), 0.3f, Surface.Corrugated, 1.12f) },
+            { ContainerYellow, new MaterialSpec(Rgb(0.88f, 0.66f, 0.16f), 0.3f, Surface.Corrugated, 1.12f) },
             { VehicleWhite, new MaterialSpec(Rgb(0.92f, 0.92f, 0.93f), 0.6f) },
             { VehicleBlue, new MaterialSpec(Rgb(0.22f, 0.32f, 0.52f), 0.6f) },
             { CanopyBlue, new MaterialSpec(Rgb(0.20f, 0.42f, 0.78f), 0.2f) },
             { TankWhite, new MaterialSpec(Rgb(0.85f, 0.88f, 0.90f), 0.4f) },
-            { Bark, new MaterialSpec(Rgb(0.40f, 0.29f, 0.20f), 0.05f) },
-            { Foliage, new MaterialSpec(Rgb(0.25f, 0.46f, 0.22f), 0.05f) },
-            { FoliageDark, new MaterialSpec(Rgb(0.17f, 0.36f, 0.20f), 0.05f) },
-            { Hill, new MaterialSpec(Rgb(0.34f, 0.46f, 0.30f), 0.0f) },
+            { Bark, new MaterialSpec(Rgb(0.56f, 0.43f, 0.32f), 0.05f, Surface.Bark, 0.5f, metric: false, tileV: 0.35f) },
+            { Foliage, new MaterialSpec(Rgb(0.62f, 0.82f, 0.44f), 0.05f, Surface.Leaves, 0.6f, metric: false) },
+            { FoliageDark, new MaterialSpec(Rgb(0.45f, 0.68f, 0.42f), 0.05f, Surface.Leaves, 0.5f, metric: false) },
+            { Hill, new MaterialSpec(Rgb(0.58f, 0.70f, 0.46f), 0.0f, Surface.Leaves, 0.22f, metric: false) },
         };
 
         private static readonly Dictionary<string, Material> Cache = new Dictionary<string, Material>();
-        private static Texture2D _noise;
 
         public static IEnumerable<string> MaterialNames => Specs.Keys;
 
@@ -134,7 +194,6 @@ namespace FlyZone.EditorTools
         public static void BeginBuild()
         {
             Cache.Clear();
-            _noise = null;
         }
 
         public static Material Get(string name)
@@ -155,20 +214,90 @@ namespace FlyZone.EditorTools
             {
                 EnsureFolder(MaterialFolder);
                 material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "TF_" + name };
-                material.SetColor("_BaseColor", spec.Color);
-                material.SetFloat("_Smoothness", spec.Smoothness);
-                if (spec.TileMetres > 0f)
-                {
-                    material.SetTexture("_BaseMap", GetNoiseTexture());
-                    material.SetTextureScale("_BaseMap", Vector2.one / spec.TileMetres);
-                }
-
-                material.enableInstancing = true;
+                Apply(material, spec);
                 AssetDatabase.CreateAsset(material, path);
             }
 
             Cache[name] = material;
             return material;
+        }
+
+        /// <summary>True when <paramref name="material"/> is a field material whose tile size is in metres.</summary>
+        public static bool NeedsMetricUv(Material material)
+        {
+            return material != null && material.name.StartsWith("TF_", StringComparison.Ordinal)
+                && Specs.TryGetValue(material.name.Substring(3), out MaterialSpec spec) && spec.Metric;
+        }
+
+        /// <summary>
+        /// Regenerates every surface texture and puts every field material back to its spec in this file, keeping
+        /// GUIDs. Overwrites hand tuning, so it is a separate menu item and not part of the scene build.
+        /// </summary>
+        [MenuItem("FlyZone/Build/Rewrite TrainingField Materials")]
+        public static void RewriteMaterials()
+        {
+            BeginBuild();
+            foreach (KeyValuePair<Surface, SurfaceSpec> entry in Surfaces)
+            {
+                WriteSurface(entry.Key);
+            }
+
+            WriteGrassPatches();
+            foreach (KeyValuePair<string, MaterialSpec> entry in Specs)
+            {
+                Material material = Get(entry.Key);
+                Apply(material, entry.Value);
+                EditorUtility.SetDirty(material);
+                AssetDatabase.SaveAssetIfDirty(material);
+            }
+
+            Debug.Log($"[FlyZone] Rewrote {Specs.Count} TrainingField materials and {Surfaces.Count} surfaces.");
+        }
+
+        private static void Apply(Material material, MaterialSpec spec)
+        {
+            material.SetColor("_BaseColor", spec.Color);
+            material.SetFloat("_Smoothness", spec.Smoothness);
+            material.enableInstancing = true;
+            if (spec.Surface == Surface.None)
+            {
+                return;
+            }
+
+            Vector2 tiling = new Vector2(1f / spec.Tile.x, 1f / spec.Tile.y);
+            Texture2D colour = SurfaceTexture(spec.Surface, normal: false);
+            Texture2D normal = SurfaceTexture(spec.Surface, normal: true);
+            if (spec.Surface == Surface.Grass)
+            {
+                // Two scales: soft colour patches many metres wide, with the blades as a detail map on top.
+                // One scale alone either blurs at the pad or repeats visibly from the air.
+                Vector2 patches = Vector2.one / GrassPatchTile;
+                material.SetTexture("_BaseMap", GrassPatches());
+                material.SetTextureScale("_BaseMap", patches);
+                material.SetTexture("_DetailAlbedoMap", colour);
+                material.SetTexture("_DetailNormalMap", normal);
+                // URP applies the detail scale on top of the base map's.
+                material.SetTextureScale("_DetailAlbedoMap", new Vector2(tiling.x / patches.x, tiling.y / patches.y));
+                material.SetFloat("_DetailNormalMapScale", spec.Relief);
+                material.EnableKeyword("_DETAIL_MULX2");
+            }
+            else
+            {
+                material.SetTexture("_BaseMap", colour);
+                material.SetTextureScale("_BaseMap", tiling);
+                material.SetTexture("_BumpMap", normal);
+                material.SetFloat("_BumpScale", spec.Relief);
+                material.EnableKeyword("_NORMALMAP");
+            }
+
+            if (spec.Smoothness <= MatteSmoothness)
+            {
+                // Grass, soil and leaves have no mirror sheen at a low angle; without this they look like plastic.
+                material.SetFloat("_SpecularHighlights", 0f);
+                material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+                material.SetFloat("_EnvironmentReflections", 0f);
+                material.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            }
         }
 
         public static Material GetSkybox()
@@ -212,45 +341,63 @@ namespace FlyZone.EditorTools
             return existing;
         }
 
-        private static Texture2D GetNoiseTexture()
+        public static string TexturePath(string name) => $"{TextureFolder}/TF_{name}.png";
+
+        internal static Texture2D SurfaceTexture(Surface surface, bool normal)
         {
-            if (_noise != null)
+            string path = TexturePath(normal ? surface + "_Normal" : surface.ToString());
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(path) == null)
             {
-                return _noise;
+                WriteSurface(surface);
             }
 
-            _noise = AssetDatabase.LoadAssetAtPath<Texture2D>(NoiseTexturePath);
-            if (_noise != null)
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        private static Texture2D GrassPatches()
+        {
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath(GrassPatchesName)) == null)
             {
-                return _noise;
+                WriteGrassPatches();
             }
 
-            const int size = 256;
-            float[] values = TileableNoise.Generate(size, baseCells: 8, octaves: 4, seed: 47);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath(GrassPatchesName));
+        }
+
+        private static void WriteSurface(Surface surface)
+        {
+            SurfaceSpec spec = Surfaces[surface];
+            SurfaceMap map = spec.Generate(spec.Size);
+            // URP reads detail maps as linear data; ordinary colour maps are sRGB.
+            WriteTexture(surface.ToString(), map.Size, map.Albedo, TextureImporterType.Default, srgb: surface != Surface.Grass);
+            WriteTexture(surface + "_Normal", map.Size, map.Normals(spec.Depth), TextureImporterType.NormalMap, srgb: false);
+        }
+
+        private static void WriteGrassPatches()
+        {
+            SurfaceMap map = SurfaceTextures.GrassPatches(512);
+            WriteTexture(GrassPatchesName, map.Size, map.Albedo, TextureImporterType.Default, srgb: true);
+        }
+
+        private static void WriteTexture(string name, int size, Color[] pixels, TextureImporterType type, bool srgb)
+        {
+            string path = TexturePath(name);
             var texture = new Texture2D(size, size, TextureFormat.RGB24, false);
-            var pixels = new Color32[size * size];
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                // Keep the texture light so the material's base colour dominates: 0.72..1.0.
-                byte v = (byte)Mathf.RoundToInt(Mathf.Lerp(184f, 255f, values[i]));
-                pixels[i] = new Color32(v, v, v, 255);
-            }
-
-            texture.SetPixels32(pixels);
+            texture.SetPixels(pixels);
             texture.Apply();
             EnsureFolder(TextureFolder);
-            File.WriteAllBytes(ToAbsolutePath(NoiseTexturePath), texture.EncodeToPNG());
+            File.WriteAllBytes(ToAbsolutePath(path), texture.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(texture);
 
-            AssetDatabase.ImportAsset(NoiseTexturePath, ImportAssetOptions.ForceSynchronousImport);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(NoiseTexturePath);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = type;
+            importer.sRGBTexture = srgb;
             importer.wrapMode = TextureWrapMode.Repeat;
+            importer.filterMode = FilterMode.Trilinear;
             importer.mipmapEnabled = true;
-            importer.anisoLevel = 4;
+            importer.anisoLevel = 8;
             importer.SaveAndReimport();
-
-            _noise = AssetDatabase.LoadAssetAtPath<Texture2D>(NoiseTexturePath);
-            return _noise;
         }
 
         private static string ToAbsolutePath(string assetPath)

@@ -138,7 +138,7 @@ namespace FlyZone.EditorTools
             Box("Windshield", t, new Vector3(0f, 2.0f, -halfL + 0.03f), new Vector3(2.1f, 0.8f, 0.06f), M.Glass, collider: false);
             Box("LightBar", t, new Vector3(0f, 2.58f, -halfL + 0.95f), new Vector3(1.4f, 0.16f, 0.3f), M.SafetyOrange, collider: false);
             Box("CargoBox", t, new Vector3(0f, 1.85f, halfL - 2.25f), new Vector3(2.5f, 2.1f, 4.4f), M.VehicleWhite);
-            Box("Stripe", t, new Vector3(0f, 1.45f, halfL - 2.25f), new Vector3(2.54f, 0.32f, 4.4f), M.SafetyOrange, collider: false);
+            Box("Stripe", t, new Vector3(0f, 1.45f, halfL - 2.25f), new Vector3(2.54f, 0.32f, 4.44f), M.SafetyOrange, collider: false);
             Wheels(t, 1.15f, new[] { -halfL + 1.1f, halfL - 1.3f }, 0.9f, 0.3f);
         }
 

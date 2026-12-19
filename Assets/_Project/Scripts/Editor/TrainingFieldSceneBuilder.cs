@@ -1,6 +1,7 @@
 using FlyZone.Missions;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.ProBuilder;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -55,9 +56,9 @@ namespace FlyZone.EditorTools
         {
             M.BeginBuild();
             var props = new TrainingFieldPropBuilder(
-                M.GetMesh("TF_Cone", () => LowPolyMeshes.Cone(12)),
-                M.GetMesh("TF_Prism", LowPolyMeshes.Prism),
-                M.GetMesh("TF_Rock", () => LowPolyMeshes.Rock(seed: 11, jitter: 0.18f)));
+                M.GetMesh("TF_Cone", () => WithTangents(LowPolyMeshes.Cone(12))),
+                M.GetMesh("TF_Prism", () => WithTangents(LowPolyMeshes.Prism())),
+                M.GetMesh("TF_Rock", () => WithTangents(LowPolyMeshes.Rock(seed: 11, jitter: 0.18f))));
 
             BuildLighting();
             BuildEnvironment(props);
@@ -72,6 +73,7 @@ namespace FlyZone.EditorTools
             {
                 if (root.name != LightingRoot)
                 {
+                    ApplyMetricUvs(root);
                     MarkStatic(root.transform);
                 }
             }
@@ -345,6 +347,25 @@ namespace FlyZone.EditorTools
                 {
                     TrainingFieldPropBuilder.Shape("Crown", props.Rock, t, new Vector3(0f, trunk + r * 0.7f, 0f), Quaternion.identity,
                         new Vector3(r * 2.2f, r * 1.8f, r * 2.2f), M.Foliage, collider: true);
+                }
+            }
+        }
+
+        /// <summary>Normal maps need tangents; the generated unit meshes do not carry any.</summary>
+        private static Mesh WithTangents(Mesh mesh)
+        {
+            mesh.RecalculateTangents();
+            return mesh;
+        }
+
+        private static void ApplyMetricUvs(GameObject root)
+        {
+            foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                // ProBuilder boxes are built at full size and already unwrap in metres.
+                if (M.NeedsMetricUv(renderer.sharedMaterial) && !renderer.TryGetComponent<ProBuilderMesh>(out _))
+                {
+                    MetricUv.Apply(renderer.GetComponent<MeshFilter>());
                 }
             }
         }
