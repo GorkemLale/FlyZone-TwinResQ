@@ -53,10 +53,29 @@ namespace FlyZone.EditorTools
             }
             var acc = k.Group(AccessoriesName);
             Rails(k, spec, acc);
+            ArmLights(k, acc, spec.Reach, spec.ArmY + MotorPadTop, 48, 58, 4);
             k.Solid("FrontMarker", "Frame front marker", () => PartMeshes.Box(Mm(34, .6f, 6), 1.5f, .2f), M.Orange, Mm(0, spec.TopY, -spec.Half + 6), parent: acc);
         }
 
         // ---- shared pieces ----
+
+        internal const string FrontLightName = "FrontLight", RearLightName = "RearLight";
+
+        /// A glowing ring around each motor's foot (#120): the front pair in the learner's colour, the rear pair red.
+        static void ArmLights(Kit k, Transform parent, float reach, float y, float inner, float outer, float height)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                var dir = ArmDirection(i);
+                bool front = dir.z < 0;
+                var ring = k.Solid(front ? FrontLightName : RearLightName, $"Light ring {outer}", () => PartMeshes.Plate(PartMeshes.Circle(outer, 48), height, height * .3f, PartMeshes.Circle(inner, 48)),
+                    front ? M.LightFront : M.LightRear, dir * reach + Vector3.up * y, parent: parent);
+                ring.AddComponent<LightGlow>().Configure(M.LightGlow, front);
+            }
+        }
+
+        /// The pieces of a frame that take the learner's colour: what its maker made in a colour, and the arm joints.
+        internal static bool TakesFrameColour(Renderer r) => r.name == "Hinge" || new[] { M.Orange, M.AnodRed, M.NylonBlue, M.PlasticWhite }.Contains(r.sharedMaterial);
 
         static Vector3 ArmDirection(int i) => Quaternion.Euler(0, 45 + 90 * i, 0) * Vector3.forward;
 

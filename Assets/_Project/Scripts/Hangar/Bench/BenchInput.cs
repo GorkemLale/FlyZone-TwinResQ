@@ -1,3 +1,4 @@
+using FlyZone.Core;
 using FlyZone.Hangar.Cameras;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -6,12 +7,16 @@ namespace FlyZone.Hangar.Bench
 {
     /// <summary>
     /// Keyboard alternative to the buttons: digit N toggles choice N of the shown part, Delete removes it,
-    /// F flies the finished drone.
+    /// F flies the finished drone. Z, X and C change the colour of the frame, the propellers and the front lights
+    /// (with Shift the other way round).
     /// </summary>
     public sealed class BenchInput : MonoBehaviour
     {
         [SerializeField] HangarCameraController controller;
         [SerializeField] AssemblyBench bench;
+
+        /// <summary>One key per <see cref="LookPart"/>, in its order.</summary>
+        public static readonly Key[] ColourKeys = { Key.Z, Key.X, Key.C };
 
         static readonly Key[] Digits =
             { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9 };
@@ -34,6 +39,8 @@ namespace FlyZone.Hangar.Bench
                 bench.Fly();
                 return;
             }
+            for (int i = 0; i < ColourKeys.Length; i++)
+                if (keys[ColourKeys[i]].wasPressedThisFrame) DroneLook.Cycle(DroneLook.Parts[i], keys.shiftKey.isPressed ? -1 : 1);
             var part = controller.CurrentPart;
             if (part == null) return;
             if (keys.deleteKey.wasPressedThisFrame)

@@ -68,6 +68,7 @@ namespace FlyZone.Core
         const string WindKey = "FlyZone.Wind";
         const string VolumeKey = "FlyZone.Volume";
         const string SensitivityKey = "FlyZone.Sensitivity";
+        const string LookKey = "FlyZone.Look.";
 
         static ISettingsStore store = new PlayerPrefsStore();
 
@@ -156,7 +157,21 @@ namespace FlyZone.Core
             Commit();
         }
 
-        /// <summary>Puts every setting back to its default (the assist goes back to the drone config's choice).</summary>
+        /// <summary>The colour chosen for a part of the drone: an index into <see cref="DroneLook.Choices"/>, 0 until one was chosen.</summary>
+        public static int Look(LookPart part)
+        {
+            int index = store.GetInt(LookKey + part, 0);
+            return index >= 0 && index < DroneLook.Choices(part).Length ? index : 0;
+        }
+
+        public static void SetLook(LookPart part, int index)
+        {
+            if (index < 0 || index >= DroneLook.Choices(part).Length || index == Look(part)) return;
+            store.SetInt(LookKey + part, index);
+            Commit();
+        }
+
+        /// <summary>Puts every setting of the settings menu back to its default, not the drone's colours (the assist goes back to the drone config's choice).</summary>
         public static void ResetToDefaults()
         {
             store.SetInt(AcroKey, DefaultAcroAllowed ? 1 : 0);

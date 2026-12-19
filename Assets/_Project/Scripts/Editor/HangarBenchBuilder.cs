@@ -224,6 +224,10 @@ namespace FlyZone.EditorTools
 
             var built = drone.gameObject.AddComponent<DroneBuildView>();
             built.Configure(CatalogAsset(), mounts.ToArray(), Zd550);
+            Renderer[] Of(string slot, System.Func<Renderer, bool> which) => mounts.Where(m => m.slot == slot)
+                .SelectMany(m => m.mount.GetComponentsInChildren<Renderer>(true)).Where(which).ToArray();
+            built.ConfigureLook(Of("frame", HangarPartModels.TakesFrameColour),
+                Of("propeller", r => r.name == "Blade" || r.name == "Hub"), Of("frame", r => r.name == HangarPartModels.FrontLightName));
             return built;
         }
 

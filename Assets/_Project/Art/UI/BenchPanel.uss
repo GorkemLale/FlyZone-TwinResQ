@@ -142,3 +142,49 @@
 #bench-panel.is-compact #fly-reason {
     display: none;
 }
+
+#bench-panel .colour-row {
+    margin-bottom: 4px;
+}
+
+#bench-panel .colour-row Label {
+    font-size: 17px;
+}
+
+#bench-panel .swatches {
+    flex-direction: row;
+}
+
+#bench-panel .swatch {
+    width: 34px;
+    height: 34px;
+    margin: 0 4px 0 0;
+    padding: 0;
+    border-width: 3px;
+    border-color: #1c3446;
+    border-radius: 17px;
+    background-image: none;
+}
+
+#bench-panel .swatch:hover {
+    border-color: #9fbccf;
+}
+
+#bench-panel .swatch:focus {
+    border-color: #f5c66b;
+}
+
+#bench-panel .swatch.is-chosen {
+    border-color: #ffffff;
+    border-radius: 8px;
+}
+
+#bench-panel #colour-hint {
+    color: #a9c3d4;
+    font-size: 15px;
+    margin-bottom: 10px;
+}
+
+#bench-panel .swatch.is-chosen:focus {
+    border-color: #f5c66b;
+}

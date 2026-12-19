@@ -78,6 +78,7 @@ namespace FlyZone.Drone
                 discs[motor].transform.localPosition = Vector3.up * BladeHeight(blades[motor], m.mount);
                 discs[motor].transform.localRotation = Quaternion.identity;
                 discs[motor].transform.localScale = new Vector3(diameterMm, .5f, diameterMm);
+                foreach (var r in discs[motor].GetComponentsInChildren<Renderer>(true)) DroneLook.Paint(r, LookPart.Propellers);
                 discs[motor].SetActive(false);
                 // The motor's bell turns with its propeller.
                 if (m.restsOn >= 0)

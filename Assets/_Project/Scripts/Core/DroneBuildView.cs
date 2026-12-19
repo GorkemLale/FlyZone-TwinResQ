@@ -73,7 +73,34 @@ namespace FlyZone.Core
         [SerializeField, Tooltip("Heights of the reference frame, whose mounts hold the base positions.")]
         FrameLevels reference = new FrameLevels();
 
+        // What takes the learner's colours (DroneLook).
+        [SerializeField] Renderer[] framePaint = Array.Empty<Renderer>();
+        [SerializeField] Renderer[] propellerPaint = Array.Empty<Renderer>();
+        [SerializeField] Renderer[] frontLights = Array.Empty<Renderer>();
+
         Catalog catalog;
+
+        public void ConfigureLook(Renderer[] frame, Renderer[] propellers, Renderer[] lights) =>
+            (framePaint, propellerPaint, frontLights) = (frame, propellers, lights);
+
+        /// <summary>The pieces of the drone that take a colour. Some are gone after <see cref="Prune"/>.</summary>
+        public IEnumerable<Renderer> Painted(LookPart part) =>
+            (part == LookPart.Frame ? framePaint : part == LookPart.Propellers ? propellerPaint : frontLights).Where(r => r != null);
+
+        void OnEnable()
+        {
+            GameSettings.Changed += ApplyLook;
+            ApplyLook();
+        }
+
+        void OnDisable() => GameSettings.Changed -= ApplyLook;
+
+        /// <summary>Puts the learner's colours on.</summary>
+        public void ApplyLook()
+        {
+            foreach (var part in DroneLook.Parts)
+                foreach (var r in Painted(part)) DroneLook.Paint(r, part);
+        }
 
         public void Configure(TextAsset catalogSource, PartMount[] partMounts, FrameLevels referenceLevels)
         {

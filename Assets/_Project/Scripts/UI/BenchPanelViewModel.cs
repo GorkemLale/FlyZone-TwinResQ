@@ -1,7 +1,9 @@
 using UnityEngine;
 using System.Collections.Generic;
+using FlyZone.Core;
 using FlyZone.Core.Rules;
 using FlyZone.Core.Text;
+using FlyZone.Hangar.Bench;
 
 namespace FlyZone.UI.Hangar
 {
@@ -50,6 +52,13 @@ namespace FlyZone.UI.Hangar
         public static string Controls(bool overview) => Loc.T(overview
             ? "B  Bench     Click a stand or the bench"
             : "B  Bench     Click a row to see that part") + "     " + Loc.SwitchHint;
+
+        public static string ColourHint => Loc.T("The rear lights are always red, so you can see which way your drone looks.");
+
+        /// <summary>"Frame (Z): Red": what is coloured, its key and the colour's name, so the choice never hangs on colour alone.</summary>
+        public static string ColourLabel(LookPart part) => Loc.F("{0} ({1}): {2}",
+            Loc.T(part == LookPart.Frame ? "Frame" : part == LookPart.Propellers ? "Propellers" : "Front lights"),
+            BenchInput.ColourKeys[(int)part].ToString(), Loc.T(DroneLook.Chosen(part).Name));
 
         public static string FlyButton => Loc.T("Fly this drone   (F)");
 

@@ -8,6 +8,9 @@
         <ui:ScrollView>
             <ui:VisualElement name="numbers" />
             <ui:VisualElement name="findings" />
+            <ui:Label name="colours-title" text="COLOURS" class="caption" />
+            <ui:VisualElement name="colours" />
+            <ui:Label name="colour-hint" />
             <ui:Label name="parts-title" text="PARTS" class="caption" />
             <ui:VisualElement name="slots" />
         </ui:ScrollView>

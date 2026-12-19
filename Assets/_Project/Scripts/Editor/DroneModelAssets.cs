@@ -138,7 +138,7 @@ namespace FlyZone.EditorTools
         }
 
         // URP Lit transparent setup, the same switches the material inspector makes.
-        private static void MakeTransparent(Material material)
+        internal static void MakeTransparent(Material material)
         {
             material.SetFloat("_Surface", 1f);
             material.SetFloat("_Blend", 0f);

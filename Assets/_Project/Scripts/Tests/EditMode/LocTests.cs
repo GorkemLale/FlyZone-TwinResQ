@@ -130,6 +130,13 @@ namespace FlyZone.Tests.EditMode
             shown.Add(BenchPanelViewModel.Controls(true));
             shown.Add(BenchPanelViewModel.Controls(false));
             shown.Add(BenchPanelViewModel.FlyButton);
+            shown.Add(BenchPanelViewModel.ColourHint);
+            shown.Add(Loc.T("COLOURS"));
+            foreach (var part in FlyZone.Core.DroneLook.Parts)
+            {
+                shown.Add(BenchPanelViewModel.ColourLabel(part));
+                shown.AddRange(FlyZone.Core.DroneLook.Choices(part).Select(c => Loc.T(c.Name)));
+            }
             shown.AddRange(BenchPanelViewModel.Numbers(new Metrics
             {
                 AllUpWeightG = 2060, ThrustToWeight = 3.4, HoverThrottle = .3, FlightTimeMin = 19, PayloadPowerW = 23,

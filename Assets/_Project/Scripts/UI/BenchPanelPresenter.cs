@@ -1,4 +1,5 @@
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
@@ -28,6 +29,8 @@ namespace FlyZone.UI.Hangar
             bench.Changed += Bind;
             controller.ViewChanged += OnView;
             Loc.Changed += Bind;
+            GameSettings.Changed += BindColours;
+            BuildColours();
             Bind();
             OnView(controller.CurrentPart);
         }
@@ -40,6 +43,46 @@ namespace FlyZone.UI.Hangar
             bench.Changed -= Bind;
             controller.ViewChanged -= OnView;
             Loc.Changed -= Bind;
+            GameSettings.Changed -= BindColours;
+        }
+
+        // A row of colour buttons per part. Built once: a choice only moves the mark, so the keyboard focus stays.
+        void BuildColours()
+        {
+            var rows = panel.Q("colours");
+            rows.Clear();
+            foreach (var part in DroneLook.Parts)
+            {
+                var row = new VisualElement { name = part.ToString() };
+                row.AddToClassList("colour-row");
+                row.Add(new Label());
+                var swatches = new VisualElement();
+                swatches.AddToClassList("swatches");
+                var choices = DroneLook.Choices(part);
+                for (int i = 0; i < choices.Length; i++)
+                {
+                    int index = i;
+                    var swatch = new Button(() => GameSettings.SetLook(part, index));
+                    swatch.AddToClassList("swatch");
+                    swatch.style.backgroundColor = choices[i].Color;
+                    swatches.Add(swatch);
+                }
+                row.Add(swatches);
+                rows.Add(row);
+            }
+        }
+
+        void BindColours()
+        {
+            panel.Q<Label>("colours-title").text = Loc.T("COLOURS");
+            panel.Q<Label>("colour-hint").text = BenchPanelViewModel.ColourHint;
+            foreach (var part in DroneLook.Parts)
+            {
+                var row = panel.Q("colours").Q(part.ToString());
+                row.Q<Label>().text = BenchPanelViewModel.ColourLabel(part);
+                var swatches = row.Query<Button>().ToList();
+                for (int i = 0; i < swatches.Count; i++) swatches[i].EnableInClassList("is-chosen", i == GameSettings.Look(part));
+            }
         }
 
         void OnView(FlyZone.Hangar.Parts.PartDefinition part)
@@ -59,6 +102,7 @@ namespace FlyZone.UI.Hangar
             panel.Q<Label>("title").text = Loc.T("YOUR DRONE");
             panel.Q<Label>("parts-title").text = Loc.T("PARTS");
             panel.Q<Button>("fly").text = BenchPanelViewModel.FlyButton;
+            BindColours();
             var build = bench.Build;
             var slots = panel.Q("slots");
             slots.Clear();

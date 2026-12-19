@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Hangar.Parts;
 using UnityEditor;
 using UnityEngine;
@@ -154,6 +155,7 @@ namespace FlyZone.EditorTools
                         SourceOneSpec.DeckTop + camHeight / 2, SourceOneSpec.CameraPlateFrontZ + SourceOneSpec.CameraPlateLength / 2),
                     Quaternion.Euler(0, 0, 90));
             var acc = k.Group(AccessoriesName);
+            ArmLights(k, acc, reach, SourceOneSpec.ArmTop, 2 * pad - 3, 2 * pad + 5, 2.5f);
             k.Solid("BatteryPad", "Battery pad", () => PartMeshes.Box(new Vector3(30, 1, 90), 3, .2f), M.Foam, new Vector3(0, SourceOneSpec.TopPlateTop(0), 0), slope, acc);
             k.Solid("FrontMarker", "Front marker", () => PartMeshes.Box(new Vector3(20, .4f, 4), 1, .1f), M.Orange,
                 new Vector3(0, SourceOneSpec.TopPlateTop(-61), -61), slope, acc);
@@ -195,7 +197,7 @@ namespace FlyZone.EditorTools
                     Quaternion.FromToRotation(Vector3.up, to - from), material, parent);
 
             /// A generated mesh, shared by everything that asks for the same key (see PartMeshes.Get).
-            public void Solid(string name, string key, Func<PartMeshBuilder> generate, Material material,
+            public GameObject Solid(string name, string key, Func<PartMeshBuilder> generate, Material material,
                 Vector3 centre = default, Quaternion? rotation = null, Transform parent = null)
             {
                 var obj = new GameObject(name);
@@ -204,6 +206,7 @@ namespace FlyZone.EditorTools
                 obj.transform.localRotation = rotation ?? Quaternion.identity;
                 obj.AddComponent<MeshFilter>().sharedMesh = PartMeshes.Get(key, generate);
                 obj.AddComponent<MeshRenderer>().sharedMaterial = material;
+                return obj;
             }
 
             void Make(PrimitiveType type, string name, Vector3 centre, Vector3 scale, Quaternion? rotation,
@@ -260,6 +263,8 @@ namespace FlyZone.EditorTools
             public static Material Ceramic => Get("HP_Ceramic", new Color(.55f, .42f, .28f), 0, .4f);
             public static Material PropDark => Get("HP_PropDark", new Color(.13f, .135f, .145f), 0, .45f);
             public static Material PropPale => Get("HP_PropPale", new Color(.5f, .53f, .57f), 0, .6f);
+            public static Material LightFront => Get("HP_LightFront", DroneLook.Choices(LookPart.Lights)[0].Color, 0, .6f, true);
+            public static Material LightRear => Get("HP_LightRear", DroneLook.RearLight, 0, .6f, true);
             public static Material LedRed => Get("HP_LedRed", new Color(1, .1f, .08f), 0, .8f, true);
 
             /// Woven carbon plate, for generated meshes (their texture coordinates are in millimetres).
@@ -309,6 +314,22 @@ namespace FlyZone.EditorTools
                     AssetDatabase.CreateAsset(material, path);
                 }
                 return Cache[name] = material;
+            }
+
+            /// The shine around a light: see-through, its shape in the mesh's vertex colours (LightGlow).
+            public static Material LightGlow
+            {
+                get
+                {
+                    const string path = Folder + "/HP_LightGlow.mat";
+                    var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+                    if (material) return material;
+                    EnsureFolder(Folder);
+                    material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                    DroneModelAssets.MakeTransparent(material);
+                    AssetDatabase.CreateAsset(material, path);
+                    return material;
+                }
             }
 
             static void EnsureFolder(string path)
