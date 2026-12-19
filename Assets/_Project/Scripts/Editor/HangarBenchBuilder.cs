@@ -13,7 +13,7 @@ namespace FlyZone.EditorTools
     /// <summary>
     /// Builds the assembly bench (#67): a table in the middle of the Hangar with the drone at real size. Every slot
     /// gets a mount; its visual is the stand's reference model, shown only when that slot holds a part.
-    /// Layout is in millimetres on the frame model (front -Z, frame centre 200 mm above the skids).
+    /// Layout is in millimetres on the frame model (front -Z, frame centre 279 mm above the skids).
     /// </summary>
     internal static class HangarBenchBuilder
     {
@@ -26,9 +26,11 @@ namespace FlyZone.EditorTools
         // whose layout constants above are in its own coordinates).
         enum Anchor { Sit, Hang, Origin }
 
-        // Frame model (HangarPartModels.Frame): arms at 200 mm, motor mounts top at 211 mm, 275 mm reach,
-        // top plate (170 × 190 mm) top at 219 mm, bottom plate bottom at 181 mm, leg tops at (±55, ±55).
-        const float ArmY = 200, MountTop = 211, Reach = 275, TopPlate = 219, BottomPlate = 181;
+        // Frame model (HangarPartModels.Frame): arms at the frame centre, motor mounts top 11 mm above them, 275 mm
+        // reach, top plate (170 × 190 mm) top 19 mm above, bottom plate bottom 19 mm below (on the 260 mm landing
+        // gear), leg tops at (±55, ±55).
+        const float ArmY = HangarPartModels.FrameCentre, MountTop = ArmY + 11, Reach = 275,
+            TopPlate = ArmY + 19, BottomPlate = ArmY - 19;
         internal const float RiserHeight = 40;
         const float StackZ = 48;
 

@@ -282,8 +282,11 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
-        public void ATallGimbalCarriesTheDroneAndTheBenchSaysSo()
+        public void ATallGimbalOnASmallFrameCarriesTheDroneAndTheBenchSaysSo()
         {
+            // The 5-inch frame's landing gear is far shorter than the ZR30 (180 mm); the ZD550's 260 mm gear
+            // clears every catalog gimbal (BenchClearanceTests).
+            Assert.IsTrue(bench.Install("frame", "tbs-source-one-v5"));
             var drone = bench.Mounts[0].mount.parent;
             float standing = drone.localPosition.y;
             Assert.IsTrue(bench.Install("gimbalCamera", "siyi-zr30"));

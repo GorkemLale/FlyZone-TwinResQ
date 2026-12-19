@@ -100,11 +100,16 @@ namespace FlyZone.EditorTools
 
         // ---- models (millimetres) ----
 
+        // ZD550 (catalog source): "Landing gear height: 260mm", a 16 mm carbon tube and a 330 mm crossbar. The
+        // bottom plate sits on the gear, so the arms (the frame centre) are 279 mm above the skids.
+        internal const float GearHeight = 260, FramePlateGap = 18, FrameCentre = GearHeight + FramePlateGap + 1;
+        const float GearTube = 16, SkidLength = 330;
+
         static void Frame(Kit k, Dimensions d)
         {
-            // ZD550: 550 mm motor-to-motor, 260 mm landing gear (catalog source). Plate size and tube
-            // diameters are approximations: TODO(human) check against the real frame.
-            const float centre = 200, reach = 275, plateGap = 18;
+            // Plate size, arm diameter and the skids' spacing are approximations: TODO(human) check against the
+            // real frame (the source gives a 150 × 150 mm centre board).
+            const float centre = FrameCentre, reach = 275, plateGap = FramePlateGap;
             k.Box("TopPlate", new Vector3(0, centre + plateGap, 0), new Vector3(170, 2, 190), M.Carbon);
             k.Box("BottomPlate", new Vector3(0, centre - plateGap, 0), new Vector3(170, 2, 190), M.Carbon);
             for (int i = 0; i < 4; i++)
@@ -120,11 +125,14 @@ namespace FlyZone.EditorTools
             foreach (int side in new[] { -1, 1 })
             {
                 var x = Vector3.right * side;
-                k.Rod("Leg", x * 55 + Vector3.up * (centre - plateGap) + Vector3.forward * 55, x * 105 + Vector3.up * 12 + Vector3.forward * 55, 12, M.Carbon);
-                k.Rod("Leg", x * 55 + Vector3.up * (centre - plateGap) - Vector3.forward * 55, x * 105 + Vector3.up * 12 - Vector3.forward * 55, 12, M.Carbon);
-                k.Rod("Skid", x * 105 + Vector3.up * 6 - Vector3.forward * 140, x * 105 + Vector3.up * 6 + Vector3.forward * 140, 12, M.Carbon);
+                // Each leg runs from the bottom plate down to the top of its skid.
+                foreach (int z in new[] { -1, 1 })
+                    k.Rod("Leg", x * 55 + Vector3.up * (centre - plateGap) + Vector3.forward * z * 55,
+                        x * 105 + Vector3.up * GearTube + Vector3.forward * z * 55, GearTube, M.Carbon);
+                var skid = x * 105 + Vector3.up * (GearTube / 2);
+                k.Rod("Skid", skid - Vector3.forward * (SkidLength / 2), skid + Vector3.forward * (SkidLength / 2), GearTube, M.Carbon);
                 foreach (int end in new[] { -1, 1 })
-                    k.Cyl("SkidFoam", x * 105 + Vector3.up * 6 + Vector3.forward * end * 140, 16, 18, M.Foam, Quaternion.Euler(90, 0, 0));
+                    k.Cyl("SkidFoam", skid + Vector3.forward * end * (SkidLength / 2 - 10), GearTube + 4, 18, M.Foam, Quaternion.Euler(90, 0, 0));
             }
             var acc = k.Group(AccessoriesName);
             k.Box("FrontMarker", new Vector3(0, centre + plateGap + 2, -80), new Vector3(40, 1, 10), M.Orange, parent: acc);
@@ -330,20 +338,28 @@ namespace FlyZone.EditorTools
 
         static void GimbalCamera(Kit k, Dimensions d)
         {
-            // SIYI A8 mini: 55 × 55 × 70 mm (catalog), mounted upside down under the airframe.
+            // SIYI A8 mini: 55 × 55 × 70 mm (catalog), mounted upside down under the airframe. Bigger gimbals
+            // (ZR10, ZR30) get a bigger camera and yoke in the same envelope. Proportions are visual, not measured.
             float w = Dim(d.width, 55), h = Dim(d.height, 70);
-            // Yaw motor under the plate, an L-shaped arm out to one side and down, and the pitch motor
-            // holding the camera ball. Arm layout is visual, not measured.
-            float armX = w / 2 - 6, camY = 20, camR = 20;
+            // Camera ball: as big as the width and height allow (a 40 mm ball on the A8 mini); the yoke arm
+            // beside it and a yaw column above take the rest of the height.
+            float camR = Mathf.Max(12, Mathf.Min(w * .4f, (h - 30) / 2));
+            float armT = Mathf.Max(9, camR * .45f), depth = Mathf.Max(16, camR * .8f);
+            camR = Mathf.Min(camR, (w - 2 - armT) / 2);
+            // Ball and arm side by side, centred under the plate.
+            float camX = -armT / 2, armX = camX + camR + armT / 2, camY = camR;
+            float yawH = Mathf.Max(12, (h - 2 * camR) * .35f), yawD = Mathf.Max(30, camR * 1.2f);
+            float topH = Mathf.Max(6, armT * .66f), armTop = h - 4 - yawH;
             k.Box("MountPlate", new Vector3(0, h - 2, 0), new Vector3(w, 4, w), M.PlasticDark);
-            k.Cyl("YawMotor", new Vector3(0, h - 10, 0), 30, 12, M.PlasticGrey);
-            k.Box("ArmTop", new Vector3(armX / 2, h - 19, 0), new Vector3(armX + 9, 6, 16), M.PlasticGrey);
-            k.Box("Arm", new Vector3(armX, (camY + h - 16) / 2, 0), new Vector3(9, h - 16 - camY, 16), M.PlasticGrey);
-            k.Cyl("PitchMotor", new Vector3(armX - 4, camY, 0), 24, 9, M.PlasticGrey, Quaternion.Euler(0, 0, 90));
-            k.Ball("Camera", new Vector3(-2, camY, 0), new Vector3(camR * 2, camR * 2, camR * 2), M.PlasticDark);
-            k.Cyl("Lens", new Vector3(-2, camY, -camR), 18, 7, M.AnodBlack, Quaternion.Euler(90, 0, 0));
+            k.Cyl("YawMotor", new Vector3(0, h - 4 - yawH / 2, 0), yawD, yawH, M.PlasticGrey);
+            k.Box("ArmTop", new Vector3(armX / 2, armTop - topH / 2, 0), new Vector3(armX + armT, topH, depth), M.PlasticGrey);
+            k.Box("Arm", new Vector3(armX, (camY + armTop) / 2, 0), new Vector3(armT, armTop - camY, depth), M.PlasticGrey);
+            k.Cyl("PitchMotor", new Vector3(armX - armT / 2, camY, 0), Mathf.Max(24, camR * 1.2f), armT, M.PlasticGrey, Quaternion.Euler(0, 0, 90));
+            k.Ball("Camera", new Vector3(camX, camY, 0), Vector3.one * (camR * 2), M.PlasticDark);
+            float lens = camR * .9f, lensL = Mathf.Max(7, camR * .35f);
+            k.Cyl("Lens", new Vector3(camX, camY, -camR), lens, lensL, M.AnodBlack, Quaternion.Euler(90, 0, 0));
             var acc = k.Group(AccessoriesName);
-            k.Cyl("Glass", new Vector3(-2, camY, -camR - 3.7f), 13, .6f, M.Glass, Quaternion.Euler(90, 0, 0), acc);
+            k.Cyl("Glass", new Vector3(camX, camY, -camR - lensL / 2 - .2f), lens * .72f, .6f, M.Glass, Quaternion.Euler(90, 0, 0), acc);
             foreach (var c in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
                 k.Ball("Damper", new Vector3(c.x * (w / 2 - 6), h + 3, c.y * (w / 2 - 6)), new Vector3(8, 7, 8), M.Foam, acc);
         }
