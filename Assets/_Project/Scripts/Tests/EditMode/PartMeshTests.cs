@@ -124,6 +124,52 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(4, faces.Count);
         }
 
+        // Issue #117: a 4S pack does not read 6S, a 15 A ESC does not read 40 A, and so on.
+        [TestCase("motor")]
+        [TestCase("esc")]
+        [TestCase("battery")]
+        [TestCase("receiver")]
+        [TestCase("companionComputer")]
+        public void EveryPartCarriesItsOwnPrint(string slot)
+        {
+            var prints = new HashSet<string>();
+            var parts = bench.Catalog.Parts.Where(p => p.Slot == slot).ToArray();
+            foreach (var part in parts)
+            {
+                Assert.IsTrue(Put(slot, part.Id), part.Id);
+                var own = Shown(slot).First().mount.GetComponentsInChildren<Renderer>().Select(r => r.sharedMaterial)
+                    .Where(m => m.name.StartsWith("HP_Print_")).Select(m => m.name).Distinct().ToArray();
+                Assert.AreEqual(1, own.Length, part.Id);
+                Assert.IsTrue(prints.Add(own[0]), $"{part.Id} shares {own[0]} with another part");
+            }
+            Assert.AreEqual(parts.Length, prints.Count);
+        }
+
+        [Test]
+        public void ThePrintedNamesCanAllBeWritten()
+        {
+            foreach (var part in bench.Catalog.Parts.Where(p => p.Slot == "motor" || p.Slot == "battery"))
+                Assert.IsTrue(PartCanvas.CanWrite((part.Slot == "motor" ? part.GameName : part.GameBrand).ToUpperInvariant()), part.GameName);
+        }
+
+        [Test]
+        public void AMotorIsAsWideAndHighAsTheStatorInItsNameSuggests()
+        {
+            Vector3 Size(string id)
+            {
+                Assert.IsTrue(Put("motor", id), id);
+                var mount = Shown("motor").First();
+                // The arm turns the motor by 45 degrees, so its width is read from the round bell itself.
+                float width = mount.mount.GetComponentsInChildren<MeshFilter>().Single(f => f.name == "Bell").sharedMesh.bounds.size.x;
+                return new Vector3(width, BenchFixture.Box(mount).Value.size.y, width);
+            }
+            var (known, wide, tall) = (Size("tmotor-mn3508-kv700"), Size("tmotor-mn4014-kv400"), Size("tmotor-air2216-ii-kv920"));
+            Assert.AreEqual(5, wide.x - known.x, .3f, "a 40 mm stator is 5 mm wider than a 35 mm one");
+            Assert.AreEqual(6, wide.y - known.y, .3f, "and 14 mm is 6 mm higher than 8 mm");
+            Assert.AreEqual(-13, tall.x - known.x, .3f);
+            Assert.Greater(tall.y, known.y);
+        }
+
         [Test]
         public void PropellersHaveTheCatalogDiameterAndBladeCountOnEveryFrame()
         {

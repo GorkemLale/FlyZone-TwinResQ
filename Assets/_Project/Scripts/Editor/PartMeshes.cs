@@ -344,6 +344,25 @@ namespace FlyZone.EditorTools
             return b;
         }
 
+        /// <summary>A curved label on a cylinder, around +z, from y = 0 upwards; the texture fills it. Open at the back.</summary>
+        public static PartMeshBuilder Arc(float radius, float height, float degrees, int steps = 16)
+        {
+            var b = new PartMeshBuilder();
+            Vector3 P(float t, float y)
+            {
+                float a = (t - .5f) * degrees * Mathf.Deg2Rad;
+                return new Vector3(-Mathf.Sin(a) * radius, y, Mathf.Cos(a) * radius); // left to right as seen from outside
+            }
+            for (int i = 0; i < steps; i++)
+            {
+                float t0 = (float)i / steps, t1 = (i + 1f) / steps;
+                Vector2 a = new Vector2(t0, 0), c = new Vector2(t0, 1), d = new Vector2(t1, 1), e = new Vector2(t1, 0);
+                b.Triangle(P(t0, 0), P(t0, height), P(t1, height), a, c, d);
+                b.Triangle(P(t0, 0), P(t1, height), P(t1, 0), a, d, e);
+            }
+            return b;
+        }
+
         /// <summary>The housing of a JST-style top-entry socket: a rim around a cavity, a notch on one long side.</summary>
         public static PartMeshBuilder Socket(float width, float length, float height, float wall = .7f)
         {

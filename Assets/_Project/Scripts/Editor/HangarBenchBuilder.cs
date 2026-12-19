@@ -130,12 +130,14 @@ namespace FlyZone.EditorTools
                 // Seen from above, the front-left and rear-right rotors (arms 1 and 3) turn clockwise, as PX4 numbers them.
                 bool clockwise = slot == "propeller" && arm % 2 == 1;
                 var (visual, top) = Visual(mount, "Visual", part, turn, anchor, clockwise);
-                // Parts with known sizes or a model of their own are built to size by the same model code.
+                // Every other part of the slot is built by the same model code, with its own look.
                 var variants = catalog.Parts
-                    .Where(p => p.Slot == slot && p.Id != part.id && slot != "frame" && (HasSize(p) || HangarPartModels.HasOwnModels(slot)))
+                    .Where(p => p.Slot == slot && p.Id != part.id && slot != "frame" && !BenchScale.IsStackBoard(p))
                     .Select(p =>
                     {
-                        var (own, ownTop) = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor, clockwise);
+                        // No published size, and the model does not know it either: scaled as the mass suggests.
+                        float scale = HasSize(p) || HangarPartModels.HasOwnModels(slot) || HangarPartModels.StatorSize(p).HasValue ? 1 : BenchScale.Of(p, catalog.Parts.First(q => q.Id == part.id)).x;
+                        var (own, ownTop) = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor, clockwise, scale);
                         return new BenchVariant { partId = p.Id, visual = own, topMm = ownTop };
                     })
                     // FPV frames have their own model, at real size (no landing gear, flat plates).
@@ -196,12 +198,13 @@ namespace FlyZone.EditorTools
         // Builds a part's model on a mount: centred on its body (wires and other accessories left out, so a
         // motor stands on its pad however its leads run), resting on (Sit) or hanging from (Hang) the mount.
         // Returns the model and the top of its body above the mount, in millimetres.
-        static (GameObject visual, float topMm) Visual(Transform mount, string name, PartDefinitionData part, Quaternion turn, Anchor anchor, bool clockwise = false)
+        static (GameObject visual, float topMm) Visual(Transform mount, string name, PartDefinitionData part, Quaternion turn, Anchor anchor, bool clockwise = false, float scale = 1)
         {
             var visual = new GameObject(name).transform;
             visual.SetParent(mount, false);
             visual.localRotation = turn;
             var model = HangarPartModels.BuildRaw(visual, part, clockwise);
+            model.localScale *= scale;
             var body = HangarPartModels.WorldBounds(model, envelopeOnly: true);
             // A propeller rests on its hub, not on the tip of a pitched blade.
             var hub = model.Find("Hub");
