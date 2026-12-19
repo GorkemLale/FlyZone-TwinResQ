@@ -71,6 +71,7 @@ namespace FlyZone.EditorTools
                 SetReference(input, "calibration", calibration);
                 root.AddComponent<DronePilot>();
                 root.AddComponent<FlightHelpOverlay>();
+                AddMotorAudio(root);
 
                 BuildVisual(root.transform, config.ArmLength);
                 BuildSockets(root.transform);
@@ -222,6 +223,23 @@ namespace FlyZone.EditorTools
                 Tube($"SkidFoam_{s}", gear, new Vector3(side * 0.12f, skidY, -0.12f), new Vector3(side * 0.12f, skidY, 0.12f), skidDia * 1.5f, DroneModelAssets.SkidFoam);
             }
         }
+
+        /// <summary>A 3D source near the drone for the synthesised motor sound.</summary>
+        static void AddMotorAudio(GameObject root)
+        {
+            var source = root.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.loop = true;
+            source.spatialBlend = 1f;
+            source.rolloffMode = AudioRolloffMode.Logarithmic;
+            source.minDistance = MotorAudioMinDistanceM;
+            source.maxDistance = MotorAudioMaxDistanceM;
+            source.dopplerLevel = 0.3f;
+            root.AddComponent<MotorAudio>();
+        }
+
+        internal const float MotorAudioMinDistanceM = 3f;
+        internal const float MotorAudioMaxDistanceM = 80f;
 
         static void BuildSockets(Transform root)
         {

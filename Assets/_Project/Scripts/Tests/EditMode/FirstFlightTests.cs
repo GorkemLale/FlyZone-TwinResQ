@@ -99,6 +99,10 @@ namespace FlyZone.Tests.EditMode
                 Assert.That(input.FindProperty("inputActions").objectReferenceValue, Is.Not.Null);
                 Assert.That(input.FindProperty("calibration").objectReferenceValue, Is.Not.Null);
                 DroneModelTests.AssertModelStructure(first);
+                var audio = first.GetComponent<AudioSource>();
+                Assert.That(first.GetComponent<MotorAudio>(), Is.Not.Null, "the drone sounds its motors (#97)");
+                Assert.That(audio.spatialBlend, Is.EqualTo(1f), "as a 3D source");
+                Assert.That(audio.playOnAwake, Is.False, "MotorAudio starts its own clip");
 
                 GameObject second = DronePrefabBuilder.BuildAtPath(path);
                 Assert.That(AssetDatabase.AssetPathToGUID(path), Is.EqualTo(guid));
