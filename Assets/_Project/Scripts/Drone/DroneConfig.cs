@@ -43,6 +43,7 @@ namespace FlyZone.Drone
         public const float DefaultAltHoldAltitudeGain = 1.2f; // TODO(human): tune
         public const float DefaultAltHoldMaxAccelMps2 = 6f; // TODO(human): tune
         public const float DefaultAltHoldStickDeadband = 0.1f; // TODO(human): tune
+        public const bool DefaultAllowAcroMode = true; // TODO(human): decide (instructors may lock acro out)
         public const float DefaultWindSpeedMps = 0.8f; // TODO(human): tune (light air, so the first hover stays easy; 0 = still air)
         public const float DefaultWindFromDegrees = 90f; // TODO(human): tune (from +X, the east)
         public const float DefaultWindGustSpeedMps = 0.5f; // TODO(human): tune
@@ -148,6 +149,10 @@ namespace FlyZone.Drone
         [Min(0f)]
         [Tooltip("How long the drone must stay settled on the ground for a landing (s).")]
         [SerializeField] private float landedSettleSeconds = DefaultLandedSettleSeconds;
+
+        [Header("Flight Modes")]
+        [Tooltip("Let the pilot switch to acro (rate) mode with M. Off keeps every flight in self-level angle mode.")]
+        [SerializeField] private bool allowAcroMode = DefaultAllowAcroMode;
 
         [Header("Altitude Hold Assist")]
         [Tooltip("Start each flight with the altitude-hold assist on (G toggles it).")]
@@ -269,6 +274,7 @@ namespace FlyZone.Drone
         /// <summary>Time settled on the ground for a landing (s).</summary>
         public float LandedSettleSeconds { get => landedSettleSeconds; internal set => landedSettleSeconds = value; }
 
+        public bool AllowAcroMode { get => allowAcroMode; internal set => allowAcroMode = value; }
         public bool AltHoldOnByDefault { get => altHoldOnByDefault; internal set => altHoldOnByDefault = value; }
         public float AltHoldMaxClimbRate { get => altHoldMaxClimbRate; internal set => altHoldMaxClimbRate = value; }
         public float AltHoldMaxDescentRate { get => altHoldMaxDescentRate; internal set => altHoldMaxDescentRate = value; }
@@ -333,6 +339,7 @@ namespace FlyZone.Drone
             landedMaxSpeed = DefaultLandedMaxSpeedMps;
             landedSettleSeconds = DefaultLandedSettleSeconds;
 
+            allowAcroMode = DefaultAllowAcroMode;
             altHoldOnByDefault = DefaultAltHoldOn;
             altHoldMaxClimbRate = DefaultAltHoldMaxClimbRateMps;
             altHoldMaxDescentRate = DefaultAltHoldMaxDescentRateMps;

@@ -28,8 +28,14 @@ namespace FlyZone.Drone
         /// <summary>The altitude-hold assist: W/S (or the stick around its middle) climb and descend, neutral holds.</summary>
         public bool AltitudeHoldOn { get; private set; }
 
-        /// <summary>The height the assist holds, or null.</summary>
-        public float? HeldAltitude => AltitudeHoldOn ? altitudeHold.TargetAltitude : null;
+        /// <summary>The height the assist holds, or null (also while acro mode pauses it).</summary>
+        public float? HeldAltitude => AssistActive ? altitudeHold.TargetAltitude : null;
+
+        /// <summary>Angle (self-level) or acro (rate) mode; M switches.</summary>
+        public FlightMode Mode { get; private set; } = FlightMode.Angle;
+
+        /// <summary>The assist flies the throttle only in angle mode; acro leaves the throttle to the pilot.</summary>
+        private bool AssistActive => AltitudeHoldOn && Mode == FlightMode.Angle;
 
         private void Awake() => Init();
 
@@ -48,13 +54,26 @@ namespace FlyZone.Drone
         {
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.gKey.wasPressedThisFrame) ToggleAltitudeHold();
+            if (keyboard != null && keyboard.mKey.wasPressedThisFrame) ToggleFlightMode();
+        }
+
+        /// <summary>
+        /// Switches angle ↔ acro (M), unless the config locks acro out. Entering acro while the assist flies the
+        /// throttle hands the keyboard the throttle in use, as switching the assist off does.
+        /// </summary>
+        public void ToggleFlightMode()
+        {
+            if (Mode == FlightMode.Angle && quad != null && quad.Config != null && !quad.Config.AllowAcroMode) return;
+            if (Mode == FlightMode.Angle && AssistActive && input != null && input.Armed) input.SetKeyboardThrottle(lastThrottle);
+            Mode = Mode == FlightMode.Angle ? FlightMode.Acro : FlightMode.Angle;
+            altitudeHold.Reset();
         }
 
         /// <summary>Switches the assist (G). Switching off hands the keyboard the throttle in use, so nothing jumps.</summary>
         public void ToggleAltitudeHold()
         {
             AltitudeHoldOn = !AltitudeHoldOn;
-            if (!AltitudeHoldOn && input != null && input.Armed) input.SetKeyboardThrottle(lastThrottle);
+            if (!AltitudeHoldOn && Mode == FlightMode.Angle && input != null && input.Armed) input.SetKeyboardThrottle(lastThrottle);
             altitudeHold.Reset();
         }
 
@@ -85,7 +104,7 @@ namespace FlyZone.Drone
 
             PilotCommand command = PilotMapping.Map(input.Throttle, input.Roll, input.Pitch, input.Yaw, input.Armed);
             float throttle = command.Throttle;
-            if (command.Armed && AltitudeHoldOn && quad != null && quad.Config != null)
+            if (command.Armed && AssistActive && quad != null && quad.Config != null)
             {
                 float climb = AltitudeHoldInput.Climb(input.UsingKeyboardThrottle, input.ThrottleKeys, input.Throttle,
                     quad.Config.AltHoldStickDeadband);
@@ -103,6 +122,7 @@ namespace FlyZone.Drone
             controller.Pitch = command.Pitch;
             controller.Yaw = command.Yaw;
             controller.Armed = command.Armed;
+            controller.Mode = Mode;
         }
 
         /// <summary>Disarm and put the drone back where it started, at rest.</summary>
@@ -110,6 +130,9 @@ namespace FlyZone.Drone
         {
             if (input != null) input.Disarm();
             controller.Armed = false;
+            Mode = FlightMode.Angle; // back on the pad, the drone levels itself again
+            controller.Mode = Mode;
+            altitudeHold.Reset();
             if (quad != null) quad.ResetDetection();
             body.position = spawnPosition;
             body.rotation = spawnRotation;

@@ -65,7 +65,8 @@ namespace FlyZone.Drone
             float hover = config != null ? DroneConfigMath.HoverThrottle(config.TotalMass, config.MotorMaxThrust) : 0f;
             string text = FlightHelpText.Status(_input.Armed, _input.Throttle, _input.UsingKeyboardThrottle,
                 altitude, _input.ArmThrottleThreshold, hover, _input.ArmingLocked,
-                _body != null && _body.HasCrashed, _pilot != null ? _pilot.AltitudeHoldOn : (bool?)null);
+                _body != null && _body.HasCrashed, _pilot != null ? _pilot.AltitudeHoldOn : (bool?)null,
+                _pilot != null && _pilot.Mode == FlightMode.Acro);
             if (showControls)
             {
                 text += "\n\n" + FlightHelpText.Controls;

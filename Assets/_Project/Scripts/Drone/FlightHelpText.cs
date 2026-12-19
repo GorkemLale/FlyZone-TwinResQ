@@ -13,6 +13,7 @@ namespace FlyZone.Drone
             "Space   arm / disarm (throttle at 0)\n" +
             "W / S   climb / descend (throttle without G)\n" +
             "G       altitude hold on / off\n" +
+            "M       flight mode (angle / acro)\n" +
             "A / D   turn left / right\n" +
             "Arrows  fly forward, back, left, right\n" +
             "C       camera (chase / FPV)\n" +
@@ -30,9 +31,10 @@ namespace FlyZone.Drone
         /// <param name="armingLocked">True while the pre-flight check holds the arm switch.</param>
         /// <param name="crashed">True after a crash, until the drone is reset.</param>
         /// <param name="altitudeHold">The assist's state, or null to leave the line out.</param>
+        /// <param name="acro">True in acro mode: a warning replaces the assist line, which acro pauses.</param>
         public static string Status(bool armed, float throttle, bool keyboardThrottle, float altitudeMetres, float armThreshold,
             float hoverThrottle = DroneConfig.DefaultHoverThrottle, bool armingLocked = false, bool crashed = false,
-            bool? altitudeHold = null)
+            bool? altitudeHold = null, bool acro = false)
         {
             var sb = new StringBuilder();
             sb.Append(Loc.T(armed ? "ARMED" : "DISARMED"));
@@ -43,7 +45,11 @@ namespace FlyZone.Drone
                 sb.Append("   ").Append(Loc.F("Height {0:0.0} m", altitudeMetres));
             }
 
-            if (altitudeHold.HasValue)
+            if (acro)
+            {
+                sb.Append('\n').Append(Loc.T("ACRO mode (M): the drone does not level itself. Centred arrows keep its tilt; push the other way to level it."));
+            }
+            else if (altitudeHold.HasValue)
             {
                 sb.Append('\n').Append(Loc.T(altitudeHold.Value
                     ? "Altitude hold ON (G): W climbs, S descends, let go to hold."

@@ -15,6 +15,7 @@ namespace FlyZone.Drone
         public float Pitch { get; set; }
         public float Yaw { get; set; }
         public bool Armed { get; set; }
+        public FlightMode Mode { get; set; }
 
         private void Awake()
         {
@@ -33,7 +34,7 @@ namespace FlyZone.Drone
             Quaternion attitude = body.rotation;
             Vector3 rate = Quaternion.Inverse(attitude) * body.angularVelocity;
             Vector4 motors = controller.Step(Throttle, Roll, Pitch, Yaw, attitude, rate,
-                Time.fixedDeltaTime, quad.Config);
+                Time.fixedDeltaTime, quad.Config, Mode);
             quad.SetMotorCommands(motors.x, motors.y, motors.z, motors.w);
         }
 
