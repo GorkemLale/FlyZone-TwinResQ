@@ -304,6 +304,7 @@ namespace FlyZone.Tests.EditMode
                 "MissionManager",
                 "HUD",
                 GameplaySceneBuilder.PreflightObjectName,
+                GameplaySceneBuilder.WindsockName,
             }));
 
             GameObject droneSpawn = FindRoot(reopened, "DroneSpawn");
@@ -356,6 +357,13 @@ namespace FlyZone.Tests.EditMode
                 Is.EqualTo(droneGo.GetComponent<FlyZone.Drone.Input.FlightInput>()));
             Assert.That(preflight.FindProperty("director").objectReferenceValue,
                 Is.EqualTo(managerGo.GetComponent<FlyZone.Missions.MissionDirector>()));
+
+            // The windsock shows the flyable drone's wind.
+            GameObject windsockGo = FindRoot(reopened, GameplaySceneBuilder.WindsockName);
+            var windsock = new SerializedObject(windsockGo.GetComponent<FlyZone.Drone.Windsock>());
+            Assert.That(windsock.FindProperty("source").objectReferenceValue, Is.EqualTo(droneGo.GetComponent<FlyZone.Drone.QuadBody>()));
+            Assert.That(windsock.FindProperty("sock").objectReferenceValue, Is.EqualTo(windsockGo.transform.Find("SockPivot")));
+            Assert.That(windsockGo.transform.position, Is.EqualTo(TrainingFieldLayout.WindsockPosition));
 
             Assert.That(FindComponentsInScene<Light>(reopened), Is.Empty);
         }

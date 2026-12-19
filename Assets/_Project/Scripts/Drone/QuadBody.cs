@@ -56,6 +56,11 @@ namespace FlyZone.Drone
 
         private DroneConfig loadoutCopy;
 
+        private readonly WindModel windModel = new WindModel();
+
+        /// <summary>Wind acting on the drone this physics step (m/s, world axes).</summary>
+        public Vector3 Wind { get; private set; }
+
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
@@ -144,6 +149,9 @@ namespace FlyZone.Drone
             var (force, torque) = QuadForceModel.Evaluate(thrustN, config);
             body.AddRelativeForce(force);
             body.AddRelativeTorque(torque);
+
+            Wind = windModel.Sample(Time.fixedTime, config.Wind);
+            body.AddForce(WindModel.DragForce(Wind, config.TotalMass, config.LinearDrag));
         }
     }
 }

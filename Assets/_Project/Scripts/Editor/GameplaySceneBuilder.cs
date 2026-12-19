@@ -55,6 +55,44 @@ namespace FlyZone.EditorTools
             MissionDirector director = BuildMission(drone);
             PanelSettings panel = BuildHud(director);
             BuildPreflight(panel, drone, director);
+            BuildWindsock(drone);
+        }
+
+        internal const string WindsockName = "Windsock";
+        internal const float WindsockMastHeightM = 3.5f;
+        const float WindsockLengthM = 1.8f;
+        const int WindsockBands = 5;
+
+        /// <summary>A mast with an orange and white sock that shows the wind acting on the drone.</summary>
+        private static void BuildWindsock(GameObject drone)
+        {
+            var root = new GameObject(WindsockName);
+            root.transform.position = TrainingFieldLayout.WindsockPosition;
+
+            TrainingFieldPropBuilder.Cylinder("Mast", root.transform, new Vector3(0f, WindsockMastHeightM * 0.5f, 0f),
+                new Vector3(0.06f, WindsockMastHeightM * 0.5f, 0.06f), M.Metal);
+            TrainingFieldPropBuilder.Cylinder("Base", root.transform, new Vector3(0f, 0.05f, 0f),
+                new Vector3(0.4f, 0.05f, 0.4f), M.Concrete);
+
+            var pivot = new GameObject("SockPivot").transform;
+            pivot.SetParent(root.transform, false);
+            pivot.localPosition = new Vector3(0f, WindsockMastHeightM, 0f);
+            pivot.localRotation = Quaternion.Euler(75f, 0f, 0f);
+
+            TrainingFieldPropBuilder.Cylinder("Ring", pivot, Vector3.zero, new Vector3(0.47f, 0.01f, 0.47f), M.MetalDark, collider: false)
+                .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+
+            // Five tapering bands along +Z, orange and white like an airfield sock.
+            float band = WindsockLengthM / WindsockBands;
+            for (int i = 0; i < WindsockBands; i++)
+            {
+                float diameter = Mathf.Lerp(0.45f, 0.22f, (i + 0.5f) / WindsockBands);
+                var segment = TrainingFieldPropBuilder.Cylinder($"Band{i + 1}", pivot, new Vector3(0f, 0f, (i + 0.5f) * band),
+                    new Vector3(diameter, band * 0.5f, diameter), i % 2 == 0 ? M.SafetyOrange : M.PaintWhite, collider: false);
+                segment.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
+
+            root.AddComponent<Windsock>().Configure(drone.GetComponent<QuadBody>(), pivot);
         }
 
         internal const string MockDroneName = "MockDrone";

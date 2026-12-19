@@ -43,6 +43,12 @@ namespace FlyZone.Drone
         public const float DefaultAltHoldAltitudeGain = 1.2f; // TODO(human): tune
         public const float DefaultAltHoldMaxAccelMps2 = 6f; // TODO(human): tune
         public const float DefaultAltHoldStickDeadband = 0.1f; // TODO(human): tune
+        public const float DefaultWindSpeedMps = 0.8f; // TODO(human): tune (light air, so the first hover stays easy; 0 = still air)
+        public const float DefaultWindFromDegrees = 90f; // TODO(human): tune (from +X, the east)
+        public const float DefaultWindGustSpeedMps = 0.5f; // TODO(human): tune
+        public const float DefaultWindGustPeriodS = 5f; // TODO(human): tune
+        public const float DefaultWindDirectionWobbleDeg = 25f; // TODO(human): tune
+        public const float DefaultWindVerticalTurbulenceMps = 0.2f; // TODO(human): tune
 
         private static readonly PidGains DefaultAttitudeRollPid = new PidGains(4.5f, 0f, 0f, 0f); // TODO(human): tune
         private static readonly PidGains DefaultAttitudePitchPid = new PidGains(4.5f, 0f, 0f, 0f); // TODO(human): tune
@@ -170,6 +176,30 @@ namespace FlyZone.Drone
         [Tooltip("Hold band around the throttle stick's middle, as a fraction of its half travel.")]
         [SerializeField] private float altHoldStickDeadband = DefaultAltHoldStickDeadband;
 
+        [Header("Wind")]
+        [Min(0f)]
+        [Tooltip("Mean wind speed (m/s). 0 with no gusts is still air.")]
+        [SerializeField] private float windSpeed = DefaultWindSpeedMps;
+
+        [Tooltip("Direction the mean wind blows from, clockwise from +Z (north): 90 is from +X (east).")]
+        [SerializeField] private float windFromDegrees = DefaultWindFromDegrees;
+
+        [Min(0f)]
+        [Tooltip("Largest gust change of the wind speed, up or down (m/s).")]
+        [SerializeField] private float windGustSpeed = DefaultWindGustSpeedMps;
+
+        [Min(0.5f)]
+        [Tooltip("Typical time between gust peaks (s).")]
+        [SerializeField] private float windGustPeriod = DefaultWindGustPeriodS;
+
+        [Range(0f, 180f)]
+        [Tooltip("Largest swing of the wind direction around its mean (degrees).")]
+        [SerializeField] private float windDirectionWobble = DefaultWindDirectionWobbleDeg;
+
+        [Min(0f)]
+        [Tooltip("Largest up or down air movement (m/s).")]
+        [SerializeField] private float windVerticalTurbulence = DefaultWindVerticalTurbulenceMps;
+
         /// <summary>Total aircraft mass (kg).</summary>
         public float TotalMass { get => totalMass; internal set => totalMass = value; }
 
@@ -247,6 +277,17 @@ namespace FlyZone.Drone
         public float AltHoldMaxAccel { get => altHoldMaxAccel; internal set => altHoldMaxAccel = value; }
         public float AltHoldStickDeadband { get => altHoldStickDeadband; internal set => altHoldStickDeadband = value; }
 
+        public float WindSpeed { get => windSpeed; internal set => windSpeed = value; }
+        public float WindFromDegrees { get => windFromDegrees; internal set => windFromDegrees = value; }
+        public float WindGustSpeed { get => windGustSpeed; internal set => windGustSpeed = value; }
+        public float WindGustPeriod { get => windGustPeriod; internal set => windGustPeriod = value; }
+        public float WindDirectionWobble { get => windDirectionWobble; internal set => windDirectionWobble = value; }
+        public float WindVerticalTurbulence { get => windVerticalTurbulence; internal set => windVerticalTurbulence = value; }
+
+        /// <summary>The wind settings as one value for <see cref="WindModel"/>.</summary>
+        public WindSettings Wind => new WindSettings(windSpeed, windFromDegrees, windGustSpeed, windGustPeriod,
+            windDirectionWobble, windVerticalTurbulence);
+
         /// <summary>The crash and landing limits as one value for <see cref="CrashDetector"/>.</summary>
         public CrashLimits CrashLimits => new CrashLimits(crashImpactSpeed, crashTipAngle, crashTipSeconds,
             airborneHeight, landedMaxSpeed, landedSettleSeconds);
@@ -300,6 +341,13 @@ namespace FlyZone.Drone
             altHoldMaxAccel = DefaultAltHoldMaxAccelMps2;
             altHoldStickDeadband = DefaultAltHoldStickDeadband;
 
+            windSpeed = DefaultWindSpeedMps;
+            windFromDegrees = DefaultWindFromDegrees;
+            windGustSpeed = DefaultWindGustSpeedMps;
+            windGustPeriod = DefaultWindGustPeriodS;
+            windDirectionWobble = DefaultWindDirectionWobbleDeg;
+            windVerticalTurbulence = DefaultWindVerticalTurbulenceMps;
+
             ClampValues();
         }
 
@@ -343,6 +391,13 @@ namespace FlyZone.Drone
             altHoldClimbPid.ClampNonNegative();
             altHoldMaxAccel = ClampMin(altHoldMaxAccel, 0.1f);
             altHoldStickDeadband = float.IsFinite(altHoldStickDeadband) ? Mathf.Clamp(altHoldStickDeadband, 0f, 0.9f) : DefaultAltHoldStickDeadband;
+
+            windSpeed = ClampMin(windSpeed, 0f);
+            windFromDegrees = float.IsFinite(windFromDegrees) ? Mathf.Repeat(windFromDegrees, 360f) : DefaultWindFromDegrees;
+            windGustSpeed = ClampMin(windGustSpeed, 0f);
+            windGustPeriod = ClampMin(windGustPeriod, 0.5f);
+            windDirectionWobble = float.IsFinite(windDirectionWobble) ? Mathf.Clamp(windDirectionWobble, 0f, 180f) : 0f;
+            windVerticalTurbulence = ClampMin(windVerticalTurbulence, 0f);
         }
 
         private void Reset()

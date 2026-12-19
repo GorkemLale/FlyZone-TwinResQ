@@ -53,6 +53,9 @@ namespace FlyZone.EditorTools
 
         public static readonly Vector3 InitialCameraPosition = new Vector3(0f, 3.5f, -6f);
 
+        /// <summary>Foot of the windsock mast: ahead and to the left of the pad, clear of the HUD, so the chase camera sees it at take-off.</summary>
+        public static readonly Vector3 WindsockPosition = new Vector3(-4.5f, 0f, 6.0f);
+
         // Four gates placed at the midpoints of a clockwise 24 m square loop starting at the origin.
         public static readonly GatePose[] Gates =
         {
