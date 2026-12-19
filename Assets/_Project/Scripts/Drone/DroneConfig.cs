@@ -43,6 +43,8 @@ namespace FlyZone.Drone
         public const float DefaultAltHoldAltitudeGain = 1.2f; // TODO(human): tune
         public const float DefaultAltHoldMaxAccelMps2 = 6f; // TODO(human): tune
         public const float DefaultAltHoldStickDeadband = 0.1f; // TODO(human): tune
+        // The rate gains below were tuned on the ZD550 defaults; other builds get them scaled to the same response (#102).
+        public const bool DefaultScaleRateGains = true;
         public const bool DefaultAllowAcroMode = true; // TODO(human): decide (instructors may lock acro out)
         public const float DefaultWindSpeedMps = 0.8f; // TODO(human): tune (light air, so the first hover stays easy; 0 = still air)
         public const float DefaultWindFromDegrees = 90f; // TODO(human): tune (from +X, the east)
@@ -107,6 +109,21 @@ namespace FlyZone.Drone
 
         [Tooltip("Yaw rate PID gains (error in deg/s, normalized output [-1, 1]; Kp in s/deg, Ki in 1/deg, Kd in s^2/deg).")]
         [SerializeField] private PidGains rateYawPid = DefaultRateYawPid;
+
+        [Header("Rate Gain Scaling")]
+        [Tooltip("Scale the rate loop's output by how much stronger or weaker this drone turns than the one the rate gains " +
+                 "were tuned on (thrust / (mass x arm), and / arm² for yaw), so a light, short-armed build responds like the " +
+                 "reference instead of oscillating. Off sends the gains unchanged.")]
+        [SerializeField] private bool scaleRateGains = DefaultScaleRateGains;
+
+        [Tooltip("Total mass of the drone the rate gains were tuned on (kg).")]
+        [SerializeField] private float gainsTunedForMass = DefaultTotalMassKg;
+
+        [Tooltip("Arm length of the drone the rate gains were tuned on (m).")]
+        [SerializeField] private float gainsTunedForArmLength = DefaultArmLengthM;
+
+        [Tooltip("Per-motor maximum thrust of the drone the rate gains were tuned on (N).")]
+        [SerializeField] private float gainsTunedForMotorThrust = DefaultMotorMaxThrustN;
 
         [Header("Control Limits")]
         [Min(0f)]
@@ -275,6 +292,21 @@ namespace FlyZone.Drone
         public float LandedSettleSeconds { get => landedSettleSeconds; internal set => landedSettleSeconds = value; }
 
         public bool AllowAcroMode { get => allowAcroMode; internal set => allowAcroMode = value; }
+
+        public bool ScaleRateGains { get => scaleRateGains; internal set => scaleRateGains = value; }
+        public float GainsTunedForMass { get => gainsTunedForMass; internal set => gainsTunedForMass = value; }
+        public float GainsTunedForArmLength { get => gainsTunedForArmLength; internal set => gainsTunedForArmLength = value; }
+        public float GainsTunedForMotorThrust { get => gainsTunedForMotorThrust; internal set => gainsTunedForMotorThrust = value; }
+
+        /// <summary>Factor on the roll and pitch rate loop outputs (1 for the drone the gains were tuned on).</summary>
+        public float RollPitchRateGainScale => scaleRateGains
+            ? DroneConfigMath.RateGainScale(totalMass, armLength, motorMaxThrust, gainsTunedForMass, gainsTunedForArmLength, gainsTunedForMotorThrust, 1)
+            : 1f;
+
+        /// <summary>Factor on the yaw rate loop output (1 for the drone the gains were tuned on).</summary>
+        public float YawRateGainScale => scaleRateGains
+            ? DroneConfigMath.RateGainScale(totalMass, armLength, motorMaxThrust, gainsTunedForMass, gainsTunedForArmLength, gainsTunedForMotorThrust, 2)
+            : 1f;
         public bool AltHoldOnByDefault { get => altHoldOnByDefault; internal set => altHoldOnByDefault = value; }
         public float AltHoldMaxClimbRate { get => altHoldMaxClimbRate; internal set => altHoldMaxClimbRate = value; }
         public float AltHoldMaxDescentRate { get => altHoldMaxDescentRate; internal set => altHoldMaxDescentRate = value; }
@@ -327,6 +359,11 @@ namespace FlyZone.Drone
             ratePitchPid = DefaultRatePitchPid;
             rateYawPid = DefaultRateYawPid;
 
+            scaleRateGains = DefaultScaleRateGains;
+            gainsTunedForMass = DefaultTotalMassKg;
+            gainsTunedForArmLength = DefaultArmLengthM;
+            gainsTunedForMotorThrust = DefaultMotorMaxThrustN;
+
             maxRollRate = DefaultMaxRollRateDegPerSec;
             maxPitchRate = DefaultMaxPitchRateDegPerSec;
             maxYawRate = DefaultMaxYawRateDegPerSec;
@@ -377,6 +414,10 @@ namespace FlyZone.Drone
             rateRollPid.ClampNonNegative();
             ratePitchPid.ClampNonNegative();
             rateYawPid.ClampNonNegative();
+
+            gainsTunedForMass = ClampMin(gainsTunedForMass, MinMassKg);
+            gainsTunedForArmLength = ClampMin(gainsTunedForArmLength, MinArmLengthM);
+            gainsTunedForMotorThrust = ClampMin(gainsTunedForMotorThrust, MinMotorMaxThrustN);
 
             maxRollRate = ClampMin(maxRollRate, 0f);
             maxPitchRate = ClampMin(maxPitchRate, 0f);

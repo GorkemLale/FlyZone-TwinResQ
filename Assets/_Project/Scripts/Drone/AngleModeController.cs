@@ -50,10 +50,12 @@ namespace FlyZone.Drone
         {
             float targetYaw = Mathf.Clamp(yaw, -1f, 1f) * config.MaxYawRate;
             Vector3 rate = bodyRateRad * Mathf.Rad2Deg;
+            // The gains were tuned on one airframe; scale their output to this one's turning authority (#102).
+            float tilt = config.RollPitchRateGainScale, turn = config.YawRateGainScale;
             return QuadMixer.Mix(throttle,
-                rollRate.Step(targetRoll, rate.z, dt, config.RateRollPid, 1f),
-                pitchRate.Step(targetPitch, rate.x, dt, config.RatePitchPid, 1f),
-                yawRate.Step(targetYaw, rate.y, dt, config.RateYawPid, 1f));
+                rollRate.Step(targetRoll, rate.z, dt, config.RateRollPid, 1f) * tilt,
+                pitchRate.Step(targetPitch, rate.x, dt, config.RatePitchPid, 1f) * tilt,
+                yawRate.Step(targetYaw, rate.y, dt, config.RateYawPid, 1f) * turn);
         }
 
         public void Reset()
