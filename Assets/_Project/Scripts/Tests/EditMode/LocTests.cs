@@ -164,6 +164,20 @@ namespace FlyZone.Tests.EditMode
             shown.Add(FlightHelpText.Status(true, .6f, true, 1f, .05f, .6f, altitudeHold: true));
             shown.Add(FlightHelpText.Status(true, .6f, true, 1f, .05f, .6f, altitudeHold: false));
             shown.Add(FlightHelpText.Status(true, .6f, true, 1f, .05f, .6f, altitudeHold: true, acro: true));
+            // Settings menu.
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Title);
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Paused);
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.AltitudeHold);
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Acro);
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Wind);
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Volume(.5f));
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Sensitivity(.6f));
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Language);
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Defaults);
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Hangar);
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Resume);
+            foreach (FlyZone.Core.WindStrength wind in System.Enum.GetValues(typeof(FlyZone.Core.WindStrength)))
+                shown.Add(FlyZone.UI.Missions.SettingsViewModel.WindChoice(wind));
 
             // Pre-flight check.
             shown.AddRange(new[] { PreflightViewModel.Title, PreflightViewModel.Front, PreflightViewModel.Clockwise,

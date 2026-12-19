@@ -305,6 +305,7 @@ namespace FlyZone.Tests.EditMode
                 "HUD",
                 GameplaySceneBuilder.PreflightObjectName,
                 GameplaySceneBuilder.WindsockName,
+                GameplaySceneBuilder.SettingsObjectName,
             }));
 
             GameObject droneSpawn = FindRoot(reopened, "DroneSpawn");
@@ -357,6 +358,15 @@ namespace FlyZone.Tests.EditMode
                 Is.EqualTo(droneGo.GetComponent<FlyZone.Drone.Input.FlightInput>()));
             Assert.That(preflight.FindProperty("director").objectReferenceValue,
                 Is.EqualTo(managerGo.GetComponent<FlyZone.Missions.MissionDirector>()));
+
+            // The settings menu shares the HUD panel, above it, and holds the drone's arm switch while paused.
+            GameObject settingsGo = FindRoot(reopened, GameplaySceneBuilder.SettingsObjectName);
+            var settingsDocument = settingsGo.GetComponent<UnityEngine.UIElements.UIDocument>();
+            Assert.That(settingsDocument.visualTreeAsset, Is.Not.Null);
+            Assert.That(settingsDocument.panelSettings, Is.EqualTo(document.panelSettings));
+            Assert.That(settingsDocument.sortingOrder, Is.GreaterThan(preflightDocument.sortingOrder));
+            Assert.That(new SerializedObject(settingsGo.GetComponent<FlyZone.UI.Missions.SettingsPresenter>()).FindProperty("drone").objectReferenceValue,
+                Is.EqualTo(droneGo.GetComponent<FlyZone.Drone.Input.FlightInput>()));
 
             // The windsock shows the flyable drone's wind.
             GameObject windsockGo = FindRoot(reopened, GameplaySceneBuilder.WindsockName);

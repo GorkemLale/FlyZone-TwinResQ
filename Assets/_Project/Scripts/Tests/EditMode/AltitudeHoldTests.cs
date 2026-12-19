@@ -15,6 +15,9 @@ namespace FlyZone.Tests.EditMode
 
         readonly List<Object> created = new List<Object>();
 
+        [SetUp]
+        public void SetUp() => SettingsInMemory.Fresh();
+
         [TearDown]
         public void TearDown()
         {

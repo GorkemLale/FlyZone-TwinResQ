@@ -23,6 +23,13 @@ namespace FlyZone.Drone
             VerticalTurbulence = verticalTurbulence;
         }
 
+        /// <summary>The same wind with its speed, gusts and turbulence times <paramref name="factor"/> (the player's wind setting).</summary>
+        public WindSettings Scaled(float factor)
+        {
+            float k = float.IsFinite(factor) ? Mathf.Max(0f, factor) : 1f;
+            return new WindSettings(Speed * k, FromDegrees, GustSpeed * k, GustPeriod, DirectionWobble, VerticalTurbulence * k);
+        }
+
         /// <summary>True when the settings give still air.</summary>
         public bool Calm => !(Speed > 0f) && !(GustSpeed > 0f) && !(VerticalTurbulence > 0f);
     }

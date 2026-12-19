@@ -1,0 +1,45 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Settings.uss" />
+    <ui:VisualElement name="settings-root" picking-mode="Ignore">
+        <ui:VisualElement name="settings">
+            <ui:Label name="settings-title" text="SETTINGS" />
+            <ui:Label name="settings-paused" text="Paused" />
+            <ui:VisualElement class="settings-row">
+                <ui:Label name="label-althold" class="settings-label" />
+                <ui:Toggle name="set-althold" class="settings-toggle" />
+            </ui:VisualElement>
+            <ui:VisualElement class="settings-row">
+                <ui:Label name="label-acro" class="settings-label" />
+                <ui:Toggle name="set-acro" class="settings-toggle" />
+            </ui:VisualElement>
+            <ui:VisualElement class="settings-row">
+                <ui:Label name="label-wind" class="settings-label" />
+                <ui:VisualElement class="settings-choices">
+                    <ui:Button name="wind-off" class="settings-choice" />
+                    <ui:Button name="wind-light" class="settings-choice" />
+                    <ui:Button name="wind-strong" class="settings-choice" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="settings-row">
+                <ui:Label name="label-volume" class="settings-label" />
+                <ui:Slider name="set-volume" class="settings-slider" low-value="0" high-value="1" />
+            </ui:VisualElement>
+            <ui:VisualElement class="settings-row">
+                <ui:Label name="label-sensitivity" class="settings-label" />
+                <ui:Slider name="set-sensitivity" class="settings-slider" low-value="0.2" high-value="1" />
+            </ui:VisualElement>
+            <ui:VisualElement class="settings-row">
+                <ui:Label name="label-language" class="settings-label" />
+                <ui:VisualElement class="settings-choices">
+                    <ui:Button name="lang-tr" class="settings-choice" text="Türkçe" />
+                    <ui:Button name="lang-en" class="settings-choice" text="English" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="settings-actions">
+                <ui:Button name="set-defaults" class="settings-action" />
+                <ui:Button name="set-hangar" class="settings-action" />
+                <ui:Button name="set-resume" class="settings-action settings-primary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -150,7 +150,7 @@ namespace FlyZone.Drone
             body.AddRelativeForce(force);
             body.AddRelativeTorque(torque);
 
-            Wind = windModel.Sample(Time.fixedTime, config.Wind);
+            Wind = windModel.Sample(Time.fixedTime, config.Wind.Scaled(GameSettings.WindScale(GameSettings.Wind)));
             body.AddForce(WindModel.DragForce(Wind, config.TotalMass, config.LinearDrag));
         }
     }

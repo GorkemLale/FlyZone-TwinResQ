@@ -55,6 +55,7 @@ namespace FlyZone.EditorTools
             MissionDirector director = BuildMission(drone);
             PanelSettings panel = BuildHud(director);
             BuildPreflight(panel, drone, director);
+            BuildSettings(panel, drone);
             BuildWindsock(drone);
         }
 
@@ -99,6 +100,8 @@ namespace FlyZone.EditorTools
         internal const string PanelSettingsPath = "Assets/_Project/Settings/GameplayPanel.asset";
         const string HudUxmlPath = "Assets/_Project/Art/UI/MissionHud.uxml";
         const string PreflightUxmlPath = "Assets/_Project/Art/UI/Preflight.uxml";
+        const string SettingsUxmlPath = "Assets/_Project/Art/UI/Settings.uxml";
+        internal const string SettingsObjectName = "Settings";
         internal const string PreflightObjectName = "Preflight";
         const string ThemePath = "Assets/_Project/Art/UI/Hangar.tss";
 
@@ -186,6 +189,20 @@ namespace FlyZone.EditorTools
             document.visualTreeAsset = tree;
             document.sortingOrder = 1;
             preflight.AddComponent<PreflightPresenter>().Configure(drone.GetComponent<FlightInput>(), director);
+        }
+
+        /// <summary>The settings menu (Esc), on the shared panel above the HUD and the pre-flight check.</summary>
+        private static void BuildSettings(PanelSettings panel, GameObject drone)
+        {
+            var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(SettingsUxmlPath);
+            if (!tree) throw new IOException($"Missing {SettingsUxmlPath}.");
+
+            var settings = new GameObject(SettingsObjectName);
+            var document = settings.AddComponent<UIDocument>();
+            document.panelSettings = panel;
+            document.visualTreeAsset = tree;
+            document.sortingOrder = 2;
+            settings.AddComponent<SettingsPresenter>().Configure(drone.GetComponent<FlightInput>());
         }
 
         private static void BuildCameraRig(GameObject drone, CinemachineBrain brain)

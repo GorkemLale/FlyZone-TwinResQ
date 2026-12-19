@@ -19,6 +19,7 @@ namespace FlyZone.Drone
             "C       camera (chase / FPV)\n" +
             "R       back to the pad\n" +
             "H       back to the hangar\n" +
+            "Esc     settings / pause\n" +
             "F1      hide this panel\n" +
             "\n" +
             "GAMEPAD  Start arm, left stick throttle/turn,\n" +

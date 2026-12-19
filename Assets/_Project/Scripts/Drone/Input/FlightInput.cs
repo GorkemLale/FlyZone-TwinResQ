@@ -88,9 +88,27 @@ namespace FlyZone.Drone.Input
         /// <summary>While true the arm key does nothing (the pre-flight check is not finished).</summary>
         public bool ArmingLocked
         {
-            get => _armGuard.Locked;
-            set => _armGuard.Locked = value;
+            get => _armingLocked;
+            set
+            {
+                _armingLocked = value;
+                _armGuard.Locked = _armingLocked || _armingPaused;
+            }
         }
+
+        /// <summary>While true the arm key also does nothing (the game is paused in the settings menu).</summary>
+        public bool ArmingPaused
+        {
+            get => _armingPaused;
+            set
+            {
+                _armingPaused = value;
+                _armGuard.Locked = _armingLocked || _armingPaused;
+            }
+        }
+
+        private bool _armingLocked;
+        private bool _armingPaused;
 
         /// <summary>Raised whenever <see cref="Armed"/> changes.</summary>
         public event Action<bool> ArmedChanged;
@@ -243,6 +261,7 @@ namespace FlyZone.Drone.Input
             float throttleKeys, float yawKeys, float pitchKeys, float rollKeys, float dt)
         {
             KeyboardTuning tuning = calibration != null ? calibration.Keyboard : FallbackKeyboard;
+            tuning.axisScale = GameSettings.Sensitivity; // the player's keyboard sensitivity (settings menu)
             _keys.ObservePadThrottle(rawPadThrottle, padThrottlePresent);
             _keys.Step(throttleKeys, yawKeys, pitchKeys, rollKeys, dt, in tuning);
 

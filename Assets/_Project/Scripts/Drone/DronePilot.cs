@@ -1,3 +1,4 @@
+using FlyZone.Core;
 using FlyZone.Drone.Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -47,8 +48,25 @@ namespace FlyZone.Drone
             body = GetComponent<Rigidbody>();
             spawnPosition = transform.position;
             spawnRotation = transform.rotation;
-            AltitudeHoldOn = quad != null && quad.Config != null ? quad.Config.AltHoldOnByDefault : DroneConfig.DefaultAltHoldOn;
+            bool configDefault = quad != null && quad.Config != null ? quad.Config.AltHoldOnByDefault : DroneConfig.DefaultAltHoldOn;
+            GameSettings.AltitudeHoldDefault = configDefault;
+            AltitudeHoldOn = GameSettings.AltitudeHold(configDefault);
+            // Subscribed here (not OnEnable), so EditMode tests see it too; a destroyed pilot ignores the event.
+            GameSettings.Changed -= OnSettingsChanged;
+            GameSettings.Changed += OnSettingsChanged;
         }
+
+        private void OnDestroy() => GameSettings.Changed -= OnSettingsChanged;
+
+        /// <summary>The settings menu changed something: follow the assist choice and leave acro if it is no longer allowed.</summary>
+        internal void OnSettingsChanged()
+        {
+            if (this == null) return;
+            if (GameSettings.AltitudeHold(AltitudeHoldOn) != AltitudeHoldOn) ToggleAltitudeHold();
+            if (Mode == FlightMode.Acro && !AcroAllowed) ToggleFlightMode();
+        }
+
+        private bool AcroAllowed => GameSettings.AcroAllowed && (quad == null || quad.Config == null || quad.Config.AllowAcroMode);
 
         private void Update()
         {
@@ -63,7 +81,7 @@ namespace FlyZone.Drone
         /// </summary>
         public void ToggleFlightMode()
         {
-            if (Mode == FlightMode.Angle && quad != null && quad.Config != null && !quad.Config.AllowAcroMode) return;
+            if (Mode == FlightMode.Angle && !AcroAllowed) return;
             if (Mode == FlightMode.Angle && AssistActive && input != null && input.Armed) input.SetKeyboardThrottle(lastThrottle);
             Mode = Mode == FlightMode.Angle ? FlightMode.Acro : FlightMode.Angle;
             altitudeHold.Reset();
@@ -75,6 +93,7 @@ namespace FlyZone.Drone
             AltitudeHoldOn = !AltitudeHoldOn;
             if (!AltitudeHoldOn && Mode == FlightMode.Angle && input != null && input.Armed) input.SetKeyboardThrottle(lastThrottle);
             altitudeHold.Reset();
+            GameSettings.SetAltitudeHold(AltitudeHoldOn); // G is remembered, like the menu's switch
         }
 
         private void OnEnable()
