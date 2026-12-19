@@ -59,6 +59,9 @@ namespace FlyZone.EditorTools
         public const string Bark = "Bark";
         public const string Foliage = "Foliage";
         public const string FoliageDark = "FoliageDark";
+        public const string LeafCard = "LeafCard";
+        public const string PineCard = "PineCard";
+        public const string GrassBlade = "GrassBlade";
         public const string Hill = "Hill";
 
         public static readonly string[] GateMaterials = { GateGreen, GateBlue, GateYellow, GateRed };
@@ -102,17 +105,24 @@ namespace FlyZone.EditorTools
             Bark,
             Leaves,
             Asphalt,
+            LeafSpray,
+            PineBranch,
+            BladeRamp,
         }
 
-        /// <summary>One generated texture set. <see cref="Depth"/> is the relief's full height as a fraction of the tile.</summary>
+        /// <summary>One generated texture set. <see cref="Depth"/> is the relief's full height as a fraction of the tile; 0 means no normal map.</summary>
         private readonly struct SurfaceSpec
         {
             public readonly int Size;
             public readonly float Depth;
             public readonly Func<int, SurfaceMap> Generate;
 
-            public SurfaceSpec(int size, float depth, Func<int, SurfaceMap> generate)
+            /// <summary>The colour map's alpha cuts the shape out (leaves and needles).</summary>
+            public readonly bool Cutout;
+
+            public SurfaceSpec(int size, float depth, Func<int, SurfaceMap> generate, bool cutout = false)
             {
+                Cutout = cutout;
                 Size = size;
                 Depth = depth;
                 Generate = generate;
@@ -132,11 +142,15 @@ namespace FlyZone.EditorTools
             { Surface.Bark, new SurfaceSpec(512, 0.030f, SurfaceTextures.Bark) },
             { Surface.Leaves, new SurfaceSpec(512, 0.030f, SurfaceTextures.Leaves) },
             { Surface.Asphalt, new SurfaceSpec(512, 0.004f, SurfaceTextures.Asphalt) },
+            { Surface.LeafSpray, new SurfaceSpec(512, 0f, SurfaceTextures.LeafSpray, cutout: true) },
+            { Surface.PineBranch, new SurfaceSpec(512, 0f, SurfaceTextures.PineBranch, cutout: true) },
+            { Surface.BladeRamp, new SurfaceSpec(64, 0f, SurfaceTextures.BladeRamp) },
         };
 
         /// <summary>Side of one tile of the soft grass colour patches, in metres.</summary>
         internal const float GrassPatchTile = 36f;
         private const float MatteSmoothness = 0.05f;
+        private const float CutoutThreshold = 0.4f;
         private const string GrassPatchesName = "GrassPatches";
 
         internal static readonly Dictionary<string, MaterialSpec> Specs = new Dictionary<string, MaterialSpec>
@@ -181,6 +195,9 @@ namespace FlyZone.EditorTools
             { Bark, new MaterialSpec(Rgb(0.56f, 0.43f, 0.32f), 0.05f, Surface.Bark, 0.5f, metric: false, tileV: 0.35f) },
             { Foliage, new MaterialSpec(Rgb(0.62f, 0.82f, 0.44f), 0.05f, Surface.Leaves, 0.6f, metric: false) },
             { FoliageDark, new MaterialSpec(Rgb(0.45f, 0.68f, 0.42f), 0.05f, Surface.Leaves, 0.5f, metric: false) },
+            { LeafCard, new MaterialSpec(Rgb(0.52f, 0.68f, 0.35f), 0.05f, Surface.LeafSpray, metric: false) },
+            { PineCard, new MaterialSpec(Rgb(0.38f, 0.56f, 0.35f), 0.05f, Surface.PineBranch, metric: false) },
+            { GrassBlade, new MaterialSpec(Rgb(0.49f, 0.61f, 0.32f), 0.05f, Surface.BladeRamp, metric: false) },
             { Hill, new MaterialSpec(Rgb(0.58f, 0.70f, 0.46f), 0.0f, Surface.Leaves, 0.22f, metric: false) },
         };
 
@@ -266,7 +283,7 @@ namespace FlyZone.EditorTools
 
             Vector2 tiling = new Vector2(1f / spec.Tile.x, 1f / spec.Tile.y);
             Texture2D colour = SurfaceTexture(spec.Surface, normal: false);
-            Texture2D normal = SurfaceTexture(spec.Surface, normal: true);
+            Texture2D normal = HasNormalMap(spec.Surface) ? SurfaceTexture(spec.Surface, normal: true) : null;
             if (spec.Surface == Surface.Grass)
             {
                 // Two scales: soft colour patches many metres wide, with the blades as a detail map on top.
@@ -285,9 +302,28 @@ namespace FlyZone.EditorTools
             {
                 material.SetTexture("_BaseMap", colour);
                 material.SetTextureScale("_BaseMap", tiling);
-                material.SetTexture("_BumpMap", normal);
-                material.SetFloat("_BumpScale", spec.Relief);
-                material.EnableKeyword("_NORMALMAP");
+                if (normal != null)
+                {
+                    material.SetTexture("_BumpMap", normal);
+                    material.SetFloat("_BumpScale", spec.Relief);
+                    material.EnableKeyword("_NORMALMAP");
+                }
+            }
+
+            if (Surfaces[spec.Surface].Cutout || spec.Surface == Surface.BladeRamp)
+            {
+                // Cards and blades are single sheets: show both sides.
+                material.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off);
+                material.doubleSidedGI = true;
+            }
+
+            if (Surfaces[spec.Surface].Cutout)
+            {
+                material.SetFloat("_AlphaClip", 1f);
+                material.SetFloat("_Cutoff", CutoutThreshold);
+                material.EnableKeyword("_ALPHATEST_ON");
+                material.SetOverrideTag("RenderType", "TransparentCutout");
+                material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
             }
 
             if (spec.Smoothness <= MatteSmoothness)
@@ -343,6 +379,8 @@ namespace FlyZone.EditorTools
 
         public static string TexturePath(string name) => $"{TextureFolder}/TF_{name}.png";
 
+        internal static bool HasNormalMap(Surface surface) => Surfaces[surface].Depth > 0f;
+
         internal static Texture2D SurfaceTexture(Surface surface, bool normal)
         {
             string path = TexturePath(normal ? surface + "_Normal" : surface.ToString());
@@ -369,8 +407,11 @@ namespace FlyZone.EditorTools
             SurfaceSpec spec = Surfaces[surface];
             SurfaceMap map = spec.Generate(spec.Size);
             // URP reads detail maps as linear data; ordinary colour maps are sRGB.
-            WriteTexture(surface.ToString(), map.Size, map.Albedo, TextureImporterType.Default, srgb: surface != Surface.Grass);
-            WriteTexture(surface + "_Normal", map.Size, map.Normals(spec.Depth), TextureImporterType.NormalMap, srgb: false);
+            WriteTexture(surface.ToString(), map.Size, map.Albedo, TextureImporterType.Default, srgb: surface != Surface.Grass, spec.Cutout);
+            if (HasNormalMap(surface))
+            {
+                WriteTexture(surface + "_Normal", map.Size, map.Normals(spec.Depth), TextureImporterType.NormalMap, srgb: false);
+            }
         }
 
         private static void WriteGrassPatches()
@@ -379,10 +420,10 @@ namespace FlyZone.EditorTools
             WriteTexture(GrassPatchesName, map.Size, map.Albedo, TextureImporterType.Default, srgb: true);
         }
 
-        private static void WriteTexture(string name, int size, Color[] pixels, TextureImporterType type, bool srgb)
+        private static void WriteTexture(string name, int size, Color[] pixels, TextureImporterType type, bool srgb, bool cutout = false)
         {
             string path = TexturePath(name);
-            var texture = new Texture2D(size, size, TextureFormat.RGB24, false);
+            var texture = new Texture2D(size, size, cutout ? TextureFormat.RGBA32 : TextureFormat.RGB24, false);
             texture.SetPixels(pixels);
             texture.Apply();
             EnsureFolder(TextureFolder);
@@ -397,6 +438,15 @@ namespace FlyZone.EditorTools
             importer.filterMode = FilterMode.Trilinear;
             importer.mipmapEnabled = true;
             importer.anisoLevel = 8;
+            if (cutout)
+            {
+                // Without this, small mip levels fall under the threshold and distant trees go bald.
+                importer.alphaIsTransparency = true;
+                importer.mipMapsPreserveCoverage = true;
+                importer.alphaTestReferenceValue = CutoutThreshold;
+                importer.wrapMode = TextureWrapMode.Clamp;
+            }
+
             importer.SaveAndReimport();
         }
 

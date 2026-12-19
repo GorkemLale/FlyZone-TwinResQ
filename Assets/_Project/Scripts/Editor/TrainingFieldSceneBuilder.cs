@@ -29,6 +29,7 @@ namespace FlyZone.EditorTools
         public const float FogStart = 90f;
         public const float FogEnd = 420f;
         public const int MownStripeCount = 9;
+        public const int TreeVariants = 3;
 
         /// <summary>
         /// Rebuilds TrainingField.unity and updates Build Settings.
@@ -61,7 +62,7 @@ namespace FlyZone.EditorTools
                 M.GetMesh("TF_Rock", () => WithTangents(LowPolyMeshes.Rock(seed: 11, jitter: 0.18f))));
 
             BuildLighting();
-            BuildEnvironment(props);
+            Transform environment = BuildEnvironment(props);
             BuildLandingPad();
             BuildGates();
             BuildGroundMarkings();
@@ -74,9 +75,16 @@ namespace FlyZone.EditorTools
                 if (root.name != LightingRoot)
                 {
                     ApplyMetricUvs(root);
-                    MarkStatic(root.transform);
+                    // Trees repeat a few detailed meshes: batching would store a copy of them per tree.
+                    if (root.name != TreesRoot)
+                    {
+                        MarkStatic(root.transform);
+                    }
                 }
             }
+
+            // Added last: the tufts must not be static-batched either, for the same reason.
+            GrassTufts.Build(environment);
         }
 
         private static void BuildLighting()
@@ -120,7 +128,7 @@ namespace FlyZone.EditorTools
             FieldLook.AddVolume(lightingRoot.transform);
         }
 
-        private static void BuildEnvironment(TrainingFieldPropBuilder props)
+        private static Transform BuildEnvironment(TrainingFieldPropBuilder props)
         {
             var environmentRoot = new GameObject(EnvironmentRoot);
             SceneBuilderUtility.CreateBox(
@@ -143,6 +151,8 @@ namespace FlyZone.EditorTools
                 TrainingFieldPropBuilder.Shape($"Hill_{i:00}", props.Rock, hillsRoot, hills[i].Position,
                     Quaternion.Euler(0f, hills[i].YawDegrees, 0f), hills[i].Scale, M.Hill, collider: false);
             }
+
+            return environmentRoot.transform;
         }
 
         private static void BuildLandingPad()
@@ -322,6 +332,9 @@ namespace FlyZone.EditorTools
         {
             var root = new GameObject(TreesRoot).transform;
             TreeSpec[] trees = TrainingFieldDressing.BuildTrees();
+            Mesh trunkMesh = M.GetMesh("TF_Trunk", FoliageMeshes.Trunk);
+            Mesh[] broadleaves = Variants("TF_Broadleaf", 1141, FoliageMeshes.BroadleafCrown);
+            Mesh[] pines = Variants("TF_Pine", 1145, FoliageMeshes.PineCrown);
             for (int i = 0; i < trees.Length; i++)
             {
                 TreeSpec tree = trees[i];
@@ -333,22 +346,41 @@ namespace FlyZone.EditorTools
                 float h = tree.Height;
                 float r = tree.CanopyRadius;
                 float trunk = h * (tree.IsPine ? 0.3f : 0.45f);
-                TrainingFieldPropBuilder.Cylinder("Trunk", t, new Vector3(0f, trunk * 0.5f, 0f),
+                GameObject trunkGo = TrainingFieldPropBuilder.Cylinder("Trunk", t, new Vector3(0f, trunk * 0.5f, 0f),
                     new Vector3(0.28f, trunk * 0.5f, 0.28f), M.Bark);
+                trunkGo.GetComponent<MeshFilter>().sharedMesh = trunkMesh;
 
+                // The crowns are detailed, but flight only ever meets the simple convex shapes they replaced.
+                GameObject crown;
                 if (tree.IsPine)
                 {
-                    TrainingFieldPropBuilder.Shape("Crown_Low", props.Cone, t, new Vector3(0f, h * 0.22f, 0f), Quaternion.identity,
-                        new Vector3(r * 2f, h * 0.5f, r * 2f), M.FoliageDark, collider: true);
-                    TrainingFieldPropBuilder.Shape("Crown_High", props.Cone, t, new Vector3(0f, h * 0.5f, 0f), Quaternion.identity,
-                        new Vector3(r * 1.4f, h * 0.5f, r * 1.4f), M.FoliageDark, collider: true);
+                    crown = TrainingFieldPropBuilder.Shape("Crown", pines[i % pines.Length], t, new Vector3(0f, h * 0.22f, 0f), Quaternion.identity,
+                        new Vector3(r * 2f, h * 0.78f, r * 2f), M.FoliageDark, collider: true, props.Cone);
                 }
                 else
                 {
-                    TrainingFieldPropBuilder.Shape("Crown", props.Rock, t, new Vector3(0f, trunk + r * 0.7f, 0f), Quaternion.identity,
-                        new Vector3(r * 2.2f, r * 1.8f, r * 2.2f), M.Foliage, collider: true);
+                    crown = TrainingFieldPropBuilder.Shape("Crown", broadleaves[i % broadleaves.Length], t, new Vector3(0f, trunk + r * 0.7f, 0f), Quaternion.identity,
+                        new Vector3(r * 2.2f, r * 1.8f, r * 2.2f), M.Foliage, collider: true, props.Rock);
                 }
+
+                crown.GetComponent<MeshRenderer>().sharedMaterials = new[]
+                {
+                    M.Get(tree.IsPine ? M.FoliageDark : M.Foliage),
+                    M.Get(tree.IsPine ? M.PineCard : M.LeafCard),
+                };
             }
+        }
+
+        private static Mesh[] Variants(string name, int firstSeed, System.Func<int, Mesh> generate)
+        {
+            var meshes = new Mesh[TreeVariants];
+            for (int i = 0; i < meshes.Length; i++)
+            {
+                int seed = firstSeed + i;
+                meshes[i] = M.GetMesh($"{name}_{i}", () => generate(seed));
+            }
+
+            return meshes;
         }
 
         /// <summary>Normal maps need tangents; the generated unit meshes do not carry any.</summary>

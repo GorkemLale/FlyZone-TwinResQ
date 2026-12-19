@@ -274,6 +274,7 @@ namespace FlyZone.Tests.EditMode
             Assert.That(AssetDatabase.GetAssetPath(groundMaterial), Does.StartWith(TrainingFieldAssets.MaterialFolder));
 
             AssertMetricUvs(reopened);
+            AssertTreesAndTufts(reopened);
 
             Assert.That(RenderSettings.fog, Is.True);
             Assert.That(RenderSettings.skybox, Is.Not.Null);
@@ -288,6 +289,32 @@ namespace FlyZone.Tests.EditMode
                 {
                     Assert.That(groupRoot.Find(spec.Name), Is.Not.Null, $"{group}/{spec.Name} missing.");
                 }
+            }
+        }
+
+        /// <summary>Detailed looks, unchanged physics: simple colliders on the trees and none on the grass.</summary>
+        private static void AssertTreesAndTufts(Scene scene)
+        {
+            foreach (Transform tree in FindRoot(scene, "Trees").transform)
+            {
+                Assert.That(tree.Find("Trunk").GetComponent<CapsuleCollider>(), Is.Not.Null);
+                var crown = tree.Find("Crown").GetComponent<MeshCollider>();
+                Assert.That(crown.convex, Is.True);
+                Assert.That(crown.sharedMesh.triangles.Length / 3, Is.LessThanOrEqualTo(80), "Trees must not collide with their leaves.");
+                Assert.That(crown.GetComponent<MeshRenderer>().sharedMaterials.Length, Is.EqualTo(2));
+            }
+
+            Transform tufts = FindRoot(scene, "Environment").transform.Find(GrassTufts.RootName);
+            int expected = GrassTufts.Cells().Count + GrassTufts.Fringes().Count + GrassTufts.Clumps().Count;
+            Assert.That(tufts.childCount, Is.EqualTo(expected));
+            Assert.That(tufts.GetComponentsInChildren<Collider>(true), Is.Empty);
+            Assert.That(tufts.GetComponentsInChildren<MeshRenderer>(true).All(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off), Is.True);
+            foreach (Transform tuft in tufts)
+            {
+                LOD[] lods = tuft.GetComponent<LODGroup>().GetLODs();
+                Assert.That(lods[lods.Length - 1].screenRelativeTransitionHeight, Is.GreaterThan(0f), "Tufts disappear with distance.");
+                Assert.That(GameObjectUtility.GetStaticEditorFlags(tuft.gameObject) & StaticEditorFlags.BatchingStatic, Is.EqualTo((StaticEditorFlags)0),
+                    "Static batching would store every blade again for every cell.");
             }
         }
 

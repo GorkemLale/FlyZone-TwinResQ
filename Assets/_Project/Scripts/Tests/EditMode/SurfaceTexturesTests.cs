@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using FlyZone.EditorTools;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace FlyZone.Tests.EditMode
@@ -50,6 +51,25 @@ namespace FlyZone.Tests.EditMode
                 {
                     Assert.That(EdgesMeet(map, columns), Is.True,
                         $"{name}: the {(columns ? "left/right" : "top/bottom")} edges do not meet.");
+                }
+            }
+        }
+
+        [Test]
+        public void LeafCardsAreCutOutAndTheirShapeStaysInsideTheCard()
+        {
+            foreach (Func<int, SurfaceMap> generate in new Func<int, SurfaceMap>[] { SurfaceTextures.LeafSpray, SurfaceTextures.PineBranch })
+            {
+                const int size = 128;
+                SurfaceMap map = generate(size);
+                Assert.That(generate(size).Albedo, Is.EqualTo(map.Albedo));
+                float covered = map.Albedo.Average(c => c.a);
+                Assert.That(covered, Is.InRange(0.15f, 0.75f));
+                for (int i = 0; i < size; i++)
+                {
+                    Assert.That(map.Albedo[map.Index(0, i)].a, Is.Zero, "A leaf cut off at the edge would show the card.");
+                    Assert.That(map.Albedo[map.Index(size - 1, i)].a, Is.Zero);
+                    Assert.That(map.Albedo[map.Index(i, size - 1)].a, Is.Zero);
                 }
             }
         }
@@ -128,8 +148,11 @@ namespace FlyZone.Tests.EditMode
                 Material material = TrainingFieldAssets.Get(entry.Key);
                 bool grass = entry.Value.Surface == TrainingFieldAssets.Surface.Grass;
                 Assert.That(material.GetTexture("_BaseMap"), Is.Not.Null, entry.Key);
-                Assert.That(material.GetTexture(grass ? "_DetailNormalMap" : "_BumpMap"), Is.Not.Null, entry.Key);
-                Assert.That(material.IsKeywordEnabled(grass ? "_DETAIL_MULX2" : "_NORMALMAP"), Is.True, entry.Key);
+                if (TrainingFieldAssets.HasNormalMap(entry.Value.Surface))
+                {
+                    Assert.That(material.GetTexture(grass ? "_DetailNormalMap" : "_BumpMap"), Is.Not.Null, entry.Key);
+                    Assert.That(material.IsKeywordEnabled(grass ? "_DETAIL_MULX2" : "_NORMALMAP"), Is.True, entry.Key);
+                }
 
                 Vector2 tiling = material.GetTextureScale("_BaseMap");
                 if (grass)
@@ -156,6 +179,8 @@ namespace FlyZone.Tests.EditMode
             finally
             {
                 material.SetColor("_BaseColor", original);
+                // The asset is back to what is on disk; do not let the test save it again.
+                EditorUtility.ClearDirty(material);
             }
         }
     }

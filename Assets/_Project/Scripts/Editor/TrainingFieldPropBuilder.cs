@@ -299,7 +299,7 @@ namespace FlyZone.EditorTools
         }
 
         internal static GameObject Shape(string name, Mesh mesh, Transform parent, Vector3 position, Quaternion rotation,
-            Vector3 scale, string material, bool collider)
+            Vector3 scale, string material, bool collider, Mesh colliderMesh = null)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -311,7 +311,7 @@ namespace FlyZone.EditorTools
             if (collider)
             {
                 var meshCollider = go.AddComponent<MeshCollider>();
-                meshCollider.sharedMesh = mesh;
+                meshCollider.sharedMesh = colliderMesh != null ? colliderMesh : mesh;
                 meshCollider.convex = true;
             }
 

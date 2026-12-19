@@ -264,6 +264,76 @@ namespace FlyZone.EditorTools
             });
         }
 
+        // ---- see-through cards for the trees, and the grass blades' colours ----
+
+        /// <summary>A spray of leaves on a transparent ground, kept inside the card so its edges never show.</summary>
+        public static SurfaceMap LeafSpray(int size)
+        {
+            SurfaceMap map = Filled(size, new Color(0.60f, 0.66f, 0.52f, 0f));
+            var random = new System.Random(131);
+            for (int i = 0; i < 150; i++)
+            {
+                float around = Range(random, 0f, Mathf.PI * 2f);
+                float out01 = Mathf.Sqrt((float)random.NextDouble());
+                float x = size * (0.5f + Mathf.Cos(around) * out01 * 0.33f);
+                float y = size * (0.5f + Mathf.Sin(around) * out01 * 0.33f);
+                float shade = Range(random, 0.62f, 1f);
+                var colour = new Color(shade * Range(random, 0.84f, 1.02f), shade, shade * Range(random, 0.72f, 0.90f));
+                Stroke(map, x, y, around + Range(random, -0.9f, 0.9f), Range(random, -0.3f, 0.3f), size * Range(random, 0.09f, 0.14f),
+                    size * 0.026f, Range(random, 0f, 0.45f), colour);
+            }
+
+            return map;
+        }
+
+        /// <summary>A pine branch on a transparent ground: the trunk end is at v = 0, the tip at v = 1.</summary>
+        public static SurfaceMap PineBranch(int size)
+        {
+            SurfaceMap map = Filled(size, new Color(0.55f, 0.62f, 0.50f, 0f));
+            var random = new System.Random(141);
+            const float up = Mathf.PI * 0.5f;
+            float middle = size * 0.5f;
+            for (int i = 0; i < 26; i++)
+            {
+                float along = 0.02f + 0.86f * i / 25f;
+                float side = i % 2 == 0 ? 1f : -1f;
+                float reach = size * Mathf.Lerp(0.44f, 0.10f, along) * Range(random, 0.85f, 1f);
+                Twig(map, random, middle, size * along, up - side * Range(random, 0.85f, 1.05f), reach);
+            }
+
+            Twig(map, random, middle, 0f, up, size * 0.96f);
+            return map;
+        }
+
+        private static void Twig(SurfaceMap map, System.Random random, float x, float y, float angle, float reach)
+        {
+            float cos = Mathf.Cos(angle);
+            float sin = Mathf.Sin(angle);
+            int needles = Mathf.CeilToInt(reach / map.Size * 130f);
+            float length = map.Size * 0.055f;
+            for (int n = 0; n < needles; n++)
+            {
+                float t = (float)n / needles;
+                float lean = (n % 2 == 0 ? 1f : -1f) * Range(random, 0.45f, 0.75f);
+                float shade = Range(random, 0.58f, 1f);
+                Stroke(map, x + cos * reach * t, y + sin * reach * t, angle + lean, -lean * 0.4f, Mathf.Min(length, reach * (1f - t) + length * 0.4f),
+                    map.Size * 0.0045f, Range(random, 0.1f, 0.45f), new Color(shade * 0.88f, shade, shade * 0.86f));
+            }
+        }
+
+        /// <summary>Blade colours: v runs from the shaded root to the light tip, u picks one blade's own tint.</summary>
+        public static SurfaceMap BladeRamp(int size)
+        {
+            return Paint(size, (u, v) =>
+            {
+                float id = Hash(Mathf.FloorToInt(u * 16f), 0, 151);
+                float dry = Hash(Mathf.FloorToInt(u * 16f), 0, 152) > 0.86f ? 1f : 0f;
+                float shade = Mathf.Lerp(0.78f, 1f, Mathf.SmoothStep(0f, 1f, v * 1.4f)) * Mathf.Lerp(0.88f, 1f, id);
+                Color c = Color.Lerp(new Color(0.92f, 0.97f, 0.86f), new Color(1f, 0.92f, 0.80f), dry * v);
+                return (c * shade, 0.5f);
+            });
+        }
+
         // ---- building blocks ----
 
         private static SurfaceMap Paint(int size, Func<float, float, (Color Colour, float Height)> pixel)
@@ -308,29 +378,33 @@ namespace FlyZone.EditorTools
                 float turn = Range(random, -curl, curl);
                 float reach = length * Range(random, 0.55f, 1.25f);
                 float root = Range(random, 0f, 0.45f);
-                Color c = colour(random);
-                int steps = Mathf.CeilToInt(reach * 1.5f);
-                for (int s = 0; s <= steps; s++)
+                Stroke(map, x, y, angle, turn, reach, width, root, colour(random));
+            }
+        }
+
+        private static void Stroke(SurfaceMap map, float x, float y, float angle, float turn, float reach, float width, float root, Color colour)
+        {
+            int steps = Mathf.CeilToInt(reach * 1.5f);
+            for (int s = 0; s <= steps; s++)
+            {
+                float t = (float)s / steps;
+                float a = angle + turn * t;
+                float cos = Mathf.Cos(a);
+                float sin = Mathf.Sin(a);
+                float cx = x + cos * reach * t;
+                float cy = y + sin * reach * t;
+                float half = width * Mathf.Sin(Mathf.PI * Mathf.Lerp(0.25f, 1f, t)) + 0.35f;
+                float h = root + 0.55f * t;
+                Color shaded = Opaque(colour * Mathf.Lerp(0.62f, 1f, t));
+                for (float w = -half; w <= half; w += 0.7f)
                 {
-                    float t = (float)s / steps;
-                    float a = angle + turn * t;
-                    float cos = Mathf.Cos(a);
-                    float sin = Mathf.Sin(a);
-                    float cx = x + cos * reach * t;
-                    float cy = y + sin * reach * t;
-                    float half = width * Mathf.Sin(Mathf.PI * Mathf.Lerp(0.25f, 1f, t)) + 0.35f;
-                    float h = root + 0.55f * t;
-                    Color shaded = Opaque(c * Mathf.Lerp(0.62f, 1f, t));
-                    for (float w = -half; w <= half; w += 0.7f)
+                    int index = map.Index(Mathf.RoundToInt(cx - sin * w), Mathf.RoundToInt(cy + cos * w));
+                    // The midrib stands proud of the edges, which is what catches the light.
+                    float ridge = h - 0.08f * Mathf.Abs(w) / half;
+                    if (ridge >= map.Height[index])
                     {
-                        int index = map.Index(Mathf.RoundToInt(cx - sin * w), Mathf.RoundToInt(cy + cos * w));
-                        // The midrib stands proud of the edges, which is what catches the light.
-                        float ridge = h - 0.08f * Mathf.Abs(w) / half;
-                        if (ridge >= map.Height[index])
-                        {
-                            map.Height[index] = ridge;
-                            map.Albedo[index] = shaded;
-                        }
+                        map.Height[index] = ridge;
+                        map.Albedo[index] = shaded;
                     }
                 }
             }

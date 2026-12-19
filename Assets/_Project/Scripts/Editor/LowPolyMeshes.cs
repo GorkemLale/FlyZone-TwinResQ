@@ -49,10 +49,7 @@ namespace FlyZone.EditorTools
         /// <summary>Jittered icosphere of radius about 0.5 centred on the origin (one subdivision, 80 faces).</summary>
         public static Mesh Rock(int seed, float jitter)
         {
-            var vertices = new List<Vector3>();
-            var faces = new List<int[]>();
-            Icosahedron(vertices, faces);
-            Subdivide(vertices, faces);
+            IcoSphere(1, out List<Vector3> vertices, out List<int[]> faces);
 
             var random = new System.Random(seed);
             for (int i = 0; i < vertices.Count; i++)
@@ -123,6 +120,23 @@ namespace FlyZone.EditorTools
             builder.Triangle(tip[0], tip[1], tip[2], Vector3.right);
             builder.Triangle(tip[0], tip[2], tip[3], Vector3.right);
             return builder.ToMesh("TF_Blade");
+        }
+
+        /// <summary>Unit sphere of 20 · 4^subdivisions triangles with shared vertices.</summary>
+        internal static void IcoSphere(int subdivisions, out List<Vector3> vertices, out List<int[]> faces)
+        {
+            vertices = new List<Vector3>();
+            faces = new List<int[]>();
+            Icosahedron(vertices, faces);
+            for (int i = 0; i < subdivisions; i++)
+            {
+                Subdivide(vertices, faces);
+            }
+
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                vertices[i] = vertices[i].normalized;
+            }
         }
 
         private static Vector3 Ring(int i, int segments)
