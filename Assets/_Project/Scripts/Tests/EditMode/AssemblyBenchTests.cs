@@ -284,8 +284,8 @@ namespace FlyZone.Tests.EditMode
         [Test]
         public void ATallGimbalOnASmallFrameCarriesTheDroneAndTheBenchSaysSo()
         {
-            // The 5-inch frame's landing gear is far shorter than the ZR30 (180 mm); the ZD550's 260 mm gear
-            // clears every catalog gimbal (BenchClearanceTests).
+            // The 5-inch frame has no landing gear (#101): a gimbal hung under it carries it; the ZD550's 260 mm
+            // gear clears every catalog gimbal (BenchClearanceTests).
             Assert.IsTrue(bench.Install("frame", "tbs-source-one-v5"));
             var drone = bench.Mounts[0].mount.parent;
             float standing = drone.localPosition.y;
@@ -298,6 +298,8 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(bench.transform.position.y + HangarBenchBuilder.TableHeight, lowest, .004f, "it rests on the table");
 
             Assert.IsTrue(bench.Install("gimbalCamera", "siyi-a8-mini"));
+            Assert.AreEqual("gimbalCamera", bench.RestingSlot, "even a small gimbal, under a frame without landing gear");
+            Assert.IsTrue(bench.Remove("gimbalCamera"));
             Assert.IsNull(bench.RestingSlot);
             Assert.AreEqual(0, bench.LiftMm);
             Assert.AreEqual(standing, drone.localPosition.y, 1e-6);

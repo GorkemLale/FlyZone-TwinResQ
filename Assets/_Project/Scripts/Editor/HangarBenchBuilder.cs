@@ -65,6 +65,38 @@ namespace FlyZone.EditorTools
             yield return ("lidar", new Vector3(0, TopPlate + RiserHeight, -10), Quaternion.Euler(0, 90, 0), Anchor.Sit);
         }
 
+        // Where each part goes on an FPV frame (SourceOneSpec, real size, no landing gear): motors on the arm tips,
+        // a 4-in-1 and the flight controller stacked in the middle, camera in the front cage, receiver behind
+        // the stack, battery strapped on the sloped top plate. Payloads a 5-inch rarely carries get a plausible
+        // place (GNSS at the rear of the top plate, LiDAR at its front, gimbal and companion hung under the arms).
+        // Keyed by the slot and its arm (0-3 for motors, ESCs and propellers).
+        internal const float FpvStackZ = 5, FpvFlightControllerGap = 6;
+        internal static readonly Vector3 FpvBattery = new Vector3(0, 0, -10);
+
+        static (Vector3 at, Quaternion turn, bool sitsOn)? Fpv(string slot, int arm)
+        {
+            var dir = SourceOneSpec.ArmDirection(arm);
+            var tilt = Quaternion.Euler(SourceOneSpec.TopPlateSlope, 0, 0);
+            Vector3 OnTop(float x, float z) => new Vector3(x, SourceOneSpec.TopPlateTop(z), z);
+            switch (slot)
+            {
+                case "motor": return (dir * SourceOneSpec.Reach + Vector3.up * SourceOneSpec.ArmTop, Quaternion.identity, false);
+                case "propeller": return (dir * SourceOneSpec.Reach + Vector3.up * SourceOneSpec.ArmTop, Quaternion.identity, false);
+                case "esc": return (dir * 62, Quaternion.identity, false);
+                // Strapped along the frame, leads to the rear, as on any 5-inch (the bench model lies along X).
+                case "battery": return (OnTop(FpvBattery.x, FpvBattery.z), tilt * Quaternion.Euler(0, -90, 0), true);
+                case "flightController":
+                    return (new Vector3(0, SourceOneSpec.DeckTop + FpvFlightControllerGap + 6, FpvStackZ), Quaternion.identity, false);
+                case "camera": return (new Vector3(0, SourceOneSpec.DeckTop, SourceOneSpec.CameraPlateFrontZ + 12), Quaternion.identity, false);
+                case "receiver": return (new Vector3(0, SourceOneSpec.DeckTop, 45), Quaternion.identity, false);
+                case "gnss": return (OnTop(0, 70), tilt, true);
+                case "lidar": return (OnTop(0, -62), tilt, true);
+                case "gimbalCamera": return (new Vector3(0, 0, -45), Quaternion.identity, false);
+                case "companionComputer": return (new Vector3(0, 0, 40), Quaternion.identity, false);
+                default: return null;
+            }
+        }
+
         internal const float BenchViewSize = .35f, BenchViewCentreM = .2f, BenchViewShiftM = .17f;
 
         internal static (AssemblyBench bench, CinemachineCamera view, CinemachineCamera focus) Build(PartDefinition[] parts,
@@ -84,8 +116,12 @@ namespace FlyZone.EditorTools
             var catalog = Catalog.Parse(CatalogAsset().text, gameNames: true);
             var mounts = new List<BenchMount>();
             int n = 0;
+            var arms = new Dictionary<string, int>();
             foreach (var (slot, at, turn, anchor) in Layout())
             {
+                arms.TryGetValue(slot, out int arm);
+                arms[slot] = arm + 1;
+                var fpv = Fpv(slot, arm);
                 var part = bySlot[slot].data;
                 var mount = new GameObject($"Mount_{slot}_{n++}").transform;
                 mount.SetParent(drone, false);
@@ -99,12 +135,21 @@ namespace FlyZone.EditorTools
                         var (own, ownTop) = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor);
                         return new BenchVariant { partId = p.Id, visual = own, topMm = ownTop };
                     })
+                    // FPV frames have their own model, at real size (no landing gear, flat plates).
+                    .Concat(catalog.Parts
+                        .Where(p => slot == "frame" && p.Slot == "frame" && HangarPartModels.IsFpvFrame(p.Id))
+                        .Select(p =>
+                        {
+                            var (own, ownTop) = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor);
+                            return new BenchVariant { partId = p.Id, visual = own, topMm = ownTop, fpvLayout = true };
+                        }))
                     .ToArray();
                 foreach (var v in variants) v.visual.SetActive(false);
                 mounts.Add(new BenchMount
                 {
                     slot = slot, mount = mount, visual = visual, basePosition = at, referenceId = part.id, variants = variants,
-                    topMm = top,
+                    topMm = top, hasFpvPosition = fpv.HasValue, fpvPosition = fpv?.at ?? Vector3.zero,
+                    fpvRotation = fpv?.turn ?? Quaternion.identity, fpvSitsOn = fpv?.sitsOn ?? false,
                 });
             }
             // Each propeller sits on the motor at the end of its arm.
@@ -126,6 +171,7 @@ namespace FlyZone.EditorTools
                 mounts.Add(new BenchMount
                 {
                     slot = "esc", mount = mount, visual = visual, basePosition = at, referenceId = board.Id, topMm = top, stack = true,
+                    hasFpvPosition = true, fpvPosition = new Vector3(0, SourceOneSpec.DeckTop, FpvStackZ),
                 });
             }
 

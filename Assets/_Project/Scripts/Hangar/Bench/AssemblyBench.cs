@@ -20,6 +20,12 @@ namespace FlyZone.Hangar.Bench
         public float topMm;       // top of the reference model's body above the mount, before scaling
         public int restsOn = -1;  // index of the mount this one sits on top of (a propeller on its motor)
         public bool stack;        // shown only for a multi-channel board (a 4-in-1 ESC in the stack)
+
+        // On an FPV frame (flat plates, real size; see BenchVariant.fpvLayout) the part is held here instead.
+        public bool hasFpvPosition;
+        public Vector3 fpvPosition;
+        public Quaternion fpvRotation = Quaternion.identity;
+        public bool fpvSitsOn;    // lifted so its lowest point rests on fpvPosition (on the sloped top plate)
     }
 
     /// <summary>A part's own bench model, built at its real size from the catalog dimensions.</summary>
@@ -29,6 +35,7 @@ namespace FlyZone.Hangar.Bench
         public string partId;
         public GameObject visual;
         public float topMm;       // top of this model's body above the mount
+        public bool fpvLayout;    // a frame variant built at real size whose parts take their FPV positions
     }
 
     /// <summary>
@@ -126,6 +133,7 @@ namespace FlyZone.Hangar.Bench
             var frame = build.Part("frame");
             var referenceFrame = Reference("frame");
             float size = frame == null ? 1 : BenchScale.Frame(frame, referenceFrame);
+            bool fpv = IsFpvLayout(frame);
             var tops = new float[mounts.Length];
             for (int i = 0; i < mounts.Length; i++)
             {
@@ -139,11 +147,14 @@ namespace FlyZone.Hangar.Bench
                 foreach (var v in m.variants ?? Array.Empty<BenchVariant>())
                     v.visual.SetActive(v == own);
                 m.visual.SetActive(part != null && own == null);
-                if (m.slot != "frame") m.mount.localPosition = m.basePosition * size;
+                bool atFpv = fpv && m.hasFpvPosition;
+                if (m.slot != "frame") m.mount.localPosition = atFpv ? m.fpvPosition : m.basePosition * size;
+                m.mount.localRotation = atFpv ? m.fpvRotation : Quaternion.identity;
                 var scale = Vector3.one;
                 if (part != null && own == null)
                     m.visual.transform.localScale = scale = BenchScale.Of(part, Find(m.slot, m.referenceId));
                 tops[i] = own != null ? own.topMm : m.topMm * scale.y;
+                if (atFpv && m.fpvSitsOn) m.mount.localPosition -= m.mount.localRotation * (Vector3.up * LocalBottom(m.mount));
             }
             // Seat a part on the one below it (a propeller on its motor's bell), whatever their sizes.
             foreach (var m in mounts)
@@ -153,6 +164,32 @@ namespace FlyZone.Hangar.Bench
                     m.mount.localPosition = new Vector3(m.mount.localPosition.x, below.y + tops[m.restsOn], m.mount.localPosition.z);
                 }
             RestOnLowestPart();
+        }
+
+        bool IsFpvLayout(Part frame)
+        {
+            var mount = mounts.FirstOrDefault(m => m.slot == "frame");
+            return frame != null && mount != null &&
+                   (mount.variants ?? Array.Empty<BenchVariant>()).Any(v => v.fpvLayout && v.partId == frame.Id);
+        }
+
+        /// <summary>True when the installed frame is drawn as an FPV frame and its parts take their FPV positions.</summary>
+        public bool FpvLayout => IsFpvLayout(Build.Part("frame"));
+
+        // Lowest point of a mount's shown models in its own frame (millimetres), from their meshes' local boxes.
+        static float LocalBottom(Transform mount)
+        {
+            float lowest = float.PositiveInfinity;
+            foreach (var r in mount.GetComponentsInChildren<Renderer>())
+            {
+                var b = r.localBounds;
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = b.center + Vector3.Scale(b.extents, new Vector3((c & 1) * 2 - 1, (c & 2) - 1, (c & 4) / 2 - 1));
+                    lowest = Mathf.Min(lowest, mount.InverseTransformPoint(r.transform.TransformPoint(corner)).y);
+                }
+            }
+            return float.IsPositiveInfinity(lowest) ? 0 : lowest;
         }
 
         // The drone stands on its lowest point: the skids, or a part that hangs below them (a tall gimbal, a big

@@ -162,11 +162,18 @@ namespace FlyZone.Tests.EditMode
             foreach (var frame in Frames)
             {
                 Assert.IsTrue(Put("frame", frame) && Put("esc", "tmotor-air-40a"));
-                // A rotated rod's renderer box is too tall: take the arm's real underside from its diameter.
+                // A rotated rod's renderer box is too tall: take the arm's real underside from its diameter. A flat
+                // FPV arm is a box turned about Y only, so its renderer box is exact.
                 var drone = bench.Mounts[0].mount.parent;
                 var arms = bench.Mounts.Single(m => m.slot == "frame").mount.GetComponentsInChildren<Renderer>()
                     .Where(r => r.name == "Arm")
-                    .Select(r => (centre: drone.InverseTransformPoint(r.bounds.center), radius: r.transform.lossyScale.x * 1000 / 2))
+                    .Select(r =>
+                    {
+                        var centre = drone.InverseTransformPoint(r.bounds.center);
+                        bool box = r.GetComponent<MeshFilter>().sharedMesh.name.StartsWith("Cube");
+                        float underside = box ? centre.y - r.bounds.extents.y * 1000 : centre.y - r.transform.lossyScale.x * 1000 / 2;
+                        return (centre, underside);
+                    })
                     .ToArray();
                 var shown = Shown("esc").ToArray();
                 Assert.AreEqual(4, shown.Length, frame);
@@ -179,7 +186,7 @@ namespace FlyZone.Tests.EditMode
                     var power = BenchFixture.Box(m, accessories: true, named: "PowerRed").Value;
                     Assert.Greater(BenchFixture.Flat(wires.center).magnitude, BenchFixture.Flat(power.center).magnitude, $"{frame}: motor wires outward");
                     var arm = arms.OrderBy(a => Vector2.Distance(BenchFixture.Flat(a.centre), BenchFixture.Flat(body.center))).First();
-                    Assert.AreEqual(arm.centre.y - arm.radius, whole.max.y, .5f, $"{frame}: hangs under the arm, its heatsink touching it");
+                    Assert.AreEqual(arm.underside, whole.max.y, .5f, $"{frame}: hangs under the arm, its heatsink touching it");
                 }
             }
         }

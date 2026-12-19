@@ -38,7 +38,7 @@ namespace FlyZone.EditorTools
             root.SetParent(turntable, false);
             root.localScale = Vector3.one * .001f;
             var kit = new Kit(root);
-            Model(part.slot)(kit, part.dimensionsMm);
+            ModelFor(part)(kit, part.dimensionsMm);
 
             float scale = turntable.lossyScale.x;
             root.localScale *= DisplaySize(part.slot) / (Extent(WorldBounds(root, envelopeOnly: true)) / scale);
@@ -56,7 +56,7 @@ namespace FlyZone.EditorTools
         {
             var root = new GameObject("Model").transform;
             root.SetParent(parent, false);
-            Model(part.slot)(new Kit(root), part.dimensionsMm);
+            ModelFor(part)(new Kit(root), part.dimensionsMm);
             return root;
         }
 
@@ -77,6 +77,12 @@ namespace FlyZone.EditorTools
                 if (t.name == AccessoriesName) return true;
             return false;
         }
+
+        /// <summary>True for a frame drawn as an FPV frame (flat plates, no landing gear) rather than the ZD550.</summary>
+        internal static bool IsFpvFrame(string id) => id != null && SourceOneSpec.FrameIds.Contains(id);
+
+        static Action<Kit, Dimensions> ModelFor(PartDefinitionData part) =>
+            part.slot == "frame" && IsFpvFrame(part.id) ? FpvFrame : Model(part.slot);
 
         static Action<Kit, Dimensions> Model(string slot) => slot switch
         {
@@ -104,6 +110,44 @@ namespace FlyZone.EditorTools
         // bottom plate sits on the gear, so the arms (the frame centre) are 279 mm above the skids.
         internal const float GearHeight = 260, FramePlateGap = 18, FrameCentre = GearHeight + FramePlateGap + 1;
         const float GearTube = 16, SkidLength = 330;
+
+        // TBS Source One V5 (SourceOneSpec): true-X arms on the table, the bottom plate on them, a top plate on
+        // front 30 mm and rear 22 mm standoffs (so it slopes up to the front) and camera plates at the front.
+        static void FpvFrame(Kit k, Dimensions d)
+        {
+            const float reach = SourceOneSpec.Reach, thick = SourceOneSpec.ArmThickness;
+            for (int i = 0; i < 4; i++)
+            {
+                var dir = SourceOneSpec.ArmDirection(i);
+                float inner = 20, outer = reach + SourceOneSpec.ArmTipBeyondMotor;
+                k.Box("Arm", dir * (inner + outer) / 2 + Vector3.up * thick / 2,
+                    new Vector3(SourceOneSpec.ArmWidth, thick, outer - inner), M.Carbon, Quaternion.LookRotation(dir));
+                k.Cyl("MotorMount", dir * reach + Vector3.up * thick / 2, SourceOneSpec.MotorPadDiameter, thick, M.Carbon);
+            }
+            k.Box("BottomPlate", Vector3.up * (SourceOneSpec.ArmTop + SourceOneSpec.BottomPlate / 2),
+                new Vector3(SourceOneSpec.PlateWidth, SourceOneSpec.BottomPlate, SourceOneSpec.PlateLength), M.Carbon);
+            foreach (int x in new[] { -1, 1 })
+            foreach (int z in new[] { -1, 1 })
+            {
+                float height = z < 0 ? SourceOneSpec.FrontStandoff : SourceOneSpec.RearStandoff;
+                var foot = new Vector3(x * SourceOneSpec.StandoffX, SourceOneSpec.DeckTop, z * SourceOneSpec.StandoffZ);
+                k.Rod("Standoff", foot, foot + Vector3.up * height, SourceOneSpec.StandoffDiameter, M.Aluminium);
+            }
+            float topMid = (SourceOneSpec.TopPlateFrontUnderside + SourceOneSpec.TopPlateRearUnderside) / 2 + SourceOneSpec.TopPlate / 2;
+            k.Box("TopPlate", Vector3.up * topMid, new Vector3(SourceOneSpec.TopPlateWidth, SourceOneSpec.TopPlate, SourceOneSpec.TopPlateLength),
+                M.Carbon, Quaternion.Euler(SourceOneSpec.TopPlateSlope, 0, 0));
+            float camTop = SourceOneSpec.TopPlateTop(SourceOneSpec.CameraPlateFrontZ + SourceOneSpec.CameraPlateLength) - SourceOneSpec.TopPlate;
+            float camHeight = camTop - SourceOneSpec.DeckTop;
+            foreach (int x in new[] { -1, 1 })
+                k.Box("CameraPlate", new Vector3(x * (SourceOneSpec.CameraWidth + SourceOneSpec.CameraPlate) / 2,
+                        SourceOneSpec.DeckTop + camHeight / 2, SourceOneSpec.CameraPlateFrontZ + SourceOneSpec.CameraPlateLength / 2),
+                    new Vector3(SourceOneSpec.CameraPlate, camHeight, SourceOneSpec.CameraPlateLength), M.Carbon);
+            var acc = k.Group(AccessoriesName);
+            k.Box("BatteryPad", new Vector3(0, SourceOneSpec.TopPlateTop(0) + .5f, 0), new Vector3(30, 1, 90), M.Foam,
+                Quaternion.Euler(SourceOneSpec.TopPlateSlope, 0, 0), acc);
+            k.Box("FrontMarker", new Vector3(0, SourceOneSpec.TopPlateTop(-58) + 1, -58), new Vector3(24, 1, 8), M.Orange,
+                Quaternion.Euler(SourceOneSpec.TopPlateSlope, 0, 0), acc);
+        }
 
         static void Frame(Kit k, Dimensions d)
         {

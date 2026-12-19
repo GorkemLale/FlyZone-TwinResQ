@@ -1,3 +1,4 @@
+using System.Linq;
 using FlyZone.Drone;
 using FlyZone.Drone.Input;
 using UnityEditor;
@@ -15,6 +16,7 @@ namespace FlyZone.EditorTools
     {
         public const string DefaultPrefabPath = "Assets/_Project/Prefabs/Drone/ZD550.prefab";
         public const string VisualName = "Visual";
+        public const string FpvVisualName = "VisualFpv";
         public const string FrameName = "Frame";
         public const string BatteryName = "Battery";
         public const string FlightControllerName = "FlightController";
@@ -74,8 +76,10 @@ namespace FlyZone.EditorTools
                 AddMotorAudio(root);
 
                 BuildVisual(root.transform, config.ArmLength);
+                BuildFpvVisual(root.transform);
                 BuildSockets(root.transform);
                 WirePropSpinner(root);
+                WireFrameSwitch(root, rotorCollider, gearCollider);
 
                 EnsureFolder(prefabPath);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath, out bool success);
@@ -222,6 +226,171 @@ namespace FlyZone.EditorTools
                 Tube($"Skid_{s}", gear, new Vector3(side * 0.12f, skidY, -0.16f), new Vector3(side * 0.12f, skidY, 0.16f), skidDia, DroneModelAssets.Carbon);
                 Tube($"SkidFoam_{s}", gear, new Vector3(side * 0.12f, skidY, -0.12f), new Vector3(side * 0.12f, skidY, 0.12f), skidDia * 1.5f, DroneModelAssets.SkidFoam);
             }
+        }
+
+        // ---- 5-inch FPV visual (#101): TBS Source One V5 (SourceOneSpec), origin on the bottom plate's top face ----
+
+        internal static float FpvMm(float mm) => mm * 0.001f;
+        /// <summary>Lowest point of the FPV visual (the arms' underside) below the drone's origin.</summary>
+        internal static float FpvBottomBelowCenterM => FpvMm(SourceOneSpec.DeckTop);
+        internal static readonly Vector3 FpvRotorColliderSize = new Vector3(
+            FpvMm(SourceOneSpec.Wheelbase) / Mathf.Sqrt(2f) + FpvPropDiameterM, 0.06f, FpvMm(SourceOneSpec.Wheelbase) / Mathf.Sqrt(2f) + FpvPropDiameterM);
+        internal static readonly Vector3 FpvRotorColliderCenter = new Vector3(0f, 0.03f - FpvBottomBelowCenterM, 0f);
+        internal static readonly Vector3 FpvBodyColliderSize = new Vector3(0.045f, 0.07f, 0.16f);
+        internal static readonly Vector3 FpvBodyColliderCenter = new Vector3(0f, 0.035f - FpvBottomBelowCenterM, 0f);
+
+        // Parts of the FPV build. Propeller: HQProp Ethix S5, 5 in three-blade (catalog hqprop-ethix-s5-5x4x3).
+        // TODO(human): motor, battery, stack and camera sizes are visual approximations of a 2207 motor, a 1300 mAh
+        // 6S pack, a 30.5 mm stack and a micro camera; replace from datasheets.
+        internal const float FpvPropDiameterM = 5f * 0.0254f;
+        static readonly float FpvMotorDiameterM = 0.028f, FpvMotorHeightM = 0.019f;
+        static readonly Vector3 FpvBatterySize = new Vector3(0.035f, 0.038f, 0.075f);
+        static readonly Vector3 FpvStackSize = new Vector3(0.036f, 0.016f, 0.036f);
+
+        // Height above the origin of a millimetre height in the bench model (whose zero is the arms' underside).
+        static float FpvY(float benchMm) => FpvMm(benchMm - SourceOneSpec.DeckTop);
+
+        static void BuildFpvVisual(Transform root)
+        {
+            Mesh blade = DroneModelAssets.GetMesh("DR_Blade", () => LowPolyMeshes.Blade(22f, 9f));
+            var visual = new GameObject(FpvVisualName).transform;
+            visual.SetParent(root, false);
+            var frame = Group(FrameName, visual, Vector3.zero);
+            float reach = FpvMm(SourceOneSpec.Reach);
+            for (int i = 0; i < DroneModelSpec.MotorNames.Length; i++)
+            {
+                string name = DroneModelSpec.MotorNames[i];
+                Vector3 at = DroneModelSpec.MotorPosition(i, reach);
+                var arm = Group($"Arm_{name}", frame, Vector3.zero);
+                arm.localRotation = Quaternion.LookRotation(new Vector3(at.x, 0f, at.z).normalized, Vector3.up);
+                float inner = 0.02f, outer = reach + FpvMm(SourceOneSpec.ArmTipBeyondMotor);
+                Box("Arm", arm, new Vector3(0f, FpvY(SourceOneSpec.ArmThickness / 2), (inner + outer) * 0.5f),
+                    new Vector3(FpvMm(SourceOneSpec.ArmWidth), FpvMm(SourceOneSpec.ArmThickness), outer - inner), DroneModelAssets.Carbon);
+                Cylinder("MotorMount", arm, new Vector3(0f, FpvY(SourceOneSpec.ArmThickness / 2), reach),
+                    new Vector3(FpvMm(SourceOneSpec.MotorPadDiameter), FpvMm(SourceOneSpec.ArmThickness) * 0.5f, FpvMm(SourceOneSpec.MotorPadDiameter)),
+                    DroneModelAssets.Carbon);
+                // Orange on the front arm tips, white on the rear: the pilot reads the heading from the chase camera.
+                Box("HeadingMarker", arm, new Vector3(0f, FpvY(SourceOneSpec.ArmThickness) + 0.0005f, reach - 0.03f),
+                    new Vector3(FpvMm(SourceOneSpec.ArmWidth) * 0.8f, 0.001f, 0.025f), at.z > 0f ? DroneModelAssets.FrontMarker : DroneModelAssets.RearMarker);
+                BuildFpvMotor(visual, i, at, blade);
+            }
+
+            Box("BottomPlate", frame, new Vector3(0f, -FpvMm(SourceOneSpec.BottomPlate) * 0.5f, 0f),
+                new Vector3(FpvMm(SourceOneSpec.PlateWidth), FpvMm(SourceOneSpec.BottomPlate), FpvMm(SourceOneSpec.PlateLength)), DroneModelAssets.Carbon);
+            foreach (float x in new[] { -1f, 1f })
+            foreach (float z in new[] { -1f, 1f })
+            {
+                // Bench front is -Z; flight front is +Z: the taller (30 mm) standoffs go to +Z here.
+                float height = FpvMm(z > 0f ? SourceOneSpec.FrontStandoff : SourceOneSpec.RearStandoff);
+                Cylinder("Standoff", frame, new Vector3(x * FpvMm(SourceOneSpec.StandoffX), height * 0.5f, z * FpvMm(SourceOneSpec.StandoffZ)),
+                    new Vector3(FpvMm(SourceOneSpec.StandoffDiameter), height * 0.5f, FpvMm(SourceOneSpec.StandoffDiameter)), DroneModelAssets.AnodizedBlack);
+            }
+            float slope = SourceOneSpec.TopPlateSlope;
+            float topMid = FpvMm((SourceOneSpec.FrontStandoff + SourceOneSpec.RearStandoff) * 0.5f + SourceOneSpec.TopPlate * 0.5f);
+            var tilt = Quaternion.Euler(-slope, 0f, 0f); // front (+Z) up
+            Part("TopPlate", PrimitiveType.Cube, frame, new Vector3(0f, topMid, 0f), tilt,
+                new Vector3(FpvMm(SourceOneSpec.TopPlateWidth), FpvMm(SourceOneSpec.TopPlate), FpvMm(SourceOneSpec.TopPlateLength)), DroneModelAssets.Carbon);
+            float camLength = FpvMm(SourceOneSpec.CameraPlateLength), camFront = -FpvMm(SourceOneSpec.CameraPlateFrontZ);
+            float camHeight = FpvMm(SourceOneSpec.FrontStandoff) - 0.002f;
+            foreach (float x in new[] { -1f, 1f })
+                Box("CameraPlate", frame, new Vector3(x * FpvMm(SourceOneSpec.CameraWidth + SourceOneSpec.CameraPlate) * 0.5f, camHeight * 0.5f, camFront - camLength * 0.5f),
+                    new Vector3(FpvMm(SourceOneSpec.CameraPlate), camHeight, camLength), DroneModelAssets.Carbon);
+
+            // Electronics: a 4-in-1 ESC and flight controller stacked in the middle, the camera tilted up in its cage,
+            // the battery strapped on the top plate, the receiver antennas out of the back.
+            var stack = Group("Stack", visual, Vector3.zero);
+            Box("Esc4in1", stack, new Vector3(0f, 0.004f, 0f), new Vector3(FpvStackSize.x, 0.006f, FpvStackSize.z), DroneModelAssets.EscWrap);
+            Box("FlightController", stack, new Vector3(0f, 0.013f, 0f), new Vector3(FpvStackSize.x, 0.004f, FpvStackSize.z), DroneModelAssets.FcCase);
+            foreach (float x in new[] { -1f, 1f })
+            foreach (float z in new[] { -1f, 1f })
+                Cylinder("Grommet", stack, new Vector3(x * 0.01525f, 0.008f, z * 0.01525f), new Vector3(0.005f, 0.008f, 0.005f), DroneModelAssets.Foam);
+            var camera = Group("FpvCamera", visual, new Vector3(0f, 0.012f, camFront - 0.012f));
+            camera.localRotation = Quaternion.Euler(-25f, 0f, 0f); // TODO(human): typical freestyle uptilt, not a Source One spec
+            Box("Body", camera, Vector3.zero, new Vector3(FpvMm(SourceOneSpec.CameraWidth) - 0.001f, 0.019f, 0.018f), DroneModelAssets.AnodizedBlack);
+            Cylinder("Lens", camera, new Vector3(0f, 0f, 0.012f), new Vector3(0.012f, 0.004f, 0.012f), DroneModelAssets.FcTop);
+            camera.Find("Lens").localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var receiver = Group("Receiver", visual, new Vector3(0f, 0.004f, -0.045f));
+            Box("Board", receiver, Vector3.zero, new Vector3(0.012f, 0.004f, 0.02f), DroneModelAssets.FcCase);
+            foreach (float x in new[] { -1f, 1f })
+                Tube($"Antenna_{(x < 0f ? "L" : "R")}", receiver, new Vector3(x * 0.004f, 0f, -0.01f), new Vector3(x * 0.03f, 0.03f, -0.07f), 0.003f, DroneModelAssets.Wire);
+
+            var battery = Group(BatteryName, visual, new Vector3(0f, topMid + FpvMm(SourceOneSpec.TopPlate) * 0.5f + FpvBatterySize.y * 0.5f, -0.005f));
+            battery.localRotation = tilt;
+            Box("Pack", battery, Vector3.zero, FpvBatterySize, DroneModelAssets.BatteryWrap);
+            Box("Label", battery, Vector3.zero, new Vector3(FpvBatterySize.x + 0.001f, FpvBatterySize.y * 0.5f, FpvBatterySize.z * 0.65f), DroneModelAssets.BatteryLabel);
+            foreach (float z in new[] { -0.02f, 0.02f })
+                Box($"Strap_{(z < 0f ? "Rear" : "Front")}", battery, new Vector3(0f, 0.001f, z),
+                    new Vector3(FpvBatterySize.x + 0.003f, FpvBatterySize.y + 0.004f, 0.012f), DroneModelAssets.Strap);
+            Tube("Lead_Pos", battery, new Vector3(0.006f, 0f, -FpvBatterySize.z * 0.5f), new Vector3(0.006f, -0.01f, -FpvBatterySize.z * 0.5f - 0.025f), 0.004f, DroneModelAssets.Wire);
+            Tube("Lead_Neg", battery, new Vector3(-0.006f, 0f, -FpvBatterySize.z * 0.5f), new Vector3(-0.006f, -0.01f, -FpvBatterySize.z * 0.5f - 0.025f), 0.004f, DroneModelAssets.AnodizedBlack);
+            visual.gameObject.SetActive(false);
+        }
+
+        static void BuildFpvMotor(Transform visual, int index, Vector3 at, Mesh blade)
+        {
+            string name = DroneModelSpec.MotorNames[index];
+            var motor = Group($"Motor_{name}", visual, at);
+            float dia = FpvMotorDiameterM, baseY = FpvY(SourceOneSpec.ArmTop);
+            Cylinder("Base", motor, new Vector3(0f, baseY + 0.003f, 0f), new Vector3(dia * 0.92f, 0.003f, dia * 0.92f), DroneModelAssets.MotorBase);
+            Cylinder("Windings", motor, new Vector3(0f, baseY + 0.0075f, 0f), new Vector3(dia * 0.84f, 0.0015f, dia * 0.84f), DroneModelAssets.Copper);
+            float bellBottom = baseY + 0.009f, bellHeight = FpvMotorHeightM - 0.009f;
+            Cylinder("Bell", motor, new Vector3(0f, bellBottom + bellHeight * 0.5f, 0f), new Vector3(dia, bellHeight * 0.5f, dia), DroneModelAssets.MotorBell);
+            Cylinder("Cap", motor, new Vector3(0f, baseY + FpvMotorHeightM + 0.001f, 0f), new Vector3(0.012f, 0.001f, 0.012f), DroneModelAssets.AnodizedRed);
+
+            var rotor = Group(RotorName, motor, new Vector3(0f, baseY + FpvMotorHeightM + 0.004f, 0f));
+            const float hub = 0.014f;
+            Cylinder("Hub", rotor, Vector3.zero, new Vector3(hub, 0.003f, hub), DroneModelAssets.PropCarbon);
+            var blades = Group(BladesName, rotor, Vector3.zero);
+            float radius = FpvPropDiameterM * 0.5f, length = radius - hub * 0.5f;
+            float mirror = PropVisual.SpinSign(index) > 0f ? -1f : 1f;
+            for (int b = 0; b < 3; b++)
+            {
+                var yaw = Quaternion.Euler(0f, b * 120f, 0f);
+                Shape($"Blade_{b}", blade, blades, yaw * new Vector3(hub * 0.5f, 0f, 0f), yaw,
+                    new Vector3(length, length, length * 1.8f * mirror), DroneModelAssets.PropCarbon);
+            }
+            GameObject disc = Cylinder(DiscName, rotor, Vector3.zero, new Vector3(radius * 2f, 0.0005f, radius * 2f), DroneModelAssets.PropDisc);
+            disc.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            disc.SetActive(false);
+        }
+
+        static FrameVisualSwitch.Look LookOf(Transform visual, float bottom, Vector3 rotorSize, Vector3 rotorCentre, Vector3 bodySize, Vector3 bodyCentre)
+        {
+            int count = DroneModelSpec.MotorNames.Length;
+            var look = new FrameVisualSwitch.Look
+            {
+                visual = visual.gameObject, rotors = new Transform[count], blades = new GameObject[count], discs = new GameObject[count],
+                bottomBelowCenter = bottom, rotorColliderSize = rotorSize, rotorColliderCenter = rotorCentre,
+                bodyColliderSize = bodySize, bodyColliderCenter = bodyCentre,
+            };
+            for (int i = 0; i < count; i++)
+            {
+                Transform rotor = visual.Find($"Motor_{DroneModelSpec.MotorNames[i]}/{RotorName}");
+                look.rotors[i] = rotor;
+                look.blades[i] = rotor.Find(BladesName).gameObject;
+                look.discs[i] = rotor.Find(DiscName).gameObject;
+            }
+            return look;
+        }
+
+        static void WireFrameSwitch(GameObject root, BoxCollider rotorCollider, BoxCollider gearCollider)
+        {
+            var frameSwitch = root.AddComponent<FrameVisualSwitch>();
+            var so = new SerializedObject(frameSwitch);
+            void Set(string field, FrameVisualSwitch.Look look) => SceneBuilderUtility.FindRequiredProperty(so, field).boxedValue = look;
+            Set("standard", LookOf(root.transform.Find(VisualName), DroneModelSpec.SkidBottomBelowCenterM,
+                RotorColliderSize, RotorColliderCenter, GearColliderSize, GearColliderCenter));
+            Set("fpv", LookOf(root.transform.Find(FpvVisualName), FpvBottomBelowCenterM,
+                FpvRotorColliderSize, FpvRotorColliderCenter, FpvBodyColliderSize, FpvBodyColliderCenter));
+            var ids = SceneBuilderUtility.FindRequiredProperty(so, "fpvFrameIds");
+            var list = SourceOneSpec.FrameIds.OrderBy(id => id).ToArray();
+            ids.arraySize = list.Length;
+            for (int i = 0; i < list.Length; i++) ids.GetArrayElementAtIndex(i).stringValue = list[i];
+            var colliders = SceneBuilderUtility.FindRequiredProperty(so, "colliders");
+            colliders.arraySize = 2;
+            colliders.GetArrayElementAtIndex(0).objectReferenceValue = rotorCollider;
+            colliders.GetArrayElementAtIndex(1).objectReferenceValue = gearCollider;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>A 3D source near the drone for the synthesised motor sound.</summary>
