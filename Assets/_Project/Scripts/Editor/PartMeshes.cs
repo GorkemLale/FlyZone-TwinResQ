@@ -419,6 +419,8 @@ namespace FlyZone.EditorTools
                 int best = -1;
                 foreach (int i in Enumerable.Range(0, loop.Count).OrderBy(i => (loop[i] - from).sqrMagnitude))
                 {
+                    // A corner another cut-out is already joined to is in the loop twice: take the side that faces this one.
+                    if (!Faces(loop[(i + loop.Count - 1) % loop.Count], loop[i], loop[(i + 1) % loop.Count], from)) continue;
                     if (Enumerable.Range(0, loop.Count).Any(k => Crosses(from, loop[i], loop[k], loop[(k + 1) % loop.Count]))) continue;
                     if (holes.Any(h => Enumerable.Range(0, h.Length).Any(k => Crosses(from, loop[i], h[k], h[(k + 1) % h.Length])))) continue;
                     best = i;
@@ -430,20 +432,32 @@ namespace FlyZone.EditorTools
             }
 
             var triangles = new List<(Vector2, Vector2, Vector2)>();
-            int guard = loop.Count * loop.Count + 10;
-            for (int i = 0; loop.Count > 3 && guard-- > 0;)
+            bool Flat(int i) => Mathf.Abs(Cross(loop[(i + loop.Count - 1) % loop.Count], loop[i], loop[(i + 1) % loop.Count])) < 1e-6f;
+            bool Ear(int i)
             {
-                int n = loop.Count;
-                Vector2 a = loop[(i + n - 1) % n], p = loop[i % n], c = loop[(i + 1) % n];
-                bool flat = Mathf.Abs(Cross(a, p, c)) < 1e-6f;
-                bool ear = flat || (Cross(a, p, c) > 0 && !loop.Any(q => q != a && q != p && q != c && Inside(q, a, p, c)));
-                if (!ear) { i = (i + 1) % n; continue; }
-                if (!flat) triangles.Add((a, p, c));
-                loop.RemoveAt(i % n);
-                i = i % loop.Count;
+                Vector2 a = loop[(i + loop.Count - 1) % loop.Count], p = loop[i], c = loop[(i + 1) % loop.Count];
+                return !Flat(i) && Cross(a, p, c) > 0 && !loop.Any(q => q != a && q != p && q != c && Inside(q, a, p, c));
             }
-            if (loop.Count == 3) triangles.Add((loop[0], loop[1], loop[2]));
+            for (int next = 0; loop.Count > 3;)
+            {
+                // A corner on a straight edge goes last: dropping it early would leave a gap along the wall below it.
+                var order = Enumerable.Range(next, loop.Count).Select(i => i % loop.Count);
+                int ear = order.Where(Ear).DefaultIfEmpty(-1).First();
+                if (ear >= 0) triangles.Add((loop[(ear + loop.Count - 1) % loop.Count], loop[ear], loop[(ear + 1) % loop.Count]));
+                else if ((ear = order.Where(Flat).DefaultIfEmpty(-1).First()) < 0) break;
+                loop.RemoveAt(ear);
+                next = ear % loop.Count;
+            }
+            if (loop.Count > 3) throw new InvalidOperationException("An outline crosses itself or one of its cut-outs.");
+            triangles.Add((loop[0], loop[1], loop[2]));
             return triangles;
+        }
+
+        /// True when a point lies on the inner side of a corner of a counter-clockwise loop.
+        static bool Faces(Vector2 before, Vector2 corner, Vector2 after, Vector2 point)
+        {
+            bool first = Cross(before, corner, point) > 0, second = Cross(corner, after, point) > 0;
+            return Cross(before, corner, after) > 0 ? first && second : first || second;
         }
 
         static bool Crosses(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
@@ -485,6 +499,7 @@ namespace FlyZone.EditorTools
             if (mesh != null && (written == null || !written.Add(name))) return mesh;
             written?.Add(name);
             var fresh = generate().Bake(name, smoothingAngle);
+            MeshUtility.SetMeshCompression(fresh, ModelImporterMeshCompression.Low); // on disk only
             if (mesh != null)
             {
                 EditorUtility.CopySerialized(fresh, mesh);

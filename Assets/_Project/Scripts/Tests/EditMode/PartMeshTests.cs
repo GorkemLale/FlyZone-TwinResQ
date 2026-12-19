@@ -24,6 +24,14 @@ namespace FlyZone.Tests.EditMode
             yield return Case("TinyBevelledBox", PartMeshes.Box(new Vector3(1.8f, .6f, 1), .1f, .1f), 1.02f, .06f);
             yield return Case("PlateWithHoles", PartMeshes.Plate(PartMeshes.RoundedRect(20, 20, 0), 2, 0,
                 PartMeshes.Circle(4, 32, new Vector2(-5, 0)), PartMeshes.Circle(4, 32, new Vector2(5, 3))), 2 * (400 - 2 * Mathf.PI * 4));
+            // Cut-outs in a row, each joined to the one before it.
+            yield return Case("TrussArm", PartMeshes.Plate(new[] { new Vector2(10, 0), new Vector2(10, 100), new Vector2(-10, 100), new Vector2(-10, 0) }, 2, 0,
+                Enumerable.Range(0, 5).Select(i =>
+                {
+                    float w = 7 - .4f * i, from = 4 + 18 * i, to = from + 14;
+                    return i % 2 == 0 ? new[] { new Vector2(w, from), new Vector2(-w, to), new Vector2(-w, from) }
+                        : new[] { new Vector2(w, from), new Vector2(w, to), new Vector2(-w, from) };
+                }).ToArray()), 2 * (2000 - 14 * (5 * 7 - .4f * 10)), .01f);
             yield return Case("Lathe", PartMeshes.Lathe(48, new Vector2(5, 0), new Vector2(5, 10)), Mathf.PI * 250);
             yield return Case("StraightWire", PartMeshes.Wire(2, Vector3.zero, new Vector3(0, 0, 20)), Mathf.PI * 20, .12f);
             yield return Case("UprightWire", PartMeshes.Wire(2, Vector3.zero, new Vector3(0, 20, 0)), Mathf.PI * 20, .12f);
@@ -144,6 +152,24 @@ namespace FlyZone.Tests.EditMode
                 Assert.IsTrue(prints.Add(own[0]), $"{part.Id} shares {own[0]} with another part");
             }
             Assert.AreEqual(parts.Length, prints.Count);
+        }
+
+        // Issue #119: the frames are not one model at four sizes.
+        [Test]
+        public void EveryFrameHasItsOwnModelAtItsWheelbase()
+        {
+            var arms = new HashSet<Mesh>();
+            foreach (var frame in bench.Catalog.Parts.Where(p => p.Slot == "frame"))
+            {
+                Assert.IsTrue(Put("frame", frame.Id), frame.Id);
+                var mount = Shown("frame").Single().mount;
+                var pieces = mount.GetComponentsInChildren<MeshFilter>();
+                Assert.IsTrue(arms.Add(pieces.First(f => f.name == "BottomPlate").sharedMesh), $"{frame.Id} has its own plates");
+                var pads = pieces.Where(f => f.name == "MotorMount").Select(f => mount.InverseTransformPoint(f.transform.position)).ToArray();
+                Assert.AreEqual(4, pads.Length, frame.Id);
+                float wheelbase = pads.SelectMany(a => pads, (a, b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z))).Max();
+                Assert.AreEqual(System.Convert.ToSingle(frame.Specs["wheelbaseMm"]), wheelbase, 1, frame.Id);
+            }
         }
 
         [Test]

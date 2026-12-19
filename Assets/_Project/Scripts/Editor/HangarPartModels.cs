@@ -91,7 +91,7 @@ namespace FlyZone.EditorTools
             "frame" when IsFpvFrame(part.id) => FpvFrame,
             "propeller" => (kit, d) => Propeller(kit, part, clockwise),
             "flightController" => (kit, d) => FlightController(kit, part),
-            "frame" => Frame,
+            "frame" => (kit, d) => Frame(kit, part.id),
             "motor" => (kit, d) => Motor(kit, part),
             "esc" => (kit, d) => Esc(kit, part),
             EscStackModel => EscStack,
@@ -108,11 +108,6 @@ namespace FlyZone.EditorTools
         static float Dim(Measurement m, float fallback) => m.known ? (float)m.value : fallback;
 
         // ---- models (millimetres) ----
-
-        // ZD550 (catalog source): "Landing gear height: 260mm", a 16 mm carbon tube and a 330 mm crossbar. The
-        // bottom plate sits on the gear, so the arms (the frame centre) are 279 mm above the skids.
-        internal const float GearHeight = 260, FramePlateGap = 18, FrameCentre = GearHeight + FramePlateGap + 1;
-        const float GearTube = 16, SkidLength = 330;
 
         // TBS Source One V5 (SourceOneSpec): true-X arms on the table, the bottom plate on them, a top plate on
         // front 30 mm and rear 22 mm standoffs (so it slopes up to the front) and camera plates at the front.
@@ -166,39 +161,6 @@ namespace FlyZone.EditorTools
             foreach (int z in new[] { -1, 1 })
                 k.Solid("Screw", "Screw 5", () => Screw(5), M.AnodBlack,
                     new Vector3(x * SourceOneSpec.StandoffX, SourceOneSpec.TopPlateTop(z * SourceOneSpec.StandoffZ), z * SourceOneSpec.StandoffZ), slope, acc);
-        }
-
-        static void Frame(Kit k, Dimensions d)
-        {
-            // Plate size, arm diameter and the skids' spacing are approximations: TODO(human) check against the
-            // real frame (the source gives a 150 × 150 mm centre board).
-            const float centre = FrameCentre, reach = 275, plateGap = FramePlateGap;
-            k.Box("TopPlate", new Vector3(0, centre + plateGap, 0), new Vector3(170, 2, 190), M.Carbon);
-            k.Box("BottomPlate", new Vector3(0, centre - plateGap, 0), new Vector3(170, 2, 190), M.Carbon);
-            for (int i = 0; i < 4; i++)
-            {
-                float a = (45 + 90 * i) * Mathf.Deg2Rad;
-                var dir = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
-                var y = Vector3.up * centre;
-                k.Rod("Arm", y + dir * 70, y + dir * (reach - 20), 16, M.Carbon);
-                k.Box("Hinge", y + dir * 78, new Vector3(28, 30, 34), M.AnodRed, Quaternion.LookRotation(dir));
-                k.Cyl("MotorMount", y + dir * reach + Vector3.up * 9, 46, 4, M.Carbon);
-                k.Box("Clamp", y + dir * (reach - 22), new Vector3(24, 22, 14), M.AnodBlack, Quaternion.LookRotation(dir));
-            }
-            foreach (int side in new[] { -1, 1 })
-            {
-                var x = Vector3.right * side;
-                // Each leg runs from the bottom plate down to the top of its skid.
-                foreach (int z in new[] { -1, 1 })
-                    k.Rod("Leg", x * 55 + Vector3.up * (centre - plateGap) + Vector3.forward * z * 55,
-                        x * 105 + Vector3.up * GearTube + Vector3.forward * z * 55, GearTube, M.Carbon);
-                var skid = x * 105 + Vector3.up * (GearTube / 2);
-                k.Rod("Skid", skid - Vector3.forward * (SkidLength / 2), skid + Vector3.forward * (SkidLength / 2), GearTube, M.Carbon);
-                foreach (int end in new[] { -1, 1 })
-                    k.Cyl("SkidFoam", skid + Vector3.forward * end * (SkidLength / 2 - 10), GearTube + 4, 18, M.Foam, Quaternion.Euler(90, 0, 0));
-            }
-            var acc = k.Group(AccessoriesName);
-            k.Box("FrontMarker", new Vector3(0, centre + plateGap + 2, -80), new Vector3(40, 1, 10), M.Orange, parent: acc);
         }
 
         // ---- building blocks ----
@@ -286,6 +248,7 @@ namespace FlyZone.EditorTools
             public static Material Foam => Get("HP_Foam", new Color(.08f, .08f, .08f), 0, .05f);
             public static Material Orange => Get("HP_Orange", new Color(.96f, .45f, .05f), 0, .5f);
             public static Material LedGreen => Get("HP_LedGreen", new Color(.1f, 1, .35f), 0, .8f, true);
+            public static Material NylonBlue => Get("HP_NylonBlue", new Color(.05f, .42f, .78f), 0, .45f);
             public static Material BellBlack => Get("HP_BellBlack", new Color(.1f, .102f, .11f), .55f, .62f);
             public static Material Steel => Get("HP_Steel", new Color(.42f, .43f, .45f), .8f, .5f);
             public static Material WireWhite => Get("HP_WireWhite", new Color(.85f, .85f, .83f), 0, .45f);

@@ -27,43 +27,41 @@ namespace FlyZone.EditorTools
         // whose layout constants above are in its own coordinates).
         enum Anchor { Sit, Hang, Origin }
 
-        // Frame model (HangarPartModels.Frame): arms at the frame centre, motor mounts top 11 mm above them, 275 mm
-        // reach, top plate (170 × 190 mm) top 19 mm above, bottom plate bottom 19 mm below (on the 260 mm landing
-        // gear), leg tops at (±55, ±55).
-        const float ArmY = HangarPartModels.FrameCentre, MountTop = ArmY + 11, Reach = 275,
-            TopPlate = ArmY + 19, BottomPlate = ArmY - 19;
+        // The reference frame, the ZD550 (HangarPartModels.Frames). Other frames hold the same parts at their own heights.
+        static readonly FrameLevels Zd550 = HangarPartModels.SpecOf(StartFrameId).Levels;
+        static readonly float Reach = HangarPartModels.SpecOf(StartFrameId).Reach, MountTop = Zd550.arm + 11;
         internal const float RiserHeight = 40;
-        const float StackZ = 48;
+        const float StackZ = 46;
 
         // Placed so that the largest catalog parts neither overlap nor enter a propeller disc (a test checks it):
-        // the top deck carries the flight controller, receiver, GNSS mast and a LiDAR riser; under the frame
+        // the top deck carries the flight controller, receiver, GNSS mast and a LiDAR riser; on the rails under the frame
         // hang the battery (along X, between the legs), the gimbal at the front and the companion at the rear.
-        static IEnumerable<(string slot, Vector3 at, Quaternion turn, Anchor anchor)> Layout()
+        static IEnumerable<(string slot, MountLevel level, Vector3 at, Quaternion turn, Anchor anchor)> Layout()
         {
-            yield return ("frame", Vector3.zero, Quaternion.identity, Anchor.Origin);
+            yield return ("frame", MountLevel.Arm, Vector3.zero, Quaternion.identity, Anchor.Origin);
             for (int i = 0; i < 4; i++)
             {
                 float a = (45 + 90 * i) * Mathf.Deg2Rad;
                 var dir = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
                 // The motor model's leads leave along +X: turn them to run along the arm towards the frame.
-                yield return ("motor", dir * Reach + Vector3.up * MountTop, Quaternion.FromToRotation(Vector3.right, -dir), Anchor.Sit);
+                yield return ("motor", MountLevel.Arm, dir * Reach + Vector3.up * MountTop, Quaternion.FromToRotation(Vector3.right, -dir), Anchor.Sit);
                 // The bench seats the propeller on its motor's bell (AssemblyBench, restsOn), whatever the motor.
-                yield return ("propeller", dir * Reach + Vector3.up * (MountTop + 26.5f), Quaternion.Euler(0, 45 + 90 * i, 0), Anchor.Sit);
+                yield return ("propeller", MountLevel.Arm, dir * Reach + Vector3.up * (MountTop + 26.5f), Quaternion.Euler(0, 45 + 90 * i, 0), Anchor.Sit);
                 // Under the arm; the ESC model's motor wires (+X) face the motor, its power leads the frame.
-                yield return ("esc", dir * 150 + Vector3.up * (ArmY - 8), Quaternion.LookRotation(dir) * Quaternion.Euler(0, -90, 0), Anchor.Hang);
+                yield return ("esc", MountLevel.Arm, dir * 162 + Vector3.up * (Zd550.arm - 8), Quaternion.LookRotation(dir) * Quaternion.Euler(0, -90, 0), Anchor.Hang);
             }
-            yield return ("battery", Vector3.up * BottomPlate, Quaternion.identity, Anchor.Hang);
+            yield return ("battery", MountLevel.Hang, Vector3.up * Zd550.hang, Quaternion.identity, Anchor.Hang);
             // The arrow on the flight controller points forward (-Z).
-            yield return ("flightController", new Vector3(0, TopPlate, -10), Quaternion.Euler(0, 180, 0), Anchor.Sit);
+            yield return ("flightController", MountLevel.Top, new Vector3(0, Zd550.top, -10), Quaternion.Euler(0, 180, 0), Anchor.Sit);
             // Between the plates, lens out at the front.
-            yield return ("camera", new Vector3(0, BottomPlate + 2, -80), Quaternion.identity, Anchor.Sit);
-            yield return ("receiver", new Vector3(62, TopPlate, -50), Quaternion.Euler(0, 90, 0), Anchor.Sit);
-            yield return ("companionComputer", new Vector3(0, BottomPlate, 80), Quaternion.identity, Anchor.Hang);
+            yield return ("camera", MountLevel.Inner, new Vector3(0, Zd550.inner, -66), Quaternion.identity, Anchor.Sit);
+            yield return ("receiver", MountLevel.Top, new Vector3(56, Zd550.top, -42), Quaternion.Euler(0, -90, 0), Anchor.Sit);
+            yield return ("companionComputer", MountLevel.Hang, new Vector3(0, Zd550.hang, 80), Quaternion.identity, Anchor.Hang);
             // Turned so the arrow on the puck points forward (-Z), like the flight controller's.
-            yield return ("gnss", new Vector3(0, TopPlate, 72), Quaternion.Euler(0, 180, 0), Anchor.Sit);
-            yield return ("gimbalCamera", new Vector3(0, BottomPlate, -88), Quaternion.identity, Anchor.Hang);
+            yield return ("gnss", MountLevel.Top, new Vector3(0, Zd550.top, 58), Quaternion.Euler(0, 180, 0), Anchor.Sit);
+            yield return ("gimbalCamera", MountLevel.Hang, new Vector3(0, Zd550.hang, -88), Quaternion.identity, Anchor.Hang);
             // Turned so its cable leaves to the right, away from the GNSS mast.
-            yield return ("lidar", new Vector3(0, TopPlate + RiserHeight, -10), Quaternion.Euler(0, 90, 0), Anchor.Sit);
+            yield return ("lidar", MountLevel.Top, new Vector3(0, Zd550.top + RiserHeight, -10), Quaternion.Euler(0, 90, 0), Anchor.Sit);
         }
 
         // Where each part goes on an FPV frame (SourceOneSpec, real size, no landing gear): motors on the arm tips,
@@ -90,7 +88,7 @@ namespace FlyZone.EditorTools
                 case "flightController":
                     return (new Vector3(0, SourceOneSpec.DeckTop + FpvEscHeight, FpvStackZ), Quaternion.identity, false);
                 case "camera": return (new Vector3(0, SourceOneSpec.DeckTop, SourceOneSpec.CameraPlateFrontZ + 12), Quaternion.identity, false);
-                case "receiver": return (new Vector3(0, SourceOneSpec.DeckTop, 45), Quaternion.identity, false);
+                case "receiver": return (new Vector3(0, SourceOneSpec.DeckTop, 45), Quaternion.Euler(0, 180, 0), false);
                 case "gnss": return (OnTop(0, 70), tilt, true);
                 case "lidar": return (OnTop(0, -62), tilt, true);
                 case "gimbalCamera": return (new Vector3(0, 0, -45), Quaternion.identity, false);
@@ -157,7 +155,7 @@ namespace FlyZone.EditorTools
             var mounts = new List<PartMount>();
             int n = 0;
             var arms = new Dictionary<string, int>();
-            foreach (var (slot, at, turn, anchor) in Layout())
+            foreach (var (slot, level, at, turn, anchor) in Layout())
             {
                 arms.TryGetValue(slot, out int arm);
                 arms[slot] = arm + 1;
@@ -179,19 +177,22 @@ namespace FlyZone.EditorTools
                         var (own, ownTop) = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor, clockwise, scale);
                         return new PartVariant { partId = p.Id, visual = own, topMm = ownTop };
                     })
-                    // FPV frames have their own model, at real size (no landing gear, flat plates).
+                    // Every frame has its own model, at real size; an FPV frame also has its own places for the parts.
                     .Concat(catalog.Parts
-                        .Where(p => slot == "frame" && p.Slot == "frame" && HangarPartModels.IsFpvFrame(p.Id))
+                        .Where(p => slot == "frame" && p.Slot == "frame" && p.Id != part.id)
                         .Select(p =>
                         {
+                            bool flat = HangarPartModels.IsFpvFrame(p.Id);
+                            var levels = flat ? new FrameLevels { arm = SourceOneSpec.DeckTop } : HangarPartModels.SpecOf(p.Id)?.Levels;
+                            if (levels == null) return null; // no model yet: the reference frame at its wheelbase
                             var (own, ownTop) = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor);
-                            return new PartVariant { partId = p.Id, visual = own, topMm = ownTop, fpvLayout = true, centreMm = SourceOneSpec.DeckTop };
-                        }))
+                            return new PartVariant { partId = p.Id, visual = own, topMm = ownTop, fpvLayout = flat, levels = levels };
+                        }).Where(v => v != null))
                     .ToArray();
                 foreach (var v in variants) v.visual.SetActive(false);
                 mounts.Add(new PartMount
                 {
-                    slot = slot, mount = mount, visual = visual, basePosition = at, referenceId = part.id, variants = variants,
+                    slot = slot, mount = mount, visual = visual, basePosition = at, level = level, referenceId = part.id, variants = variants,
                     topMm = top, hasFpvPosition = fpv.HasValue, fpvPosition = fpv?.at ?? Vector3.zero,
                     fpvRotation = fpv?.turn ?? Quaternion.identity, fpvSitsOn = fpv?.sitsOn ?? false,
                     hiddenOnFpv = mount.GetComponentsInChildren<Transform>(true)
@@ -209,20 +210,20 @@ namespace FlyZone.EditorTools
             {
                 var mount = new GameObject($"Mount_esc_{n++}_stack").transform;
                 mount.SetParent(drone, false);
-                var at = new Vector3(0, BottomPlate + 2, StackZ);
+                var at = new Vector3(0, Zd550.inner, StackZ);
                 mount.localPosition = at;
                 var data = Data(board);
                 data.slot = HangarPartModels.EscStackModel;
                 var (visual, top) = Visual(mount, "Visual", data, Quaternion.Euler(0, 180, 0), Anchor.Sit);
                 mounts.Add(new PartMount
                 {
-                    slot = "esc", mount = mount, visual = visual, basePosition = at, referenceId = board.Id, topMm = top, stack = true,
+                    slot = "esc", mount = mount, visual = visual, basePosition = at, level = MountLevel.Inner, referenceId = board.Id, topMm = top, stack = true,
                     hasFpvPosition = true, fpvPosition = new Vector3(0, SourceOneSpec.DeckTop, FpvStackZ),
                 });
             }
 
             var built = drone.gameObject.AddComponent<DroneBuildView>();
-            built.Configure(CatalogAsset(), mounts.ToArray(), ArmY);
+            built.Configure(CatalogAsset(), mounts.ToArray(), Zd550);
             return built;
         }
 

@@ -14,6 +14,7 @@ namespace FlyZone.Core
         public Transform mount;   // moves with the frame size
         public GameObject visual; // the reference model, scaled per variant that has no model of its own
         public Vector3 basePosition;
+        public MountLevel level;  // which of the frame's heights the position goes with
         public string referenceId;
         public PartVariant[] variants = Array.Empty<PartVariant>(); // the other parts of the slot, each with its own model
         public float topMm;       // top of the reference model's body above the mount, before scaling
@@ -39,7 +40,24 @@ namespace FlyZone.Core
         public GameObject visual;
         public float topMm;       // top of this model's body above the mount
         public bool fpvLayout;    // a frame variant built at real size whose parts take their FPV positions
-        public float centreMm;    // a frame variant's arm plane above its own zero (the skids, or the arms' underside)
+        public FrameLevels levels; // a frame variant only: where it holds the parts
+    }
+
+    /// <summary>What a mount hangs on or stands on.</summary>
+    public enum MountLevel { Arm, Top, Inner, Hang }
+
+    /// <summary>Heights of a frame above its own zero (the skids, or the arms' underside), in millimetres.</summary>
+    [Serializable]
+    public sealed class FrameLevels
+    {
+        public float arm;      // centre of the arms
+        public float top;      // top plate's upper face
+        public float inner;    // bottom plate's upper face
+        public float hang;     // where the battery, the gimbal and the companion computer hang
+        public float deck = 1; // how far the parts on the plates spread, against the reference frame
+
+        public float At(MountLevel level) =>
+            level == MountLevel.Arm ? arm : level == MountLevel.Top ? top : level == MountLevel.Inner ? inner : hang;
     }
 
     /// <summary>
@@ -52,16 +70,16 @@ namespace FlyZone.Core
     {
         [SerializeField] TextAsset catalogJson;
         [SerializeField] PartMount[] mounts = Array.Empty<PartMount>();
-        [SerializeField, Tooltip("Arm plane of the reference frame above its skids (mm).")]
-        float centreMm;
+        [SerializeField, Tooltip("Heights of the reference frame, whose mounts hold the base positions.")]
+        FrameLevels reference = new FrameLevels();
 
         Catalog catalog;
 
-        public void Configure(TextAsset catalogSource, PartMount[] partMounts, float referenceCentreMm)
+        public void Configure(TextAsset catalogSource, PartMount[] partMounts, FrameLevels referenceLevels)
         {
             catalogJson = catalogSource;
             mounts = partMounts;
-            centreMm = referenceCentreMm;
+            reference = referenceLevels;
             catalog = null;
         }
 
@@ -86,7 +104,7 @@ namespace FlyZone.Core
             float size = frame == null ? 1 : PartScale.Frame(frame, Find("frame", frameMount?.referenceId));
             var ownFrame = frame == null ? null : frameMount?.variants?.FirstOrDefault(v => v.partId == frame.Id);
             bool fpv = FpvLayout = ownFrame != null && ownFrame.fpvLayout;
-            CentreMm = ownFrame != null ? ownFrame.centreMm : centreMm * size;
+            CentreMm = ownFrame != null ? ownFrame.levels.arm : reference.arm * size;
             var tops = new float[mounts.Length];
             for (int i = 0; i < mounts.Length; i++)
             {
@@ -101,7 +119,7 @@ namespace FlyZone.Core
                     v.visual.SetActive(v == own);
                 m.visual.SetActive(part != null && own == null);
                 bool atFpv = fpv && m.hasFpvPosition;
-                if (m.slot != "frame") m.mount.localPosition = atFpv ? m.fpvPosition : m.basePosition * size;
+                if (m.slot != "frame") m.mount.localPosition = atFpv ? m.fpvPosition : Held(m, ownFrame?.levels, size);
                 m.mount.localRotation = atFpv ? m.fpvRotation : Quaternion.identity;
                 foreach (var extra in m.hiddenOnFpv ?? Array.Empty<GameObject>()) extra.SetActive(!atFpv);
                 var scale = Vector3.one;
@@ -117,6 +135,16 @@ namespace FlyZone.Core
                     var below = mounts[m.restsOn].mount.localPosition;
                     m.mount.localPosition = new Vector3(m.mount.localPosition.x, below.y + tops[m.restsOn], m.mount.localPosition.z);
                 }
+        }
+
+        // Where a frame holds a part: arms as long as its wheelbase says, heights and plates as the frame has them. A frame
+        // without a model of its own is the reference frame at another size.
+        Vector3 Held(PartMount m, FrameLevels own, float size)
+        {
+            var at = m.basePosition;
+            if (own == null || own.arm <= 0) return at * size;
+            float spread = m.level == MountLevel.Arm ? size : m.level == MountLevel.Hang ? 1 : own.deck;
+            return new Vector3(at.x * spread, own.At(m.level) + at.y - reference.At(m.level), at.z * spread);
         }
 
         /// <summary>Lowest point of a slot's shown model in the view's millimetres; infinity when nothing shows.</summary>
