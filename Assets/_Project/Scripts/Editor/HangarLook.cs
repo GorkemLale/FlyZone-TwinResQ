@@ -157,7 +157,7 @@ namespace FlyZone.EditorTools
             return profile;
         }
 
-        static T Get<T>(VolumeProfile profile) where T : VolumeComponent
+        internal static T Get<T>(VolumeProfile profile) where T : VolumeComponent
         {
             if (profile.TryGet(out T component)) return component;
             component = profile.Add<T>();

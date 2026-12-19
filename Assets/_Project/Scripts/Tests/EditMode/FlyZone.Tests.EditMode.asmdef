@@ -12,7 +12,9 @@
         "FlyZone.UI",
         "FlyZone.EditorTools",
         "Unity.InputSystem",
-        "Unity.ProBuilder"
+        "Unity.ProBuilder",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [
         "Editor"

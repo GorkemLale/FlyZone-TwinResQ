@@ -114,6 +114,8 @@ namespace FlyZone.EditorTools
             RenderSettings.fogColor = FogColor;
             RenderSettings.fogStartDistance = FogStart;
             RenderSettings.fogEndDistance = FogEnd;
+
+            FieldLook.AddVolume(lightingRoot.transform);
         }
 
         private static void BuildEnvironment(TrainingFieldPropBuilder props)

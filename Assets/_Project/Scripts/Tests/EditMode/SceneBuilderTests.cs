@@ -10,6 +10,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.ProBuilder;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace FlyZone.Tests.EditMode
@@ -214,6 +215,13 @@ namespace FlyZone.Tests.EditMode
             Assert.That(lights[0].type, Is.EqualTo(LightType.Directional));
             Assert.That(FindComponentsInScene<Camera>(reopened), Is.Empty);
 
+            // One global post-processing volume with the field profile, next to the sun (#108).
+            var volumes = FindComponentsInScene<UnityEngine.Rendering.Volume>(reopened);
+            Assert.That(volumes.Length, Is.EqualTo(1));
+            Assert.That(volumes[0].isGlobal, Is.True);
+            Assert.That(volumes[0].sharedProfile, Is.EqualTo(AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>(FieldLook.VolumePath)));
+            Assert.That(volumes[0].transform.parent.name, Is.EqualTo(TrainingFieldSceneBuilder.LightingRoot));
+
             GameObject environment = FindRoot(reopened, "Environment");
             Transform ground = environment.transform.Find("Ground");
             Assert.That(ground, Is.Not.Null);
@@ -331,6 +339,14 @@ namespace FlyZone.Tests.EditMode
             Assert.That(cameraGo.GetComponent<Camera>(), Is.Not.Null);
             Assert.That(cameraGo.GetComponent<AudioListener>(), Is.Not.Null);
             Assert.That(cameraGo.GetComponent<CinemachineBrain>(), Is.Not.Null);
+            // Every Gameplay camera shows the field's post-processing with SMAA (#108).
+            foreach (var cam in FindComponentsInScene<Camera>(reopened))
+            {
+                var data = cam.GetComponent<UniversalAdditionalCameraData>();
+                Assert.That(data, Is.Not.Null, cam.name);
+                Assert.That(data.renderPostProcessing, Is.True, cam.name);
+                Assert.That(data.antialiasing, Is.EqualTo(AntialiasingMode.SubpixelMorphologicalAntiAliasing), cam.name);
+            }
 
             GameObject managerGo = FindRoot(reopened, "MissionManager");
             var director = new SerializedObject(managerGo.GetComponent<FlyZone.Missions.MissionDirector>());

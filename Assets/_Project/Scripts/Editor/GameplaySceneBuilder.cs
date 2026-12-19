@@ -146,7 +146,7 @@ namespace FlyZone.EditorTools
             camera.fieldOfView = 60f;
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 1000f;
-            cameraGo.AddComponent<UniversalAdditionalCameraData>();
+            FieldLook.SetUpCamera(camera);
 
             go.SetActive(false);
             return mock;
@@ -259,10 +259,7 @@ namespace FlyZone.EditorTools
 
             cameraGo.AddComponent<AudioListener>();
 
-            if (!cameraGo.TryGetComponent<UniversalAdditionalCameraData>(out _))
-            {
-                cameraGo.AddComponent<UniversalAdditionalCameraData>();
-            }
+            FieldLook.SetUpCamera(camera);
 
             return cameraGo.AddComponent<CinemachineBrain>();
         }
