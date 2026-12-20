@@ -39,78 +39,80 @@ namespace FlyZone.EditorTools
             return id.Contains("mn4014") ? new Vector2(25, 25) : new Vector2(16, 19);
         }
 
+        // Sector cut-outs between radial ribs. TODO(human): measure vent profiles on the actual motors.
+        static Vector2[] MotorVent(float radius, float centre, float halfAngle, float inner, float outer)
+        {
+            Vector2 Point(float distance, int step)
+            {
+                float a = (centre + step * halfAngle / 3) * Mathf.Deg2Rad;
+                return radius * distance * new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            }
+            var steps = Enumerable.Range(-3, 7);
+            return steps.Select(i => Point(outer, i)).Concat(steps.Reverse().Select(i => Point(inner, i))).ToArray();
+        }
+
         static void Motor(Kit k, PartDefinitionData data)
         {
             // T-Motor MN3508: Ø41.8 × 26.5 mm (catalog). Other motors have no published size in the catalog; see StatorSize.
             var part = CatalogPart(data.id);
             var guess = StatorSize(part) ?? new Vector2(41.8f, 26.5f);
             float dia = Dim(data.dimensionsMm.length, guess.x), h = Dim(data.dimensionsMm.height, guess.y), r = dia / 2;
-            float seat = 4, split = h * .4f, shoulder = h - 1.6f;
+            const float seat = 4, liner = .3f;
+            float floor = seat + liner, shoulder = h - 3.5f;
+            bool navigator = data.id.Contains("-mn");
             var circle = MotorHoles(data.id);
             var holes = Enumerable.Range(0, 4).Select(i => Diagonal(i) * (i % 2 == 0 ? circle.x : circle.y) / 2).ToArray();
-            k.Solid("Base", $"Motor closed base {dia}x{h} {circle}", () =>
+            k.Solid("Base", $"Motor vented foot {dia} {circle}", () =>
             {
-                var foot = PartMeshes.Plate(PartMeshes.Circle(dia, 40), seat, .5f, holes.Select(p => PartMeshes.Circle(2.8f, 12, p)).ToArray());
-                // Close the four threads above their full depth, under the windings.
-                foot.Append(PartMeshes.Plate(PartMeshes.Circle(dia * .94f, 40), .3f), Mm(0, seat, 0));
+                // Leave the cable exit solid. The diagonal mounting bosses retain their full thread depth.
+                var vents = new[] { 90, 180, 270 }.Select(a => MotorVent(r, a, 23, .55f, .85f)).ToArray();
+                var bores = holes.Select(p => PartMeshes.Circle(2.8f, 12, p));
+                var foot = PartMeshes.Plate(PartMeshes.Circle(dia, 48), seat, .5f, bores.Concat(vents).ToArray());
+                foreach (var p in holes)
+                    foot.Append(PartMeshes.Plate(PartMeshes.Circle(3.6f, 16), liner), Mm(p.x, seat, p.y));
                 return foot;
             }, M.Aluminium);
             foreach (var p in holes) k.Hole("Hole", Mm(p.x, 0, p.y), Quaternion.Euler(180, 0, 0));
-            k.Solid("Core", $"Motor core {dia}x{h}", () => PartMeshes.Lathe(32, new Vector2(dia * .3f, seat), new Vector2(dia * .3f, split + 1)), M.Steel);
-            const int coils = 12;
-            k.Solid("Windings", $"Motor winding bands {dia}x{h}", () =>
+            k.Solid("Core", $"Motor stator hub {dia}x{h}", () => PartMeshes.Lathe(32,
+                new Vector2(r * .57f, seat), new Vector2(r * .57f, shoulder)), M.Steel);
+            k.Solid("Windings", $"Motor copper ridges {dia}x{h}", () =>
             {
+                const int coils = 12;
                 var b = new PartMeshBuilder();
+                // Group turns into four rounded ridges so the visible ends read as wound copper.
+                var section = PartMeshes.RoundedRect(r * .32f, r * .08f, r * .026f, 2);
+                var bundle = PartMeshes.Plate(section, shoulder - floor - .4f, r * .014f);
                 for (int i = 0; i < coils; i++)
                 {
                     var turn = Quaternion.Euler(0, i * 360f / coils, 0);
-                    // Four visible bands suggest bundled turns, not a specified wire count.
-                    const int bands = 4;
-                    float pitch = (split - seat - .3f) / bands;
-                    var bundle = PartMeshes.Box(Mm(dia * .16f, pitch, dia * .15f), dia * .05f, pitch * .24f);
-                    for (int layer = 0; layer < bands; layer++)
-                        b.Append(bundle, turn * Mm(0, seat + .3f + layer * pitch, dia * .365f), turn);
+                    for (int bandIndex = 0; bandIndex < 4; bandIndex++)
+                        b.Append(bundle, turn * Mm(0, floor, r * (.61f + bandIndex * .08f)), turn);
                 }
                 return b;
             }, M.Copper);
-            k.Solid("Laminations", $"Motor pole faces {dia}x{h}", () =>
+            // An open-ended drum: a capped lathe would hide the coils behind both sets of vents.
+            k.Solid("Bell", $"Motor hollow drum {dia}x{h}", () =>
+                PartMeshes.Plate(PartMeshes.Circle(dia, 48), shoulder - seat, .25f, PartMeshes.Circle(dia * .93f, 48)),
+                M.BellBlack, Mm(0, seat, 0));
+            int ribs = data.id.Contains("air2216") ? 3 : 6;
+            k.Solid("Spokes", $"Motor vented crown {dia} {ribs}", () =>
             {
-                var b = new PartMeshBuilder();
-                for (int i = 0; i < coils; i++)
-                {
-                    var turn = Quaternion.Euler(0, i * 360f / coils, 0);
-                    b.Append(PartMeshes.Box(Mm(dia * .125f, split - seat - 1.5f, 1), .32f, .16f), turn * Mm(0, seat + 1, dia * .44f), turn);
-                }
-                return b;
-            }, M.Steel);
-            k.Solid("Bell", $"Motor bell {dia}x{h}", () => PartMeshes.Lathe(48, new Vector2(r * .9f, split), new Vector2(r, split), new Vector2(r, shoulder - 2.2f),
-                new Vector2(r - .5f, shoulder - .8f), new Vector2(r - 1.8f, shoulder), new Vector2(r * .82f, shoulder)), M.BellBlack);
-            // The bell's face: spokes around the hub, dark gaps between them.
-            k.Solid("Gap", $"Motor gap {dia}x{h}", () => PartMeshes.Plate(PartMeshes.Circle(dia * .84f, 40), .4f), M.Shadow, Mm(0, shoulder - .3f, 0));
-            k.Solid("Spokes", $"Motor spokes {dia}x{h}", () =>
-            {
-                var b = PartMeshes.Plate(PartMeshes.Circle(dia * .5f, 32), h - shoulder - .5f, .3f);
-                for (int i = 0; i < 7; i++)
-                {
-                    var turn = Quaternion.Euler(0, i * 360f / 7, 0);
-                    b.Append(PartMeshes.Box(Mm(dia * .07f, .9f, dia * .2f), .3f, .2f), turn * Mm(0, 0, dia * .31f), turn);
-                }
-                return b;
-            }, M.BellBlack, Mm(0, shoulder, 0));
+                var vents = Enumerable.Range(0, ribs).Select(i => MotorVent(r, i * 360f / ribs, 132f / ribs, .53f, .86f)).ToArray();
+                return PartMeshes.Plate(PartMeshes.Circle(dia, 48), h - shoulder - .5f, 1.1f, vents);
+            }, navigator ? M.Aluminium : M.BellBlack, Mm(0, shoulder, 0));
             k.Solid("Cap", $"Motor cap {dia}x{h}", () => PartMeshes.Plate(PartMeshes.Circle(dia * .26f, 24), .9f, .3f), M.Aluminium, Mm(0, h - .9f, 0));
             var acc = k.Group(AccessoriesName);
             Screws(k, Mathf.Round(dia * .06f * 10) / 10, h - .6f, acc, Corners(dia * .125f, dia * .125f).Select(p => p * 1.25f).ToArray());
-            k.Solid("Stripe", $"Motor stripe {dia}x{h}", () => PartMeshes.Lathe(48, new Vector2(r - .2f, 0), new Vector2(r + .12f, .1f), new Vector2(r + .12f, 1), new Vector2(r - .2f, 1.1f)), M.AnodRed, Mm(0, split + 1, 0), parent: acc);
             // "3508 KV380" around the bell, on both sides.
             string label = string.Join(" ", (part?.GameName ?? "3508").Split(' ').Reverse().Take(2).Reverse());
-            float band = shoulder - 2.4f - (split + 2.6f), arc = 110;
+            float band = shoulder - seat - 3, arc = 105;
             foreach (int side in new[] { 0, 1 })
-                k.Solid("Label", $"Motor fine label {dia}x{h}", () => PartMeshes.Arc(r + .09f, band, arc, 32), M.Printed("Motor_" + data.id, () =>
+                k.Solid("Label", $"Motor offset label {dia}x{h}", () => PartMeshes.Arc(r + .16f, band, arc, 14), M.Printed("Motor_" + data.id, () =>
                 {
                     var c = new PartCanvas(r * arc * Mathf.Deg2Rad, band, 512, 128, new Color(.1f, .102f, .11f));
-                    c.Text(label, Vector2.zero, Mathf.Min(band * .52f, r * .4f), Print, .15f, maxWidth: r * arc * Mathf.Deg2Rad * .9f);
+                    c.Text(label, Vector2.zero, Mathf.Min(band * .48f, r * .24f), Print, .125f, maxWidth: r * arc * Mathf.Deg2Rad * .9f);
                     return c;
-                }), Mm(0, split + 2.6f, 0), Quaternion.Euler(0, 90 + side * 180, 0), acc);
+                }), Mm(0, seat + 1.5f, 0), Quaternion.Euler(0, 90 + side * 180, 0), acc);
             k.Solid("Shaft", "Motor turned shaft", () => PartMeshes.Lathe(32,
                 new Vector2(2, 0), new Vector2(2, 2.8f), new Vector2(1.85f, 2.9f),
                 new Vector2(1.85f, 3.2f), new Vector2(2, 3.3f), new Vector2(2, 3.7f),
@@ -119,7 +121,7 @@ namespace FlyZone.EditorTools
             {
                 float z = (i - 1) * 5;
                 var end = Mm(r + 45, 1.5f, (i - 1) * 7);
-                k.Solid("Wire", $"Motor wire {dia} {i}", () => PartMeshes.Wire(2.2f, Mm(r - 5, 4.6f, z * .7f), Mm(r + 4, 3.4f, z), Mm(r + 18, 1.4f, z * 1.25f), end), M.WireBlack, parent: acc);
+                k.Solid("Wire", $"Motor foot lead {dia} {i}", () => PartMeshes.Wire(2.2f, Mm(r - 5, 2.2f, z * .7f), Mm(r + 4, 2.2f, z), Mm(r + 18, 1.4f, z * 1.25f), end), M.WireBlack, parent: acc);
                 k.Solid("Bullet", "Bullet plug", () => Bullet(), M.Gold, end, Quaternion.Euler(0, 0, -90), acc);
             }
         }

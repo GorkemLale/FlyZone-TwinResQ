@@ -378,6 +378,51 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
+        public void MotorBellsHideTheCoilsFromTheSideAndExposeThemThroughEndVents()
+        {
+            var bench = BenchFixture.Create(created);
+            foreach (var motor in bench.Build.Choices("motor"))
+            {
+                Assert.IsTrue(bench.Build["motor"] == motor.Id || bench.Install("motor", motor.Id), motor.Id);
+                var meshes = bench.PartMounts("motor").First().GetComponentsInChildren<MeshFilter>();
+                var bell = meshes.Single(f => f.name == "Bell");
+                var root = bell.transform.parent;
+                var foot = meshes.Single(f => f.name == "Base");
+                var copper = meshes.Single(f => f.name == "Windings");
+                var crown = meshes.Single(f => f.name == "Spokes");
+                float radius = bell.sharedMesh.bounds.extents.x;
+                var bounds = copper.sharedMesh.bounds;
+                Assert.GreaterOrEqual(bounds.min.y, foot.sharedMesh.bounds.max.y - .01f, motor.Id);
+                Assert.Less(bounds.max.y, crown.transform.localPosition.y, motor.Id);
+
+                // Sample each coil near both ends, just off the cylinder's triangle seams.
+                for (int i = 0; i < 12; i++)
+                {
+                    var radial = Quaternion.Euler(0, 30 * i + 2, 0) * Vector3.forward * radius;
+                    foreach (float y in new[] { bounds.min.y + .2f, bounds.max.y - .2f })
+                    {
+                        var origin = Vector3.up * y;
+                        Assert.IsNotNull(Hits(root, bell, origin + radial * 1.2f, origin + radial * .9f, ""), motor.Id);
+                    }
+                }
+
+                // Probe the lower -X and upper +X vents separately (different rib counts).
+                var below = new Vector3(-.72f * radius, -1, .1f);
+                var above = below + Vector3.up * 50;
+                Assert.IsNull(Hits(root, foot, below, above, ""), motor.Id);
+                var topVent = new Vector3(.72f * radius, 0, .1f);
+                Assert.IsNull(Hits(root, crown, topVent, topVent + Vector3.up * 50, ""), motor.Id);
+                Assert.IsNotNull(Hits(root, copper, topVent, topVent + Vector3.up * 50, ""), motor.Id);
+                Assert.IsNotNull(Hits(root, copper, below, above, ""), motor.Id);
+
+                var holes = root.Cast<Transform>().Where(t => t.name == "Hole").ToArray();
+                Assert.AreEqual(4, holes.Length, motor.Id);
+                foreach (var hole in holes)
+                    Assert.IsNotNull(Hits(root, foot, hole.localPosition, hole.localPosition + Vector3.up * 5, ""), motor.Id);
+            }
+        }
+
+        [Test]
         public void TheScrewsOfTheModelAreOutWhileTheLearnerPutsThemInAndBackAfterwards()
         {
             var bench = BenchFixture.Create(created);
