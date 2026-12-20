@@ -150,6 +150,33 @@ namespace FlyZone.Tests.EditMode
             Assert.IsTrue(input.Armed, "a stray Enter after the check changes nothing");
         }
 
+        // Issue #141: after a crash and R the drone stayed on the pad, and nothing large said the motors were off.
+        [Test]
+        public void AfterAResetThePanelAsksToArmAgainWithoutRepeatingTheChecks()
+        {
+            FlightInput input = PadInput();
+            var director = Make(new GameObject("Mission")).AddComponent<MissionDirector>();
+            PreflightPresenter presenter = Presenter(input, director);
+
+            presenter.OnRestarted();
+            Assert.AreEqual(PreflightStep.Propellers, presenter.Checklist.Step, "a reset before the checks skips nothing");
+            for (int i = 0; i < 3; i++) presenter.Advance();
+            Assert.IsTrue(presenter.Checklist.Finished);
+
+            input.Disarm(); // the crash
+            Assert.IsTrue(presenter.Checklist.Finished, "the crash itself leaves the screen to the result");
+            presenter.OnRestarted();
+            Assert.AreEqual(PreflightStep.Arm, presenter.Checklist.Step);
+            Assert.IsFalse(input.ArmingLocked);
+            Assert.IsTrue(input.TryToggleArm(0f), "Space starts the motors");
+            Assert.IsTrue(presenter.Checklist.Finished, "and closes the panel");
+
+            input.Disarm();
+            presenter.OnRestarted();
+            presenter.Advance();
+            Assert.IsTrue(input.Armed, "so does the button or Enter");
+        }
+
         [Test]
         public void TheDronesOwnArmKeyFinishesTheLastStep()
         {

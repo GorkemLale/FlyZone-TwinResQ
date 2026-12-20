@@ -140,6 +140,40 @@ namespace FlyZone.Tests.EditMode
             }
         }
 
+        // Issue #141: W held on the pad wound the throttle up out of sight, and Space then refused to arm.
+        [Test]
+        public void FlightInput_ThrottleKeysDoNothingWhileTheMotorsAreOff_SoSpaceStillArms()
+        {
+            var go = new GameObject("KeyboardDisarmedTest");
+            try
+            {
+                var input = go.AddComponent<FlightInput>();
+                void HoldW()
+                {
+                    for (int i = 0; i < 100; i++)
+                    {
+                        input.ApplyRawAxes(0f, 0f, 0f, 0f);
+                        input.ApplyKeyboard(0f, false, 1f, 0f, 0f, 0f, 0.02f);
+                    }
+                }
+
+                HoldW();
+                Assert.That(input.Throttle, Is.EqualTo(0f));
+                Assert.That(input.TryToggleArm(padThrottle: 0f), Is.True);
+                HoldW();
+                Assert.That(input.Throttle, Is.EqualTo(1f).Within(1e-3f));
+
+                input.Disarm(); // a crash, with W still held
+                HoldW();
+                Assert.That(input.Throttle, Is.EqualTo(0f));
+                Assert.That(input.TryToggleArm(padThrottle: 0f), Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
         [Test]
         public void FlightInput_KeyAxesMergeWithShapedPadAxes()
         {

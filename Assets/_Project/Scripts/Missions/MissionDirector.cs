@@ -105,6 +105,9 @@ namespace FlyZone.Missions
             runner?.Dispose();
         }
 
+        /// <summary>The mission started over (R): the drone is back on the pad with its motors off.</summary>
+        public event Action Restarted;
+
         /// <summary>Start the mission over (the drone's own reset puts it back on the pad).</summary>
         public void Restart()
         {
@@ -113,6 +116,7 @@ namespace FlyZone.Missions
             if (Search != null) Search.Scatter(new System.Random());
             if (useMockDrone && mockDrone != null) mockDrone.Restart();
             resync = true;
+            Restarted?.Invoke();
         }
 
         void FixedUpdate()

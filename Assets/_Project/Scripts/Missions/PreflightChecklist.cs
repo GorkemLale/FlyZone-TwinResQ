@@ -45,6 +45,14 @@ namespace FlyZone.Missions
             return true;
         }
 
+        /// <summary>Back on the pad after a reset: the checks stay done, only arming is asked for again.</summary>
+        public bool AskToArm()
+        {
+            if (!Finished) return false;
+            Move(PreflightStep.Arm);
+            return true;
+        }
+
         /// <summary>Skips the checklist (the scripted mock drone flies the mission).</summary>
         public void Skip()
         {

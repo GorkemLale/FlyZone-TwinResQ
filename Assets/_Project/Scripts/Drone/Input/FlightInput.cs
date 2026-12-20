@@ -264,6 +264,8 @@ namespace FlyZone.Drone.Input
             tuning.axisScale = GameSettings.Sensitivity; // the player's keyboard sensitivity (settings menu)
             _keys.ObservePadThrottle(rawPadThrottle, padThrottlePresent);
             _keys.Step(throttleKeys, yawKeys, pitchKeys, rollKeys, dt, in tuning);
+            // With the motors off, W must not wind up a throttle nobody sees: the arm guard would then refuse Space.
+            if (!Armed) _keys.ResetThrottle();
 
             if (_keys.UsesKeyboardThrottle)
             {

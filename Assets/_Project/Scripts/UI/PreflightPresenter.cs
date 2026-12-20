@@ -10,7 +10,7 @@ namespace FlyZone.UI.Missions
 {
     /// <summary>
     /// The pre-flight check panel in Gameplay: propellers, battery, then arm. It holds the drone's arm switch locked
-    /// until the checks are confirmed, and closes for the rest of the session once the drone arms.
+    /// until the checks are confirmed, and closes once the drone arms. After a reset (R) it comes back at the arm step.
     /// Click the button, or press Enter (gamepad South); on the last step the drone's own arm key works too.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -56,6 +56,7 @@ namespace FlyZone.UI.Missions
             // Subscribed once for the presenter's life, so the check keeps following the drone while hidden.
             checklist.StepChanged += OnStep;
             if (arming != null) arming.ArmedChanged += OnArmed;
+            if (director != null && !checklist.Finished) director.Restarted += OnRestarted;
 
             confirmAction = new InputAction("Pre-flight Confirm", InputActionType.Button);
             foreach (string path in ConfirmBindings) confirmAction.AddBinding(path);
@@ -80,6 +81,7 @@ namespace FlyZone.UI.Missions
         void OnDestroy()
         {
             if (arming != null) arming.ArmedChanged -= OnArmed;
+            if (director != null) director.Restarted -= OnRestarted;
             confirmAction?.Dispose();
         }
 
@@ -108,6 +110,12 @@ namespace FlyZone.UI.Missions
         void OnArmed(bool armed)
         {
             if (armed) checklist.Armed();
+        }
+
+        // The motors are off again after a reset: without this the drone just sits there, whatever the learner presses.
+        internal void OnRestarted()
+        {
+            if (checklist.AskToArm() && isActiveAndEnabled) confirmAction.Enable();
         }
 
         void BindUi()

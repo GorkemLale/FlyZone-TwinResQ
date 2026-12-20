@@ -13,7 +13,7 @@ namespace FlyZone.UI.Flight
         MonoBehaviour drone;
 
         IPilotSticks sticks;
-        VisualElement root, leftDot, rightDot, fill, hoverLine;
+        VisualElement root, preflight, leftDot, rightDot, fill, hoverLine;
         Label leftLabel, rightLabel, throttleText, hoverLabel, tag;
 
         public void Configure(MonoBehaviour pilot) => drone = pilot;
@@ -51,8 +51,11 @@ namespace FlyZone.UI.Flight
         {
             if (root == null) return;
             IPilotSticks s = Sticks;
-            root.style.display = s == null ? DisplayStyle.None : DisplayStyle.Flex;
-            if (s == null) return;
+            // The pre-flight panel stands in the same place (one panel for every flight screen), so one of them shows.
+            preflight ??= root.panel?.visualTree.Q("preflight");
+            bool show = s != null && (preflight == null || preflight.resolvedStyle.display == DisplayStyle.None);
+            root.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!show) return;
 
             Place(leftDot, StickHudViewModel.LeftDot(s));
             Place(rightDot, StickHudViewModel.RightDot(s));
