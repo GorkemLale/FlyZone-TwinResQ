@@ -17,6 +17,8 @@ namespace FlyZone.EditorTools
     {
         internal const string Folder = "Assets/_Project/Art/Materials/Hangar/Parts";
         internal const string AccessoriesName = "Accessories";
+        /// The screws and nuts that hold a part, drawn where its ScrewHoles are: not there while the learner still has to put them in.
+        internal const string FastenersName = "Fasteners";
         internal const string CameraBracketName = "CameraBracket";
         /// Model key for a 4-in-1 ESC board in the stack (the bench shows it instead of four arm ESCs).
         internal const string EscStackModel = "escStack";
@@ -93,7 +95,8 @@ namespace FlyZone.EditorTools
                     { new Vector2(half, half), new Vector2(half, neck), new Vector2(-half, neck), new Vector2(-half, half), Vector2.zero }, thick,
                     0, PartMeshes.Move(PartMeshes.RoundedRect(5, 30, 2.4f), new Vector2(0, 66))), M.CarbonWeave, rotation: turn);
                 k.Solid("MotorMount", "Source One motor pad", () => PartMeshes.Plate(PartMeshes.Circle(pad * 2, 32), thick, 0,
-                    PartMeshes.Circle(6, 12)), M.CarbonWeave, dir * reach, turn);
+                    MotorSlots(SlotFrom, SourceOneSpec.MotorSlotTo).Append(PartMeshes.Circle(6, 12)).ToArray()), M.CarbonWeave, dir * reach, turn);
+                MotorSeat(k, dir * reach, turn, SlotFrom, SourceOneSpec.MotorSlotTo);
             }
             float stackZ = HangarBenchBuilder.FpvStackZ;
             k.Solid("BottomPlate", "Source One bottom plate", () => PartMeshes.Plate(PartMeshes.RoundedRect(SourceOneSpec.PlateWidth, SourceOneSpec.PlateLength, 8),
@@ -113,14 +116,19 @@ namespace FlyZone.EditorTools
                 SourceOneSpec.TopPlate, .2f, new[] { -36, 0, 36 }.Select(z => PartMeshes.Move(PartMeshes.RoundedRect(18, 5, 2), new Vector2(0, z))).ToArray()),
                 M.CarbonWeave, Vector3.up * topMid, slope);
             float camTop = SourceOneSpec.TopPlateTop(SourceOneSpec.CameraPlateFrontZ + SourceOneSpec.CameraPlateLength) - SourceOneSpec.TopPlate;
-            float camHeight = camTop - SourceOneSpec.DeckTop;
+            float camHeight = camTop - SourceOneSpec.DeckTop, camZ = SourceOneSpec.CameraPlateFrontZ + SourceOneSpec.CameraPlateLength / 2;
+            const float slotLow = SourceOneSpec.CameraSlotLow, slotHigh = SourceOneSpec.CameraSlotHigh;
             foreach (int x in new[] { -1, 1 })
-                // Stood on edge: the plate's thickness runs along X, its slot lets the camera tilt.
+            {
+                // Stood on edge: the plate's thickness runs along X, its slot takes cameras of different heights.
                 k.Solid("CameraPlate", "Source One camera plate", () => PartMeshes.Plate(PartMeshes.RoundedRect(camHeight, SourceOneSpec.CameraPlateLength, 5), SourceOneSpec.CameraPlate, .2f,
-                        PartMeshes.Move(PartMeshes.RoundedRect(3, 12, 1.4f), new Vector2(4, 2))), M.CarbonWeave,
+                        PartMeshes.Move(PartMeshes.RoundedRect(slotHigh - slotLow + 2.2f, 2.2f, 1.09f, 5), new Vector2((slotLow + slotHigh - camHeight) / 2, SourceOneSpec.CameraScrewZ - camZ))), M.CarbonWeave,
                     new Vector3(x * (SourceOneSpec.CameraWidth + SourceOneSpec.CameraPlate) / 2 + SourceOneSpec.CameraPlate / 2,
-                        SourceOneSpec.DeckTop + camHeight / 2, SourceOneSpec.CameraPlateFrontZ + SourceOneSpec.CameraPlateLength / 2),
+                        SourceOneSpec.DeckTop + camHeight / 2, camZ),
                     Quaternion.Euler(0, 0, 90));
+                k.Hole(CameraHole, new Vector3(x * (SourceOneSpec.CameraWidth / 2 + SourceOneSpec.CameraPlate), SourceOneSpec.DeckTop + slotLow, SourceOneSpec.CameraScrewZ),
+                    Quaternion.LookRotation(Vector3.up, Vector3.right * x), slot: slotHigh - slotLow);
+            }
             var acc = k.Group(AccessoriesName);
             ArmLights(k, acc, reach, SourceOneSpec.ArmTop, 2 * pad - 3, 2 * pad + 5, 2.5f);
             k.Solid("BatteryPad", "Battery pad", () => PartMeshes.Box(new Vector3(30, 1, 90), 3, .2f), M.Foam, new Vector3(0, SourceOneSpec.TopPlateTop(0), 0), slope, acc);
@@ -162,6 +170,15 @@ namespace FlyZone.EditorTools
                 Make(PrimitiveType.Cylinder, name, (from + to) / 2,
                     new Vector3(diameter, Vector3.Distance(from, to) / 2, diameter),
                     Quaternion.FromToRotation(Vector3.up, to - from), material, parent);
+
+            /// Marks a hole of the model that a screw or a nut goes to (ScrewHole): +Y is the way it comes from.
+            public void Hole(string name, Vector3 at, Quaternion turn, Transform parent = null, float slot = 0)
+            {
+                var hole = new GameObject(name).transform;
+                hole.SetParent(parent ? parent : root, false);
+                hole.SetLocalPositionAndRotation(at, turn);
+                hole.gameObject.AddComponent<ScrewHole>().Configure(slot);
+            }
 
             /// A generated mesh, shared by everything that asks for the same key (see PartMeshes.Get).
             public GameObject Solid(string name, string key, Func<PartMeshBuilder> generate, Material material,

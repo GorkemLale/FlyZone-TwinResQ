@@ -30,10 +30,12 @@ namespace FlyZone.EditorTools
         public const float ArmWidth = 14;
         public const float ArmTipBeyondMotor = 12; // "the protruded arm tip provides some protection to the motor"
         public const float MotorPadDiameter = 30;
+        public const float MotorSlotTo = 10;       // slots for motors with holes on a 16 to 19 mm circle, as 5-inch motors have
         public const float PlateWidth = 42, PlateLength = 150;
         public const float TopPlateWidth = 36, TopPlateLength = 130;
         public const float StandoffX = 14, StandoffZ = 58;
         public const float CameraPlateLength = 26, CameraPlateFrontZ = -76;
+        public const float CameraSlotLow = 7, CameraSlotHigh = 13, CameraScrewZ = -62.5f; // above the deck; the camera's side screws
 
         // Derived heights.
         public const float ArmTop = ArmThickness;                        // motor pads are flush with the arm top

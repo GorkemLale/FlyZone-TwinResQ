@@ -41,10 +41,12 @@ namespace FlyZone.EditorTools
                 k.Solid("Blade", $"{key} blade {(clockwise ? "cw" : "ccw")}", () => PartMeshes.Blade(hub / 2, diameter / 2, pitch, chord, thickness, height / 2, clockwise),
                     material, rotation: Quaternion.Euler(0, i * 360f / blades, 0));
             var acc = k.Group(AccessoriesName);
+            k.Hole("Hole", new Vector3(0, height, 0), Quaternion.identity);
             // The nut that holds it on the motor shaft.
+            var held = k.Group(FastenersName, parent: acc);
             float nut = small ? 8 : 10;
-            k.Solid("Washer", $"Washer {nut}", () => PartMeshes.Plate(PartMeshes.Circle(nut * 1.5f, 24), .6f, .1f), M.AnodBlack, new Vector3(0, height, 0), parent: acc);
-            k.Solid("Nut", $"Nut {nut}", () => PartMeshes.Plate(PartMeshes.Circle(nut, 6), nut * .55f, nut * .06f), small ? M.AnodRed : M.Aluminium, new Vector3(0, height + .6f, 0), parent: acc);
+            k.Solid("Washer", $"Washer {nut}", () => PartMeshes.Plate(PartMeshes.Circle(nut * 1.5f, 24), .6f, .1f), M.AnodBlack, new Vector3(0, height, 0), parent: held);
+            k.Solid("Nut", $"Nut {nut}", () => PartMeshes.Plate(PartMeshes.Circle(nut, 6), nut * .55f, nut * .06f), small ? M.AnodRed : M.Aluminium, new Vector3(0, height + .6f, 0), parent: held);
         }
     }
 }

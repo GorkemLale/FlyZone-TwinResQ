@@ -289,6 +289,113 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(5, checkedParts, "motors, ESCs, camera, companion computer and propellers");
         }
 
+        // Issue #152: where the model has no hole, a screw would go into solid carbon.
+        static IEnumerable<string> FramesWithModels() => Catalog.Parse(File.ReadAllText("data/parts/catalog.json")).Parts.Where(p => p.Slot == "frame").Select(p => p.Id);
+
+        [Test]
+        public void EveryScrewGoesIntoAModelledHoleOfThePartAndOfTheFrame([ValueSource(nameof(FramesWithModels))] string frame)
+        {
+            var bench = BenchFixture.Create(created);
+            bench.Install("frame", frame);
+            var drone = bench.Mounts[0].mount.parent;
+            var workshop = Workshop(bench);
+            var faults = new List<string>();
+            int holes = 0;
+            foreach (string slot in new[] { "motor", "camera", "companionComputer", "flightController", "esc", "propeller" })
+                foreach (var part in bench.Catalog.Parts.Where(p => p.Slot == slot))
+                {
+                    if (slot == "propeller") bench.Install("motor", bench.FpvLayout ? "tmotor-velox-v2207-v3-kv1950" : "tmotor-mn3508-kv380");
+                    bench.Install(slot, part.Id);
+                    workshop.Begin(new[] { slot });
+                    Work(workshop, w =>
+                    {
+                        if (w.Job.Stage != MountStage.Explain && (w.Job.Stage != MountStage.Fasten || w.Job.Fastener < w.Job.Step.Fasteners - 1 || w.Job.Progress < .5f)) return; // by then the part has come down
+                        if (w.Job.Step.Fixing == Fixing.Press) return;
+                        string what = $"{part.Id} on {frame}";
+                        if (w.Points.Count != w.Job.Step.Fasteners) faults.Add($"{what}: {w.Points.Count} points for {w.Job.Step.Fasteners} fasteners");
+                        if (w.Job.Step.Fixing == Fixing.Plug) return;
+                        for (int n = 0; n < w.Points.Count; n++)
+                        {
+                            holes++;
+                            var (at, axis) = w.Points[n];
+                            float deep = slot == "motor" || slot == "camera" && bench.FpvLayout ? w.Lengths[n] - .5f : 3.5f;
+                            var parts = bench.Mounts.Where(m => m.slot == slot && m.Shows).SelectMany(m => Solids(m.mount, false));
+                            var frames = Solids(bench.Mounts.First(m => m.slot == "frame").mount, slot == "companionComputer");
+                            // A straight 2 mm pin along the screw's axis meets nothing on its way in, up to the bottom of the thread.
+                            foreach (var f in parts.Concat(frames))
+                            {
+                                string hit = Hits(drone, f, at + axis * .3f, at - axis * deep, slot == "motor" && bench.FpvLayout && PartScaleTooBig(part) ? null : "");
+                                if (hit != null) faults.Add($"{what}: the screw at {at} meets {hit}");
+                            }
+                            // And its head has something to press on, all round the hole.
+                            var side = Vector3.Cross(axis, Mathf.Abs(axis.y) > .5f ? Vector3.right : Vector3.up).normalized;
+                            float r = slot == "propeller" ? 4 : w.Job.Step.Fixing == Fixing.Nuts ? 2.2f : slot == "camera" ? 1.6f : 2.55f;
+                            int touches = Enumerable.Range(0, 8).Select(i => Quaternion.AngleAxis(i * 45, axis) * side * r)
+                                .Count(d => parts.Concat(frames).Any(f => Hits(drone, f, at + d + axis * .5f, at + d - axis * .5f, "") != null));
+                            // At a slot's end the head presses on three sides; in its middle, on both.
+                            if (touches < 4) faults.Add($"{what}: the head at {at} presses on {touches} of 8 places");
+                        }
+                    });
+                    bench.Remove(slot);
+                }
+            Assert.Greater(holes, 100);
+            CollectionAssert.IsEmpty(faults.Distinct().Take(1), string.Join("\n", faults.Distinct().Take(30)));
+        }
+
+        static bool PartScaleTooBig(Part motor) => HangarPartModels.StatorSize(motor)?.x > 33;
+
+        // The pieces around a hole: not the screws, nuts and bolts themselves, nor what the screw is turned into.
+        static IEnumerable<MeshFilter> Solids(Transform mount, bool skip) => skip ? Enumerable.Empty<MeshFilter>() : mount.GetComponentsInChildren<MeshFilter>()
+            .Where(f => !new[] { "Standoff", "Thread", "Body", "Back", "Shaft", "Screw", "Nut", "Washer", "Bolt", "Core", "Windings" }.Contains(f.name) || f.name == "Body" && f.sharedMesh.name.Contains("board"));
+
+        /// Which mesh a short line (drone mm) goes through, or null.
+        static string Hits(Transform drone, MeshFilter f, Vector3 from, Vector3 to, string ignore)
+        {
+            if (ignore == null) return null;
+            var m = f.transform.worldToLocalMatrix * drone.localToWorldMatrix;
+            Vector3 a = m.MultiplyPoint3x4(from), b = m.MultiplyPoint3x4(to);
+            var box = f.sharedMesh.bounds;
+            box.Expand(.01f);
+            var ray = new Ray(a, b - a);
+            if (!box.IntersectRay(ray, out float near) || near > (b - a).magnitude) return null;
+            var v = f.sharedMesh.vertices;
+            var t = f.sharedMesh.triangles;
+            for (int i = 0; i < t.Length; i += 3)
+                if (Crosses(a, b - a, v[t[i]], v[t[i + 1]], v[t[i + 2]])) return f.name;
+            return null;
+        }
+
+        static bool Crosses(Vector3 o, Vector3 d, Vector3 a, Vector3 b, Vector3 c)
+        {
+            Vector3 e1 = b - a, e2 = c - a, p = Vector3.Cross(d, e2);
+            float det = Vector3.Dot(e1, p);
+            if (Mathf.Abs(det) < 1e-9f) return false;
+            var s = o - a;
+            float u = Vector3.Dot(s, p) / det;
+            var q = Vector3.Cross(s, e1);
+            float v = Vector3.Dot(d, q) / det, k = Vector3.Dot(e2, q) / det;
+            return u >= 0 && v >= 0 && u + v <= 1 && k >= 0 && k <= 1;
+        }
+
+        [Test]
+        public void TheScrewsOfTheModelAreOutWhileTheLearnerPutsThemInAndBackAfterwards()
+        {
+            var bench = BenchFixture.Create(created);
+            bench.Install("companionComputer", "raspberry-pi-5");
+            var mount = bench.PartMounts("companionComputer")[0];
+            bool Drawn() => mount.GetComponentsInChildren<Transform>().Any(t => t.name == HangarPartModels.FastenersName);
+            Assert.AreEqual(HangarPartModels.FastenersName, MountingWorkshop.Fasteners);
+            Assert.IsTrue(Drawn());
+            var workshop = Workshop(bench);
+            workshop.Begin(new[] { "companionComputer" });
+            Work(workshop, w => Assert.AreEqual(w.Job.Stage == MountStage.Explain, Drawn(), w.Job.Stage.ToString()));
+            Assert.IsTrue(Drawn());
+            workshop.Begin(new[] { "companionComputer" });
+            Assert.IsFalse(Drawn());
+            workshop.Stop();
+            Assert.IsTrue(Drawn(), "leaving early loses no screw");
+        }
+
         [Test]
         public void TheSoundsAreShortAndDoNotClip()
         {

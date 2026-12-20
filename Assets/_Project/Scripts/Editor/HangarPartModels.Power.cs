@@ -28,6 +28,17 @@ namespace FlyZone.EditorTools
             return new Vector2(int.Parse(digits.Groups[1].Value) + 6.8f, int.Parse(digits.Groups[2].Value) + (Spec(motor, "kv", 0) > 1500 ? 12 : 18.5f));
         }
 
+        /// The circles (mm) that a motor's two pairs of mounting holes lie on.
+        static Vector2 MotorHoles(string id)
+        {
+            // https://rcdrone.top/products/src-mn3508_kv380-mn3508-multirotor-fixed-wing-uav-motor-kv380-kv580-kv700: "4-M3, Φ25".
+            if (id.Contains("mn3508")) return new Vector2(25, 25);
+            // https://www.getfpv.com/t-motor-velox-v2207-v3-motor-1750kv-1950kv-2550kv.html: "Motor Bolt Pattern: 16x16mm".
+            if (id.Contains("v2207")) return new Vector2(16, 16);
+            // TODO(human): no maker's drawing read for the others; the usual patterns of their size.
+            return id.Contains("mn4014") ? new Vector2(25, 25) : new Vector2(16, 19);
+        }
+
         static void Motor(Kit k, PartDefinitionData data)
         {
             // T-Motor MN3508: Ø41.8 × 26.5 mm (catalog). Other motors have no published size in the catalog; see StatorSize.
@@ -35,12 +46,15 @@ namespace FlyZone.EditorTools
             var guess = StatorSize(part) ?? new Vector2(41.8f, 26.5f);
             float dia = Dim(data.dimensionsMm.length, guess.x), h = Dim(data.dimensionsMm.height, guess.y), r = dia / 2;
             float seat = 4, split = h * .4f, shoulder = h - 1.6f;
-            k.Solid("Base", $"Motor base {dia}x{h}", () =>
+            var circle = MotorHoles(data.id);
+            var holes = Enumerable.Range(0, 4).Select(i => Diagonal(i) * (i % 2 == 0 ? circle.x : circle.y) / 2).ToArray();
+            k.Solid("Base", $"Motor base {dia}x{h} {circle}", () =>
             {
                 // A foot ring, four arms to the bearing holder and a plate under the coils.
                 var slots = Enumerable.Range(0, 4).Select(i => PartMeshes.Move(PartMeshes.RoundedRect(dia * .2f, dia * .16f, 2), Quarter(i, dia * .3f), i * 90)).ToArray();
-                return PartMeshes.Plate(PartMeshes.Circle(dia, 40), seat, .5f, slots);
+                return PartMeshes.Plate(PartMeshes.Circle(dia, 40), seat, .5f, slots.Concat(holes.Select(p => PartMeshes.Circle(2.8f, 12, p))).ToArray());
             }, M.Aluminium);
+            foreach (var p in holes) k.Hole("Hole", Mm(p.x, 0, p.y), Quaternion.Euler(180, 0, 0));
             k.Solid("Core", $"Motor core {dia}x{h}", () => PartMeshes.Lathe(32, new Vector2(dia * .3f, seat), new Vector2(dia * .3f, split + 1)), M.Steel);
             const int coils = 12;
             k.Solid("Windings", $"Motor windings {dia}x{h}", () =>
@@ -132,7 +146,11 @@ namespace FlyZone.EditorTools
                 return b;
             }, M.Aluminium, Mm(-l * .27f, h, 0), parent: acc);
             for (int i = 0; i < 3; i++)
+            {
+                // Where the motor's plug meets the wire's end.
+                k.Hole("Hole", Mm(l / 2 + 40, h / 2 - 2, (i - 1) * 8), Quaternion.LookRotation(Vector3.up, Vector3.right), acc);
                 k.Solid("MotorWire", $"ESC motor wire {l} {i}", () => PartMeshes.Wire(2.4f, Mm(l / 2 - 1, h / 2, (i - 1) * 6), Mm(l / 2 + 14, h / 2, (i - 1) * 6.6f), Mm(l / 2 + 40, h / 2 - 2, (i - 1) * 8)), M.WireBlack, parent: acc);
+            }
             foreach (int side in new[] { -1, 1 })
                 k.Solid(side > 0 ? "PowerRed" : "PowerBlack", $"ESC power {l} {side}", () => PartMeshes.Wire(3, Mm(-l / 2 + 1, h / 2, side * 4.5f), Mm(-l / 2 - 16, h / 2 - .6f, side * 6), Mm(-l / 2 - 45, h / 2 - 2, side * 8)),
                     side > 0 ? M.WireRed : M.WireBlack, parent: acc);
@@ -189,9 +207,10 @@ namespace FlyZone.EditorTools
             Chip(k, acc, "4-in-1 processor", Mm(0, top, 3), new Vector2(5, 5), .9f);
             Components(k, "4-in-1", new Vector2(10, 22), top, 22, 9, acc, (new Vector2(0, 3), new Vector2(6, 6)), (new Vector2(0, -10.6f), new Vector2(16, 3)));
             k.Solid("Plug", "4-in-1 plug", () => PartMeshes.Socket(11, 4, 2.8f), M.Connector, Mm(0, top, 13), parent: acc);
+            StackNuts(k, acc, h, hole);
             foreach (var p in Corners(hole, hole))
             {
-                k.Cyl("Grommet", Mm(p.x, h / 2, p.y), 5.4f, h, M.Foam, parent: acc);
+                k.Solid("Grommet", $"4-in-1 grommet {h}", () => PartMeshes.Plate(PartMeshes.Circle(5.4f, 20), h, .4f, PartMeshes.Circle(3.2f, 12)), M.Foam, Mm(p.x, 0, p.y), parent: acc);
                 // Wires leave the motor pads diagonally towards their arm.
                 var corner = new Vector3(Mathf.Sign(p.x), 0, Mathf.Sign(p.y)).normalized;
                 k.Solid("MotorWires", $"4-in-1 motor wires {Mathf.Sign(p.x)} {Mathf.Sign(p.y)}", () =>

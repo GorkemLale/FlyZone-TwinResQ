@@ -413,9 +413,32 @@ namespace FlyZone.EditorTools
             foreach (var p in Corners(hole, hole))
             {
                 k.Solid("Standoff", "Stack standoff", () => PartMeshes.Plate(PartMeshes.Circle(5, 6), StackGap + 2.4f, .2f), M.PlasticWhite, new Vector3(p.x, -StackGap, p.y), parent: parent);
-                k.Solid("Grommet", "Grommet", () => PartMeshes.Lathe(16, new Vector2(2.7f, 0), new Vector2(2.7f, .9f), new Vector2(1.9f, 1.1f), new Vector2(1.9f, 1.9f), new Vector2(2.7f, 2.1f), new Vector2(2.7f, 2.8f), new Vector2(1.6f, 3)),
-                    M.Foam, new Vector3(p.x, 2, p.y), parent: parent);
-                Screws(k, 3.4f, 4.9f, parent, p);
+                k.Solid("Grommet", "Grommet", () =>
+                {
+                    // Two lips with a waist that holds the board, and the bolt's bore.
+                    var bore = PartMeshes.Circle(3.2f, 12);
+                    var b = PartMeshes.Plate(PartMeshes.Circle(5.4f, 16), 1, .25f, bore);
+                    b.Append(PartMeshes.Plate(PartMeshes.Circle(3.8f, 16), 1, 0, bore), Vector3.up);
+                    b.Append(PartMeshes.Plate(PartMeshes.Circle(5.4f, 16), 1, .25f, bore), Vector3.up * 2);
+                    return b;
+                }, M.Foam, new Vector3(p.x, 2, p.y), parent: parent);
+            }
+            StackNuts(k, parent, 5, hole);
+        }
+
+        /// The size of the M3 nuts of a stack, against the workshop's M5 nut.
+        internal const float StackNut = .62f;
+
+        // The nuts on a stack board's four bolts, and the holes they press on.
+        static void StackNuts(Kit k, Transform parent, float y, float hole)
+        {
+            var nuts = k.Group(FastenersName, parent: parent);
+            foreach (var p in Corners(hole, hole))
+            {
+                var at = new Vector3(p.x, y, p.y);
+                k.Hole("Hole", at, Quaternion.identity, parent);
+                k.Solid("Nut", "Stack nut", () => NutMesh(StackNut), M.Aluminium, at, parent: nuts);
+                k.Solid("Bolt", "Stack bolt", () => PartMeshes.Plate(PartMeshes.Circle(2.8f, 12), 5.2f * StackNut + .5f, .3f), M.Steel, at, parent: nuts);
             }
         }
 

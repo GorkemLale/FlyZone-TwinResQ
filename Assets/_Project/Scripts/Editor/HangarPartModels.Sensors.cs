@@ -1,4 +1,5 @@
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Hangar.Parts;
 using UnityEngine;
 
@@ -20,6 +21,7 @@ namespace FlyZone.EditorTools
                 M.LensGlass, at, turn, parent);
         }
 
+        const float CameraScrewZ = 1.5f;
         static readonly Quaternion Forward = Quaternion.Euler(-90, 0, 0); // +Y of a model to the front (-Z)
 
         static void FpvCamera(Kit k, PartDefinitionData data)
@@ -37,11 +39,18 @@ namespace FlyZone.EditorTools
             var acc = k.Group(AccessoriesName);
             // Left out on a frame that has its own camera plates.
             var bracket = k.Group(CameraBracketName, parent: acc);
+            var screws = k.Group(FastenersName, parent: bracket);
             foreach (int side in new[] { -1, 1 })
-                k.Solid("Bracket", $"FPV bracket {s}", () => PartMeshes.Plate(PartMeshes.RoundedRect(s + 3, 14, 4), 1.6f, .3f), M.Orange,
-                    Mm(side * (s / 2 + .1f) + (side < 0 ? 0 : 1.6f), (s + 3) / 2, 1.5f), Quaternion.Euler(0, 0, 90), bracket);
-            foreach (int side in new[] { -1, 1 })
-                k.Solid("Screw", "Screw 3.2", () => Screw(3.2f), M.Aluminium, Mm(side * (s / 2 + (side > 0 ? 1.5f : 1.5f)), mid, 1.5f), Quaternion.Euler(0, 0, side * -90), bracket);
+            {
+                // A screw through the bracket into the thread in the camera's side.
+                var outwards = Quaternion.Euler(0, 0, side * -90);
+                k.Solid("Bracket", $"FPV bracket {s}", () => PartMeshes.Plate(PartMeshes.RoundedRect(s + 3, 14, 4), 1.6f, .3f, PartMeshes.Circle(2.2f, 12, new Vector2(.5f, 0))), M.Orange,
+                    Mm(side * (s / 2 + .1f) + (side < 0 ? 0 : 1.6f), (s + 3) / 2, CameraScrewZ), Quaternion.Euler(0, 0, 90), bracket);
+                k.Solid("Screw", "Screw 3.2", () => Screw(3.2f), M.Aluminium, Mm(side * (s / 2 + 1.7f), mid, CameraScrewZ), outwards, screws);
+                k.Hole("Hole", Mm(side * (s / 2 + 1.7f), mid, CameraScrewZ), outwards, bracket);
+                k.Solid("Thread", "FPV camera thread", () => PartMeshes.Plate(PartMeshes.Circle(2, 12), .08f), M.Shadow, Mm(side * s / 2, mid, CameraScrewZ), outwards, acc);
+                k.Hole(CameraHole, Mm(side * s / 2, mid, CameraScrewZ), outwards, acc);
+            }
             foreach (var p in Corners(s / 2 - 2, s / 2 - 2))
                 k.Solid("CaseScrew", "Case screw", () => PartMeshes.Plate(PartMeshes.Circle(1.6f, 12), .3f, .1f), M.Steel, Mm(p.x, mid + p.y, -4.9f), Forward, acc);
             k.Solid("Socket", "FPV camera socket", () => PartMeshes.Box(Mm(7, 3, 3), .3f, .2f), M.Connector, Mm(0, 4, 11), parent: acc);
@@ -126,6 +135,12 @@ namespace FlyZone.EditorTools
             k.Solid("Pins", $"Pi header pins {columns}", () => PinGrid(columns, 2, 2.54f, 8.4f), M.Gold, at, parent: parent);
         }
 
+        // The screws come from below, through the board into the standoffs above it (Hanger).
+        static void BoardHoles(Kit k, Vector2[] holes)
+        {
+            foreach (var p in holes) k.Hole("Hole", Mm(p.x, 0, p.y), Quaternion.Euler(180, 0, 0));
+        }
+
         static void Pi5(Kit k, Dimensions d)
         {
             // Raspberry Pi 5 layout. TODO(human): the catalog has no dimensions; 85 × 56 mm is the common board size and
@@ -143,6 +158,7 @@ namespace FlyZone.EditorTools
                 c.Text("HDMI1", new Vector2(-l / 2 + 39.2f, -w / 2 + 9.2f), 1.1f, Print);
                 return c;
             }));
+            BoardHoles(k, holes);
             Jack(k, null, "Ethernet", Mm(l / 2 - 8, top, -w / 2 + 10.2f), Mm(16, 13.5f, 21), 90, M.Shadow);
             Jack(k, null, "Usb3", Mm(l / 2 - 6.8f, top, -w / 2 + 29), Mm(13, 16, 17.5f), 90, M.LabelBlue, 2);
             Jack(k, null, "Usb2", Mm(l / 2 - 6.8f, top, -w / 2 + 47), Mm(13, 16, 17.5f), 90, M.Shadow, 2);
@@ -178,6 +194,7 @@ namespace FlyZone.EditorTools
                 c.Text("JETSTREAM NANO", new Vector2(-8, w / 2 - 12.5f), 2.2f, Print);
                 return c;
             }));
+            BoardHoles(k, Corners(l / 2 - 4, w / 2 - 4));
             // Black fins around a square fan.
             k.Solid("Heatsink", "Jetson heatsink", () =>
             {
@@ -197,8 +214,8 @@ namespace FlyZone.EditorTools
             }, M.PlasticGraphite, Mm(-8, top + 9, 0), parent: acc);
             k.Solid("Module", "Jetson module", () => PartMeshes.Box(Mm(69.6f, 2, 45), .6f, .2f), M.PcbGreen, Mm(-8, top + 3, 0), parent: acc);
             k.Solid("ModuleSocket", "Jetson module socket", () => PartMeshes.Box(Mm(70, 4, 6), .4f, .2f), M.PlasticDark, Mm(-8, top, -20), parent: acc);
-            Jack(k, acc, "Ethernet", Mm(l / 2 - 10, top, -w / 2 + 11), Mm(16, 13.5f, 21), 90, M.Shadow);
-            Jack(k, acc, "UsbA", Mm(l / 2 - 8.4f, top, -w / 2 + 29), Mm(13, 16, 17.5f), 90, M.Shadow, 2);
+            Jack(k, acc, "Ethernet", Mm(l / 2 - 10, top, -w / 2 + 14.5f), Mm(16, 13.5f, 21), 90, M.Shadow);
+            Jack(k, acc, "UsbA", Mm(l / 2 - 8.4f, top, -w / 2 + 30), Mm(13, 16, 17.5f), 90, M.Shadow, 2);
             Jack(k, acc, "UsbA", Mm(l / 2 - 8.4f, top, -w / 2 + 46), Mm(13, 16, 17.5f), 90, M.Shadow, 2);
             Jack(k, acc, "DisplayPort", Mm(l / 2 - 8.6f, top, -w / 2 + 62), Mm(16, 5.6f, 18), 90, M.Shadow);
             PinHeader(k, acc, Mm(-12, top, w / 2 - 4.5f), 20);
@@ -217,6 +234,7 @@ namespace FlyZone.EditorTools
                 c.Text("VOXBRAIN 2", new Vector2(20, 0), 2, Print, upwards: true);
                 return c;
             }));
+            BoardHoles(k, Corners(l / 2 - 3, w / 2 - 3));
             k.Solid("Shield", "VOXL 2 shield", () => PartMeshes.Box(Mm(28, 3, 24), 1, .4f), M.Aluminium, Mm(-4, top, 0));
             var acc = k.Group(AccessoriesName);
             for (int i = 0; i < 5; i++)
@@ -383,6 +401,33 @@ namespace FlyZone.EditorTools
 
         /// Everything that only holds a part up over the drone; a part on the shelf goes without it.
         internal const string RiserName = "Riser";
+
+        const float HangerPlate = 1.5f;
+
+        /// A thin carbon plate under the rails with a standoff down to each hole of a board that hangs on it, and the screws
+        /// from below (mm, under parent, whose y = 0 is the underside of the rails).
+        internal static void Hanger(Transform parent, Transform model)
+        {
+            var k = new Kit(parent);
+            var hanger = k.Group(RiserName);
+            model.localPosition += Vector3.down * HangerPlate;
+            var holes = model.GetComponentsInChildren<ScrewHole>().Select(h => parent.InverseTransformPoint(h.transform.position)).ToArray();
+            var box = new Bounds(holes[0], Vector3.zero);
+            foreach (var h in holes) box.Encapsulate(h);
+            // Wide enough for both rails, whatever the board.
+            float halfX = Mathf.Max(38, box.extents.x + 4.5f + Mathf.Abs(box.center.x)), halfZ = box.extents.z + 4.5f, board = 1.2f;
+            string key = $"{halfX:0.0}x{halfZ:0.0}";
+            k.Solid("HangerPlate", "Hanger plate " + key, () => PartMeshes.Plate(PartMeshes.RoundedRect(2 * halfX, 2 * halfZ, 5), HangerPlate, .2f,
+                new[] { -1, 1 }.Select(s => PartMeshes.Move(PartMeshes.RoundedRect(halfX * .7f, Mathf.Max(6, halfZ - 12), 4), new Vector2(s * halfX * .42f, 0))).ToArray()),
+                M.CarbonWeave, Mm(0, -HangerPlate, box.center.z), parent: hanger);
+            var screws = k.Group(FastenersName, parent: hanger);
+            foreach (var h in holes)
+            {
+                float length = Mathf.Round((-HangerPlate - h.y - board) * 10) / 10;
+                k.Solid("Standoff", $"Hanger standoff {length}", () => PartMeshes.Plate(PartMeshes.Circle(5, 6), length, .3f), M.Aluminium, Mm(h.x, -HangerPlate - length, h.z), parent: hanger);
+                k.Solid("Screw", "Screw 5.5", () => Screw(5.5f), M.Steel, h, Quaternion.Euler(180, 0, 0), screws);
+            }
+        }
 
         /// Four standoffs and a carbon plate that lift a LiDAR clear of the flight controller (mm, under parent).
         internal static void Riser(Transform parent, float height)

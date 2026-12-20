@@ -77,6 +77,29 @@ namespace FlyZone.EditorTools
         /// The pieces of a frame that take the learner's colour: what its maker made in a colour, and the arm joints.
         internal static bool TakesFrameColour(Renderer r) => r.name == "Hinge" || new[] { M.Orange, M.AnodRed, M.NylonBlue, M.PlasticWhite }.Contains(r.sharedMaterial);
 
+        // Motors have their four holes on circles of 16 to 25 mm (MotorHoles), so a motor pad has four slots that take them
+        // all, diagonally to the arm. A head of 5.5 mm covers the 3.4 mm slot.
+        internal const string MotorHole = "Hole_motor", CameraHole = "Hole_camera";
+        const float SlotFrom = 7.5f, SlotTo = 13, SlotWidth = 3.4f;
+
+        static Vector2 Diagonal(int i) => new Vector2(Mathf.Cos((45 + 90 * i) * Mathf.Deg2Rad), Mathf.Sin((45 + 90 * i) * Mathf.Deg2Rad));
+
+        static Vector2[][] MotorSlots(float from = SlotFrom, float to = SlotTo) => Enumerable.Range(0, 4).Select(i =>
+        {
+            var d = Diagonal(i);
+            return PartMeshes.Move(PartMeshes.RoundedRect(SlotWidth, to - from + SlotWidth, SlotWidth * .49f, 5), d * (from + to) / 2, Mathf.Atan2(-d.x, d.y) * Mathf.Rad2Deg);
+        }).ToArray();
+
+        /// Marks a motor pad's slots on the side the screws come from: its underside.
+        static void MotorSeat(Kit k, Vector3 underside, Quaternion turn, float from = SlotFrom, float to = SlotTo)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                var outwards = turn * Mm(Diagonal(i).x, 0, Diagonal(i).y);
+                k.Hole(MotorHole, underside + outwards * from, Quaternion.LookRotation(outwards, Vector3.down), slot: to - from);
+            }
+        }
+
         static Vector3 ArmDirection(int i) => Quaternion.Euler(0, 45 + 90 * i, 0) * Vector3.forward;
 
         /// A tube between two points, its length along the model's Y and its sides kept level.
@@ -168,19 +191,20 @@ namespace FlyZone.EditorTools
             Plates(k, "ZD550", s, Octagon(s.Half, 16), M.CarbonWeave, Slot(-48, 0, 5, 60), Slot(48, 0, 5, 60), Slot(0, -58, 60, 5), Slot(0, 58, 60, 5),
                 Slot(-36, 0, 5, 44), Slot(36, 0, 5, 44));
             var acc = k.Group("Joints");
-            PartMeshBuilder Pad() => PartMeshes.Plate(PartMeshes.RoundedRect(44, 54, 14, 5), 2, .3f, PartMeshes.Circle(9, 16), Slot(-13, 0, 4, 18), Slot(13, 0, 4, 18));
+            PartMeshBuilder Pad() => PartMeshes.Plate(PartMeshes.RoundedRect(44, 54, 14, 5), 2, .3f, MotorSlots().Append(PartMeshes.Circle(8, 16)).ToArray());
             for (int i = 0; i < 4; i++)
             {
                 var dir = ArmDirection(i);
                 var turn = Quaternion.LookRotation(dir);
                 var y = Vector3.up * s.ArmY;
-                Tube(k, "Arm", y + dir * 74, y + dir * (s.Reach + 14), TubeDiameter, M.CarbonWeave);
+                Tube(k, "Arm", y + dir * 74, y + dir * (s.Reach - 15), TubeDiameter, M.CarbonWeave);
                 k.Solid("Hinge", "ZD550 hinge", () => Cage(32, 33, 40), M.AnodBlack, y + dir * 96 - Vector3.up * 16.5f, turn);
                 Tube(k, "HingePin", y + dir * 108 + turn * Mm(-19, 10, 0), y + dir * 108 + turn * Mm(19, 10, 0), 4, M.Steel, acc);
                 // Motor carrier: two carbon plates with posts between them.
                 k.Solid("MotorMount", "ZD550 motor pad", Pad, M.CarbonWeave,
                     dir * s.Reach + Vector3.up * (s.ArmY + MotorPadTop - 2), turn);
                 k.Solid("MountUnderside", "ZD550 motor pad", Pad, M.CarbonWeave, dir * s.Reach + Vector3.up * (s.ArmY - 12), turn);
+                MotorSeat(k, dir * s.Reach + Vector3.up * (s.ArmY - 12), turn);
                 foreach (var p in Corners(16, 20))
                     k.Solid("MountPost", "ZD550 mount post", () => PartMeshes.Box(Mm(5, 19, 7), 1, .3f), M.AnodBlack, dir * s.Reach + turn * Mm(p.x, 0, p.y) + Vector3.up * (s.ArmY - 10), turn);
             }
@@ -227,8 +251,9 @@ namespace FlyZone.EditorTools
                     b.Append(PartMeshes.Plate(PartMeshes.Circle(23, 24), 26, 1), Mm(0, s.Gap / 2, 8), Quaternion.Euler(90, 0, 0));
                     return b;
                 }, M.NylonBlue, dir * 72 + Vector3.up * (s.GearHeight + s.Plate), turn);
-                k.Solid("MotorMount", "X500 motor cup", () => PartMeshes.Lathe(32, new Vector2(17, 0), new Vector2(20, 2), new Vector2(20, 12), new Vector2(19, 13)), M.NylonBlue,
-                    dir * s.Reach + Vector3.up * (s.ArmY + MotorPadTop - 13));
+                k.Solid("MotorMount", "X500 motor cup", () => PartMeshes.Plate(PartMeshes.Circle(40, 32), 13, 1, MotorSlots().Append(PartMeshes.Circle(8, 16)).ToArray()), M.NylonBlue,
+                    dir * s.Reach + Vector3.up * (s.ArmY + MotorPadTop - 13), turn);
+                MotorSeat(k, dir * s.Reach + Vector3.up * (s.ArmY + MotorPadTop - 13), turn);
                 k.Solid("MountSleeve", "X500 motor sleeve", () =>
                 {
                     var b = PartMeshes.Plate(new[] { new Vector2(13, -26), new Vector2(16, 8), new Vector2(-16, 8), new Vector2(-13, -26) }, 20, 1.5f);
@@ -272,7 +297,8 @@ namespace FlyZone.EditorTools
                     return PartMeshes.Plate(outline, 16, .8f, holes.ToArray());
                 }, plastic, Vector3.up * (s.ArmY - 8), turn);
                 k.Solid("ArmRoot", "S500 arm root", () => PartMeshes.Box(Mm(40, s.Gap, 26), 4, 1), plastic, dir * 62 + Vector3.up * (s.GearHeight + s.Plate), turn);
-                k.Solid("MotorMount", "S500 motor pad", () => PartMeshes.Plate(PartMeshes.Circle(42, 32), 19, 1.2f, PartMeshes.Circle(10, 16)), plastic, dir * s.Reach + Vector3.up * (s.ArmY - 8), turn);
+                k.Solid("MotorMount", "S500 motor pad", () => PartMeshes.Plate(PartMeshes.Circle(42, 32), 19, 1.2f, MotorSlots().Append(PartMeshes.Circle(8, 16)).ToArray()), plastic, dir * s.Reach + Vector3.up * (s.ArmY - 8), turn);
+                MotorSeat(k, dir * s.Reach + Vector3.up * (s.ArmY - 8), turn);
             }
             // Moulded legs: flat plates with cut-outs on thin carbon skids.
             foreach (int x in new[] { -1, 1 })
@@ -306,13 +332,13 @@ namespace FlyZone.EditorTools
             }
             Plates(k, "Iron Man", s, Octagon(s.Half, 42), M.CarbonWeave, slots.ToArray());
             var acc = k.Group("Joints");
-            PartMeshBuilder Pad() => PartMeshes.Plate(PartMeshes.Circle(52, 36), 2, .3f, PartMeshes.Circle(10, 16), Slot(-18, 0, 4, 16), Slot(18, 0, 4, 16));
+            PartMeshBuilder Pad() => PartMeshes.Plate(PartMeshes.Circle(52, 36), 2, .3f, MotorSlots().Append(PartMeshes.Circle(8, 16)).ToArray());
             for (int i = 0; i < 4; i++)
             {
                 var dir = ArmDirection(i);
                 var turn = Quaternion.LookRotation(dir);
                 var y = Vector3.up * s.ArmY;
-                Tube(k, "Arm", y + dir * 104, y + dir * (s.Reach + 18), TubeDiameter, M.CarbonWeave);
+                Tube(k, "Arm", y + dir * 104, y + dir * (s.Reach - 15), TubeDiameter, M.CarbonWeave);
                 k.Solid("Hinge", "Iron Man joint", () =>
                 {
                     var b = PartMeshes.Box(Mm(26, 24, 30), 5, 1.4f);
@@ -322,8 +348,9 @@ namespace FlyZone.EditorTools
                 k.Solid("FoldKnob", "Iron Man knob", () => PartMeshes.Lathe(20, new Vector2(5.4f, 0), new Vector2(6, .8f), new Vector2(6, 6), new Vector2(5, 7)), M.AnodRed, y + dir * 104 + turn * Mm(13, 0, 0), turn * Quaternion.Euler(0, 0, -90), acc);
                 k.Solid("MotorMount", "Iron Man motor pad", Pad, M.CarbonWeave, dir * s.Reach + Vector3.up * (s.ArmY + MotorPadTop - 2), turn);
                 k.Solid("MountUnderside", "Iron Man motor pad", Pad, M.CarbonWeave, dir * s.Reach + Vector3.up * (s.ArmY - 12), turn);
+                MotorSeat(k, dir * s.Reach + Vector3.up * (s.ArmY - 12), turn);
                 foreach (int side in new[] { -1, 1 })
-                    k.Solid("MountClamp", "Iron Man clamp", () => PartMeshes.Box(Mm(24, 19, 8), 2, .6f), M.Aluminium, dir * (s.Reach + side * 15) + Vector3.up * (s.ArmY - 10), turn);
+                    k.Solid("MountClamp", "Iron Man clamp", () => PartMeshes.Box(Mm(24, 19, 8), 2, .6f), M.Aluminium, dir * (s.Reach + side * 19) + Vector3.up * (s.ArmY - 10), turn);
             }
             foreach (int x in new[] { -1, 1 })
             {

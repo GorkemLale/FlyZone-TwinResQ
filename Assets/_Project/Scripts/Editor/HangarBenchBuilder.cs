@@ -54,7 +54,7 @@ namespace FlyZone.EditorTools
             // The arrow on the flight controller points forward (-Z).
             yield return ("flightController", MountLevel.Top, new Vector3(0, Zd550.top, -10), Quaternion.Euler(0, 180, 0), Anchor.Sit);
             // Between the plates, lens out at the front.
-            yield return ("camera", MountLevel.Inner, new Vector3(0, Zd550.inner, -66), Quaternion.identity, Anchor.Sit);
+            yield return ("camera", MountLevel.Inner, new Vector3(0, Zd550.inner, -62), Quaternion.identity, Anchor.Sit);
             yield return ("receiver", MountLevel.Top, new Vector3(56, Zd550.top, -42), Quaternion.Euler(0, -90, 0), Anchor.Sit);
             yield return ("companionComputer", MountLevel.Hang, new Vector3(0, Zd550.hang, 80), Quaternion.identity, Anchor.Hang);
             // Turned so the arrow on the puck points forward (-Z), like the flight controller's.
@@ -87,7 +87,7 @@ namespace FlyZone.EditorTools
                 case "battery": return (OnTop(FpvBattery.x, FpvBattery.z), tilt * Quaternion.Euler(0, -90, 0), true);
                 case "flightController":
                     return (new Vector3(0, SourceOneSpec.DeckTop + FpvEscHeight, FpvStackZ), Quaternion.identity, false);
-                case "camera": return (new Vector3(0, SourceOneSpec.DeckTop, SourceOneSpec.CameraPlateFrontZ + 12), Quaternion.identity, false);
+                case "camera": return (new Vector3(0, SourceOneSpec.DeckTop, SourceOneSpec.CameraScrewZ), Quaternion.identity, false);
                 // Between the camera and the stack; behind the stack the battery plug would lie on it. Its antenna points to the side.
                 case "receiver": return (new Vector3(0, SourceOneSpec.DeckTop, -33), Quaternion.Euler(0, 90, 0), false);
                 case "gnss": return (OnTop(0, 70), tilt, true);
@@ -249,12 +249,18 @@ namespace FlyZone.EditorTools
             var hub = model.Find("Hub");
             var whole = hub != null ? hub.GetComponent<Renderer>().bounds : HangarPartModels.WorldBounds(model);
             if (hub != null) body = whole; // three blades do not balance around the axis as a box does
+            // A camera hangs in its two side screws, however long its lens is.
+            if (part.slot == "camera") body.center = new Vector3(body.center.x, body.center.y, model.GetComponentInChildren<ScrewHole>().transform.position.z);
+            // A stack board stands on its bolts, whatever sticks out at its edge.
+            var bolts = part.slot == "flightController" || part.slot == HangarPartModels.EscStackModel ? model.GetComponentsInChildren<ScrewHole>() : new ScrewHole[0];
+            if (bolts.Length == 4) body.center = bolts.Aggregate(Vector3.zero, (sum, b) => sum + b.transform.position / 4);
             var target = mount.position;
             if (anchor != Anchor.Origin)
                 model.position += new Vector3(target.x - body.center.x,
                     target.y - (anchor == Anchor.Sit ? whole.min.y : whole.max.y), target.z - body.center.z);
             float top = mount.InverseTransformPoint(HangarPartModels.WorldBounds(model, envelopeOnly: true).max).y;
             if (part.slot == "lidar") HangarPartModels.Riser(visual, RiserHeight);
+            if (part.slot == "companionComputer") HangarPartModels.Hanger(visual, model);
             return (visual.gameObject, top);
         }
 

@@ -19,6 +19,8 @@ namespace FlyZone.Hangar.Cameras
     public sealed class MountingWorkshop : MonoBehaviour
     {
         internal const string Accessories = "Accessories"; // HangarPartModels.AccessoriesName: wires, straps, brackets
+        internal const string Fasteners = "Fasteners";     // HangarPartModels.FastenersName: screws and nuts in their holes
+        const float ShaftMm = 8, ThreadMm = 4;
         const float CarryToM = .42f; // above the table: over the drone
         const float HoverMm = 26, StartMm = 110, LiftMm = 160, ScrewOutMm = 12, MoveMmPerSecond = 260, TurnDegreesPerSecond = 420;
 
@@ -38,10 +40,15 @@ namespace FlyZone.Hangar.Cameras
         readonly List<GameObject> loose = new List<GameObject>(); // tools and screws of the current place
         readonly List<Renderer> lid = new List<Renderer>(); // the frame's top plate while it is off
         readonly List<Transform> fasteners = new List<Transform>();
+        readonly List<GameObject> tightened = new List<GameObject>(); // screws without a place in a model: they stay until the work ends
+        readonly List<GameObject> drawn = new List<GameObject>(); // the model's own screws and nuts, hidden for now
+        readonly List<float> lengths = new List<float>();
         readonly List<(Vector3 at, Vector3 axis)> points = new List<(Vector3, Vector3)>();
 
         /// <summary>Where the current fasteners go, in drone millimetres, and which way they come from.</summary>
         internal IReadOnlyList<(Vector3 at, Vector3 axis)> Points => points;
+        /// <summary>How long the shaft of each screw is, in the same order.</summary>
+        internal IReadOnlyList<float> Lengths => lengths;
 
         PartMount[] places = Array.Empty<PartMount>();
         Transform drone, tool, arrow;
@@ -190,8 +197,8 @@ namespace FlyZone.Hangar.Cameras
             OnJob();
         }
 
-        // Small boards stand on the stack's bolts: a 4-in-1 ESC anywhere, the flight controller on an FPV frame.
-        bool OnBolts(string slot) => slot == "esc" ? places.Any(m => m.stack) : slot == "flightController" && bench.FpvLayout;
+        // Small boards stand on the stack's bolts: a 4-in-1 ESC and a flight controller that has the holes for them.
+        bool OnBolts(string slot) => slot == "esc" ? places.Any(m => m.stack) : slot == "flightController" && places.Any(m => Holes(m.mount).Any());
 
         // Seen from above, the front-left and rear-right motors turn clockwise (front is -Z, so left is +X).
         internal static bool TurnsClockwise(PartMount m) => m.basePosition.x * m.basePosition.z < 0;
@@ -220,6 +227,7 @@ namespace FlyZone.Hangar.Cameras
                 {
                     sound?.PlayClick();
                     if (tool) tool.gameObject.SetActive(false);
+                    SwapFasteners();
                 }
             }
             if (Job.WrongChoice) sound?.PlayWrong();
@@ -261,6 +269,7 @@ namespace FlyZone.Hangar.Cameras
                 Place(tools ? tools.frontArrow : null, new Vector3(box.center.x, box.min.y + 1, box.center.z - Mathf.Max(box.extents.x, box.extents.z) - 24), Quaternion.identity);
             }
             OpenLid(UnderLid(Here));
+            HideDrawnFasteners();
             offset = startOffset;
             yaw = Job.QuarterTurns * 90;
             foreach (var strap in Here.mount.GetComponentsInChildren<Transform>().Where(t => t.name == "Strap"))
@@ -306,12 +315,30 @@ namespace FlyZone.Hangar.Cameras
 
         internal bool LidOpen => lid.Count > 0;
 
+        // The screws just tightened become those of the model. A motor's have no place in one, because how long they are
+        // depends on the frame: they stay where they are until the work ends.
+        void SwapFasteners()
+        {
+            bool has = drawn.Count > 0;
+            ShowDrawnFasteners();
+            for (int i = 0; i < fasteners.Count; i++)
+                if (has) fasteners[i].gameObject.SetActive(false);
+                else if (Job.Step.Fixing == Fixing.Screws && loose.Remove(fasteners[i].gameObject))
+                {
+                    fasteners[i].localPosition = points[i].at;
+                    tightened.Add(fasteners[i].gameObject);
+                }
+        }
+
         void EndPlace()
         {
+            if (Job != null && shownPlace >= 0 && shownPlace < Job.Place) SwapFasteners();
+            ShowDrawnFasteners();
             foreach (var o in loose) Remove(o);
             loose.Clear();
             fasteners.Clear();
             points.Clear();
+            lengths.Clear();
             tool = arrow = null;
             foreach (var pair in strapSize)
                 if (pair.Key) pair.Key.localScale = pair.Value;
@@ -355,67 +382,73 @@ namespace FlyZone.Hangar.Cameras
             arrow.localScale = new Vector3(Job.Clockwise ? size : -size, size, size);
         }
 
-        /// <summary>Where the fasteners of the current place go, in drone millimetres, each with the way it comes from.</summary>
+        /// <summary>
+        /// Where the fasteners of the current place go, in drone millimetres, each with the way it comes from. The models
+        /// know: their <see cref="ScrewHole"/>s are where their meshes have the holes. A motor's screws press on the frame's
+        /// motor pad, an FPV camera's on the frame's camera plates.
+        /// </summary>
         internal void FindPoints()
         {
             points.Clear();
-            var (at, turn) = home[Here.mount];
+            lengths.Clear();
             // Measured in its place, not where it still hovers.
-            (Here.mount.localPosition, Here.mount.localRotation) = (at, turn);
-            var body = Box(Here, body: true);
-            int count = Job.Step.Fasteners;
-            switch (Job.Step.Fixing)
+            (Here.mount.localPosition, Here.mount.localRotation) = home[Here.mount];
+            var own = Holes(Here.mount).ToArray();
+            string through = "Hole_" + Here.slot;
+            var onFrame = Holes(bench.Mounts.First(m => m.slot == "frame").mount).Where(h => h.name == through).ToArray();
+            // Through the frame into the thread, or else into the part's own holes.
+            var threads = own.Where(h => h.name == through).ToArray();
+            if (onFrame.Length == 0 || Here.slot != "motor" && threads.Length == 0) onFrame = null;
+            foreach (var hole in onFrame != null && threads.Length > 0 ? threads : own.Where(h => h.name != through))
             {
-                case Fixing.Screws when Here.slot == "motor":
+                var at = drone.InverseTransformPoint(hole.transform.position);
+                var axis = drone.InverseTransformDirection(hole.transform.up);
+                float length = ShaftMm;
+                if (onFrame != null)
                 {
-                    // Through the arm into the motor's base: on a tube frame the motor stands 11 mm above the arm's centre.
-                    float under = bench.FpvLayout ? 0 : at.y - 22, radius = Mathf.Clamp(body.extents.x * .55f, 6, 10);
-                    foreach (int i in new[] { 0, 2, 1, 3 }) // crosswise
-                    {
-                        float a = (45 + 90 * i) * Mathf.Deg2Rad;
-                        points.Add((new Vector3(at.x + Mathf.Cos(a) * radius, under, at.z + Mathf.Sin(a) * radius), Vector3.down));
-                    }
-                    break;
+                    var seat = onFrame.Select(h => h.Nearest(drone, at)).OrderBy(p => (p - at).sqrMagnitude).First();
+                    // Through the pad and as deep into the part as the thread goes.
+                    length = Mathf.Abs(Vector3.Dot(seat - at, axis)) + ThreadMm;
+                    at = seat;
                 }
-                case Fixing.Screws when Here.slot == "camera":
-                    foreach (int side in new[] { 1, -1 })
-                        points.Add((new Vector3(body.center.x + side * body.extents.x, body.center.y, body.center.z), Vector3.right * side));
-                    break;
-                case Fixing.Screws:
-                case Fixing.Nuts when count == 4:
-                {
-                    var axis = FromBelow ? Vector3.down : Vector3.up;
-                    float y = axis.y < 0 ? body.min.y : body.max.y, inset = 5.2f;
-                    if (Here.slot == "esc" || Here.slot == "flightController")
-                        // The 30.5 mm hole pattern of the stack.
-                        body = new Bounds(new Vector3(at.x, body.center.y, at.z), new Vector3(30.5f + 2 * inset, body.size.y, 30.5f + 2 * inset));
-                    if (axis.y > 0) y = Mathf.Min(y, body.center.y + 3);
-                    foreach (var (x, z) in new[] { (1, 1), (-1, -1), (1, -1), (-1, 1) })
-                        points.Add((new Vector3(body.center.x + x * (body.extents.x - inset), y, body.center.z + z * (body.extents.z - inset)), axis));
-                    break;
-                }
-                case Fixing.Nuts:
-                {
-                    var hub = Named(Here, "Hub") ?? body;
-                    points.Add((new Vector3(hub.center.x, hub.max.y, hub.center.z), Vector3.up));
-                    break;
-                }
-                case Fixing.Plug:
-                {
-                    // The ends of the three motor wires, side by side, pointing outwards along the arm.
-                    var wires = Named(Here, "MotorWire") ?? body;
-                    var outwards = Vector3.ProjectOnPlane(at, Vector3.up).normalized;
-                    var across = Vector3.Cross(Vector3.up, outwards);
-                    float reach = Mathf.Abs(Vector3.Dot(wires.extents, new Vector3(Mathf.Abs(outwards.x), 0, Mathf.Abs(outwards.z)))) * .7f;
-                    for (int i = 0; i < count; i++)
-                        points.Add((wires.center + outwards * reach + across * (i - (count - 1) / 2f) * 7, outwards));
-                    break;
-                }
+                points.Add((at, axis));
+                lengths.Add(length);
             }
+            if (points.Count != 4) return;
+            // Four are tightened crosswise: the second is the one opposite the first.
+            int across = Enumerable.Range(1, 3).OrderByDescending(i => (points[i].at - points[0].at).sqrMagnitude).First();
+            (points[1], points[across]) = (points[across], points[1]);
+            (lengths[1], lengths[across]) = (lengths[across], lengths[1]);
         }
 
+        /// <summary>The holes of the model that shows on a mount, also while the mount itself is hidden.</summary>
+        internal static IEnumerable<ScrewHole> Holes(Transform mount) => mount.GetComponentsInChildren<ScrewHole>(true).Where(h =>
+        {
+            for (var t = h.transform; t != mount; t = t.parent)
+                if (!t.gameObject.activeSelf) return false;
+            return true;
+        });
+
         // The templates are an M3 screw and an M5 propeller nut; a stack's nuts are M3, a small camera's screws M2.
-        float Size => Job.Step.Fixing == Fixing.Nuts && Here.slot != "propeller" ? .62f : Here.slot == "camera" ? .7f : 1;
+        float Size => Job.Step.Fixing == Fixing.Nuts && Here.slot != "propeller" ? .62f : Here.slot == "camera" ? .6f : 1;
+
+        // The screws and nuts in the part's own model appear when the learner has put them in.
+        void HideDrawnFasteners()
+        {
+            foreach (var group in Here.mount.GetComponentsInChildren<Transform>(true).Select(t => t.gameObject))
+                if (group.name == Fasteners && group.activeSelf)
+                {
+                    group.SetActive(false);
+                    drawn.Add(group);
+                }
+        }
+
+        void ShowDrawnFasteners()
+        {
+            foreach (var group in drawn)
+                if (group) group.SetActive(true);
+            drawn.Clear();
+        }
 
         void SetOutFasteners()
         {
@@ -429,6 +462,13 @@ namespace FlyZone.Hangar.Cameras
                 var one = Place(fixing == Fixing.Screws ? tools.screw : fixing == Fixing.Plug ? tools.connector : tools.nut, at, Quaternion.identity);
                 if (!one) continue;
                 one.localScale = Vector3.one * Size;
+                var shaft = fixing == Fixing.Screws ? one.Find("Shaft") : null;
+                if (shaft)
+                {
+                    float length = lengths[fasteners.Count] / Size;
+                    shaft.localScale = new Vector3(1, length / ShaftMm, 1);
+                    shaft.localPosition = Vector3.down * length;
+                }
                 fasteners.Add(one);
             }
             if (fixing != Fixing.Plug) tool = Place(fixing == Fixing.Screws ? tools.hexDriver : tools.nutDriver, Vector3.zero, Quaternion.identity);
@@ -560,7 +600,7 @@ namespace FlyZone.Hangar.Cameras
                 float done = i < Job.Fastener || Job.Stage == MountStage.Explain ? 1 : i == Job.Fastener ? Job.Progress : 0;
                 var (at, axis) = points[i];
                 float spin = Job.Step.Fixing == Fixing.Plug ? 0 : done * 1080;
-                fasteners[i].localPosition = at + axis * (ScrewOutMm * (1 - done));
+                fasteners[i].localPosition = at + axis * (Mathf.Clamp(lengths[i], ScrewOutMm, 18) * (1 - done));
                 fasteners[i].localRotation = Quaternion.FromToRotation(Vector3.up, axis) * Quaternion.Euler(0, spin, 0);
                 if (i == Job.Fastener && tool)
                     tool.SetLocalPositionAndRotation(fasteners[i].localPosition, fasteners[i].localRotation);
@@ -648,6 +688,8 @@ namespace FlyZone.Hangar.Cameras
             Remove(stand);
             stand = null;
             if (drone) drone.localPosition = droneHome;
+            foreach (var o in tightened) Remove(o);
+            tightened.Clear();
             places = Array.Empty<PartMount>();
             shownPlace = -1;
             HoldButton = false;
@@ -664,14 +706,6 @@ namespace FlyZone.Hangar.Cameras
             foreach (var r in m.mount.GetComponentsInChildren<Renderer>())
                 if (!body || !IsAccessory(r.transform, m.mount)) all = Join(all, r);
             return all ?? new Bounds(m.mount.localPosition, Vector3.one * 10);
-        }
-
-        Bounds? Named(PartMount m, string name)
-        {
-            Bounds? all = null;
-            foreach (var r in m.mount.GetComponentsInChildren<Renderer>())
-                if (r.name == name) all = Join(all, r);
-            return all;
         }
 
         Bounds Join(Bounds? sofar, Renderer r)

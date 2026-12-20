@@ -27,13 +27,7 @@ namespace FlyZone.EditorTools
 
             // M5-size nut with a flange, as on propeller shafts.
             var nut = k.Group("Nut");
-            k.Solid("Nut", "Workshop nut", () =>
-            {
-                var bore = PartMeshes.Circle(4.6f, 16);
-                var b = PartMeshes.Plate(PartMeshes.Circle(9.6f, 24), 1.2f, .3f, bore);
-                b.Append(PartMeshes.Plate(PartMeshes.Circle(8.8f, 6), 4, .4f, bore), new Vector3(0, 1.2f, 0));
-                return b;
-            }, M.Aluminium, parent: nut);
+            k.Solid("Nut", "Workshop nut", () => NutMesh(1), M.Aluminium, parent: nut);
 
             // A motor wire's bullet plug in its shrink tube, the wire leading away.
             var plug = k.Group("Connector");
@@ -78,6 +72,15 @@ namespace FlyZone.EditorTools
             (tools.frontArrow, tools.turnArrow, tools.stand) = (front.gameObject, turn.gameObject, stand.gameObject);
             foreach (Transform template in root) template.gameObject.SetActive(false);
             return tools;
+        }
+
+        /// A nut with a flange, its underside at y = 0; M5 at size 1.
+        static PartMeshBuilder NutMesh(float s)
+        {
+            var bore = PartMeshes.Circle(4.6f * s, 16);
+            var b = PartMeshes.Plate(PartMeshes.Circle(9.6f * s, 24), 1.2f * s, .3f * s, bore);
+            b.Append(PartMeshes.Plate(PartMeshes.Circle(8.8f * s, 6), 4 * s, .4f * s, bore), new Vector3(0, 1.2f * s, 0));
+            return b;
         }
 
         static Vector2 V2(float x, float y) => new Vector2(x, y);
