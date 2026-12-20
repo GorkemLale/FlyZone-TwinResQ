@@ -52,6 +52,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 103
+        unit: g
+      - label: Speed constant
+        value: 380
+        unit: rpm/V
+      - label: Peak current
+        value: 14
+        unit: A
+      - label: Peak thrust
+        value: 1730
+        unit: gf
     - id: tmotor-mn3508-kv700
       displayName: Torqon Cruiser 3508 KV700
       massDeltaKg:
@@ -60,6 +73,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: -3.6284605
+      specs:
+      - label: Mass
+        value: 104
+        unit: g
+      - label: Speed constant
+        value: 700
+        unit: rpm/V
+      - label: Peak current
+        value: 23
+        unit: A
+      - label: Peak thrust
+        value: 1360
+        unit: gf
     - id: tmotor-air2216-ii-kv920
       displayName: Torqon Breeze 2216 KV920
       massDeltaKg:
@@ -68,6 +94,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: -3.9030467
+      specs:
+      - label: Mass
+        value: 64
+        unit: g
+      - label: Speed constant
+        value: 920
+        unit: rpm/V
+      - label: Peak current
+        value: 17
+        unit: A
+      - label: Peak thrust
+        value: 1332
+        unit: gf
     - id: tmotor-mn4014-kv400
       displayName: Torqon Cruiser 4014 KV400
       massDeltaKg:
@@ -76,6 +115,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 12.6505785
+      specs:
+      - label: Mass
+        value: 171
+        unit: g
+      - label: Speed constant
+        value: 400
+        unit: rpm/V
+      - label: Peak current
+        value: 30
+        unit: A
+      - label: Peak thrust
+        value: 3020
+        unit: gf
     - id: tmotor-velox-v2207-v3-kv1950
       displayName: Torqon Rapido 2207 KV1950
       massDeltaKg:
@@ -84,4 +136,17 @@ MonoBehaviour:
       thrustDeltaN:
         known: 0
         value: 0
+      specs:
+      - label: Mass
+        value: 37.1
+        unit: g
+      - label: Speed constant
+        value: 1950
+        unit: rpm/V
+      - label: Peak current
+        value: 45
+        unit: A
+      - label: Peak thrust
+        value: TODO(human)
+        unit: gf
   prefab: {fileID: 0}

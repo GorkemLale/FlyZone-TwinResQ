@@ -52,6 +52,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 2.2
+        unit: g
+      - label: Radio protocol
+        value: ExpressLRS
+        unit: 
+      - label: Bus
+        value: CRSF
+        unit: 
+      - label: Frequency
+        value: 2.4 GHz
+        unit: 
     - id: frsky-r-xsr
       displayName: FrostSky Mini XS Receiver
       massDeltaKg:
@@ -60,6 +73,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 1.5
+        unit: g
+      - label: Radio protocol
+        value: TODO(human)
+        unit: 
+      - label: Bus
+        value: SBUS/CPPM
+        unit: 
+      - label: Frequency
+        value: 2.4 GHz
+        unit: 
     - id: tbs-crossfire-nano-rx
       displayName: WhiteGoat Wildfire Nano Receiver
       massDeltaKg:
@@ -68,4 +94,17 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 0.5
+        unit: g
+      - label: Radio protocol
+        value: Crossfire
+        unit: 
+      - label: Bus
+        value: TODO(human)
+        unit: 
+      - label: Frequency
+        value: 868/915 MHz
+        unit: 
   prefab: {fileID: 0}

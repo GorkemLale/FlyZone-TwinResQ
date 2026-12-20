@@ -23,6 +23,18 @@ namespace FlyZone.UI.Hangar
 
         static string Unit(string unit) => string.IsNullOrEmpty(unit) ? unit : Loc.T(unit);
 
+        /// <summary>The part the card is about: the one held up, else the one on the drone, else the reference part.</summary>
+        public static PartChoice Shown(PartDefinitionData data, string held, string installed)
+        {
+            PartChoice? shown = null;
+            foreach (var choice in data.choices ?? System.Array.Empty<PartChoice>())
+            {
+                if (choice.id == held) return choice;
+                if (choice.id == installed || (choice.id == data.id && shown == null)) shown = choice;
+            }
+            return shown ?? new PartChoice { id = data.id, displayName = data.displayName, specs = data.specs };
+        }
+
         public static string Description(PartDefinitionData data) => Loc.T(data.description);
 
         public static string Title => Loc.T("PART DETAILS");

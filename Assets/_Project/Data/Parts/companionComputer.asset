@@ -52,6 +52,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: TODO(human)
+        unit: g
+      - label: Processor
+        value: Broadcom BCM2712 2.4 GHz quad-core Cortex-A76
+        unit: 
+      - label: Memory
+        value: 1, 2, 4, 8 or 16
+        unit: GB
+      - label: Power
+        value: 25
+        unit: W
     - id: nvidia-jetson-orin-nano-super
       displayName: GreenCore Jetstream Nano Super
       massDeltaKg:
@@ -60,6 +73,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: TODO(human)
+        unit: g
+      - label: Processor
+        value: TODO(human)
+        unit: 
+      - label: Memory
+        value: TODO(human)
+        unit: GB
+      - label: Power
+        value: 25
+        unit: W
     - id: modalai-voxl-2
       displayName: ModeMind VoxBrain 2
       massDeltaKg:
@@ -68,4 +94,17 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 16
+        unit: g
+      - label: Processor
+        value: Qualcomm QRB5165, 8 cores up to 3.091 GHz
+        unit: 
+      - label: Memory
+        value: 8
+        unit: GB
+      - label: Power
+        value: 7
+        unit: W
   prefab: {fileID: 0}

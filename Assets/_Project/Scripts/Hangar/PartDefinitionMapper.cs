@@ -32,6 +32,7 @@ namespace FlyZone.Hangar.Parts
                 {
                     id = choice.Id,
                     displayName = choice.Name,
+                    specs = Card(choice).specs,
                     massDeltaKg = new Measurement((choice.MassG - part.MassG) / 1000),
                     // Only motors carry a thrust rating; for every other slot the thrust effect is zero, not unknown.
                     thrustDeltaN = part.Slot == "motor"

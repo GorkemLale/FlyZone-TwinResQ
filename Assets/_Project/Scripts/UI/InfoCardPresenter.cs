@@ -15,6 +15,7 @@ namespace FlyZone.UI.Hangar
         [SerializeField] AssemblyBench bench;
         VisualElement card;
         PartDefinition shown;
+        string described;
 
         public void Configure(HangarCameraController source, AssemblyBench target = null)
         {
@@ -25,6 +26,7 @@ namespace FlyZone.UI.Hangar
         void OnEnable()
         {
             card = GetComponent<UIDocument>().rootVisualElement.Q("info-card");
+            card.Q("specs").RegisterCallback<GeometryChangedEvent>(KeepHeight);
             controller.ViewChanged += Bind;
             controller.HeldChanged += Mark;
             // On the list, not on its rows: they are made anew whenever the build changes.
@@ -39,6 +41,7 @@ namespace FlyZone.UI.Hangar
             controller.ViewChanged -= Bind;
             controller.HeldChanged -= Mark;
             card.Q("choices").UnregisterCallback<PointerLeaveEvent>(LetGo);
+            card.Q("specs").UnregisterCallback<GeometryChangedEvent>(KeepHeight);
             if (bench) bench.Changed -= Rebind;
             Loc.Changed -= Rebind;
         }
@@ -58,16 +61,17 @@ namespace FlyZone.UI.Hangar
             // Keep the scroll position when the same card refreshes after an install.
             if (part != shown) card.Q<ScrollView>().scrollOffset = Vector2.zero;
             shown = part;
-            card.Q<Label>("part-name").text = data.displayName;
             card.Q<Label>("description").text = InfoCardViewModel.Description(data);
-            var specs = card.Q("specs");
-            specs.Clear();
-            foreach (var spec in data.specs)
-                specs.Add(new Label(InfoCardViewModel.Spec(spec)));
+            card.Q("specs").style.minHeight = StyleKeyword.Null;
+            described = null;
 
             var choices = card.Q("choices");
             choices.Clear();
-            if (data.choices == null || data.choices.Length == 0) return;
+            if (data.choices == null || data.choices.Length == 0)
+            {
+                Describe(null);
+                return;
+            }
 
             choices.Add(new Label(InfoCardViewModel.ChoicesTitle(bench)) { name = "choices-title" });
             for (int i = 0; i < data.choices.Length; i++)
@@ -92,9 +96,31 @@ namespace FlyZone.UI.Hangar
             Mark(controller.HeldPart);
         }
 
+        // The name and the values of the part that is held up, as the shelf shows it.
+        void Describe(string held)
+        {
+            if (!shown) return;
+            var part = InfoCardViewModel.Shown(shown.data, held, bench ? bench.Build[shown.data.slot] : null);
+            if (part.id == described) return;
+            described = part.id;
+            card.Q<Label>("part-name").text = part.displayName;
+            var specs = card.Q("specs");
+            specs.Clear();
+            foreach (var spec in part.specs)
+                specs.Add(new Label(InfoCardViewModel.Spec(spec)));
+        }
+
+        // A part with shorter values must not pull the list away from under the pointer.
+        void KeepHeight(GeometryChangedEvent change)
+        {
+            var specs = (VisualElement)change.target;
+            if (change.newRect.height > specs.resolvedStyle.minHeight.value + .5f) specs.style.minHeight = change.newRect.height;
+        }
+
         // The part that is held up on the shelf, marked in the list.
         void Mark(ShelfPart held)
         {
+            Describe(held ? held.Id : null);
             foreach (var button in card.Q("choices").Query<Button>().ToList())
             {
                 bool here = held && (string)button.userData == held.Id;

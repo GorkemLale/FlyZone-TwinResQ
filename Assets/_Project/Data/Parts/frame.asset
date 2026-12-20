@@ -49,6 +49,16 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 630
+        unit: g
+      - label: Wheelbase
+        value: 550
+        unit: mm
+      - label: Largest propeller
+        value: 15
+        unit: in
     - id: holybro-x500-v2
       displayName: HaloWorks Cross 500
       massDeltaKg:
@@ -57,6 +67,16 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 610
+        unit: g
+      - label: Wheelbase
+        value: 500
+        unit: mm
+      - label: Largest propeller
+        value: 10
+        unit: in
     - id: holybro-s500-v2
       displayName: HaloWorks Starter 500
       massDeltaKg:
@@ -65,6 +85,16 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: TODO(human)
+        unit: g
+      - label: Wheelbase
+        value: 480
+        unit: mm
+      - label: Largest propeller
+        value: 10
+        unit: in
     - id: tarot-iron-man-650-tl65b01
       displayName: Arcana Aero Steel 650
       massDeltaKg:
@@ -73,6 +103,16 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 476
+        unit: g
+      - label: Wheelbase
+        value: 650
+        unit: mm
+      - label: Largest propeller
+        value: 14
+        unit: in
     - id: tbs-source-one-v5
       displayName: WhiteGoat Origin 5
       massDeltaKg:
@@ -81,4 +121,14 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 123.5
+        unit: g
+      - label: Wheelbase
+        value: 226
+        unit: mm
+      - label: Largest propeller
+        value: 5
+        unit: in
   prefab: {fileID: 0}

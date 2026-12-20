@@ -52,6 +52,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 26
+        unit: g
+      - label: Channels
+        value: 1
+        unit: 
+      - label: Continuous current
+        value: 40
+        unit: A
+      - label: Protocols
+        value: PWM
+        unit: 
     - id: holybro-tekko32-f4-45a
       displayName: HaloWorks Dash 45A ESC
       massDeltaKg:
@@ -60,6 +73,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 5.8
+        unit: g
+      - label: Channels
+        value: 1
+        unit: 
+      - label: Continuous current
+        value: 45
+        unit: A
+      - label: Protocols
+        value: PWM, Oneshot125, Multishot, DShot150, DShot300, DShot600, DShot1200
+        unit: 
     - id: holybro-blheli-s-20a
       displayName: HaloWorks Basic 20A ESC
       massDeltaKg:
@@ -68,6 +94,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: TODO(human)
+        unit: g
+      - label: Channels
+        value: 1
+        unit: 
+      - label: Continuous current
+        value: 20
+        unit: A
+      - label: Protocols
+        value: PWM, Oneshot125, Multishot, DShot150, DShot300, DShot600
+        unit: 
     - id: speedybee-bls-50a-4in1
       displayName: SwiftWasp Quad 50A 4-in-1 ESC
       massDeltaKg:
@@ -76,6 +115,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 13.8
+        unit: g
+      - label: Channels
+        value: 4
+        unit: 
+      - label: Continuous current
+        value: 50
+        unit: A
+      - label: Protocols
+        value: DShot300, DShot600
+        unit: 
     - id: hobbywing-xrotor-15a
       displayName: FunWing Rotor 15A ESC
       massDeltaKg:
@@ -84,4 +136,17 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 10.5
+        unit: g
+      - label: Channels
+        value: 1
+        unit: 
+      - label: Continuous current
+        value: 15
+        unit: A
+      - label: Protocols
+        value: PWM, Oneshot125
+        unit: 
   prefab: {fileID: 0}

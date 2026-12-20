@@ -201,6 +201,7 @@ namespace FlyZone.Tests.EditMode
             {
                 shown.Add(InfoCardViewModel.Description(card));
                 shown.AddRange(card.specs.Select(InfoCardViewModel.Spec));
+                shown.AddRange(card.choices.SelectMany(c => c.specs).Select(InfoCardViewModel.Spec));
                 shown.AddRange(card.choices.Select(InfoCardViewModel.FlightEffect));
                 shown.Add(InfoCardViewModel.ChoiceLabel(0, card.displayName, true));
             }

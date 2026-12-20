@@ -37,6 +37,8 @@
 
 #info-card #part-name {
     font-size: 34px;
+    /* Two lines, so that the list below stays where it is when another part is held up. */
+    min-height: 86px;
     -unity-font-style: bold;
     margin-bottom: 12px;
 }

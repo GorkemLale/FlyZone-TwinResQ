@@ -52,6 +52,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 15
+        unit: g
+      - label: Diameter
+        value: 10
+        unit: in
+      - label: Pitch
+        value: 4.5
+        unit: in
+      - label: Blades
+        value: 2
+        unit: 
     - id: apc-12x4-5-mr
       displayName: ProPitch 12x4.5 Multirotor
       massDeltaKg:
@@ -60,6 +73,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 22.1
+        unit: g
+      - label: Diameter
+        value: 12
+        unit: in
+      - label: Pitch
+        value: 4.5
+        unit: in
+      - label: Blades
+        value: 2
+        unit: 
     - id: tmotor-p14x4-8-cf
       displayName: Torqon Carbon 14x4.8
       massDeltaKg:
@@ -68,6 +94,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 15
+        unit: g
+      - label: Diameter
+        value: 14
+        unit: in
+      - label: Pitch
+        value: 4.8
+        unit: in
+      - label: Blades
+        value: 2
+        unit: 
     - id: tmotor-p16x5-4-cf
       displayName: Torqon Carbon 16x5.4
       massDeltaKg:
@@ -76,6 +115,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 25
+        unit: g
+      - label: Diameter
+        value: 16
+        unit: in
+      - label: Pitch
+        value: 5.4
+        unit: in
+      - label: Blades
+        value: 2
+        unit: 
     - id: hqprop-ethix-s5-5x4x3
       displayName: TopProp Racer 5x4x3
       massDeltaKg:
@@ -84,4 +136,17 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 3.7
+        unit: g
+      - label: Diameter
+        value: 5
+        unit: in
+      - label: Pitch
+        value: 4
+        unit: in
+      - label: Blades
+        value: 3
+        unit: 
   prefab: {fileID: 0}

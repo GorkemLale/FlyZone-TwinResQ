@@ -54,5 +54,6 @@ namespace FlyZone.Hangar.Parts
     {
         public string id, displayName;
         public Measurement massDeltaKg, thrustDeltaN;
+        public PartSpec[] specs;
     }
 }

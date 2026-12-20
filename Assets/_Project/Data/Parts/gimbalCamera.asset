@@ -52,6 +52,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 95
+        unit: g
+      - label: Sensor
+        value: Sony 1/1.7-inch 8 MP
+        unit: 
+      - label: Video
+        value: 4K 25fps
+        unit: 
+      - label: Stabilized axes
+        value: 3
+        unit: 
     - id: siyi-zr10
       displayName: SeeYonder Zoom 30X
       massDeltaKg:
@@ -60,6 +73,19 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 381
+        unit: g
+      - label: Sensor
+        value: 1/2.7-inch 4 MP
+        unit: 
+      - label: Video
+        value: 2K 30fps
+        unit: 
+      - label: Stabilized axes
+        value: 3
+        unit: 
     - id: siyi-zr30
       displayName: SeeYonder Zoom 180X
       massDeltaKg:
@@ -68,4 +94,17 @@ MonoBehaviour:
       thrustDeltaN:
         known: 1
         value: 0
+      specs:
+      - label: Mass
+        value: 668
+        unit: g
+      - label: Sensor
+        value: 1/2.7-inch Sony 8 MP
+        unit: 
+      - label: Video
+        value: 4K 25fps
+        unit: 
+      - label: Stabilized axes
+        value: 3
+        unit: 
   prefab: {fileID: 0}

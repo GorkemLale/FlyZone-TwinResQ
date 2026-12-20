@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using FlyZone.Core.Rules;
 using FlyZone.Hangar.Parts;
+using FlyZone.UI.Hangar;
 using NUnit.Framework;
 
 namespace FlyZone.Tests.EditMode
@@ -34,6 +35,20 @@ namespace FlyZone.Tests.EditMode
                 var expected = catalog.ReferenceBuilds["zd550-class-reference"][card.slot] ?? parts.First().Id;
                 Assert.AreEqual(expected, card.id);
             }
+        }
+
+        [Test]
+        public void TheCardDescribesThePartThatIsHeldUpElseTheOneOnTheDrone()
+        {
+            var card = Card("motor");
+            string Kv(string held, string installed) =>
+                InfoCardViewModel.Shown(card, held, installed).specs.Single(s => s.label == "Speed constant").value;
+            Assert.AreEqual("380", Kv(null, null), "the reference part");
+            Assert.AreEqual("700", Kv(null, "tmotor-mn3508-kv700"));
+            Assert.AreEqual("400", Kv("tmotor-mn4014-kv400", "tmotor-mn3508-kv700"));
+            foreach (var each in cards)
+                foreach (var choice in each.choices)
+                    CollectionAssert.AreEqual(each.specs.Select(s => s.label), choice.specs.Select(s => s.label), choice.id);
         }
 
         [Test]
