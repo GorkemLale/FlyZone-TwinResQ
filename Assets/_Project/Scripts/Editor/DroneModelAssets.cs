@@ -41,9 +41,11 @@ namespace FlyZone.EditorTools
             public readonly float Smoothness;
             public readonly float Metallic;
             public readonly bool Transparent;
+            public readonly Func<Texture2D> Map;
 
-            public Spec(Color color, float smoothness, float metallic = 0f, bool transparent = false)
+            public Spec(Color color, float smoothness, float metallic = 0f, bool transparent = false, Func<Texture2D> map = null)
             {
+                Map = map;
                 Color = color;
                 Smoothness = smoothness;
                 Metallic = metallic;
@@ -60,7 +62,7 @@ namespace FlyZone.EditorTools
             { MotorBase, new Spec(new Color(0.16f, 0.16f, 0.17f), 0.5f, 0.9f) },
             { Copper, new Spec(new Color(0.72f, 0.42f, 0.22f), 0.6f, 1f) },
             { PropCarbon, new Spec(new Color(0.05f, 0.05f, 0.06f), 0.85f, 0.1f) },
-            { PropDisc, new Spec(new Color(0.08f, 0.08f, 0.09f, 0.22f), 0.3f, 0f, transparent: true) },
+            { PropDisc, new Spec(new Color(0.08f, 0.08f, 0.09f, 0.34f), 0.1f, 0f, transparent: true, map: BladeSmears) },
             { BatteryWrap, new Spec(new Color(0.10f, 0.10f, 0.11f), 0.35f) },
             { BatteryLabel, new Spec(new Color(0.85f, 0.62f, 0.12f), 0.3f) },
             { Strap, new Spec(new Color(0.15f, 0.16f, 0.19f), 0.2f) },
@@ -114,8 +116,50 @@ namespace FlyZone.EditorTools
                 AssetDatabase.CreateAsset(material, path);
             }
 
+            if (spec.Map != null && material.GetTexture("_BaseMap") == null)
+            {
+                // Its opacity is meant for the picture.
+                material.SetTexture("_BaseMap", spec.Map());
+                material.SetColor("_BaseColor", spec.Color);
+                EditorUtility.SetDirty(material);
+                AssetDatabase.SaveAssetIfDirty(material);
+            }
+
             Cache[name] = material;
             return material;
+        }
+
+        /// <summary>
+        /// What a turning propeller leaves in the eye: a thin veil with a smear behind each blade, denser near the hub where
+        /// the blade is wide, and a bright edge where the tips pass. The smears differ, so that the turning can be seen.
+        /// </summary>
+        private static Texture2D BladeSmears()
+        {
+            const int size = 256;
+            string path = $"{MaterialFolder}/DR_PropDisc.png";
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color[size * size];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                float x = (i % size + 0.5f) / size * 2f - 1f, y = (i / size + 0.5f) / size * 2f - 1f;
+                float r = Mathf.Sqrt(x * x + y * y), a = Mathf.Atan2(y, x);
+                float Smear(float at, float narrow) => Mathf.Pow(0.5f + 0.5f * Mathf.Cos(a - at), narrow);
+                float smears = 0.9f * Smear(0.3f, 10f) + 0.6f * Smear(0.3f + Mathf.PI, 8f);
+                float veil = Mathf.Lerp(0.24f, 0.12f, r) + 0.14f * Mathf.Exp(-Mathf.Pow((r - 0.95f) / 0.025f, 2f));
+                float alpha = (veil + smears * Mathf.Lerp(0.75f, 0.4f, r)) * Mathf.Clamp01((1f - r) * size / 4f) * Mathf.Clamp01(r * 14f);
+                pixels[i] = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
+            }
+
+            texture.SetPixels(pixels);
+            TrainingFieldAssets.EnsureFolder(MaterialFolder);
+            System.IO.File.WriteAllBytes(path, texture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         public static Mesh GetMesh(string name, Func<Mesh> generate)

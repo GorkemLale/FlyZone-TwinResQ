@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace FlyZone.Drone
 {
-    /// <summary>Spins the four prop visuals from motor output and swaps blades for a blur disc at speed.</summary>
+    /// <summary>Turns the four propellers after their motors and fades their blades into a blur disc (<see cref="PropVisual"/>).</summary>
     [RequireComponent(typeof(QuadBody), typeof(FlightController))]
     public sealed class PropSpinner : MonoBehaviour
     {
@@ -15,6 +15,11 @@ namespace FlyZone.Drone
         [SerializeField, Tooltip("Blur disc per rotor, shown at speed (same order as rotors).")]
         private GameObject[] discs = new GameObject[4];
 
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+        private readonly PropVisual[] _props = { new PropVisual(0), new PropVisual(1), new PropVisual(2), new PropVisual(3) };
+        private readonly float[] _shown = new float[4]; // how much of each disc is drawn now
+        private MaterialPropertyBlock _block;
         private QuadBody _body;
         private FlightController _controller;
 
@@ -28,6 +33,7 @@ namespace FlyZone.Drone
             rotors = rotorSet ?? new Transform[4];
             blades = bladeSet ?? new GameObject[4];
             discs = discSet ?? new GameObject[4];
+            System.Array.Clear(_shown, 0, _shown.Length);
         }
 
         private void Awake()
@@ -38,25 +44,55 @@ namespace FlyZone.Drone
 
         private void Update()
         {
-            int count = Mathf.Min(rotors.Length, 4);
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < 4; i++)
             {
-                if (rotors[i] == null)
-                {
-                    continue;
-                }
+                Turn(i, _body.MotorOutput(i), _controller.Armed, Time.deltaTime);
+            }
+        }
 
-                var (degreesPerSecond, showDisc) = PropVisual.Evaluate(_body.MotorOutput(i), _controller.Armed, i);
-                rotors[i].Rotate(0f, degreesPerSecond * Time.deltaTime, 0f, Space.Self);
-                if (i < blades.Length && blades[i] != null && blades[i].activeSelf == showDisc)
-                {
-                    blades[i].SetActive(!showDisc);
-                }
+        internal void Turn(int i, float output, bool armed, float dt)
+        {
+            if (i >= rotors.Length || rotors[i] == null)
+            {
+                return;
+            }
 
-                if (i < discs.Length && discs[i] != null && discs[i].activeSelf != showDisc)
-                {
-                    discs[i].SetActive(showDisc);
-                }
+            var prop = _props[i];
+            rotors[i].Rotate(0f, prop.Step(dt, output, armed), 0f, Space.Self);
+            if (i < blades.Length && blades[i] != null && blades[i].activeSelf != prop.ShowBlades)
+            {
+                blades[i].SetActive(prop.ShowBlades);
+            }
+
+            if (i < discs.Length && discs[i] != null && !Mathf.Approximately(_shown[i], prop.Disc))
+            {
+                _shown[i] = prop.Disc;
+                Fade(discs[i], prop.Disc);
+            }
+        }
+
+        // The disc keeps its colour (the learner may have chosen one); only its opacity changes.
+        private void Fade(GameObject disc, float shown)
+        {
+            if (disc.activeSelf != shown > 0f)
+            {
+                disc.SetActive(shown > 0f);
+            }
+
+            if (shown <= 0f)
+            {
+                return;
+            }
+
+            foreach (var part in disc.GetComponentsInChildren<Renderer>())
+            {
+                _block ??= new MaterialPropertyBlock();
+                part.GetPropertyBlock(_block);
+                var full = part.sharedMaterial.GetColor(BaseColor);
+                var color = _block.HasColor(BaseColor) ? _block.GetColor(BaseColor) : full;
+                color.a = full.a * shown;
+                _block.SetColor(BaseColor, color);
+                part.SetPropertyBlock(_block);
             }
         }
     }

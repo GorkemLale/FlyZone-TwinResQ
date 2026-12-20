@@ -25,6 +25,37 @@ namespace FlyZone.EditorTools
             return builder.ToMesh("TF_Cone");
         }
 
+        /// <summary>Flat disc of diameter 1 at y = 0, seen from both sides, its texture laid on from above.</summary>
+        public static Mesh Disc(int segments)
+        {
+            var vertices = new Vector3[2 * (segments + 1)];
+            var normals = new Vector3[vertices.Length];
+            var uv = new Vector2[vertices.Length];
+            var triangles = new int[6 * segments];
+            for (int side = 0; side < 2; side++)
+            {
+                int first = side * (segments + 1);
+                for (int i = 0; i <= segments; i++)
+                {
+                    Vector3 p = i == segments ? Vector3.zero : Ring(i, segments);
+                    vertices[first + i] = p;
+                    normals[first + i] = side == 0 ? Vector3.up : Vector3.down;
+                    uv[first + i] = new Vector2(p.x + 0.5f, p.z + 0.5f);
+                }
+
+                for (int i = 0; i < segments; i++)
+                {
+                    int t = 3 * (side * segments + i), a = first + i, b = first + (i + 1) % segments;
+                    bool flip = Vector3.Cross(vertices[a], vertices[b]).y > 0f != (side == 0);
+                    (triangles[t], triangles[t + 1], triangles[t + 2]) = (first + segments, flip ? b : a, flip ? a : b);
+                }
+            }
+
+            var mesh = new Mesh { name = "Disc", vertices = vertices, normals = normals, uv = uv, triangles = triangles };
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         /// <summary>
         /// Gable roof: base x∈[-0.5, 0.5], z∈[-0.5, 0.5] at y = 0, ridge at y = 1 running along z.
         /// </summary>

@@ -176,7 +176,9 @@ namespace FlyZone.EditorTools
                     new Vector3(length, length, length * 1.5f * mirror), DroneModelAssets.PropCarbon);
             }
 
-            GameObject disc = Cylinder(DiscName, rotor, Vector3.zero, new Vector3(radius * 2f, 0.0005f, radius * 2f), DroneModelAssets.PropDisc);
+            // One metre wide at scale 1, with the smears of the blades in its texture: an even disc would not seem to turn.
+            GameObject disc = Shape(DiscName, DroneModelAssets.GetMesh("PropDisc", () => LowPolyMeshes.Disc(64)), rotor, Vector3.zero, Quaternion.identity,
+                new Vector3(radius * 2f, 1f, radius * 2f), DroneModelAssets.PropDisc);
             disc.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             disc.SetActive(false);
         }

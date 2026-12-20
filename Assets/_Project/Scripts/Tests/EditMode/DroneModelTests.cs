@@ -88,28 +88,88 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
-        public void PropVisual_DirectionThresholdAndIdle()
+        public void PropVisual_TurnsTheWayItsMotorDoesAndRestsOnTheGround()
         {
-            Assert.That(PropVisual.SpinSign(0), Is.EqualTo(-1f), "FR is CCW.");
-            Assert.That(PropVisual.SpinSign(1), Is.EqualTo(-1f), "RL is CCW.");
-            Assert.That(PropVisual.SpinSign(2), Is.EqualTo(1f), "FL is CW.");
-            Assert.That(PropVisual.SpinSign(3), Is.EqualTo(1f), "RR is CW.");
+            float[] signs = { -1f, -1f, 1f, 1f }; // FR and RL counter-clockwise, FL and RR clockwise
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.That(PropVisual.SpinSign(i), Is.EqualTo(signs[i]));
+                var prop = new PropVisual(i);
+                Assert.That(prop.Step(0.02f, 0f, false), Is.EqualTo(0f));
+                Assert.That((prop.Disc, prop.ShowBlades), Is.EqualTo((0f, true)), "switched off: plain blades");
+                Assert.That(Mathf.Sign(prop.Step(0.02f, 0.6f, true)), Is.EqualTo(signs[i]));
+            }
+        }
 
-            Assert.That(PropVisual.Evaluate(0f, false, 0), Is.EqualTo((0f, false)));
-            var idle = PropVisual.Evaluate(0f, true, 2);
-            Assert.That(idle.DegreesPerSecond, Is.GreaterThan(0f), "Armed props idle-spin.");
-            Assert.That(idle.ShowDisc, Is.False);
+        // Issue #152: the mixer takes a motor down to nothing while the drone tilts, and its propeller seemed to stop.
+        [Test]
+        public void PropVisual_NeverSeemsToStopWhileTheDroneIsArmed([Values(30, 60, 144)] int framesPerSecond)
+        {
+            var prop = new PropVisual(2);
+            float dt = 1f / framesPerSecond;
+            for (float t = 0f; t < 1f; t += dt)
+            {
+                prop.Step(dt, 0.4f, true);
+            }
 
-            var slow = PropVisual.Evaluate(PropVisual.DiscThreshold * 0.5f, false, 0);
-            Assert.That(slow.ShowDisc, Is.False);
-            Assert.That(slow.DegreesPerSecond, Is.LessThan(0f));
+            var random = new System.Random(3);
+            float output = 0.4f, before = prop.Speed;
+            for (float t = 0f; t < 20f; t += dt)
+            {
+                if (random.NextDouble() < 6 * dt)
+                {
+                    output = new[] { 0f, 0.02f, 0.19f, 0.21f, 0.5f, 1f, float.NaN }[random.Next(7)];
+                }
 
-            var hover = PropVisual.Evaluate(0.6f, true, 3);
-            Assert.That(hover.ShowDisc, Is.True);
-            Assert.That(hover.DegreesPerSecond, Is.GreaterThan(PropVisual.MaxBladeTurnsPerSecond * 360f));
-            Assert.That(PropVisual.Evaluate(1f, true, 3).DegreesPerSecond,
-                Is.EqualTo(PropVisual.MaxDiscTurnsPerSecond * 360f).Within(1e-3f));
-            Assert.That(PropVisual.Evaluate(float.NaN, false, 0), Is.EqualTo((0f, false)));
+                float turned = prop.Step(dt, output, true);
+                Assert.That(prop.ShowBlades, Is.False, "a still picture of the blades in the air");
+                Assert.That(prop.Disc, Is.EqualTo(1f));
+                Assert.That(prop.Speed, Is.GreaterThanOrEqualTo(PropVisual.IdleSpeed - 1e-3f));
+                Assert.That(turned, Is.InRange(360f * PropVisual.MaxBladeTurnsPerSecond * dt * 0.99f, 90f).Or.EqualTo(PropVisual.MaxStepDegrees));
+                Assert.That(Mathf.Abs(prop.Speed - before), Is.LessThan(1f - Mathf.Exp(-dt / PropVisual.SpinUpSeconds) + 1e-3f), "no jumps");
+                before = prop.Speed;
+            }
+        }
+
+        [Test]
+        public void PropVisual_SpeedsUpWithThrustAndRunsOutAfterTheMotorsAreOff()
+        {
+            float Settled(float output)
+            {
+                var one = new PropVisual(3);
+                for (int i = 0; i < 200; i++)
+                {
+                    one.Step(0.02f, output, true);
+                }
+
+                return one.Speed;
+            }
+
+            Assert.That(Settled(0f), Is.EqualTo(PropVisual.IdleSpeed).Within(1e-3f));
+            Assert.That(Settled(0.36f), Is.EqualTo(0.6f).Within(1e-3f), "thrust grows with the square of the speed");
+            Assert.That(Settled(1f), Is.EqualTo(1f).Within(1e-3f));
+
+            var prop = new PropVisual(0);
+            var discs = new System.Collections.Generic.List<float>();
+            for (int i = 0; i < 30; i++)
+            {
+                prop.Step(0.02f, 0.5f, true);
+                discs.Add(prop.Disc);
+            }
+
+            Assert.That(discs, Is.Ordered, "the disc fades in");
+            Assert.That(discs.Any(d => d > 0f && d < 1f), Is.True);
+            float last = float.MinValue, seconds = 0f;
+            while (prop.Speed > 0f && seconds < 10f)
+            {
+                float turned = prop.Step(0.02f, 0f, false);
+                Assert.That(turned, Is.LessThanOrEqualTo(0f).And.GreaterThanOrEqualTo(last), "slower and slower, never backwards");
+                last = turned;
+                seconds += 0.02f;
+            }
+
+            Assert.That(seconds, Is.InRange(1f, 4f));
+            Assert.That(prop.ShowBlades, Is.True);
         }
 
         [Test]

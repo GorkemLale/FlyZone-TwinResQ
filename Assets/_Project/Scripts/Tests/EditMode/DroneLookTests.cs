@@ -112,6 +112,33 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
+        public void TheBlurFadesInWithTheChosenColourAndTheBladesOut()
+        {
+            GameSettings.SetLook(LookPart.Propellers, 4);
+            var drone = Drone("x500");
+            var spinner = drone.GetComponent<PropSpinner>();
+            var disc = spinner.Discs[0];
+            var r = disc.GetComponentInChildren<Renderer>(true);
+            var full = DroneLook.Chosen(LookPart.Propellers).Color;
+            full.a = r.sharedMaterial.GetColor("_BaseColor").a;
+            bool between = false;
+            for (int i = 0; i < 60; i++)
+            {
+                spinner.Turn(0, .4f, true, .004f);
+                if (disc.activeSelf && spinner.Blades[0].activeSelf)
+                {
+                    between = true;
+                    Assert.Less(Shown(r).a, full.a);
+                }
+            }
+            Assert.IsTrue(between, "for a moment both show");
+            Assert.AreEqual((true, false), (disc.activeSelf, spinner.Blades[0].activeSelf));
+            AreSame(full, Shown(r), "disc");
+            for (int i = 0; i < 200; i++) spinner.Turn(0, 0, false, .02f);
+            Assert.AreEqual((false, true), (disc.activeSelf, spinner.Blades[0].activeSelf));
+        }
+
+        [Test]
         public void OriginalGivesThePartsTheirOwnColourBack()
         {
             var view = Drone("x500").GetComponent<BuiltDroneVisual>().View;
