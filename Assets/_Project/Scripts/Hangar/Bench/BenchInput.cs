@@ -32,7 +32,7 @@ namespace FlyZone.Hangar.Bench
         void Update()
         {
             var keys = Keyboard.current;
-            if (keys == null) return;
+            if (keys == null || !Menus.GameHasInput) return;
             if (keys.lKey.wasPressedThisFrame) FlyZone.Core.Text.Loc.ToggleAndSave();
             if (keys.fKey.wasPressedThisFrame)
             {

@@ -21,6 +21,9 @@ namespace FlyZone.Hangar.Cameras
 
         int Views => count + (hasBench ? 1 : 0);
 
+        /// <summary>The view from afar, over the whole garage.</summary>
+        public bool Overview => at == null;
+
         public bool AcceptsInput(bool blending) => !blending || !ignoreInputWhileBlending;
 
         public bool Select(int index, bool blending)

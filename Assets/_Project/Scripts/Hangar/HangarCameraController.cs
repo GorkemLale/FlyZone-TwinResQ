@@ -24,6 +24,8 @@ namespace FlyZone.Hangar.Cameras
         public Func<bool> Busy { get; set; }
         /// <summary>True where a panel covers the scene, for a screen position.</summary>
         public Func<Vector2, bool> Covered { get; set; }
+        /// <summary>Back was pressed in the view from afar: there is nothing further back than the start screen.</summary>
+        public event Action LeftGarage;
         public bool AtBench => state != null && state.Bench;
 
         HangarState state;
@@ -47,7 +49,7 @@ namespace FlyZone.Hangar.Cameras
             brain.DefaultBlend = settings.blend;
             selection = GetComponent<StandSelection>();
             selection.CanSelect = () => state.AcceptsInput(brain.IsBlending) && (Busy == null || !Busy());
-            selection.Covered = at => Covered != null && Covered(at);
+            selection.Covered = at => !Core.Menus.GameHasInput || Covered != null && Covered(at);
             selection.PartPicked += OnPartPicked;
             selection.StandSelected += OnSelected;
             selection.BenchClicked += OnBenchClicked;
@@ -94,8 +96,13 @@ namespace FlyZone.Hangar.Cameras
         void Update()
         {
             var keys = Keyboard.current;
-            if (keys == null) return;
+            if (keys == null || !Core.Menus.GameHasInput) return;
             bool blending = brain.IsBlending;
+            if (keys.escapeKey.wasPressedThisFrame && state.Overview)
+            {
+                if (state.AcceptsInput(blending)) LeftGarage?.Invoke();
+                return;
+            }
             bool changed;
             if (keys.escapeKey.wasPressedThisFrame || keys.backspaceKey.wasPressedThisFrame)
                 changed = state.Back(blending);

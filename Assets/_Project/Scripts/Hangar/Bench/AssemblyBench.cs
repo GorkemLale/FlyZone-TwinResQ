@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using FlyZone.Core;
 using FlyZone.Core.Rules;
@@ -51,7 +52,8 @@ namespace FlyZone.Hangar.Bench
             if (build != null) return;
             build = new DroneBuild(view.Catalog);
             // Back from a flight: show the drone the learner flew, not an empty frame.
-            var flown = LoadoutSession.Current?.Build;
+            var flown = setAside ?? LoadoutSession.Current?.Build;
+            setAside = null;
             if (flown != null)
                 foreach (var pair in flown) build.Install(pair.Key, pair.Value);
             else if (!string.IsNullOrEmpty(startFrameId)) build.Install("frame", startFrameId);
@@ -87,6 +89,34 @@ namespace FlyZone.Hangar.Bench
             return true;
         }
 
+        // A build that is not finished, kept while the ready-made drone flies.
+        static IReadOnlyDictionary<string, string> setAside;
+
+        /// <summary>True while the build is only the frame the garage starts with: nothing of the learner's own yet.</summary>
+        public bool Untouched => Build.Slots.All(p => p.Key == "frame" || string.IsNullOrEmpty(p.Value));
+
+        /// <summary>Flies at once: the learner's drone when it can fly, else the ready-made one (their build waits in the garage).</summary>
+        public bool FlyNow()
+        {
+            if (Fly()) return true;
+            var (loadout, _) = LoadoutFromBuild.Create(ReadyDrone.Build(Catalog));
+            if (loadout == null) return false;
+            if (!Untouched) setAside = Build.Slots.Where(p => !string.IsNullOrEmpty(p.Value)).ToDictionary(p => p.Key, p => p.Value);
+            LoadoutSession.Set(loadout);
+            SceneManager.LoadScene(CompanionScenes.BootstrapSceneName);
+            return true;
+        }
+
+        DroneBuild shown;
+
+        /// <summary>Shows the ready-made drone on the bench without touching the learner's build (start screen).</summary>
+        public void ShowReadyDrone(bool show)
+        {
+            if (show == (shown != null)) return;
+            shown = show ? ReadyDrone.Build(Catalog) : null;
+            Apply();
+        }
+
         bool Changes(bool changed)
         {
             if (!changed) return false;
@@ -97,8 +127,8 @@ namespace FlyZone.Hangar.Bench
 
         internal void Apply()
         {
-            view.Show(build.Part);
-            RestOnLowestPart();
+            view.Show((shown ?? build).Part);
+            RestOnLowestPart(shown ?? build);
         }
 
         /// <summary>True when the installed frame is drawn as an FPV frame and its parts take their FPV positions.</summary>
@@ -106,7 +136,7 @@ namespace FlyZone.Hangar.Bench
 
         // The drone stands on its lowest point: the skids, or a part that hangs below them (a tall gimbal, a big
         // battery on a small frame), as it would on a real table.
-        void RestOnLowestPart()
+        void RestOnLowestPart(DroneBuild build)
         {
             var drone = view.transform;
             drone.localPosition = new Vector3(drone.localPosition.x, restHeight, drone.localPosition.z);

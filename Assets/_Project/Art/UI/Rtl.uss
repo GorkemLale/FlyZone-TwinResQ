@@ -12,6 +12,7 @@
 .rtl #preflight-text Label,
 .rtl #search-hud Label,
 .rtl #settings Label,
+.rtl #start-menu Label,
 .rtl #flight-help Label {
     -unity-text-align: upper-right;
     white-space: pre-wrap;
@@ -35,6 +36,11 @@
 .rtl .settings-row,
 .rtl .settings-choices,
 .rtl #settings-actions,
+.rtl #settings-body,
+.rtl #page-keys,
+.rtl .keys-row,
+.rtl .start-item,
+.rtl #start-languages,
 .rtl #flight-help .help-row {
     flex-direction: row-reverse;
 }
@@ -43,8 +49,8 @@
     margin: 0 0 0 4px;
 }
 
-.rtl #bench-panel #quit {
-    align-self: flex-end;
+.rtl #bench-panel #menus {
+    align-items: flex-end;
 }
 
 .rtl #info-card #choices Button {
@@ -93,13 +99,84 @@
 }
 
 .rtl .settings-choice {
-    margin-left: 0;
-    margin-right: 8px;
+    margin: 0 8px 0 0;
 }
 
-.rtl .settings-action {
-    margin-left: 0;
-    margin-right: 10px;
+.rtl #settings-groups {
+    margin-right: 0;
+    margin-left: 34px;
+}
+
+.rtl .settings-group {
+    -unity-text-align: middle-right;
+}
+
+.rtl .settings-text {
+    margin-right: 0;
+    margin-left: 24px;
+}
+
+.rtl .settings-keys {
+    margin-right: 0;
+    margin-left: 26px;
+}
+
+.rtl .keys-row {
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.rtl #start-menu {
+    left: auto;
+    right: 110px;
+    align-items: flex-end;
+}
+
+.rtl #start-menu #start-tagline {
+    margin: 14px 0 30px;
+}
+
+.rtl .start-item.is-current {
+    translate: -18px 0;
+}
+
+.rtl #start-menu .start-item #number {
+    -unity-text-align: middle-center;
+    border-radius: 0 6px 6px 0;
+}
+
+.rtl #start-menu .start-item #words Label {
+    -unity-text-align: middle-right;
+}
+
+/* Two lines of Arabic in a tag: closer together. */
+.rtl .start-item #label {
+    font-size: 27px;
+}
+
+.rtl .start-item.is-small #label {
+    font-size: 22px;
+}
+
+.rtl #start-menu .start-item #words #note {
+    margin-top: -9px;
+}
+
+.rtl #start-languages {
+    right: auto;
+    left: 56px;
+}
+
+.rtl .start-language {
+    margin: 0 10px 0 0;
+}
+
+.rtl #settings .settings-action {
+    margin: 0 10px 0 0;
+}
+
+.rtl #settings #set-quit, .rtl #settings.is-in-garage #set-defaults {
+    margin-right: 0;
 }
 
 /* The Arabic font has taller lines. */

@@ -15,8 +15,9 @@ namespace FlyZone.UI.Hangar
         [SerializeField] AssemblyBench bench;
         [SerializeField] HangarCameraController controller;
         [SerializeField] MountingWorkshop workshop;
+        [SerializeField] FlyZone.UI.Missions.SettingsPresenter settings;
+        [SerializeField] StartScreenPresenter start;
         VisualElement panel;
-        QuitButton quit;
 
         public void Configure(AssemblyBench target, HangarCameraController cameras, MountingWorkshop mounting = null)
         {
@@ -25,12 +26,21 @@ namespace FlyZone.UI.Hangar
             controller = cameras;
         }
 
+        /// <summary>The screens that the panel's two small buttons open.</summary>
+        public void ConfigureMenus(FlyZone.UI.Missions.SettingsPresenter settingsMenu, StartScreenPresenter startScreen) =>
+            (settings, start) = (settingsMenu, startScreen);
+
+        void OpenSettings() => settings.Open();
+        void OpenStart() => start.Open();
+
         void OnEnable()
         {
             panel = GetComponent<UIDocument>().rootVisualElement.Q("bench-panel");
             panel.Q<Button>("fly").clicked += Fly;
             panel.Q<Button>("mission").clicked += GameSettings.NextMission;
-            quit = new QuitButton(panel.Q<Button>("quit"));
+            panel.Q<Button>("settings-open").clicked += OpenSettings;
+            panel.Q<Button>("start-open").clicked += OpenStart;
+            controller.LeftGarage += OpenStart;
             panel.Q<Button>("next").clicked += ShowNext;
             panel.Q<Button>("rebuild").clicked += Rebuild;
             if (workshop) workshop.Changed += BindWork;
@@ -76,7 +86,9 @@ namespace FlyZone.UI.Hangar
         {
             panel.Q<Button>("fly").clicked -= Fly;
             panel.Q<Button>("mission").clicked -= GameSettings.NextMission;
-            quit.Detach();
+            panel.Q<Button>("settings-open").clicked -= OpenSettings;
+            panel.Q<Button>("start-open").clicked -= OpenStart;
+            controller.LeftGarage -= OpenStart;
             panel.Q<Button>("next").clicked -= ShowNext;
             panel.Q<Button>("rebuild").clicked -= Rebuild;
             if (workshop) workshop.Changed -= BindWork;
@@ -147,7 +159,6 @@ namespace FlyZone.UI.Hangar
             // The overview needs the whole screen for the stands: show only the status line there.
             bool overview = part == null && !controller.AtBench;
             panel.EnableInClassList("is-compact", overview);
-            quit.Reset();
             BindWork();
             panel.Q<Label>("controls").text = BenchPanelViewModel.Controls(overview);
             var slot = part != null ? part.data.slot : null;
@@ -160,6 +171,8 @@ namespace FlyZone.UI.Hangar
             panel.Q<Label>("title").text = Loc.T("YOUR DRONE");
             panel.Q<Label>("parts-title").text = Loc.T("PARTS");
             panel.Q<Button>("fly").text = BenchPanelViewModel.FlyButton;
+            panel.Q<Button>("settings-open").text = Loc.T("Settings");
+            panel.Q<Button>("start-open").text = Loc.T("Start screen   (Esc)");
             BindSettings();
             var build = bench.Build;
             var slots = panel.Q("slots");

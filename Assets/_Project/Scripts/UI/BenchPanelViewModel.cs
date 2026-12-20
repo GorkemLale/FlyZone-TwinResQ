@@ -111,7 +111,7 @@ namespace FlyZone.UI.Hangar
 
         public static string FindingText(Finding f) => f.Severity switch
         {
-            "error" => "✖  " + Message(f),
+            "error" => (Loc.RightToLeft ? "×  " : "✖  ") + Message(f), // the Arabic text engine has no ✖
             "warning" => "!  " + Message(f),
             _ => "i  " + Message(f),
         };

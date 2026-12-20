@@ -7,6 +7,7 @@ using FlyZone.Hangar.Parts;
 using Unity.Cinemachine;
 using FlyZone.Hangar.Stands;
 using FlyZone.UI.Hangar;
+using FlyZone.UI.Missions;
 using UnityEngine.UIElements;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -76,14 +77,17 @@ namespace FlyZone.EditorTools
             headlamp.shadows = LightShadows.None;
             headlamp.enabled = false;
             workshop.Configure(controller, bench, benchFocus, benchView, settings, HangarPartModels.Workshop(bench.transform), noises, headlamp);
-            BuildUi(controller, bench, workshop);
+            var startView = View("Start View", OverviewAt, OverviewTurn, 40);
+            var stage = startView.gameObject.AddComponent<StartStage>();
+            stage.Configure(startView, bench, bench.transform.position + Vector3.up * (HangarBenchBuilder.TableHeight + .2f));
+            BuildUi(controller, bench, workshop, stage);
             PartMeshes.EndBuild();
             PartCanvas.EndBuild();
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException($"Could not save {ScenePath}");
         }
 
-        static void BuildUi(HangarCameraController controller, AssemblyBench bench, MountingWorkshop workshop)
+        static void BuildUi(HangarCameraController controller, AssemblyBench bench, MountingWorkshop workshop, StartStage stage)
         {
             const string ui = "Assets/_Project/Art/UI/";
             const string path = "Assets/_Project/Settings/HangarPanel.asset";
@@ -117,12 +121,30 @@ namespace FlyZone.EditorTools
             var panelDocument = new GameObject("Bench Panel").AddComponent<UIDocument>();
             panelDocument.panelSettings = panel;
             panelDocument.visualTreeAsset = benchTree;
-            panelDocument.gameObject.AddComponent<BenchPanelPresenter>().Configure(bench, controller, workshop);
+            var benchPanel = panelDocument.gameObject.AddComponent<BenchPanelPresenter>();
+            benchPanel.Configure(bench, controller, workshop);
 
             var mounting = new GameObject("Mounting Card").AddComponent<UIDocument>();
             mounting.panelSettings = panel;
             mounting.visualTreeAsset = mountingTree;
             mounting.gameObject.AddComponent<MountingPresenter>().Configure(workshop);
+
+            var settings = Screen<SettingsPresenter>("Settings", ui + "Settings.uxml", panel, 10);
+            settings.Configure(null);
+            var start = Screen<StartScreenPresenter>("Start Screen", ui + "StartScreen.uxml", panel, 5);
+            start.Configure(stage, bench, settings);
+            benchPanel.ConfigureMenus(settings, start);
+        }
+
+        static T Screen<T>(string name, string uxml, PanelSettings panel, int order) where T : Component
+        {
+            var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(uxml);
+            if (!tree) throw new IOException($"Missing {uxml}.");
+            var document = new GameObject(name).AddComponent<UIDocument>();
+            document.panelSettings = panel;
+            document.visualTreeAsset = tree;
+            document.sortingOrder = order;
+            return document.gameObject.AddComponent<T>();
         }
 
         static HangarCameraSettings CameraSettings()

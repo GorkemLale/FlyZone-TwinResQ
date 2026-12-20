@@ -27,7 +27,7 @@ All part data lives in one catalog file (section 5) that the Unity hangar will r
 
 ## 2. The demo: Hangar → Flight
 
-One continuous flow, with no avatar and no shopkeeper:
+The game opens with a start screen in front of the garage (build, fly now, settings, quit) in Turkish, English or Arabic. After it comes one continuous flow, with no avatar and no shopkeeper:
 
 1. **Hangar: learn the parts.** The learner stands in a garage workshop: a workbench with, behind it, labelled shelves that hold every part of the catalog at real size (human decision, 2026-12-20, issue #143; before that, a hangar with part stands). Clicking a shelf moves the camera smoothly to it (Cinemachine blend) and an info card slides in; a part under the pointer comes closer and turns.
 2. **Assembly bench: build your own drone.** The drone sits on the workbench in front of the shelves. The learner picks a part for each slot (click, with a keyboard alternative), it is carried to the bench, and the learner mounts it step by step. The compatibility checks give the same results as the web rules engine. The finished build sets the drone's mass, thrust and battery in `DroneConfig`, so the build changes how the drone flies. This link is the demo's strongest moment: protect it.

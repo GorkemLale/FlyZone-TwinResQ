@@ -45,6 +45,7 @@ namespace FlyZone.Tests.EditMode
         public void SetUp()
         {
             SettingsInMemory.Fresh();
+            Menus.Reset();
             timeScale = 1f;
             SettingsPresenter.GetTimeScale = () => timeScale;
             SettingsPresenter.SetTimeScale = s => timeScale = s;
@@ -56,6 +57,7 @@ namespace FlyZone.Tests.EditMode
             foreach (var o in created)
                 if (o != null) Object.DestroyImmediate(o);
             created.Clear();
+            Menus.Reset();
             SettingsPresenter.GetTimeScale = () => Time.timeScale;
             SettingsPresenter.SetTimeScale = s => Time.timeScale = s;
             SettingsInMemory.Fresh();
@@ -254,13 +256,133 @@ namespace FlyZone.Tests.EditMode
             }
         }
 
+        static VisualElement Screen(string name) =>
+            UnityEditor.AssetDatabase.LoadAssetAtPath<VisualTreeAsset>($"Assets/_Project/Art/UI/{name}.uxml").CloneTree();
+
+        // Issue #146: quitting is on the start screen and in the flight's menu; the garage leads to the start screen.
         [Test]
-        public void BothScreensHaveAQuitButton()
+        public void TheGarageLeadsToTheMenusAndTheFlightCanQuit()
         {
-            foreach (var screen in new[] { ("BenchPanel", "quit"), ("Settings", "set-quit") })
+            Assert.IsNotNull(Screen("Settings").Q<Button>("set-quit"));
+            Assert.IsNotNull(Screen("BenchPanel").Q<Button>("start-open"));
+            Assert.IsNotNull(Screen("BenchPanel").Q<Button>("settings-open"));
+        }
+
+        (SettingsPresenter menu, VisualElement tree) Menu(MonoBehaviour arm)
+        {
+            var go = new GameObject("Settings");
+            created.Add(go);
+            go.AddComponent<UIDocument>();
+            var menu = go.AddComponent<SettingsPresenter>();
+            menu.Configure(arm);
+            menu.Init();
+            var tree = Screen("Settings");
+            menu.BindUi(tree);
+            return (menu, tree);
+        }
+
+        [Test]
+        public void InTheGarageTheMenuPausesNothingAndEscOnlyClosesIt()
+        {
+            var (menu, tree) = Menu(null);
+            menu.OnEscape();
+            Assert.IsFalse(menu.IsOpen, "Esc belongs to the garage's views");
+            menu.Open();
+            Assert.AreEqual(1f, timeScale);
+            Assert.IsTrue(tree.Q("settings").ClassListContains("is-in-garage"));
+            Assert.AreEqual("Done", tree.Q<Button>("set-resume").text);
+            Assert.IsFalse(Menus.GameHasInput);
+            menu.OnEscape();
+            Assert.IsFalse(menu.IsOpen);
+            Assert.IsFalse(Menus.AnyOpen);
+        }
+
+        [Test]
+        public void EveryGroupHasItsPageAndTabGoesRound()
+        {
+            var (menu, tree) = Menu(null);
+            menu.Open();
+            foreach (SettingsGroup group in System.Enum.GetValues(typeof(SettingsGroup)))
             {
-                var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<VisualTreeAsset>($"Assets/_Project/Art/UI/{screen.Item1}.uxml");
-                Assert.IsNotNull(asset.CloneTree().Q<Button>(screen.Item2), screen.Item1);
+                Assert.AreEqual(group, menu.Group);
+                var shown = tree.Query(className: "is-shown").ToList();
+                Assert.AreEqual(1, shown.Count);
+                Assert.AreEqual("page-" + group.ToString().ToLowerInvariant(), shown[0].name);
+                menu.NextGroup(1);
+            }
+            Assert.AreEqual(SettingsGroup.Flight, menu.Group);
+            menu.NextGroup(-1);
+            Assert.AreEqual(SettingsGroup.Keys, menu.Group);
+            Assert.Greater(tree.Q("keys-workshop").childCount, 10);
+            Assert.Greater(tree.Q("keys-flight").childCount, 10);
+        }
+
+        [Test]
+        public void TheArrowKeysChangeTheRowTheyStandOn()
+        {
+            var (menu, tree) = Menu(null);
+            menu.Open();
+            menu.ChangeRow(1);
+            Assert.IsNull(GameSettings.AltitudeHoldChoice, "no row chosen, nothing changes");
+
+            menu.MoveRow(1); // altitude hold
+            menu.ChangeRow(-1);
+            Assert.IsFalse(GameSettings.AltitudeHoldOn);
+            menu.ChangeRow(0);
+            Assert.IsTrue(GameSettings.AltitudeHoldOn, "Enter switches");
+            Assert.IsTrue(tree.Q("row-althold").ClassListContains("is-current"));
+
+            menu.MoveRow(1);
+            menu.MoveRow(1); // wind: off, light, strong
+            menu.ChangeRow(1);
+            menu.ChangeRow(1);
+            Assert.AreEqual(WindStrength.Strong, GameSettings.Wind, "stops at the end");
+            menu.ChangeRow(0);
+            Assert.AreEqual(WindStrength.Off, GameSettings.Wind, "Enter goes round");
+            Loc.Set(Language.Arabic);
+            menu.ChangeRow(-1);
+            Assert.AreEqual(WindStrength.Light, GameSettings.Wind, "the choices run from right to left");
+            Loc.Set(Language.English);
+
+            menu.MoveRow(1); // arrow key strength
+            menu.ChangeRow(1);
+            Assert.AreEqual(.7f, GameSettings.Sensitivity, 1e-4f);
+            menu.MoveRow(1);
+            Assert.IsTrue(tree.Q("row-althold").ClassListContains("is-current"), "round to the first row");
+        }
+
+        [Test]
+        public void PictureSettingsAreKeptAndResetWithTheOthers()
+        {
+            var (isFull, makeFull) = (Picture.IsFullScreen, Picture.MakeFullScreen);
+            bool full = true;
+            Picture.IsFullScreen = () => full;
+            Picture.MakeFullScreen = f => full = f;
+            try
+            {
+                Assert.AreEqual(PictureQuality.Beautiful, GameSettings.Quality);
+                GameSettings.SetQuality(PictureQuality.Fast);
+                GameSettings.SetFullScreen(false);
+                Assert.AreEqual(PictureQuality.Fast, GameSettings.Quality);
+                Assert.IsFalse(GameSettings.FullScreen);
+                GameSettings.SetQuality((PictureQuality)9);
+                Assert.AreEqual(GameSettings.DefaultQuality, GameSettings.Quality);
+                GameSettings.SetQuality(PictureQuality.Balanced);
+                GameSettings.ResetToDefaults();
+                Assert.AreEqual(PictureQuality.Beautiful, GameSettings.Quality);
+                Assert.IsTrue(GameSettings.FullScreen);
+            }
+            finally
+            {
+                (Picture.IsFullScreen, Picture.MakeFullScreen) = (isFull, makeFull);
+            }
+            float scale = 0, shadows = 0;
+            foreach (PictureQuality quality in System.Enum.GetValues(typeof(PictureQuality)))
+            {
+                var (s, d) = Picture.Of(quality);
+                Assert.Greater(s, scale);
+                Assert.Greater(d, shadows);
+                (scale, shadows) = (s, d);
             }
         }
 

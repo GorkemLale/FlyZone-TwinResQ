@@ -71,7 +71,7 @@ namespace FlyZone.Core.Text
         /// </summary>
         public static string Isolate(string text) => RightToLeft && text.Length > 0 ? FirstStrongIsolate + text + PopIsolate : text;
 
-        const char FirstStrongIsolate = '\u2068', PopIsolate = '\u2069';
+        const char FirstStrongIsolate = '\u2068', PopIsolate = '\u2069', NoBreakSpace = '\u00A0';
         static readonly IsolatingFormat Isolating = new IsolatingFormat();
 
         // Isolates every value that is filled into an Arabic format string.
@@ -90,7 +90,7 @@ namespace FlyZone.Core.Text
             (Current == Language.Turkish ? text.Replace('i', 'İ') : text).ToUpperInvariant();
 
         /// <summary>The key hint for switching: it names the next language, in that language.</summary>
-        public static string SwitchHint => Isolate("L  " + NameOf(Next));
+        public static string SwitchHint => RightToLeft ? Isolate("L  " + NameOf(Next)).Replace(' ', NoBreakSpace) : "L  " + NameOf(Next);
 
         /// <summary>A language's name in its own words, so whoever needs it can read it.</summary>
         public static string NameOf(Language language) => language switch

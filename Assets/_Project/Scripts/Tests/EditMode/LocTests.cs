@@ -64,7 +64,7 @@ namespace FlyZone.Tests.EditMode
                 Assert.AreEqual(1, changes, "setting the same language again changes nothing");
                 Loc.Toggle();
                 Assert.AreEqual(Language.Arabic, Loc.Current);
-                Assert.AreEqual("\u2068L  English\u2069", Loc.SwitchHint);
+                Assert.AreEqual("\u2068L\u00A0\u00A0English\u2069", Loc.SwitchHint);
                 Loc.Toggle();
                 Assert.AreEqual(Language.English, Loc.Current, "round to the first");
             }
@@ -215,7 +215,7 @@ namespace FlyZone.Tests.EditMode
             shown.AddRange(MissionTexts());
 
             // Flight help.
-            shown.AddRange(KeyList.Flight.Append(KeyList.Gamepad).SelectMany(r => new[] { r.keys, r.meaning }));
+            shown.AddRange(KeyList.Flight.Concat(KeyList.Workshop).Append(KeyList.Gamepad).SelectMany(r => new[] { r.keys, r.meaning }));
             shown.Add(FlightHelpText.Status(false, .5f, true, .2f, .05f));
             shown.Add(FlightHelpText.Status(false, 0f, false, float.NaN, .05f, 1.2f));
             shown.Add(FlightHelpText.Status(true, .6f, false, 1.5f, .05f));
@@ -238,10 +238,19 @@ namespace FlyZone.Tests.EditMode
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Wind);
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Volume(.5f));
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Sensitivity(.6f));
-            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Language);
+            shown.AddRange(new[] { FlyZone.UI.Missions.SettingsViewModel.AltitudeHoldNote, FlyZone.UI.Missions.SettingsViewModel.AcroNote, FlyZone.UI.Missions.SettingsViewModel.FullScreen,
+                FlyZone.UI.Missions.SettingsViewModel.Quality, FlyZone.UI.Missions.SettingsViewModel.QualityNote, FlyZone.UI.Missions.SettingsViewModel.Hint,
+                FlyZone.UI.Missions.SettingsViewModel.KeysInFlight, FlyZone.UI.Missions.SettingsViewModel.KeysInWorkshop });
+            foreach (SettingsGroup group in System.Enum.GetValues(typeof(SettingsGroup))) shown.Add(SettingsViewModel.Group(group));
+            foreach (FlyZone.Core.PictureQuality quality in System.Enum.GetValues(typeof(FlyZone.Core.PictureQuality))) shown.Add(SettingsViewModel.QualityChoice(quality));
+            // Start screen.
+            shown.Add(StartMenu.Tagline);
+            shown.Add(StartMenu.Hint);
+            foreach (var item in StartMenu.Items) shown.AddRange(new[] { StartMenu.Text(item), StartMenu.Note(item, true), StartMenu.Note(item, false) });
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Defaults);
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Hangar);
-            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Resume);
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Resume(true));
+            shown.Add(FlyZone.UI.Missions.SettingsViewModel.Resume(false));
             shown.Add(FlyZone.UI.QuitButton.Text(false));
             shown.Add(FlyZone.UI.QuitButton.Text(true));
             foreach (FlyZone.Core.WindStrength wind in System.Enum.GetValues(typeof(FlyZone.Core.WindStrength)))

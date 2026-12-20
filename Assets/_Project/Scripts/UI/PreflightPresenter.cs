@@ -60,7 +60,7 @@ namespace FlyZone.UI.Missions
 
             confirmAction = new InputAction("Pre-flight Confirm", InputActionType.Button);
             foreach (string path in ConfirmBindings) confirmAction.AddBinding(path);
-            confirmAction.performed += _ => Advance();
+            confirmAction.performed += _ => { if (FlyZone.Core.Menus.GameHasInput) Advance(); }; // Enter in the settings stays there
         }
 
         void OnEnable()

@@ -70,11 +70,14 @@ namespace FlyZone.Core
         public const float MaxSensitivity = 1f;
         public const bool DefaultAcroAllowed = true;
 
+        public const PictureQuality DefaultQuality = PictureQuality.Beautiful;
+
         const string AltitudeHoldKey = "FlyZone.AltitudeHold";
         const string AcroKey = "FlyZone.AcroAllowed";
         const string WindKey = "FlyZone.Wind";
         const string VolumeKey = "FlyZone.Volume";
         const string SensitivityKey = "FlyZone.Sensitivity";
+        const string QualityKey = "FlyZone.Quality";
         const string LookKey = "FlyZone.Look.";
         const string MissionKey = "FlyZone.Mission";
 
@@ -165,6 +168,33 @@ namespace FlyZone.Core
             Commit();
         }
 
+        public static PictureQuality Quality
+        {
+            get
+            {
+                int value = store.GetInt(QualityKey, (int)DefaultQuality);
+                return Enum.IsDefined(typeof(PictureQuality), value) ? (PictureQuality)value : DefaultQuality;
+            }
+        }
+
+        public static void SetQuality(PictureQuality quality)
+        {
+            if (!Enum.IsDefined(typeof(PictureQuality), quality)) quality = DefaultQuality;
+            if (Quality == quality) return;
+            store.SetInt(QualityKey, (int)quality);
+            Commit();
+        }
+
+        /// <summary>Whether the game fills the screen (kept by Unity between sessions).</summary>
+        public static bool FullScreen => Picture.IsFullScreen();
+
+        public static void SetFullScreen(bool full)
+        {
+            if (FullScreen == full) return;
+            Picture.MakeFullScreen(full);
+            Changed?.Invoke();
+        }
+
         /// <summary>The mission the next flight flies.</summary>
         public static MissionChoice Mission
         {
@@ -206,7 +236,9 @@ namespace FlyZone.Core
             store.SetInt(WindKey, (int)DefaultWind);
             store.SetFloat(VolumeKey, DefaultVolume);
             store.SetFloat(SensitivityKey, DefaultSensitivity);
+            store.SetInt(QualityKey, (int)DefaultQuality);
             store.DeleteKey(AltitudeHoldKey);
+            SetFullScreen(true);
             Commit();
         }
 
@@ -218,11 +250,15 @@ namespace FlyZone.Core
         static void Commit()
         {
             store.Save();
-            ApplyVolume();
+            Apply();
             Changed?.Invoke();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void ApplyVolume() => AudioListener.volume = Volume;
+        static void Apply()
+        {
+            AudioListener.volume = Volume;
+            Picture.Apply(Quality);
+        }
     }
 }

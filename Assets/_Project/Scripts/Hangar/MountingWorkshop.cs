@@ -439,6 +439,7 @@ namespace FlyZone.Hangar.Cameras
 
         void Update()
         {
+            if (!Core.Menus.GameHasInput) return;
             var keys = Keyboard.current;
             if (!Active)
             {

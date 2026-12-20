@@ -2,7 +2,7 @@
     position: absolute;
     top: 20px;
     left: 20px;
-    width: 500px;
+    width: 530px;
     padding: 12px 16px;
     background-color: rgba(12, 29, 43, 0.72);
     border-radius: 14px;

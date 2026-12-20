@@ -13,6 +13,7 @@ namespace FlyZone.UI
         const long AskForMs = 4000;
 
         readonly Button button;
+        readonly TextElement label;
         IVisualElementScheduledItem forget;
 
         /// <summary>True while the next click leaves the game.</summary>
@@ -20,9 +21,11 @@ namespace FlyZone.UI
 
         public static string Text(bool asking) => asking ? Loc.T("Click again to quit") : Loc.T("Quit game");
 
-        public QuitButton(Button target)
+        /// <param name="words">Where the text goes when the button is more than its text.</param>
+        public QuitButton(Button target, TextElement words = null)
         {
             button = target;
+            label = words ?? target;
             button.focusable = false; // Space and Enter belong to the game
             button.clicked += Click;
             Redraw();
@@ -58,7 +61,7 @@ namespace FlyZone.UI
 
         public void Redraw()
         {
-            button.text = Text(Asking);
+            label.text = Text(Asking);
             button.EnableInClassList("is-asking", Asking);
         }
     }

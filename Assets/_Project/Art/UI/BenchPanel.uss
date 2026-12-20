@@ -215,11 +215,19 @@
 }
 
 /* Leaving the game is offered in the overview only, away from the bench's own buttons. */
-#bench-panel #quit {
+#bench-panel #menus {
     display: none;
-    align-self: flex-start;
-    margin: 12px 0 0;
-    padding: 6px 12px;
+    align-items: flex-start;
+    margin-top: 12px;
+}
+
+#bench-panel.is-compact #menus {
+    display: flex;
+}
+
+#bench-panel #menus Button {
+    margin: 0 0 6px;
+    padding: 7px 12px;
     border-width: 0;
     border-radius: 8px;
     background-color: #1c3446;
@@ -228,17 +236,8 @@
     font-size: 17px;
 }
 
-#bench-panel.is-compact #quit {
-    display: flex;
-}
-
-#bench-panel #quit:hover {
+#bench-panel #menus Button:hover {
     background-color: #28506a;
-}
-
-#bench-panel #quit.is-asking {
-    background-color: #8a2f2a;
-    color: #ffffff;
 }
 
 /* The way through the build: the part to fetch next, or practice once nothing is missing. */
@@ -275,5 +274,10 @@
 
 /* While a part is mounted the bench needs the room. */
 #bench-panel.is-working {
+    display: none;
+}
+
+/* Nothing of the garage's panel behind the start screen. */
+.start-open #bench-panel {
     display: none;
 }
