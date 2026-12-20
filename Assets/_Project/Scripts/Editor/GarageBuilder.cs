@@ -48,8 +48,8 @@ namespace FlyZone.EditorTools
         {
             var root = new GameObject("Garage").transform;
             var floor = Patterned("GarageFloor", new Color(.42f, .44f, .46f), .5f, 2.4f, 1024, SurfaceTextures.Concrete, .002f);
-            var blocks = Patterned("GarageBlocks", new Color(.82f, .8f, .74f), .25f, .8f, 512, GarageTextures.Blocks, .012f);
-            var lower = Patterned("GarageBlocksLower", new Color(.2f, .36f, .42f), .4f, .8f, 512, GarageTextures.Blocks, .012f);
+            var blocks = Patterned("GarageBlocks", new Color(.74f, .76f, .76f), .25f, .8f, 512, GarageTextures.Blocks, .007f);
+            var lower = Patterned("GarageBlocksLower", new Color(.2f, .36f, .42f), .4f, .8f, 512, GarageTextures.Blocks, .007f);
             var ceiling = Surface("GarageCeiling", new Color(.5f, .48f, .45f), .1f);
             var beam = Surface("GarageBeam", new Color(.4f, .27f, .16f), .2f);
             var trim = Surface("GarageTrim", new Color(.93f, .62f, .12f), .4f);
@@ -84,8 +84,8 @@ namespace FlyZone.EditorTools
                 light.transform.SetParent(root, false);
                 light.transform.localPosition = new Vector3(x, height - .5f, -.35f);
                 light.type = LightType.Point;
-                light.color = new Color(1, .96f, .9f);
-                light.intensity = 1.7f;
+                light.color = new Color(1, .97f, .93f);
+                light.intensity = 2.1f;
                 light.range = 5;
             }
             Door(root, midZ);

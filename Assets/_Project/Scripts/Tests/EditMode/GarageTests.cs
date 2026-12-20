@@ -50,6 +50,15 @@ namespace FlyZone.Tests.EditMode
             Assert.Greater(flanges[1].bounds.min.x, GarageBuilder.ShelfLeft + GarageBuilder.ShelfWidth);
         }
 
+        [Test]
+        public void PaintedMortarIsRecessedWithSubtleContrast()
+        {
+            var map = GarageTextures.Blocks(256);
+            int seam = map.Index(0, 32), face = map.Index(64, 32);
+            Assert.Less(map.Height[seam], map.Height[face]);
+            Assert.That(map.Albedo[face].r - map.Albedo[seam].r, Is.InRange(.01f, .18f));
+        }
+
         static Bounds Box(ShelfPart part) => HangarPartModels.WorldBounds(part.Model);
 
         [Test]

@@ -34,10 +34,12 @@ namespace FlyZone.EditorTools
             int r = (int)row;
             float x = Mathf.Repeat(u * 2 + (r % 2) * .5f, 1), y = row - r;
             float edge = Mathf.Min(Mathf.Min(x, 1 - x) * .4f, Mathf.Min(y, 1 - y) * .2f); // metres
-            float joint = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.003f, .009f, edge));
+            // Slight variation in the painted mortar edge, continuous across tiles.
+            float wear = .002f * (SurfaceTextures.Fbm(u, v, 36, 3, 83) - .5f);
+            float joint = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.002f, .008f, edge + wear));
             float grain = SurfaceTextures.Fbm(u, v, 60, 3, 81), stain = SurfaceTextures.Fbm(u, v, 3, 3, 82);
-            float shade = Mathf.Lerp(.9f, 1, stain) * Mathf.Lerp(.93f, 1.02f, grain) * (1 - .2f * joint);
-            return (new Color(shade, shade, shade), .75f + .2f * grain - .6f * joint);
+            float shade = Mathf.Lerp(.9f, 1, stain) * Mathf.Lerp(.93f, 1.02f, grain) * (1 - .11f * joint);
+            return (new Color(shade, shade, shade), .75f + .16f * grain - .45f * joint);
         });
 
         /// <summary>Hardboard with a hole every 25 mm: a tile 0.1 m square.</summary>

@@ -77,10 +77,10 @@ namespace FlyZone.EditorTools
             var key = new GameObject("Key").AddComponent<Light>();
             key.type = LightType.Directional;
             key.transform.rotation = Quaternion.Euler(40, 24, 0);
-            key.color = new Color(1, .95f, .87f);
-            key.intensity = .95f;
+            key.color = new Color(.93f, .97f, 1);
+            key.intensity = .86f;
             key.shadows = LightShadows.Soft;
-            key.shadowStrength = .7f;
+            key.shadowStrength = .58f;
             RenderSettings.sun = key; // stays the main light when the bench headlamp is brighter
 
             var rim = new GameObject("Rim").AddComponent<Light>();
