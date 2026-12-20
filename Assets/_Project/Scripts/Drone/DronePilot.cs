@@ -147,8 +147,8 @@ namespace FlyZone.Drone
             {
                 float climb = AltitudeHoldInput.Climb(input.UsingKeyboardThrottle, input.ThrottleKeys, input.Throttle,
                     quad.Config.AltHoldStickDeadband);
-                throttle = altitudeHold.Step(climb, quad.AltitudeAgl, body.linearVelocity.y,
-                    Vector3.Dot(transform.up, Vector3.up), Time.fixedDeltaTime, quad.Config);
+                throttle = altitudeHold.Step(climb, body.position.y, body.linearVelocity.y,
+                    Vector3.Dot(transform.up, Vector3.up), Time.fixedDeltaTime, quad.Config, quad.AltitudeAgl);
             }
             else
             {

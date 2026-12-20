@@ -12,6 +12,9 @@ namespace FlyZone.Drone
     {
         // How far ahead the height target is set when the pilot lets go while still climbing or sinking (s).
         const float LatchLeadSeconds = 0.3f;
+        // Close to the ground the descent slows down for a soft touchdown: this fast at the ground (m/s) and this much
+        // faster per metre above it.
+        const float TouchdownSpeed = 0.5f, TouchdownGain = 0.5f;
         // Throttle is corrected for tilt only down to this cosine (about 60°), so a hard bank cannot ask for full power.
         const float MinTiltCosine = 0.5f;
 
@@ -28,11 +31,13 @@ namespace FlyZone.Drone
         }
 
         /// <param name="climb">Climb command in [-1, 1]: up, down, or 0 to hold.</param>
-        /// <param name="altitude">Height above ground (m).</param>
+        /// <param name="altitude">Height (m) above a fixed level, as a barometer gives it: not above whatever is below.</param>
         /// <param name="verticalSpeed">Upward speed (m/s).</param>
         /// <param name="tiltCosine">Cosine of the tilt from level (1 when level).</param>
+        /// <param name="clearance">Height above what is below the drone (m); slows the descent near the ground.</param>
         /// <returns>Throttle in [0, 1].</returns>
-        public float Step(float climb, float altitude, float verticalSpeed, float tiltCosine, float dt, DroneConfig config)
+        public float Step(float climb, float altitude, float verticalSpeed, float tiltCosine, float dt, DroneConfig config,
+            float clearance = float.PositiveInfinity)
         {
             if (!(dt > 0f)) return Mathf.Clamp01(config.HoverThrottle);
             climb = float.IsFinite(climb) ? Mathf.Clamp(climb, -1f, 1f) : 0f;
@@ -41,7 +46,7 @@ namespace FlyZone.Drone
             if (climb != 0f)
             {
                 target = null;
-                targetSpeed = climb > 0f ? climb * config.AltHoldMaxClimbRate : climb * config.AltHoldMaxDescentRate;
+                targetSpeed = climb > 0f ? climb * config.AltHoldMaxClimbRate : climb * Mathf.Min(config.AltHoldMaxDescentRate, TouchdownSpeed + TouchdownGain * Mathf.Max(0f, clearance));
             }
             else
             {

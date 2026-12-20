@@ -15,15 +15,14 @@ namespace FlyZone.Drone
             ccw /= scale;
             cw /= scale;
 
-            // A collective shift can fit both pairs iff their centers are separated
-            // by at most 1 minus both half-spans. Keep as much yaw as that allows.
+            // Staying level comes first: the collective moves just enough for both pairs to tilt.
             float a = Mathf.Abs(ccw);
             float b = Mathf.Abs(cw);
-            float yawLimit = (1f - a - b) / 2f;
-            yaw = Mathf.Clamp(yaw, -yawLimit, yawLimit);
-            float low = Mathf.Max(a - yaw, b + yaw);
-            float high = 1f - Mathf.Max(a + yaw, b - yaw);
-            float collective = Mathf.Clamp(throttle, low, high);
+            float tilt = Mathf.Max(a, b);
+            float collective = Mathf.Clamp(throttle, tilt, 1f - tilt);
+            // Yaw only moves thrust from one pair to the other, as far as the motors have room. It never moves the
+            // collective: otherwise turning would lift a light drone and drop a heavy one (#137).
+            yaw = Mathf.Clamp(yaw, Mathf.Max(a - collective, collective + b - 1f), Mathf.Min(1f - collective - a, collective - b));
 
             var motors = Vector4.zero;
             motors[QuadForceModel.FrontRightCcw] = Mathf.Clamp01(collective + yaw + ccw);

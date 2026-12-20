@@ -38,8 +38,8 @@ namespace FlyZone.Drone
         public const float DefaultLandedMaxSpeedMps = 0.3f; // TODO(human): tune
         public const float DefaultLandedSettleSeconds = 0.5f; // TODO(human): tune
         public const bool DefaultAltHoldOn = true; // TODO(human): decide (assist on for beginners)
-        public const float DefaultAltHoldMaxClimbRateMps = 1.5f; // TODO(human): tune
-        public const float DefaultAltHoldMaxDescentRateMps = 1.0f; // TODO(human): tune
+        public const float DefaultAltHoldMaxClimbRateMps = 3.5f; // TODO(human): tune
+        public const float DefaultAltHoldMaxDescentRateMps = 2.0f; // TODO(human): tune
         public const float DefaultAltHoldAltitudeGain = 1.2f; // TODO(human): tune
         public const float DefaultAltHoldMaxAccelMps2 = 6f; // TODO(human): tune
         public const float DefaultAltHoldStickDeadband = 0.1f; // TODO(human): tune

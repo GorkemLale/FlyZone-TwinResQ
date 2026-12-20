@@ -91,7 +91,7 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(config.AltHoldMaxClimbRate, sim.Speed, .15f, "climbs at the climb rate");
             float letGo = sim.Altitude;
             sim.Run(4f, 0f);
-            Assert.AreEqual(letGo, sim.Altitude, .6f, "settles close to where the key was released");
+            Assert.AreEqual(letGo, sim.Altitude, 1.2f, "settles close to where the key was released");
             Assert.AreEqual(0f, sim.Speed, .05f);
 
             sim.Run(1.5f, -1f);
@@ -99,6 +99,17 @@ namespace FlyZone.Tests.EditMode
             sim.Run(10f, -1f);
             Assert.AreEqual(Rest, sim.Altitude, 1e-4f, "reaches the ground");
             Assert.Less(sim.Throttle, config.HoverThrottle, "and stays down while S is held");
+        }
+
+        [Test]
+        public void NearTheGroundItComesDownSlowly()
+        {
+            var config = Config();
+            float Throttle(float clearance) => new AltitudeHold().Step(-1f, 20f, 0f, 1f, Dt, config, clearance);
+            Assert.AreEqual(new AltitudeHold().Step(-1f, 20f, 0f, 1f, Dt, config), Throttle(10f), "full descent rate high up");
+            Assert.Greater(Throttle(.3f), Throttle(1.5f));
+            Assert.Greater(Throttle(1.5f), Throttle(10f));
+            Assert.Less(Throttle(0f), config.HoverThrottle, "but it does come down");
         }
 
         [Test]
