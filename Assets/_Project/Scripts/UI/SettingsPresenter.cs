@@ -31,7 +31,7 @@ namespace FlyZone.UI.Missions
         Label title, paused, altHoldLabel, acroLabel, windLabel, volumeLabel, sensitivityLabel, languageLabel;
         Toggle altHold, acro;
         Slider volume, sensitivity;
-        Button windOff, windLight, windStrong, langTr, langEn, defaults, hangar, resume;
+        Button windOff, windLight, windStrong, langTr, langEn, langAr, defaults, hangar, resume;
         QuitButton quit;
 
         /// <summary>True while the menu is open and the game paused.</summary>
@@ -130,8 +130,9 @@ namespace FlyZone.UI.Missions
             windOff = Click("wind-off", () => GameSettings.SetWind(WindStrength.Off));
             windLight = Click("wind-light", () => GameSettings.SetWind(WindStrength.Light));
             windStrong = Click("wind-strong", () => GameSettings.SetWind(WindStrength.Strong));
-            langTr = Click("lang-tr", () => SetLanguage(Core.Text.Language.Turkish));
-            langEn = Click("lang-en", () => SetLanguage(Core.Text.Language.English));
+            langTr = Click("lang-tr", () => Loc.SetAndSave(Core.Text.Language.Turkish));
+            langEn = Click("lang-en", () => Loc.SetAndSave(Core.Text.Language.English));
+            langAr = Click("lang-ar", () => Loc.SetAndSave(Core.Text.Language.Arabic));
             defaults = Click("set-defaults", GameSettings.ResetToDefaults);
             hangar = Click("set-hangar", () =>
             {
@@ -155,11 +156,6 @@ namespace FlyZone.UI.Missions
             var button = Bind<Button>(name);
             if (button != null) button.clicked += action;
             return button;
-        }
-
-        static void SetLanguage(Core.Text.Language language)
-        {
-            if (Loc.Current != language) Loc.ToggleAndSave();
         }
 
         void Redraw()
@@ -192,6 +188,7 @@ namespace FlyZone.UI.Missions
             Choice(windStrong, SettingsViewModel.WindChoice(WindStrength.Strong), wind == WindStrength.Strong);
             langTr.EnableInClassList("is-selected", Loc.Current == Core.Text.Language.Turkish);
             langEn.EnableInClassList("is-selected", Loc.Current == Core.Text.Language.English);
+            langAr.EnableInClassList("is-selected", Loc.Current == Core.Text.Language.Arabic);
         }
 
         static void Choice(Button button, string text, bool selected)

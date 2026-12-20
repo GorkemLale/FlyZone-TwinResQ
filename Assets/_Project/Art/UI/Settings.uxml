@@ -33,6 +33,7 @@
                 <ui:VisualElement class="settings-choices">
                     <ui:Button name="lang-tr" class="settings-choice" text="Türkçe" />
                     <ui:Button name="lang-en" class="settings-choice" text="English" />
+                    <ui:Button name="lang-ar" class="settings-choice" text="العربية" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="settings-actions">

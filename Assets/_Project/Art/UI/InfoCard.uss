@@ -73,4 +73,7 @@
     margin-top: 20px;
     color: #bbcedc;
     font-size: 21px;
+    /* It names the next language in its own script, so Arabic letters must join here too. */
+    -unity-text-generator: advanced;
+    white-space: pre-wrap;
 }

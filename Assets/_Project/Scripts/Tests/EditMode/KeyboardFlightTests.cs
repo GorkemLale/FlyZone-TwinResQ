@@ -1,3 +1,4 @@
+using System.Linq;
 using FlyZone.Drone.Input;
 using NUnit.Framework;
 using UnityEngine;
@@ -245,7 +246,7 @@ namespace FlyZone.Tests.EditMode
             Assert.That(flying, Does.Not.Contain("Press Space"));
 
             Assert.That(FlyZone.Drone.FlightHelpText.Status(true, 0.5f, true, float.NaN, 0.05f), Does.Not.Contain("Height"));
-            Assert.That(FlyZone.Drone.FlightHelpText.Controls, Does.Contain("Space").And.Contain("W / S").And.Contain("Arrows"));
+            Assert.That(FlyZone.Core.Text.KeyList.Flight.Select(r => r.keys), Does.Contain("Space").And.Contain("W / S").And.Contain("Arrows"));
         }
     }
 }

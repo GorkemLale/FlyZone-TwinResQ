@@ -17,7 +17,7 @@ namespace FlyZone.UI.Missions
             Loc.F("Arrow key strength {0}%", Mathf.RoundToInt(Mathf.Clamp01(sensitivity) * 100f));
         public static string Language => Loc.T("Language");
         public static string Defaults => Loc.T("Defaults");
-        public static string Hangar => Loc.T("Back to the hangar");
+        public static string Hangar => Loc.T("Back to the workshop");
         public static string Resume => Loc.T("Resume");
 
         public static string WindChoice(WindStrength wind) => wind switch

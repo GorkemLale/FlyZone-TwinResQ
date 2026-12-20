@@ -413,6 +413,8 @@ namespace FlyZone.EditorTools
             var english = Picture("ShelfSignsEn", () => Painted(Language.English, slots));
             var turkish = Picture("ShelfSignsTr", () => Painted(Language.Turkish, slots));
 
+            var arabic = GameTextBuilder.SignSheet(root, slots, GarageTextures.SignColumns, GarageTextures.SignRows);
+
             var items = new Dictionary<string, Item[]>();
             int tag = 0;
             foreach (var p in parts)
@@ -515,7 +517,7 @@ namespace FlyZone.EditorTools
             }
             Stand("frame", MinMax(new Vector3(left, bottom, WallZ - .03f), new Vector3(left + wide, level + .05f, WallZ)), level + .05f, false);
 
-            root.gameObject.AddComponent<WorkshopSign>().Configure(signs, english, turkish);
+            root.gameObject.AddComponent<WorkshopSign>().Configure(signs, english, turkish, arabic);
             root.gameObject.AddComponent<PartsWall>().Configure(bench, parts.SelectMany(p => items[p.data.slot].Select(i => i.Part)).ToArray());
             return (stands, places);
         }

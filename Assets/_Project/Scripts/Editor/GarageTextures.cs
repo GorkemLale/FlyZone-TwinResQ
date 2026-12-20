@@ -1,5 +1,5 @@
 using System.Linq;
-using FlyZone.UI.Hangar;
+using FlyZone.UI;
 using FlyZone.Core.Text;
 using UnityEngine;
 
@@ -65,7 +65,7 @@ namespace FlyZone.EditorTools
             new Rect(i % columns / (float)columns, (rows - 1 - i / columns) / (float)rows, 1f / columns, 1f / rows);
 
         /// <summary>What a shelf's sign says, in the language that is set.</summary>
-        internal static string SignText(string slot) => Loc.Upper(BenchPanelViewModel.SlotLabel(slot).Replace("×4", "").Trim());
+        internal static string SignText(string slot) => GarageSigns.Text(slot);
 
         /// <summary>The shelves' signs on one sheet, in the language that is set: white on dark blue enamel.</summary>
         internal static PartCanvas Signs(string[] slots)

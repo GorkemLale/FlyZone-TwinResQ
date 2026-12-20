@@ -14,7 +14,7 @@ namespace FlyZone.UI.Missions
     /// <summary>Pure text for the mission HUD, so the wording is covered by EditMode tests.</summary>
     public static class MissionHudViewModel
     {
-        public static string RetryHint => Loc.T("R  Fly again        H  Back to the hangar") + "        " + Loc.SwitchHint;
+        public static string RetryHint => Loc.T("R  Fly again        H  Back to the workshop") + "        " + Loc.SwitchHint;
 
         public static string Title(MissionDefinition definition) => Loc.Upper(Loc.T(definition.DisplayName));
 
@@ -40,7 +40,7 @@ namespace FlyZone.UI.Missions
         /// <param name="found">People found so far, shown while the search is on.</param>
         public static string RowText(ObjectiveDefinition objective, ObjectiveRowState state, int found = 0)
         {
-            string mark = state == ObjectiveRowState.Done ? "✓" : state == ObjectiveRowState.Current ? "▶" : "•";
+            string mark = state == ObjectiveRowState.Done ? "✓" : state == ObjectiveRowState.Current ? (Loc.RightToLeft ? "◀" : "►") : "•";
             string count = objective.Kind == ObjectiveKind.FindPeople && state == ObjectiveRowState.Current ? $"  ({found}/{objective.Count})" : "";
             return $"{mark}  {ObjectiveText(objective)}{count}";
         }

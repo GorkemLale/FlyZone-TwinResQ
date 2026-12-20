@@ -15,7 +15,7 @@ using UnityEngine;
 
 namespace FlyZone.Tests.EditMode
 {
-    // Issue #79: the game speaks Turkish by default and English on L; English stays exactly as it was.
+    // Issues #79 and #145: the game speaks Turkish by default; L goes on to Arabic and English. English stays exactly as it was.
     public sealed class LocTests
     {
         Catalog catalog;
@@ -49,7 +49,7 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
-        public void SwitchingLanguageTellsThePanelsAndTheHintNamesTheOtherLanguage()
+        public void SwitchingLanguageTellsThePanelsAndTheHintTheHintNamesTheNextLanguage()
         {
             int changes = 0;
             void Count() => changes++;
@@ -59,9 +59,14 @@ namespace FlyZone.Tests.EditMode
                 Assert.AreEqual("L  Türkçe", Loc.SwitchHint);
                 Loc.Toggle();
                 Assert.AreEqual(Language.Turkish, Loc.Current);
-                Assert.AreEqual("L  English", Loc.SwitchHint);
+                Assert.AreEqual("L  العربية", Loc.SwitchHint);
                 Loc.Set(Language.Turkish);
                 Assert.AreEqual(1, changes, "setting the same language again changes nothing");
+                Loc.Toggle();
+                Assert.AreEqual(Language.Arabic, Loc.Current);
+                Assert.AreEqual("\u2068L  English\u2069", Loc.SwitchHint);
+                Loc.Toggle();
+                Assert.AreEqual(Language.English, Loc.Current, "round to the first");
             }
             finally
             {
@@ -74,14 +79,46 @@ namespace FlyZone.Tests.EditMode
         {
             var placeholder = new Regex(@"\{(\d+)(?::[^}]*)?\}");
             string Signature(string s) => string.Join(",", placeholder.Matches(s).Cast<Match>().Select(m => m.Groups[1].Value).Distinct().OrderBy(x => x));
-            foreach (var pair in Turkish.Strings)
+            foreach (var pair in Turkish.Strings.Concat(Arabic.Strings))
             {
                 Assert.AreEqual(Signature(pair.Key), Signature(pair.Value), pair.Key);
                 Assert.IsNotEmpty(pair.Value, pair.Key);
             }
         }
 
-        // Every English literal handed to Loc.T or Loc.F in the game code has a Turkish entry.
+        [Test]
+        public void ArabicKeepsTheDigitsAndShieldsNumbersAndNames()
+        {
+            Loc.Set(Language.Arabic);
+            Assert.IsTrue(Loc.RightToLeft);
+            Assert.AreEqual("3.75", Loc.Number(3.754, "F2"));
+            StringAssert.Contains("\u20683.75\u2069", Loc.F("{0:F2} kg", 3.754), "a number keeps its own direction");
+            Assert.AreEqual("\u2068−0.04 kg\u2069", Loc.Isolate("−0.04 kg"));
+            Loc.Set(Language.Turkish);
+            Assert.IsFalse(Loc.RightToLeft);
+            Assert.AreEqual("−0.04 kg", Loc.Isolate("−0.04 kg"));
+        }
+
+        [Test]
+        public void TheSavedLanguageIsReadBackAndTheGameStartsInTurkish()
+        {
+            foreach (Language language in System.Enum.GetValues(typeof(Language)))
+                Assert.AreEqual(language, Loc.Parse(language.ToString()));
+            Assert.AreEqual(Language.Turkish, Loc.Parse(""));
+            Assert.AreEqual(Language.Turkish, Loc.Parse("Klingon"));
+            Assert.AreEqual(Language.Turkish, Loc.Parse("7"));
+        }
+
+        [Test]
+        public void ArabicSaysEverythingTurkishSays()
+        {
+            CollectionAssert.AreEquivalent(Turkish.Strings.Keys, Arabic.Strings.Keys);
+            var arabicLetter = new Regex(@"\p{IsArabic}");
+            foreach (var pair in Arabic.Strings.Where(p => p.Key.Length > 14))
+                Assert.IsTrue(arabicLetter.IsMatch(pair.Value), pair.Key);
+        }
+
+        // Every English literal handed to Loc.T or Loc.F in the game code has a Turkish entry (and so an Arabic one).
         [Test]
         public void EveryTextTheCodeTranslatesHasATurkishEntry()
         {
@@ -107,11 +144,11 @@ namespace FlyZone.Tests.EditMode
                 Assert.AreEqual(f.Message, BenchPanelViewModel.Message(f));
         }
 
-        // Everything a player can see, in Turkish, with nothing left untranslated.
+        // Everything a player can see, in the other languages, with nothing left untranslated.
         [Test]
-        public void ASweepOverEveryScreenFindsNothingUntranslatedInTurkish()
+        public void ASweepOverEveryScreenFindsNothingUntranslated([Values(Language.Turkish, Language.Arabic)] Language language)
         {
-            Loc.Set(Language.Turkish);
+            Loc.Set(language);
             var shown = new List<string>();
 
             // Bench panel.
@@ -178,7 +215,7 @@ namespace FlyZone.Tests.EditMode
             shown.AddRange(MissionTexts());
 
             // Flight help.
-            shown.Add(FlightHelpText.Controls);
+            shown.AddRange(KeyList.Flight.Append(KeyList.Gamepad).SelectMany(r => new[] { r.keys, r.meaning }));
             shown.Add(FlightHelpText.Status(false, .5f, true, .2f, .05f));
             shown.Add(FlightHelpText.Status(false, 0f, false, float.NaN, .05f, 1.2f));
             shown.Add(FlightHelpText.Status(true, .6f, false, 1.5f, .05f));
@@ -224,7 +261,7 @@ namespace FlyZone.Tests.EditMode
             shown.Add(PreflightViewModel.Body(PreflightStep.Battery));
 
             Assert.IsEmpty(Loc.Missing, "untranslated: " + string.Join(" | ", Loc.Missing));
-            Assert.That(string.Join("\n", shown), Does.Contain("Şasi").And.Contain("Uçmaya hazır").And.Contain("%30"));
+            if (language == Language.Turkish) Assert.That(string.Join("\n", shown), Does.Contain("Şasi").And.Contain("Uçmaya hazır").And.Contain("%30"));
         }
 
         IEnumerable<string> SearchTexts()

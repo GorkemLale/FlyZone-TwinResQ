@@ -380,6 +380,7 @@ namespace FlyZone.Tests.EditMode
                 GameplaySceneBuilder.WindsockName,
                 GameplaySceneBuilder.SettingsObjectName,
                 GameplaySceneBuilder.StickHudObjectName,
+                GameplaySceneBuilder.FlightHelpObjectName,
                 GameplaySceneBuilder.SearchHudObjectName,
             }));
 
@@ -390,6 +391,11 @@ namespace FlyZone.Tests.EditMode
             Assert.That(droneGo.GetComponent<FlyZone.Drone.DronePilot>(), Is.Not.Null);
             Assert.That(PrefabUtility.GetCorrespondingObjectFromSource(droneGo), Is.Not.Null, "The drone must be a prefab instance.");
             Assert.That(droneGo.transform.position, Is.EqualTo(TrainingFieldLayout.DroneSpawnPosition));
+
+            Assert.That(new SerializedObject(droneGo.GetComponent<FlyZone.Drone.FlightHelpOverlay>()).FindProperty("document").objectReferenceValue,
+                Is.EqualTo(FindRoot(reopened, GameplaySceneBuilder.FlightHelpObjectName).GetComponent<UnityEngine.UIElements.UIDocument>()),
+                "the drone in the scene fills the help panel");
+            Assert.That(FindRoot(reopened, "HUD").GetComponent<FlyZone.UI.PanelLanguage>(), Is.Not.Null, "the flight panels turn for Arabic");
 
             GameObject rigGo = FindRoot(reopened, "CameraRig");
             var rig = rigGo.GetComponent<FlyZone.Drone.DroneCameraRig>();

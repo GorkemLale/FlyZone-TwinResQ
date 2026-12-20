@@ -127,7 +127,7 @@ namespace FlyZone.Core.Text
             ["Uses laser pulses to measure distances and map surroundings."] = "Lazer atımlarıyla mesafe ölçer ve çevrenin haritasını çıkarır.",
             ["Training flight 1"] = "Eğitim uçuşu 1",
             ["Training flight"] = "Eğitim uçuşu",
-            ["R  Fly again        H  Back to the hangar"] = "R  Tekrar uç        H  Hangara dön",
+            ["R  Fly again        H  Back to the workshop"] = "R  Tekrar uç        H  Atölyeye dön",
             // Search and rescue.
             ["Search and rescue"] = "Arama kurtarma",
             ["Mission: {0}   (N)"] = "Görev: {0}   (N)",
@@ -171,7 +171,6 @@ namespace FlyZone.Core.Text
             ["No score this time"] = "Bu sefer puan yok",
             ["Try again: every objective counts."] = "Tekrar dene: her hedef puan getirir.",
             ["Time {0}   ·   Gates {1}/{2}   ·   Landed {3:0.00} m from the centre"] = "Süre {0}   ·   Kapılar {1}/{2}   ·   Merkezden {3:0.00} m uzağa indin",
-            ["KEYBOARD\nSpace   arm / disarm (throttle at 0)\nW / S   climb / descend (throttle without G)\nG       altitude hold on / off\nM       flight mode (angle / acro)\nA / D   turn left / right\nArrows  fly forward, back, left, right\nC       camera (chase / FPV)\nR       back to the pad\nH       back to the hangar\nEsc     settings / pause\nF1      hide this panel\n\nGAMEPAD  Start arm, left stick throttle/turn,\n         right stick fly, Y camera, Select reset"] = "KLAVYE\nBoşluk  motorları çalıştır / durdur (gaz 0'dayken)\nW / S   yüksel / alçal (G kapalıyken gaz)\nG       yükseklik sabitleme aç / kapat\nM       uçuş modu (açı / akro)\nA / D   sola / sağa dön\nOklar   ileri, geri, sola, sağa uç\nC       kamera (takip / FPV)\nR       piste geri dön\nH       hangara dön\nEsc     ayarlar / duraklat\nF1      bu paneli gizle\n\nGAMEPAD  Start motorlar, sol çubuk gaz/dönüş,\n         sağ çubuk uçuş, Y kamera, Select sıfırla",
             // Pre-flight check.
             ["Finish the pre-flight check to arm."] = "Motorları çalıştırmak için önce uçuş öncesi kontrolü bitir.",
             ["PRE-FLIGHT CHECK"] = "UÇUŞ ÖNCESİ KONTROL",
@@ -204,7 +203,7 @@ namespace FlyZone.Core.Text
             ["Arrow key strength {0}%"] = "Ok tuşu gücü %{0}",
             ["Language"] = "Dil",
             ["Defaults"] = "Varsayılanlar",
-            ["Back to the hangar"] = "Hangara dön",
+            ["Back to the workshop"] = "Atölyeye dön",
             ["Resume"] = "Devam et",
             ["Quit game"] = "Oyundan çık",
             ["Click again to quit"] = "Çıkmak için bir daha tıkla",
@@ -326,6 +325,33 @@ namespace FlyZone.Core.Text
 
             // The garage (issue #143).
             ["Click a part on the shelf: it goes to the bench."] = "Raftaki bir parçaya tıkla: tezgâha gelir.",
+            // What the keys do.
+            ["Space"] = "Boşluk",
+            ["W / S"] = "W / S",
+            ["A / D"] = "A / D",
+            ["Arrows"] = "Oklar",
+            ["G"] = "G",
+            ["M"] = "M",
+            ["C"] = "C",
+            ["R"] = "R",
+            ["H"] = "H",
+            ["Esc"] = "Esc",
+            ["F1"] = "F1",
+            ["L"] = "L",
+            ["Gamepad"] = "Oyun kolu",
+            ["start / stop the motors (throttle at 0)"] = "motorları çalıştır / durdur (gaz 0'dayken)",
+            ["climb / descend (throttle without G)"] = "yüksel / alçal (G kapalıyken gaz)",
+            ["turn left / right"] = "sola / sağa dön",
+            ["fly forward, back, left, right"] = "ileri, geri, sola, sağa uç",
+            ["altitude hold on / off"] = "yükseklik sabitleme aç / kapat",
+            ["flight mode (angle / acro)"] = "uçuş modu (açı / akro)",
+            ["camera (chase / FPV)"] = "kamera (takip / FPV)",
+            ["back to the pad"] = "piste geri dön",
+            ["back to the workshop"] = "atölyeye dön",
+            ["settings / pause"] = "ayarlar / duraklat",
+            ["show / hide this list"] = "bu listeyi göster / gizle",
+            ["next language"] = "sonraki dil",
+            ["Start motors, left stick throttle and turn, right stick fly, Y camera, Select back to the pad"] = "Start motorlar, sol çubuk gaz ve dönüş, sağ çubuk uçuş, Y kamera, Select piste dönüş",
         };
     }
 }

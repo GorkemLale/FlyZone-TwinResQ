@@ -115,3 +115,8 @@
     background-color: #8a2f2a;
     color: #ffffff;
 }
+
+/* Joins the letters of "العربية" in every language. */
+#lang-ar {
+    -unity-text-generator: advanced;
+}

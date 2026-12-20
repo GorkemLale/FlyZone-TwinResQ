@@ -179,7 +179,7 @@ namespace FlyZone.Tests.EditMode
             StringAssert.Contains("Altitude hold ON (G)", FlightHelpText.Status(true, .6f, true, 1f, .05f, altitudeHold: true));
             StringAssert.Contains("Altitude hold OFF (G)", FlightHelpText.Status(true, .6f, true, 1f, .05f, altitudeHold: false));
             StringAssert.DoesNotContain("Altitude hold", FlightHelpText.Status(true, .6f, true, 1f, .05f));
-            StringAssert.Contains("G       altitude hold", FlightHelpText.Controls);
+            CollectionAssert.Contains(FlyZone.Core.Text.KeyList.Flight, ("G", "altitude hold on / off"));
         }
     }
 }

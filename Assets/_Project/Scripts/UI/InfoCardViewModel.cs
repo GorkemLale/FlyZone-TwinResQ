@@ -12,7 +12,7 @@ namespace FlyZone.UI.Hangar
             var label = Loc.T(spec.label);
             if (string.IsNullOrEmpty(spec.value) || spec.value == "TODO(human)")
                 return Loc.F("{0}: unknown", label);
-            return $"{label}: {Value(spec.value)} {Unit(spec.unit)}".TrimEnd();
+            return $"{label}: " + Loc.Isolate($"{Value(spec.value)} {Unit(spec.unit)}".TrimEnd());
         }
 
         // Catalog values are product data (PX4, DShot600, u-blox M10): only plain numbers change form.
@@ -52,7 +52,7 @@ namespace FlyZone.UI.Hangar
             if (System.Math.Abs(delta.value) < 0.5 * System.Math.Pow(10, -int.Parse(format.Substring(1)))) return "";
             var sign = delta.value > 0 ? "+" : "−";
             var number = Loc.Number(System.Math.Abs(delta.value), format);
-            return $"{Loc.T(label)} {sign}{number} {unit}";
+            return $"{Loc.T(label)} " + Loc.Isolate($"{sign}{number} {unit}");
         }
     }
 }

@@ -1,23 +1,30 @@
+using FlyZone.Core.Text;
 using FlyZone.Drone.Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
 
 namespace FlyZone.Drone
 {
     /// <summary>
-    /// Temporary IMGUI panel with the controls and live status (armed, throttle, height) so the drone can be
-    /// flown before the real HUD exists. Not uGUI; remove when the HUD issue lands. F1 toggles the control list.
+    /// The panel with the live status (motors, throttle, height) and the keys, top left in flight. F1 hides the keys.
+    /// It also listens for the keys that belong to no other part of the flight: L (language) and H (workshop).
     /// </summary>
     [RequireComponent(typeof(FlightInput), typeof(QuadBody))]
     public sealed class FlightHelpOverlay : MonoBehaviour
     {
-        [SerializeField, Tooltip("Show the control list on start (F1 toggles it in Play mode).")]
+        [SerializeField, Tooltip("Show the list of keys on start (F1 toggles it in Play mode).")]
         private bool showControls = true;
+        [SerializeField, Tooltip("The document with FlightHelp.uxml; without one only the keys work.")]
+        private UIDocument document;
 
         private FlightInput _input;
         private QuadBody _body;
         private DronePilot _pilot;
-        private GUIStyle _style;
+        private Label _status;
+        private VisualElement _keys;
+
+        public void Configure(UIDocument panel) => document = panel;
 
         private void Awake()
         {
@@ -26,55 +33,69 @@ namespace FlyZone.Drone
             _pilot = GetComponent<DronePilot>();
         }
 
+        private void OnEnable()
+        {
+            Loc.Changed += ShowKeys;
+            ShowKeys();
+        }
+
+        private void OnDisable() => Loc.Changed -= ShowKeys;
+
+        private void ShowKeys()
+        {
+            VisualElement root = document != null ? document.rootVisualElement : null;
+            _status = root?.Q<Label>("help-status");
+            _keys = root?.Q("help-keys");
+            if (_keys == null) return;
+            _keys.Clear();
+            foreach (var row in KeyList.Flight) _keys.Add(Row(row));
+            if (Gamepad.current != null)
+            {
+                VisualElement gamepad = Row(KeyList.Gamepad);
+                gamepad.AddToClassList("is-long");
+                _keys.Add(gamepad);
+            }
+            _keys.style.display = showControls ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private static VisualElement Row((string keys, string meaning) text)
+        {
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.AddToClassList("help-row");
+            row.Add(new Label(text.keys) { name = "key" });
+            row.Add(new Label(text.meaning) { name = "meaning" });
+            return row;
+        }
+
         private void Update()
         {
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.f1Key.wasPressedThisFrame)
             {
                 showControls = !showControls;
+                ShowKeys();
             }
 
             if (keyboard != null && keyboard.lKey.wasPressedThisFrame)
             {
-                FlyZone.Core.Text.Loc.ToggleAndSave();
+                Loc.ToggleAndSave();
             }
 
             if (keyboard != null && keyboard.hKey.wasPressedThisFrame)
             {
                 FlyZone.Core.CompanionScenes.ReturnToHangar();
             }
-        }
 
-        private void OnGUI()
-        {
-            if (_input == null)
-            {
-                return;
-            }
-
-            _style ??= new GUIStyle(GUI.skin.box)
-            {
-                alignment = TextAnchor.UpperLeft,
-                fontSize = 15,
-                richText = false,
-                padding = new RectOffset(12, 12, 10, 10),
-            };
-
+            // The document builds its panel anew when it is switched off and on.
+            if (document != null && (_status == null || _status.panel == null)) ShowKeys();
+            if (_status == null) return;
             float altitude = _body != null ? _body.AltitudeAgl : float.NaN;
             DroneConfig config = _body != null ? _body.Config : null;
             float hover = config != null ? DroneConfigMath.HoverThrottle(config.TotalMass, config.MotorMaxThrust) : 0f;
-            string text = FlightHelpText.Status(_input.Armed, _input.Throttle, _input.UsingKeyboardThrottle,
+            _status.text = FlightHelpText.Status(_input.Armed, _input.Throttle, _input.UsingKeyboardThrottle,
                 altitude, _input.ArmThrottleThreshold, hover, _input.ArmingLocked,
                 _body != null && _body.HasCrashed, _pilot != null ? _pilot.AltitudeHoldOn : (bool?)null,
                 _pilot != null && _pilot.Mode == FlightMode.Acro);
-            if (showControls)
-            {
-                text += "\n\n" + FlightHelpText.Controls;
-            }
-
-            var content = new GUIContent(text);
-            Vector2 size = _style.CalcSize(content);
-            GUI.Box(new Rect(12f, 12f, size.x, size.y), content, _style);
         }
     }
 }

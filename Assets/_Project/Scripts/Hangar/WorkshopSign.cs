@@ -4,15 +4,15 @@ using UnityEngine;
 
 namespace FlyZone.Hangar.Stands
 {
-    /// <summary>Painted signs in two languages: the same boards, with the other language's paint.</summary>
+    /// <summary>Signs in every language: the same boards, with that language's paint.</summary>
     public sealed class WorkshopSign : MonoBehaviour
     {
         [SerializeField] Renderer[] boards = Array.Empty<Renderer>();
-        [SerializeField] Material english, turkish;
+        [SerializeField] Material english, turkish, arabic;
 
-        public void Configure(Renderer[] signs, Material en, Material tr)
+        public void Configure(Renderer[] signs, Material en, Material tr, Material ar)
         {
-            (boards, english, turkish) = (signs, en, tr);
+            (boards, english, turkish, arabic) = (signs, en, tr, ar);
             Repaint();
         }
 
@@ -26,8 +26,9 @@ namespace FlyZone.Hangar.Stands
 
         internal void Repaint()
         {
+            var paint = Loc.Current switch { Language.Arabic => arabic, Language.Turkish => turkish, _ => english };
             foreach (var board in boards)
-                if (board) board.sharedMaterial = Loc.IsEnglish ? english : turkish;
+                if (board) board.sharedMaterial = paint;
         }
     }
 }

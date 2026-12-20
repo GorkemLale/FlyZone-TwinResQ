@@ -112,6 +112,7 @@ namespace FlyZone.EditorTools
             document.panelSettings = panel;
             document.visualTreeAsset = tree;
             document.gameObject.AddComponent<InfoCardPresenter>().Configure(controller, bench);
+            GameTextBuilder.SetUp(panel, document.gameObject);
 
             var panelDocument = new GameObject("Bench Panel").AddComponent<UIDocument>();
             panelDocument.panelSettings = panel;

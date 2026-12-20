@@ -4,29 +4,10 @@ using UnityEngine;
 
 namespace FlyZone.Drone
 {
-    /// <summary>Builds the text of the temporary flight help/status overlay, in the player's language (Loc).
-    /// Plain C#, so it is unit-tested.</summary>
+    /// <summary>Builds the status lines of the flight help panel, in the player's language (Loc).
+    /// Plain C#, so it is unit-tested. The keys under it come from <see cref="KeyList"/>.</summary>
     public static class FlightHelpText
     {
-        const string EnglishControls =
-            "KEYBOARD\n" +
-            "Space   arm / disarm (throttle at 0)\n" +
-            "W / S   climb / descend (throttle without G)\n" +
-            "G       altitude hold on / off\n" +
-            "M       flight mode (angle / acro)\n" +
-            "A / D   turn left / right\n" +
-            "Arrows  fly forward, back, left, right\n" +
-            "C       camera (chase / FPV)\n" +
-            "R       back to the pad\n" +
-            "H       back to the hangar\n" +
-            "Esc     settings / pause\n" +
-            "F1      hide this panel\n" +
-            "\n" +
-            "GAMEPAD  Start arm, left stick throttle/turn,\n" +
-            "         right stick fly, Y camera, Select reset";
-
-        public static string Controls => Loc.T(EnglishControls).Replace("\n\n", "\n" + Loc.SwitchHint.Replace("  ", "       ") + "\n\n");
-
         /// <summary>Status lines: armed state, throttle source and percent, altitude, and a hint when arming is blocked.</summary>
         /// <param name="hoverThrottle">Throttle fraction this drone needs to hover; 0 or less hides the number.</param>
         /// <param name="armingLocked">True while the pre-flight check holds the arm switch.</param>

@@ -160,7 +160,7 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
-        public void SignsAndLabelsCanBeWrittenInBothLanguages([Values] Language language)
+        public void SignsAndLabelsCanBePaintedInEnglishAndTurkish([Values(Language.English, Language.Turkish)] Language language)
         {
             Loc.Set(language);
             foreach (var part in parts)

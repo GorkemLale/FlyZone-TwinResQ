@@ -58,6 +58,7 @@ namespace FlyZone.EditorTools
             BuildPreflight(panel, drone, director);
             BuildSettings(panel, drone);
             BuildStickHud(panel, drone);
+            BuildFlightHelp(panel, drone);
             BuildSearchHud(panel, director);
             BuildWindsock(drone);
         }
@@ -142,10 +143,12 @@ namespace FlyZone.EditorTools
         const string HudUxmlPath = "Assets/_Project/Art/UI/MissionHud.uxml";
         const string PreflightUxmlPath = "Assets/_Project/Art/UI/Preflight.uxml";
         const string SettingsUxmlPath = "Assets/_Project/Art/UI/Settings.uxml";
+        const string FlightHelpUxmlPath = "Assets/_Project/Art/UI/FlightHelp.uxml";
         const string StickHudUxmlPath = "Assets/_Project/Art/UI/StickHud.uxml";
         const string SearchHudUxmlPath = "Assets/_Project/Art/UI/SearchHud.uxml";
         internal const string SearchHudObjectName = "SearchHud";
         internal const string StickHudObjectName = "StickHud";
+        internal const string FlightHelpObjectName = "FlightHelp";
         internal const string SettingsObjectName = "Settings";
         internal const string PreflightObjectName = "Preflight";
         const string ThemePath = "Assets/_Project/Art/UI/Hangar.tss";
@@ -220,6 +223,7 @@ namespace FlyZone.EditorTools
             document.panelSettings = panel;
             document.visualTreeAsset = tree;
             hud.AddComponent<MissionHudPresenter>().Configure(director);
+            GameTextBuilder.SetUp(panel, hud);
             return panel;
         }
 
@@ -262,6 +266,20 @@ namespace FlyZone.EditorTools
             document.panelSettings = panel;
             document.visualTreeAsset = tree;
             search.AddComponent<SearchHudPresenter>().Configure(director);
+        }
+
+        // The status and the keys, top left.
+        private static void BuildFlightHelp(PanelSettings panel, GameObject drone)
+        {
+            var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(FlightHelpUxmlPath);
+            if (!tree) throw new IOException($"Missing {FlightHelpUxmlPath}.");
+
+            var document = new GameObject(FlightHelpObjectName).AddComponent<UIDocument>();
+            document.panelSettings = panel;
+            document.visualTreeAsset = tree;
+            var help = drone.GetComponent<FlightHelpOverlay>();
+            help.Configure(document);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(help);
         }
 
         private static void BuildStickHud(PanelSettings panel, GameObject drone)

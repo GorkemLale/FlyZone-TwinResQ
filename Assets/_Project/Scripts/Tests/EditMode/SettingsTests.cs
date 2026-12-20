@@ -267,7 +267,7 @@ namespace FlyZone.Tests.EditMode
         [Test]
         public void TheHelpListsEscAndTheMenuHasItsTexts()
         {
-            StringAssert.Contains("Esc     settings / pause", FlightHelpText.Controls);
+            CollectionAssert.Contains(KeyList.Flight, ("Esc", "settings / pause"));
             Assert.AreEqual("SETTINGS", SettingsViewModel.Title);
             Assert.AreEqual("Sound 80%", SettingsViewModel.Volume(.8f));
             Assert.AreEqual("Arrow key strength 60%", SettingsViewModel.Sensitivity(.6f));
