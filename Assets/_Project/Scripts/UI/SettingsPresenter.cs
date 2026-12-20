@@ -32,6 +32,7 @@ namespace FlyZone.UI.Missions
         Toggle altHold, acro;
         Slider volume, sensitivity;
         Button windOff, windLight, windStrong, langTr, langEn, defaults, hangar, resume;
+        QuitButton quit;
 
         /// <summary>True while the menu is open and the game paused.</summary>
         public bool IsOpen { get; private set; }
@@ -83,6 +84,7 @@ namespace FlyZone.UI.Missions
             timeScaleBefore = now > 0f ? now : 1f;
             SetTimeScale(0f);
             if (arming != null) arming.ArmingPaused = true;
+            quit?.Reset();
             Redraw();
         }
 
@@ -137,6 +139,8 @@ namespace FlyZone.UI.Missions
                 CompanionScenes.ReturnToHangar();
             });
             resume = Click("set-resume", Close);
+            var leave = root.Q<Button>("set-quit");
+            if (leave != null) quit = new QuitButton(leave);
         }
 
         T Bind<T>(string name) where T : VisualElement
@@ -175,6 +179,7 @@ namespace FlyZone.UI.Missions
             defaults.text = SettingsViewModel.Defaults;
             hangar.text = SettingsViewModel.Hangar;
             resume.text = SettingsViewModel.Resume;
+            quit?.Redraw();
 
             altHold.SetValueWithoutNotify(GameSettings.AltitudeHoldOn);
             acro.SetValueWithoutNotify(GameSettings.AcroAllowed);

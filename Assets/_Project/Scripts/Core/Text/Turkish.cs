@@ -206,6 +206,8 @@ namespace FlyZone.Core.Text
             ["Defaults"] = "Varsayılanlar",
             ["Back to the hangar"] = "Hangara dön",
             ["Resume"] = "Devam et",
+            ["Quit game"] = "Oyundan çık",
+            ["Click again to quit"] = "Çıkmak için bir daha tıkla",
             ["Off"] = "Kapalı",
             ["Light"] = "Hafif",
             ["Strong"] = "Güçlü",

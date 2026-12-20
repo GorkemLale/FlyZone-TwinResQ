@@ -36,6 +36,8 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="settings-actions">
+                <ui:Button name="set-quit" class="settings-action" />
+                <ui:VisualElement class="settings-gap" />
                 <ui:Button name="set-defaults" class="settings-action" />
                 <ui:Button name="set-hangar" class="settings-action" />
                 <ui:Button name="set-resume" class="settings-action settings-primary" />

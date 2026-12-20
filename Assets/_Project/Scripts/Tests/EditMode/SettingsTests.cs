@@ -225,6 +225,45 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual("<Keyboard>/escape", SettingsPresenter.ToggleBinding);
         }
 
+        // Issue #132: a player has no Stop button.
+        [Test]
+        public void QuittingAsksFirst()
+        {
+            var before = GameExit.Leave;
+            int left = 0;
+            GameExit.Leave = () => left++;
+            try
+            {
+                var button = new Button();
+                var quit = new FlyZone.UI.QuitButton(button);
+                Assert.AreEqual("Quit game", button.text);
+                quit.Click();
+                Assert.AreEqual(0, left, "the first click only asks");
+                Assert.AreEqual("Click again to quit", button.text);
+                quit.Reset();
+                quit.Click();
+                Assert.AreEqual(0, left, "asks again once the question was dropped");
+                quit.Click();
+                Assert.AreEqual(1, left);
+                Assert.IsFalse(quit.Asking);
+                Assert.IsFalse(button.focusable, "Space and Enter belong to the game");
+            }
+            finally
+            {
+                GameExit.Leave = before;
+            }
+        }
+
+        [Test]
+        public void BothScreensHaveAQuitButton()
+        {
+            foreach (var screen in new[] { ("BenchPanel", "quit"), ("Settings", "set-quit") })
+            {
+                var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<VisualTreeAsset>($"Assets/_Project/Art/UI/{screen.Item1}.uxml");
+                Assert.IsNotNull(asset.CloneTree().Q<Button>(screen.Item2), screen.Item1);
+            }
+        }
+
         [Test]
         public void TheHelpListsEscAndTheMenuHasItsTexts()
         {

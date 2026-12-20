@@ -17,5 +17,6 @@
             <ui:VisualElement name="slots" />
         </ui:ScrollView>
         <ui:Label name="controls" />
+        <ui:Button name="quit" />
     </ui:VisualElement>
 </ui:UXML>

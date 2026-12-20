@@ -10,7 +10,7 @@
 }
 
 #settings {
-    width: 760px;
+    width: 800px;
     padding: 26px 32px 28px;
     background-color: rgba(12, 29, 43, 0.96);
     border-radius: 18px;
@@ -101,4 +101,17 @@
     color: #0c1d2b;
     background-color: #54e18a;
     -unity-font-style: bold;
+}
+
+.settings-gap {
+    flex-grow: 1;
+}
+
+#set-quit {
+    margin-left: 0;
+}
+
+#set-quit.is-asking {
+    background-color: #8a2f2a;
+    color: #ffffff;
 }

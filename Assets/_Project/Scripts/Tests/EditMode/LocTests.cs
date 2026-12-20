@@ -204,6 +204,8 @@ namespace FlyZone.Tests.EditMode
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Defaults);
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Hangar);
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Resume);
+            shown.Add(FlyZone.UI.QuitButton.Text(false));
+            shown.Add(FlyZone.UI.QuitButton.Text(true));
             foreach (FlyZone.Core.WindStrength wind in System.Enum.GetValues(typeof(FlyZone.Core.WindStrength)))
                 shown.Add(FlyZone.UI.Missions.SettingsViewModel.WindChoice(wind));
 

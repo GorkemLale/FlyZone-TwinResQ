@@ -209,3 +209,30 @@
     font-size: 16px;
     margin-bottom: 8px;
 }
+
+/* Leaving the game is offered in the overview only, away from the bench's own buttons. */
+#bench-panel #quit {
+    display: none;
+    align-self: flex-start;
+    margin: 12px 0 0;
+    padding: 6px 12px;
+    border-width: 0;
+    border-radius: 8px;
+    background-color: #1c3446;
+    background-image: none;
+    color: #bbcedc;
+    font-size: 17px;
+}
+
+#bench-panel.is-compact #quit {
+    display: flex;
+}
+
+#bench-panel #quit:hover {
+    background-color: #28506a;
+}
+
+#bench-panel #quit.is-asking {
+    background-color: #8a2f2a;
+    color: #ffffff;
+}

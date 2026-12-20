@@ -15,6 +15,7 @@ namespace FlyZone.UI.Hangar
         [SerializeField] AssemblyBench bench;
         [SerializeField] HangarCameraController controller;
         VisualElement panel;
+        QuitButton quit;
 
         public void Configure(AssemblyBench target, HangarCameraController cameras)
         {
@@ -27,6 +28,7 @@ namespace FlyZone.UI.Hangar
             panel = GetComponent<UIDocument>().rootVisualElement.Q("bench-panel");
             panel.Q<Button>("fly").clicked += Fly;
             panel.Q<Button>("mission").clicked += GameSettings.NextMission;
+            quit = new QuitButton(panel.Q<Button>("quit"));
             bench.Changed += Bind;
             controller.ViewChanged += OnView;
             Loc.Changed += Bind;
@@ -42,6 +44,7 @@ namespace FlyZone.UI.Hangar
         {
             panel.Q<Button>("fly").clicked -= Fly;
             panel.Q<Button>("mission").clicked -= GameSettings.NextMission;
+            quit.Detach();
             bench.Changed -= Bind;
             controller.ViewChanged -= OnView;
             Loc.Changed -= Bind;
@@ -108,6 +111,7 @@ namespace FlyZone.UI.Hangar
             // The overview needs the whole screen for the stands: show only the status line there.
             bool overview = part == null && !controller.AtBench;
             panel.EnableInClassList("is-compact", overview);
+            quit.Reset();
             panel.Q<Label>("controls").text = BenchPanelViewModel.Controls(overview);
             var slot = part != null ? part.data.slot : null;
             foreach (var row in panel.Query<Button>(className: "slot-row").ToList())

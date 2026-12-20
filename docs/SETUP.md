@@ -13,6 +13,18 @@ For the two developers (Ubuntu 24.04 or Windows). Rules for working in the repo 
 
 Agents: Claude Code (`claude`), Codex (`npm i -g @openai/codex`, then `codex login`), Antigravity (`agy login`). GitHub CLI: `gh auth login`.
 
+## Playing without Unity (Windows build)
+
+1. Close the editor and run `tools/build-player.sh` (on Windows from Git Bash), or use **FlyZone → Build → Player (Windows x64)** in the open editor. The first build compiles every shader for Windows and can take half an hour; later ones are much faster.
+2. The script leaves `Builds/FlyZone-TwinResQ-windows.zip` (needs `zip`; otherwise zip the folder `Builds/Windows` yourself, without its `…DoNotShip` folder). `Builds/` is not committed.
+3. On the Windows laptop: unpack the whole zip, then start `FlyZone-TwinResQ.exe`. The exe does not run without the files next to it.
+4. The game is not signed, so Windows may warn about an unknown publisher: **More info → Run anyway**.
+5. To leave: **Quit game** in the Hangar overview, or Esc → **Quit game** in flight.
+
+`tools/build-player.sh linux` makes the same game for Linux (`Builds/Linux/FlyZone-TwinResQ.x86_64`).
+
+If the game fails to start, its log is in `%USERPROFILE%\AppData\LocalLow\FlyZone\FlyZone TwinResQ\Player.log`.
+
 ## Web Drone Builder on Netlify (one-time, human)
 
 1. In Netlify: **Add new site → Import an existing project → GitHub →** `GorkemLale/FlyZone-TwinResQ`. Netlify reads `netlify.toml` (base `web/`); leave the build settings as detected.
