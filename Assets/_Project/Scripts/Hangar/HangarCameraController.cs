@@ -18,6 +18,12 @@ namespace FlyZone.Hangar.Cameras
 
         public event Action<PartDefinition> ViewChanged;
         public PartDefinition CurrentPart => state?.Stand is int index ? stands[index].Definition : null;
+        /// <summary>A part was clicked on its shelf.</summary>
+        public event Action<ShelfPart> PartPicked;
+        /// <summary>While true, clicks in the scene do nothing (a part is being mounted or carried).</summary>
+        public Func<bool> Busy { get; set; }
+        /// <summary>True where a panel covers the scene, for a screen position.</summary>
+        public Func<Vector2, bool> Covered { get; set; }
         public bool AtBench => state != null && state.Bench;
 
         HangarState state;
@@ -40,7 +46,9 @@ namespace FlyZone.Hangar.Cameras
             brain = GetComponent<CinemachineBrain>();
             brain.DefaultBlend = settings.blend;
             selection = GetComponent<StandSelection>();
-            selection.CanSelect = () => state.AcceptsInput(brain.IsBlending);
+            selection.CanSelect = () => state.AcceptsInput(brain.IsBlending) && (Busy == null || !Busy());
+            selection.Covered = at => Covered != null && Covered(at);
+            selection.PartPicked += OnPartPicked;
             selection.StandSelected += OnSelected;
             selection.BenchClicked += OnBenchClicked;
             selection.Select(null);
@@ -50,6 +58,8 @@ namespace FlyZone.Hangar.Cameras
         void OnDisable()
         {
             selection.CanSelect = null;
+            selection.Covered = null;
+            selection.PartPicked -= OnPartPicked;
             selection.StandSelected -= OnSelected;
             selection.BenchClicked -= OnBenchClicked;
         }
@@ -62,6 +72,11 @@ namespace FlyZone.Hangar.Cameras
             ApplyPriorities();
             selection.Select(stands[index]);
         }
+
+        void OnPartPicked(ShelfPart part) => PartPicked?.Invoke(part);
+
+        /// <summary>Back to the bench (B, a click on it, or a part that is carried there).</summary>
+        public void ShowBench() => OnBenchClicked();
 
         void OnBenchClicked()
         {

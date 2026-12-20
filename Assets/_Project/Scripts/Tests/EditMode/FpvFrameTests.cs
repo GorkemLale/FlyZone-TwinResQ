@@ -103,5 +103,32 @@ namespace FlyZone.Tests.EditMode
             Assert.Greater(fc.min.y, BenchFixture.Box(stack).Value.max.y - .5f, "the flight controller above the 4-in-1");
             Assert.Less(fc.max.y, FramePieces("TopPlate").Single().min.y, "and under the top plate");
         }
+
+        [Test]
+        public void TheReceiverLiesWhereNothingCoversIt([Values("radiomaster-rp1-v2", "frsky-r-xsr", "tbs-crossfire-nano-rx")] string receiver)
+        {
+            var created = new System.Collections.Generic.List<Object>();
+            try
+            {
+                var bench = BenchFixture.Create(created);
+                foreach (var (slot, id) in new[] { ("frame", "tbs-source-one-v5"), ("motor", "tmotor-velox-v2207-v3-kv1950"), ("esc", "speedybee-bls-50a-4in1"),
+                             ("flightController", "speedybee-f7-v3"), ("camera", "caddx-ratel-2"), ("receiver", receiver) })
+                    Assert.IsTrue(bench.Install(slot, id), id);
+                var board = BenchFixture.Box(bench.Mounts.First(m => m.slot == "receiver" && m.Shows)).Value;
+                foreach (var m in bench.Mounts.Where(m => m.Shows && (m.slot == "esc" || m.slot == "flightController" || m.slot == "camera")))
+                    foreach (var r in m.mount.GetComponentsInChildren<Renderer>())
+                    {
+                        var drone = m.mount.parent;
+                        var over = new Bounds(drone.InverseTransformPoint(r.bounds.center), r.bounds.size * 1000);
+                        bool covers = over.min.x < board.max.x && over.max.x > board.min.x && over.min.z < board.max.z && over.max.z > board.min.z;
+                        Assert.IsFalse(covers && !r.name.Contains("Cable") && !r.name.Contains("Wire") && !r.name.Contains("Lead"), $"{m.slot}: {r.name} {over} lies over the receiver {board}");
+                    }
+            }
+            finally
+            {
+                foreach (var o in created)
+                    if (o) Object.DestroyImmediate(o);
+            }
+        }
     }
 }

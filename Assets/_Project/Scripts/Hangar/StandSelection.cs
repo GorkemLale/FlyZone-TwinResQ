@@ -7,7 +7,8 @@ namespace FlyZone.Hangar.Stands
 {
     public interface IRaycastSource
     {
-        PartStand Hit(Ray ray);
+        /// <summary>The shelf under the pointer, and the part on it if the pointer is on one.</summary>
+        (PartStand stand, ShelfPart part) Hit(Ray ray);
     }
 
     [RequireComponent(typeof(Camera))]
@@ -15,32 +16,40 @@ namespace FlyZone.Hangar.Stands
     {
         sealed class PhysicsSource : IRaycastSource
         {
-            public PartStand Hit(Ray ray) => Physics.Raycast(ray, out var hit)
-                ? hit.collider.GetComponentInParent<PartStand>() : null;
+            public (PartStand, ShelfPart) Hit(Ray ray) => Physics.Raycast(ray, out var hit)
+                ? (hit.collider.GetComponentInParent<PartStand>(), hit.collider.GetComponentInParent<ShelfPart>()) : default;
         }
 
         public event Action<PartDefinition> StandSelected;
         /// <summary>The pointer pressed on the assembly bench (any collider under an AssemblyBench).</summary>
         public event Action BenchClicked;
 
+        /// <summary>A part was clicked on the shelf the learner stands at.</summary>
+        public event Action<ShelfPart> PartPicked;
+
         internal Func<bool> CanSelect { get; set; }
+        /// <summary>True where a panel covers the scene (screen position): the pointer then belongs to the panel.</summary>
+        public Func<Vector2, bool> Covered { get; set; }
 
         readonly IRaycastSource source = new PhysicsSource();
         Camera overview;
         PartStand hovered, selected;
+        ShelfPart held;
 
         void Awake() => overview = GetComponent<Camera>();
 
         void Update()
         {
             var pointer = Pointer.current;
-            if (pointer == null)
+            Vector2 at = pointer == null ? default : pointer.position.ReadValue();
+            if (pointer == null || Covered != null && Covered(at))
             {
                 Hover(null);
+                Hold(null);
                 return;
             }
 
-            var ray = overview.ScreenPointToRay(pointer.position.ReadValue());
+            var ray = overview.ScreenPointToRay(at);
             bool pressed = pointer.press.wasPressedThisFrame;
             Process(source, ray, pressed);
             if (pressed && !hovered && (CanSelect == null || CanSelect())
@@ -50,8 +59,14 @@ namespace FlyZone.Hangar.Stands
 
         internal void Process(IRaycastSource rays, Ray ray, bool pressed)
         {
-            Hover(rays.Hit(ray));
-            if (pressed && hovered && (CanSelect == null || CanSelect())) Select(hovered);
+            var (stand, part) = rays.Hit(ray);
+            bool can = CanSelect == null || CanSelect();
+            Hover(stand);
+            // From afar a click means the shelf; only at the shelf does it mean the part.
+            Hold(can && stand && stand == selected ? part : null);
+            if (!pressed || !can || !hovered) return;
+            if (held) PartPicked?.Invoke(held);
+            else Select(hovered);
         }
 
         internal void Select(PartStand next)
@@ -71,9 +86,18 @@ namespace FlyZone.Hangar.Stands
             if (hovered) hovered.SetHovered(true);
         }
 
+        void Hold(ShelfPart next)
+        {
+            if (next == held) return;
+            if (held) held.SetHeld(false);
+            held = next;
+            if (held) held.SetHeld(true);
+        }
+
         void OnDisable()
         {
             Hover(null);
+            Hold(null);
             Select(null);
         }
     }

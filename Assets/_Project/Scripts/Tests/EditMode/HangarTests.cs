@@ -1,5 +1,4 @@
-using System.Linq;
-using FlyZone.EditorTools;
+using System.Collections.Generic;
 using FlyZone.Hangar.Parts;
 using FlyZone.Hangar.Stands;
 using NUnit.Framework;
@@ -9,79 +8,114 @@ namespace FlyZone.Tests.EditMode
 {
     public class HangarTests
     {
-        [Test]
-        public void Layout_RepeatsWithTwelveDistinctPositionsAndClearCenter()
-        {
-            var first = HangarSceneBuilder.Layout(12);
-            CollectionAssert.AreEqual(first, HangarSceneBuilder.Layout(12));
-            Assert.That(first.Distinct().Count(), Is.EqualTo(12));
-            Assert.That(first.All(p => Mathf.Abs(p.z) >= 2), Is.True);
-        }
-
-        [Test]
-        public void Step_IntegratesEaseInAcrossFrameBoundaries()
-        {
-            var settings = new TurntableSettings { degreesPerSecond = 60, easeInSeconds = 2 };
-            Assert.That(TurntableMotion.Step(settings, 0, 1), Is.EqualTo(15));
-            Assert.That(TurntableMotion.Step(settings, 1, 2), Is.EqualTo(105));
-            Assert.That(TurntableMotion.Step(settings, 0, 3), Is.EqualTo(120));
-            settings.easeInSeconds = 0;
-            Assert.That(TurntableMotion.Step(settings, 0, .5f), Is.EqualTo(30));
-        }
-
         sealed class FakeSource : IRaycastSource
         {
-            public PartStand target;
-            public PartStand Hit(Ray ray) => target;
+            public PartStand stand;
+            public ShelfPart part;
+            public (PartStand, ShelfPart) Hit(Ray ray) => (stand, part);
+        }
+
+        readonly List<Object> created = new List<Object>();
+
+        T Make<T>(T o) where T : Object
+        {
+            created.Add(o);
+            return o;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var o in created)
+                if (o) Object.DestroyImmediate(o);
+            created.Clear();
+        }
+
+        ShelfPart Shelf(string slot, string id)
+        {
+            var part = Make(new GameObject(id)).AddComponent<ShelfPart>();
+            var model = new GameObject("Model").transform;
+            model.SetParent(part.transform, false);
+            part.Configure(slot, id, model, new Vector3(0, 0, -.2f), 90);
+            part.gameObject.AddComponent<BoxCollider>();
+            return part;
         }
 
         [Test]
-        public void Pointer_HighlightsOnHoverAndSelectsOnlyOnHitPress()
+        public void TheFirstClickOpensTheShelfAndTheSecondTakesThePart()
         {
-            var root = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            var part = ScriptableObject.CreateInstance<PartDefinition>();
-            var highlight = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            try
-            {
-                var selection = root.AddComponent<StandSelection>();
-                var rim = root.GetComponent<MeshRenderer>();
-                var normal = rim.sharedMaterial;
-                var table = root.AddComponent<Turntable>();
-                var stand = root.AddComponent<PartStand>();
-                stand.Configure(part, table, rim, highlight);
-                var source = new FakeSource { target = stand };
-                int calls = 0;
-                selection.StandSelected += value =>
-                {
-                    Assert.That(value, Is.SameAs(part));
-                    calls++;
-                };
+            var root = Make(GameObject.CreatePrimitive(PrimitiveType.Cube));
+            var definition = Make(ScriptableObject.CreateInstance<PartDefinition>());
+            var highlight = Make(new Material(Shader.Find("Universal Render Pipeline/Lit")));
+            var selection = root.AddComponent<StandSelection>();
+            var strip = root.GetComponent<MeshRenderer>();
+            var normal = strip.sharedMaterial;
+            var stand = root.AddComponent<PartStand>();
+            var part = Shelf("motor", "m1");
+            stand.Configure(definition, strip, highlight, part);
+            var source = new FakeSource { stand = stand, part = part };
+            int opened = 0;
+            var picked = new List<ShelfPart>();
+            selection.StandSelected += _ => opened++;
+            selection.PartPicked += picked.Add;
 
-                selection.Process(source, default, false);
-                Assert.That(rim.sharedMaterial, Is.SameAs(highlight));
-                Assert.That(table.enabled, Is.False);
-                Assert.That(calls, Is.Zero);
+            selection.Process(source, default, false);
+            Assert.AreSame(highlight, strip.sharedMaterial, "the shelf lights up under the pointer");
 
-                selection.CanSelect = () => false;
-                selection.Process(source, default, true);
-                Assert.That(table.enabled, Is.False);
-                Assert.That(calls, Is.Zero);
+            selection.CanSelect = () => false;
+            selection.Process(source, default, true);
+            Assert.AreEqual(0, opened, "not while the camera moves or a part is mounted");
 
-                selection.CanSelect = () => true;
-                selection.Process(source, default, true);
-                Assert.That(table.enabled, Is.True);
-                Assert.That(calls, Is.EqualTo(1));
-                source.target = null;
-                selection.Process(source, default, true);
-                Assert.That(rim.sharedMaterial, Is.SameAs(normal));
-                Assert.That(calls, Is.EqualTo(1));
-            }
-            finally
-            {
-                Object.DestroyImmediate(root);
-                Object.DestroyImmediate(highlight);
-                Object.DestroyImmediate(part);
-            }
+            selection.CanSelect = null;
+            selection.Process(source, default, true);
+            Assert.AreEqual((1, 0), (opened, picked.Count), "from afar a click on a part means its shelf");
+            Assert.IsTrue(stand.Selected);
+
+            selection.Process(source, default, true);
+            CollectionAssert.AreEqual(new[] { part }, picked);
+            Assert.AreEqual(1, opened);
+
+            source.part = null;
+            selection.Process(source, default, true);
+            Assert.AreEqual(1, picked.Count, "between the parts there is nothing to take");
+            source.stand = null;
+            selection.Process(source, default, true);
+            Assert.AreSame(normal, strip.sharedMaterial);
+        }
+
+        [Test]
+        public void APartComesForwardUnderThePointerAndGoesBack()
+        {
+            var part = Shelf("motor", "m1");
+            part.SetHeld(true);
+            for (int i = 0; i < 30; i++) part.Step(.02f);
+            Assert.AreEqual(-.2f, part.Model.localPosition.z, 1e-4f);
+            Assert.Greater(Quaternion.Angle(Quaternion.identity, part.Model.localRotation), 10, "and turns");
+            part.SetHeld(false);
+            for (int i = 0; i < 60; i++) part.Step(.02f);
+            Assert.AreEqual(0, part.Model.localPosition.magnitude, 1e-4f);
+            Assert.AreEqual(0, Quaternion.Angle(Quaternion.identity, part.Model.localRotation), .01f);
+        }
+
+        [Test]
+        public void ACarriedPartArrivesOnceAndLeavesItsPlaceEmpty()
+        {
+            var part = Shelf("motor", "m1");
+            int arrived = 0;
+            part.Carry(new Vector3(0, 1, -2), .5f, () => arrived++);
+            part.Step(.25f);
+            Assert.IsTrue(part.Carried);
+            Assert.Less(part.Model.position.z, -.5f, "on its way");
+            part.Step(.3f);
+            part.Step(.3f);
+            Assert.AreEqual(1, arrived);
+
+            part.SetTaken(true);
+            Assert.IsFalse(part.Model.gameObject.activeSelf);
+            Assert.IsFalse(part.GetComponent<Collider>().enabled);
+            part.SetTaken(false);
+            Assert.IsTrue(part.Model.gameObject.activeSelf, "taken off the drone, it is back on the shelf");
+            Assert.AreEqual(Vector3.zero, part.Model.localPosition);
         }
     }
 }

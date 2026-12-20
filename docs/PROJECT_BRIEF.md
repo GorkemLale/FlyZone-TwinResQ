@@ -29,8 +29,8 @@ All part data lives in one catalog file (section 5) that the Unity hangar will r
 
 One continuous flow, with no avatar and no shopkeeper:
 
-1. **Hangar: learn the parts.** The learner stands in a drone hangar with part stands. Clicking a stand moves the camera smoothly to it (Cinemachine blend), the part rotates on a turntable, and an info card slides in.
-2. **Assembly bench: build your own drone.** The drone sits on a stand next to trays of catalog parts, sorted by slot. The learner picks a part for each slot (click or drag, with a keyboard alternative), and it snaps into its socket on the model. The compatibility checks give the same results as the web rules engine. The finished build sets the drone's mass, thrust and battery in `DroneConfig`, so the build changes how the drone flies. This link is the demo's strongest moment: protect it.
+1. **Hangar: learn the parts.** The learner stands in a garage workshop: a workbench with, behind it, labelled shelves that hold every part of the catalog at real size (human decision, 2026-12-20, issue #143; before that, a hangar with part stands). Clicking a shelf moves the camera smoothly to it (Cinemachine blend) and an info card slides in; a part under the pointer comes closer and turns.
+2. **Assembly bench: build your own drone.** The drone sits on the workbench in front of the shelves. The learner picks a part for each slot (click, with a keyboard alternative), it is carried to the bench, and the learner mounts it step by step. The compatibility checks give the same results as the web rules engine. The finished build sets the drone's mass, thrust and battery in `DroneConfig`, so the build changes how the drone flies. This link is the demo's strongest moment: protect it.
 3. **Pre-flight check.** 3–4 clicks: propeller direction, battery, arm.
 4. **Mission.** Takeoff, hover, a few gates, landing, then a score screen. A second mission, search and rescue (human decision 2026-12-20, #128), is chosen at the bench: find three missing people (training mannequins, outdoors) with the drone's camera, then land.
 

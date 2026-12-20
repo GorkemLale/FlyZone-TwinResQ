@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace FlyZone.EditorTools
 {
-    // Code-built, coloured part models for the hangar turntables (#65). Each model is built in millimetres,
+    // Code-built, coloured part models for the shelves and the bench (#65). Each model is built in millimetres,
     // bottom-centred, front facing -Z (towards the stand camera), then scaled to a readable display size.
     // Envelope parts (the measured outer shape) sit directly under the model; wires, mounts and other
     // extras sit under "Accessories" so tests can check the envelope against the catalog dimensions.
@@ -21,38 +21,7 @@ namespace FlyZone.EditorTools
         /// Model key for a 4-in-1 ESC board in the stack (the bench shows it instead of four arm ESCs).
         internal const string EscStackModel = "escStack";
 
-        // Largest extent of the part itself (wires and mounts excluded) in metres; the whole model,
-        // accessories included, is then limited to MaxExtent. The plate is 1.05 m across.
-        static float DisplaySize(string slot) => slot switch
-        {
-            "frame" => .8f,
-            "propeller" => .95f,
-            "camera" or "receiver" => .35f,
-            _ => .5f,
-        };
-
-        const float MaxExtent = .95f;
-
-        /// Builds the model for a part under the turntable and returns its world bounds.
-        internal static Bounds Build(Transform turntable, PartDefinitionData part, float plateTop)
-        {
-            var root = new GameObject("Model").transform;
-            root.SetParent(turntable, false);
-            root.localScale = Vector3.one * .001f;
-            var kit = new Kit(root);
-            ModelFor(part, false)(kit, part.dimensionsMm);
-
-            float scale = turntable.lossyScale.x;
-            root.localScale *= DisplaySize(part.slot) / (Extent(WorldBounds(root, envelopeOnly: true)) / scale);
-            float whole = Extent(WorldBounds(root)) / scale;
-            if (whole > MaxExtent) root.localScale *= MaxExtent / whole;
-            var bounds = WorldBounds(root);
-            var top = turntable.TransformPoint(Vector3.up * plateTop);
-            root.position += new Vector3(top.x - bounds.center.x, top.y - bounds.min.y, top.z - bounds.center.z);
-            return WorldBounds(root);
-        }
-
-        /// Builds the model at the parent's scale with no display scaling: millimetres when the parent is
+        /// Builds the model at the parent's scale: millimetres when the parent is
         /// scaled by 0.001 (the assembly bench builds the drone at real size this way).
         /// A clockwise propeller is the mirror image of a counter-clockwise one (seen from above).
         internal static Transform BuildRaw(Transform parent, PartDefinitionData part, bool clockwise = false)
@@ -62,8 +31,6 @@ namespace FlyZone.EditorTools
             ModelFor(part, clockwise)(new Kit(root), part.dimensionsMm);
             return root;
         }
-
-        static float Extent(Bounds b) => Mathf.Max(b.size.x, b.size.y, b.size.z);
 
         internal static Bounds WorldBounds(Transform root, bool envelopeOnly = false)
         {

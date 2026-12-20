@@ -227,10 +227,14 @@ namespace FlyZone.Tests.EditMode
             CollectionAssert.AreEquivalent(new[] { "esc", "flightController", "receiver", "camera" }, open);
             Assert.IsTrue(frame.GetComponentsInChildren<Renderer>().All(r => r.enabled), "the frame is whole again");
 
-            // With a battery strapped on the plate it stays where it is.
-            workshop.Begin(new[] { "flightController" });
-            Assert.IsFalse(workshop.LidOpen);
+            // On a finished drone the battery is put aside with the plate, or the work inside could not be seen.
+            var battery = bench.Mounts.First(m => m.slot == "battery" && m.Shows).mount;
+            workshop.Begin(new[] { "receiver" });
+            Assert.IsTrue(workshop.LidOpen);
+            Assert.IsFalse(battery.GetComponentsInChildren<Renderer>().Any(r => r.enabled));
             workshop.Stop();
+            Assert.IsTrue(battery.GetComponentsInChildren<Renderer>().All(r => r.enabled));
+            Assert.IsTrue(plate.enabled);
         }
 
         [Test]

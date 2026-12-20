@@ -54,6 +54,8 @@ namespace FlyZone.Drone
             View.transform.localPosition = Vector3.down * (View.CentreMm * View.transform.localScale.y);
             standardVisual.SetActive(false);
             View.Prune();
+            // On the bench the drone has no power; in the air its lights shine.
+            foreach (var glow in View.GetComponentsInChildren<LightGlow>(true)) glow.enabled = true;
             BindPropellers(build);
             float bottom = FitContacts();
             // Keep the lowest point where it was: the drone keeps standing on the pad.

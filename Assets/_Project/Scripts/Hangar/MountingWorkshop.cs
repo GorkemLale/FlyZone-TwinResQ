@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FlyZone.Core;
 using FlyZone.Hangar.Bench;
+using FlyZone.Hangar.Stands;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -18,6 +19,7 @@ namespace FlyZone.Hangar.Cameras
     public sealed class MountingWorkshop : MonoBehaviour
     {
         internal const string Accessories = "Accessories"; // HangarPartModels.AccessoriesName: wires, straps, brackets
+        const float CarryToM = .42f; // above the table: over the drone
         const float HoverMm = 26, StartMm = 110, LiftMm = 160, ScrewOutMm = 12, MoveMmPerSecond = 260, TurnDegreesPerSecond = 420;
 
         [SerializeField] HangarCameraController controller;
@@ -50,7 +52,8 @@ namespace FlyZone.Hangar.Cameras
         MountStage shownStage;
         Vector3 cameraAt;
         Quaternion cameraTurn;
-        float cameraSize, cameraFar, lampLevel;
+        float cameraView, cameraDistance, lampLevel;
+        ShelfPart carrying;
         bool cameraSet;
 
         /// <summary>The work in hand, or null.</summary>
@@ -84,7 +87,10 @@ namespace FlyZone.Hangar.Cameras
                 bench.Installed += queue.Add;
                 bench.Changed += OnBuildChanged;
             }
-            if (controller) controller.ViewChanged += OnView;
+            if (!controller) return;
+            controller.ViewChanged += OnView;
+            controller.PartPicked += Pick;
+            controller.Busy = () => Active || carrying;
         }
 
         void OnDisable()
@@ -94,14 +100,36 @@ namespace FlyZone.Hangar.Cameras
                 bench.Installed -= queue.Add;
                 bench.Changed -= OnBuildChanged;
             }
-            if (controller) controller.ViewChanged -= OnView;
+            if (controller)
+            {
+                controller.ViewChanged -= OnView;
+                controller.PartPicked -= Pick;
+                controller.Busy = null;
+            }
             Stop();
         }
 
         void OnView(Parts.PartDefinition _)
         {
             if (!controller.AtBench) Stop();
-            else if (!Active) Begin(queue.Take());
+            else if (!Active && !carrying) Begin(queue.Take());
+        }
+
+        /// <summary>Takes a part off its shelf: it is carried to the bench, and there the work on it starts.</summary>
+        public void Pick(ShelfPart part)
+        {
+            if (carrying || Active || !part || part.Taken) return;
+            carrying = part;
+            if (controller) controller.ShowBench();
+            part.Carry(bench.transform.TransformPoint(Vector3.up * (bench.RestHeight + CarryToM)), settings.carrySeconds, Arrived);
+        }
+
+        void Arrived()
+        {
+            var part = carrying;
+            carrying = null;
+            bench.Install(part.Slot, part.Id);
+            if ((!controller || controller.AtBench) && !Active) Begin(queue.Take());
         }
 
         // A part changed while its old one was being mounted: the build decides, so start over.
@@ -232,7 +260,7 @@ namespace FlyZone.Hangar.Cameras
                 var box = Box(Here, body: true);
                 Place(tools ? tools.frontArrow : null, new Vector3(box.center.x, box.min.y + 1, box.center.z - Mathf.Max(box.extents.x, box.extents.z) - 24), Quaternion.identity);
             }
-            OpenLid(UnderLid(Here) && !bench.Mounts.Any(m => m.slot != "frame" && m.Shows && OnLid(m)));
+            OpenLid(UnderLid(Here));
             offset = startOffset;
             yaw = Job.QuarterTurns * 90;
             foreach (var strap in Here.mount.GetComponentsInChildren<Transform>().Where(t => t.name == "Strap"))
@@ -242,11 +270,11 @@ namespace FlyZone.Hangar.Cameras
 
         // ---- the top plate ----
 
-        // Boards between the plates go in before the top plate closes the frame, unless something already stands on it.
+        // Boards between the plates go in before the top plate closes the frame.
         bool UnderLid(PartMount m) => bench.FpvLayout ? m.stack || m.slot == "flightController" || m.slot == "receiver" || m.slot == "camera" : m.level == MountLevel.Inner;
         bool OnLid(PartMount m) => bench.FpvLayout ? m.fpvSitsOn : m.level == MountLevel.Top;
 
-        /// <summary>Takes the frame's top plate off, with everything fixed on it, or puts it back.</summary>
+        /// <summary>Takes the frame's top plate off, with everything that stands on it, or puts it back.</summary>
         void OpenLid(bool open)
         {
             foreach (var r in lid)
@@ -262,8 +290,17 @@ namespace FlyZone.Hangar.Cameras
                 var b = r.bounds;
                 if (r != plate && (b.min.y < over.min.y - .0005f || b.min.x < over.min.x - .002f || b.max.x > over.max.x + .002f ||
                                    b.min.z < over.min.z - .002f || b.max.z > over.max.z + .002f)) continue;
-                r.enabled = false;
-                lid.Add(r);
+                Hide(r);
+            }
+            // A finished drone: the battery and the other parts on the plate are put aside with it.
+            foreach (var m in bench.Mounts.Where(m => m.slot != "frame" && m != Here && m.Shows && (OnLid(m) || m.restsOn >= 0 && OnLid(bench.Mounts[m.restsOn]))))
+                foreach (var r in m.mount.GetComponentsInChildren<Renderer>()) Hide(r);
+
+            void Hide(Renderer shown)
+            {
+                if (!shown.enabled) return;
+                shown.enabled = false;
+                lid.Add(shown);
             }
         }
 
@@ -551,17 +588,20 @@ namespace FlyZone.Hangar.Cameras
                 turn = Quaternion.LookRotation(inwards).eulerAngles.y + 24;
             }
             else if (below && Here.slot == "battery") turn -= 50; // past the gimbal, onto the straps
+            else if (bench.FpvLayout && Here.slot == "receiver") (turn, pitch) = (turn + 75, 42); // from the side, between the camera and the stack
             cameraTurn = Quaternion.Euler(pitch, turn, 0);
             lampLevel = below ? 2.2f : .2f;
             var world = new Bounds(drone.TransformPoint(box.center), box.size * drone.lossyScale.x);
             var output = Camera.main;
             float aspect = output ? output.aspect : 16f / 9f;
-            cameraSize = BenchFocusMath.OrthoSize(world, cameraTurn, aspect, settings.focusPadding, settings.focusMinSize, benchView.Lens.OrthographicSize);
-            // Near enough to look in under the frame without the table in the way.
-            cameraFar = (below ? .3f : BenchFocusMath.Back) + 1.4f; // the bench, not the stands behind it
-            cameraAt = world.center - cameraTurn * Vector3.forward * (below ? Mathf.Max(.3f, world.extents.magnitude + .12f) : BenchFocusMath.Back)
+            float half = BenchFocusMath.HalfHeight(world, cameraTurn, aspect, settings.focusPadding, settings.focusMinSize, settings.focusMaxSize);
+            // From below: near enough to look in under the frame without the table in the way.
+            cameraDistance = below ? Mathf.Max(.3f, world.extents.magnitude + .12f)
+                : Mathf.Max(BenchFocusMath.Distance(half, BenchFocusMath.FieldOfView), world.extents.magnitude + .12f);
+            cameraView = BenchFocusMath.FieldOfViewAt(half, cameraDistance);
+            cameraAt = world.center - cameraTurn * Vector3.forward * cameraDistance
                 // The card covers the bottom of the picture.
-                - cameraTurn * Vector3.up * (cameraSize * .3f);
+                - cameraTurn * Vector3.up * (half * .3f);
             if (!focusCamera) return;
             if (focusCamera.Priority <= 0) cameraSet = false; // the first time the brain blends in from the bench view
             focusCamera.Priority = 20;
@@ -576,13 +616,14 @@ namespace FlyZone.Hangar.Cameras
             var t = focusCamera.transform;
             t.SetPositionAndRotation(Vector3.Lerp(t.position, cameraAt, k), Quaternion.Slerp(t.rotation, cameraTurn, k));
             var lens = benchView.Lens;
-            lens.OrthographicSize = Mathf.Lerp(dt > 1000 ? cameraSize : focusCamera.Lens.OrthographicSize, cameraSize, k);
-            lens.FarClipPlane = cameraFar;
+            lens.FieldOfView = Mathf.Lerp(dt > 1000 ? cameraView : focusCamera.Lens.FieldOfView, cameraView, k);
             focusCamera.Lens = lens;
             if (!headlamp) return;
             headlamp.enabled = true;
-            headlamp.intensity = Mathf.Lerp(dt > 1000 ? 0 : headlamp.intensity, lampLevel, k);
-            headlamp.transform.rotation = t.rotation * Quaternion.Euler(18, -22, 0);
+            // A spot light fades with the square of the distance; the level is what reaches the part, not the garage behind it.
+            headlamp.intensity = Mathf.Lerp(dt > 1000 ? 0 : headlamp.intensity, lampLevel * cameraDistance * cameraDistance, k);
+            headlamp.range = cameraDistance * 2.5f;
+            headlamp.transform.SetPositionAndRotation(t.position + t.up * (cameraDistance * .2f), t.rotation * Quaternion.Euler(11, 0, 0));
         }
 
         // ---- the end ----

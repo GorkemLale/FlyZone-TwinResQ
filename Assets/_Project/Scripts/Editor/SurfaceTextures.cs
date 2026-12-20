@@ -336,7 +336,7 @@ namespace FlyZone.EditorTools
 
         // ---- building blocks ----
 
-        private static SurfaceMap Paint(int size, Func<float, float, (Color Colour, float Height)> pixel)
+        internal static SurfaceMap Paint(int size, Func<float, float, (Color Colour, float Height)> pixel)
         {
             var map = new SurfaceMap(size);
             for (int y = 0; y < size; y++)
@@ -450,7 +450,7 @@ namespace FlyZone.EditorTools
             return TileableNoise.Sample(u * cellsU, v * cellsV, cellsU, cellsV, seed);
         }
 
-        private static float Fbm(float u, float v, int cells, int octaves, int seed)
+        internal static float Fbm(float u, float v, int cells, int octaves, int seed)
         {
             float sum = 0f;
             float total = 0f;

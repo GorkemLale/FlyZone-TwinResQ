@@ -42,7 +42,7 @@ namespace FlyZone.Core.Text
             ["No errors, but some numbers are unknown"] = "Hata yok, ama bazı değerler bilinmiyor",
             ["Ready to fly"] = "Uçmaya hazır",
             ["It will hover near {0:F0}% throttle."] = "Havada asılı kalmak için gereken gaz: yaklaşık %{0:F0}.",
-            ["B  Bench     Click a stand or the bench"] = "B  Tezgâh     Bir standa ya da tezgâha tıkla",
+            ["B  Bench     Click a shelf or the bench"] = "B  Tezgâh     Bir rafa ya da tezgâha tıkla",
             ["B  Bench     Click a row to see that part"] = "B  Tezgâh     Parçayı görmek için bir satıra tıkla",
             ["! The {0} hangs {1} mm below the landing gear, so the drone would land on it."] = "! {0} iniş takımından {1} mm aşağı sarkıyor; dron yere onun üstüne iner.",
             ["Weight"] = "Ağırlık",
@@ -323,6 +323,9 @@ namespace FlyZone.Core.Text
             ["{0} (weight)"] = "{0} (ağırlık)",
             ["{0} (thrust)"] = "{0} (itki)",
             ["Too heavy for these motors, as far as we can estimate. Choose a lighter battery or stronger motors."] = "Tahminimize göre bu motorlar için fazla ağır. Daha hafif bir batarya ya da daha güçlü motorlar seç.",
+
+            // The garage (issue #143).
+            ["Click a part on the shelf: it goes to the bench."] = "Raftaki bir parçaya tıkla: tezgâha gelir.",
         };
     }
 }

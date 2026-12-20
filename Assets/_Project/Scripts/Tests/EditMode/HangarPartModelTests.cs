@@ -11,32 +11,29 @@ namespace FlyZone.Tests.EditMode
     public sealed class HangarPartModelTests
     {
         PartDefinitionData[] parts;
-        GameObject turntable;
+        GameObject shelf;
 
         [SetUp]
         public void SetUp()
         {
             parts = PartDefinitionMapper.Map(Catalog.Parse(File.ReadAllText("data/parts/catalog.json")));
-            turntable = new GameObject("Turntable");
+            shelf = new GameObject("Shelf");
         }
 
         [TearDown]
-        public void TearDown() => Object.DestroyImmediate(turntable);
+        public void TearDown() => Object.DestroyImmediate(shelf);
 
         [Test]
-        public void EverySlotGetsAColouredMultiPartModelThatFitsTheTurntable()
+        public void EverySlotGetsAColouredMultiPartModel()
         {
             Assert.AreEqual(12, parts.Length);
             foreach (var part in parts)
             {
-                var bounds = HangarPartModels.Build(turntable.transform, part, .085f);
-                var model = turntable.transform.Cast<Transform>().Last();
+                var model = HangarPartModels.BuildRaw(shelf.transform, part);
                 var renderers = model.GetComponentsInChildren<Renderer>();
                 Assert.GreaterOrEqual(renderers.Length, 5, part.slot);
                 Assert.GreaterOrEqual(renderers.Select(r => r.sharedMaterial).Distinct().Count(), 3, part.slot);
                 Assert.IsFalse(model.GetComponentsInChildren<Collider>().Any(), part.slot + " has colliders");
-                Assert.LessOrEqual(Mathf.Max(bounds.size.x, bounds.size.z), 1.0f, part.slot + " is wider than the plate");
-                Assert.AreEqual(.085f, bounds.min.y, 1e-3f, part.slot + " does not sit on the plate");
             }
         }
 
@@ -49,8 +46,7 @@ namespace FlyZone.Tests.EditMode
                 new[] { "motor", "battery", "flightController", "gnss", "gimbalCamera", "lidar" });
             foreach (var part in measured)
             {
-                HangarPartModels.Build(turntable.transform, part, .085f);
-                var model = turntable.transform.Cast<Transform>().Last();
+                var model = HangarPartModels.BuildRaw(shelf.transform, part);
                 var size = HangarPartModels.WorldBounds(model, envelopeOnly: true).size;
                 var model3 = new[] { size.x, size.y, size.z }.OrderBy(v => v).ToArray();
                 var d = part.dimensionsMm;

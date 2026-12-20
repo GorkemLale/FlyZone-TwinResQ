@@ -381,16 +381,20 @@ namespace FlyZone.EditorTools
             k.Solid("Cable", "Rangefinder cable", () => PartMeshes.Wire(3, Mm(0, h / 2, w / 2 + 2), Mm(0, h / 2, w / 2 + 10), Mm(0, 3, w / 2 + 30)), M.WireBlack, parent: acc);
         }
 
+        /// Everything that only holds a part up over the drone; a part on the shelf goes without it.
+        internal const string RiserName = "Riser";
+
         /// Four standoffs and a carbon plate that lift a LiDAR clear of the flight controller (mm, under parent).
         internal static void Riser(Transform parent, float height)
         {
             var k = new Kit(parent);
+            var riser = k.Group(RiserName);
             k.Solid("RiserPlate", "LiDAR riser plate", () => PartMeshes.Plate(PartMeshes.RoundedRect(80, 80, 8), 3, .3f, new[] { 0, 1, 2, 3 }.Select(i => PartMeshes.Move(PartMeshes.RoundedRect(26, 12, 4), Quarter(i, 24), i * 90 + 90)).ToArray()),
-                M.CarbonWeave, Mm(0, -3, 0));
+                M.CarbonWeave, Mm(0, -3, 0), parent: riser);
             foreach (var c in Corners(34, 34))
             {
-                k.Solid("Standoff", $"Riser standoff {height}", () => PartMeshes.Plate(PartMeshes.Circle(6, 6), height - 3, .4f), M.Aluminium, Mm(c.x, -height, c.y));
-                Screws(k, 5, 0, null, c);
+                k.Solid("Standoff", $"Riser standoff {height}", () => PartMeshes.Plate(PartMeshes.Circle(6, 6), height - 3, .4f), M.Aluminium, Mm(c.x, -height, c.y), parent: riser);
+                Screws(k, 5, 0, riser, c);
             }
         }
     }

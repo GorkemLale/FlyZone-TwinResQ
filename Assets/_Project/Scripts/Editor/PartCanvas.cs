@@ -30,6 +30,14 @@ namespace FlyZone.EditorTools
 
         internal Color[] Pixels => pixels;
 
+        /// <summary>A square surface pattern as a canvas, to be stored as a texture.</summary>
+        public static PartCanvas Of(int size, Color[] colours)
+        {
+            var canvas = new PartCanvas(1, 1, size, size, Color.black);
+            colours.CopyTo(canvas.pixels, 0);
+            return canvas;
+        }
+
         public void Line(Vector2 a, Vector2 b, float thickness, Color color)
         {
             float r = thickness / 2;
@@ -90,10 +98,13 @@ namespace FlyZone.EditorTools
             float x = -total / 2;
             foreach (char c in text.ToUpperInvariant())
             {
-                foreach (var stroke in Glyph(c).Split('|'))
+                Marked.TryGetValue(c, out var mark);
+                var strokes = Glyph(c).Split('|').Select(s => (s, drop: 3))
+                    .Concat((mark.over ?? "").Split('|').Select(s => (s, 3))).Concat((mark.under ?? "").Split('|').Select(s => (s, 5)));
+                foreach (var (stroke, drop) in strokes)
                 {
                     var points = stroke.Split(',').Where(s => s.Length == 2)
-                        .Select(s => new Vector2((x + s[0] - '0') * unit * squeeze, (s[1] - '0' - 3) * unit)).ToArray();
+                        .Select(s => new Vector2((x + s[0] - '0') * unit * squeeze, (s[1] - '0' - drop) * unit)).ToArray();
                     for (int i = 0; i < points.Length; i++)
                         points[i] = centre + (upwards ? new Vector2(-points[i].y, points[i].x) : points[i]);
                     for (int i = 0; i + 1 < points.Length; i++) Line(points[i], points[i + 1], size * weight, color);
@@ -103,7 +114,7 @@ namespace FlyZone.EditorTools
         }
 
         const float Gap = 2;
-        static float Advance(char c) => (c == 'I' || c == 'i' || c == '1' ? 3 : c == '.' ? 1 : 4) + Gap;
+        static float Advance(char c) => (c == 'I' || c == 'i' || c == 'İ' || c == 'ı' || c == '1' ? 3 : c == '.' || c == '\'' ? 1 : 4) + Gap;
 
         // Strokes on a 4 wide, 6 high grid: "xy" points joined by lines, strokes parted by "|".
         static readonly Dictionary<char, string> Strokes = new Dictionary<char, string>
@@ -118,13 +129,21 @@ namespace FlyZone.EditorTools
             ['Z'] = "06,46,00,40", ['0'] = "01,05,16,36,45,41,30,10,01", ['1'] = "05,16,10|00,20", ['2'] = "05,16,36,45,44,00,40",
             ['3'] = "05,16,36,45,44,33,42,41,30,10,01|13,33", ['4'] = "30,36,02,42", ['5'] = "46,06,03,33,42,41,30,10,01",
             ['6'] = "45,36,16,05,01,10,30,41,42,33,03", ['7'] = "06,46,10", ['8'] = "13,04,05,16,36,45,44,33,13,02,01,10,30,41,42,33",
-            ['9'] = "01,10,30,41,45,36,16,05,04,13,43", ['/'] = "00,46", ['-'] = "13,33", ['+'] = "13,33|24,22", ['.'] = "00,00",
+            ['9'] = "01,10,30,41,45,36,16,05,04,13,43", ['/'] = "00,46", ['-'] = "13,33", ['+'] = "13,33|24,22", ['.'] = "00,00", ['\''] = "06,04",
         };
 
-        static string Glyph(char c) => Strokes.TryGetValue(c, out var strokes) ? strokes : "";
+        // Turkish letters: a plain one with a mark over it (rows 7 and 8) or under it (two rows lower, see Text).
+        static readonly Dictionary<char, (char letter, string over, string under)> Marked = new Dictionary<char, (char, string, string)>
+        {
+            ['Ç'] = ('C', "", "22,21,10"), ['Ğ'] = ('G', "08,17,37,48", ""), ['İ'] = ('I', "18,18", ""), ['ı'] = ('I', "", ""),
+            ['Ö'] = ('O', "18,18|38,38", ""), ['Ş'] = ('S', "", "22,21,10"), ['Ü'] = ('U', "18,18|38,38", ""),
+        };
+
+        static char Plain(char c) => Marked.TryGetValue(c, out var m) ? m.letter : c;
+        static string Glyph(char c) => Strokes.TryGetValue(Plain(c), out var strokes) ? strokes : "";
 
         /// <summary>Whether every character of the text can be drawn (a space draws nothing).</summary>
-        internal static bool CanWrite(string text) => text.ToUpperInvariant().All(c => c == ' ' || Strokes.ContainsKey(c));
+        internal static bool CanWrite(string text) => text.ToUpperInvariant().All(c => c == ' ' || Strokes.ContainsKey(Plain(c)));
 
         // Blends the colour in where the signed distance (mm, negative inside) is below zero, over one pixel.
         void Paint(Vector2 min, Vector2 max, Color color, System.Func<Vector2, float> distance)

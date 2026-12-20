@@ -58,7 +58,7 @@ namespace FlyZone.UI.Hangar
         }
 
         public static string Controls(bool overview) => Loc.T(overview
-            ? "B  Bench     Click a stand or the bench"
+            ? "B  Bench     Click a shelf or the bench"
             : "B  Bench     Click a row to see that part") + "     " + Loc.SwitchHint;
 
         public static string ColourHint => Loc.T("The rear lights are always red, so you can see which way your drone looks.");

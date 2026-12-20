@@ -12,7 +12,12 @@ namespace FlyZone.Hangar.Cameras
         [Header("Bench close-up")]
         [Tooltip("Room around the part in the close-up (1 = touching the frame edge).")]
         public float focusPadding = 2.2f;
-        [Tooltip("Smallest orthographic size of the close-up (m), so tiny parts keep some context.")]
+        [Tooltip("Smallest half height of the close-up at the part (m), so tiny parts keep some context.")]
         public float focusMinSize = .09f;
+        [Tooltip("Largest half height of the close-up at the part (m): the whole drone.")]
+        public float focusMaxSize = .35f;
+
+        [Header("Carrying a part from the shelf to the bench")]
+        public float carrySeconds = .75f;
     }
 }

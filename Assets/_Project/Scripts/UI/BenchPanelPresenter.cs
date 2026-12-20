@@ -36,11 +36,23 @@ namespace FlyZone.UI.Hangar
             if (workshop) workshop.Changed += BindWork;
             bench.Changed += Bind;
             controller.ViewChanged += OnView;
+            controller.Covered = CoversScene;
             Loc.Changed += Bind;
             GameSettings.Changed += BindSettings;
             BuildColours();
             Bind();
             OnView(controller.CurrentPart);
+        }
+
+        // The panels of the Hangar share one screen: a click on them must not reach the shelf behind.
+        static readonly string[] Panels = { "bench-panel", "info-card", "mounting" };
+
+        bool CoversScene(Vector2 screen)
+        {
+            if (panel?.panel == null) return false;
+            var at = RuntimePanelUtils.ScreenToPanel(panel.panel, new Vector2(screen.x, Screen.height - screen.y));
+            return Panels.Select(name => panel.panel.visualTree.Q(name))
+                .Any(p => p != null && p.resolvedStyle.display != DisplayStyle.None && p.worldBound.Contains(at));
         }
 
         void Fly() => bench.Fly();
@@ -70,6 +82,7 @@ namespace FlyZone.UI.Hangar
             if (workshop) workshop.Changed -= BindWork;
             bench.Changed -= Bind;
             controller.ViewChanged -= OnView;
+            controller.Covered = null;
             Loc.Changed -= Bind;
             GameSettings.Changed -= BindSettings;
         }

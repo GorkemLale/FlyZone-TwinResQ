@@ -39,17 +39,17 @@ namespace FlyZone.Tests.EditMode
             var gnss = new Bounds(new Vector3(0, 1, 0), new Vector3(.06f, .02f, .06f));
             var lidar = new Bounds(new Vector3(0, 1, 0), new Vector3(.12f, .08f, .12f));
 
-            float small = BenchFocusMath.OrthoSize(gnss, rotation, 16f / 9f, 2.2f, .09f, .35f);
-            float big = BenchFocusMath.OrthoSize(lidar, rotation, 16f / 9f, 2.2f, .09f, .35f);
+            float small = BenchFocusMath.HalfHeight(gnss, rotation, 16f / 9f, 2.2f, .09f, .35f);
+            float big = BenchFocusMath.HalfHeight(lidar, rotation, 16f / 9f, 2.2f, .09f, .35f);
             Assert.AreEqual(.09f, small, 1e-4f, "a tiny part keeps some context");
             Assert.Greater(big, small);
             Assert.Less(big, .35f, "closer than the whole-drone view");
-            Assert.AreEqual(.35f, BenchFocusMath.OrthoSize(new Bounds(Vector3.zero, Vector3.one), rotation, 16f / 9f, 2.2f, .09f, .35f));
+            Assert.AreEqual(.35f, BenchFocusMath.HalfHeight(new Bounds(Vector3.zero, Vector3.one), rotation, 16f / 9f, 2.2f, .09f, .35f));
 
             // Padding 1 frames the part exactly: its half-height on a wide screen, its half-width ÷ aspect on a square one.
             var box = new Bounds(Vector3.zero, new Vector3(.2f, .1f, .2f));
-            Assert.AreEqual(.05f, BenchFocusMath.OrthoSize(box, Quaternion.identity, 4f, 1f, 0f, 1f), 1e-4f);
-            Assert.AreEqual(.1f, BenchFocusMath.OrthoSize(box, Quaternion.identity, 1f, 1f, 0f, 1f), 1e-4f);
+            Assert.AreEqual(.05f, BenchFocusMath.HalfHeight(box, Quaternion.identity, 4f, 1f, 0f, 1f), 1e-4f);
+            Assert.AreEqual(.1f, BenchFocusMath.HalfHeight(box, Quaternion.identity, 1f, 1f, 0f, 1f), 1e-4f);
 
             Vector3 at = BenchFocusMath.Position(lidar, rotation, 3f);
             Assert.AreEqual(3f, Vector3.Distance(at, lidar.center), 1e-4f);
@@ -77,11 +77,26 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
-        public void TheBenchViewIsCloserThanBeforeButStillFitsAMissionDrone()
+        public void TheCloseUpStandsWhereItsPictureIsTheWantedHeight()
         {
-            Assert.Less(HangarBenchBuilder.BenchViewSize, .46f);
-            // The view shows 2 × size vertically; a ZD550 with LiDAR on top and a gimbal below stands about 0.5 m.
-            Assert.Greater(HangarBenchBuilder.BenchViewSize * 2f, .55f);
+            float distance = BenchFocusMath.Distance(.1f, BenchFocusMath.FieldOfView);
+            Assert.AreEqual(BenchFocusMath.FieldOfView, BenchFocusMath.FieldOfViewAt(.1f, distance), .01f);
+            Assert.AreEqual(62, BenchFocusMath.FieldOfViewAt(1, .2f), "never a fish-eye");
+        }
+
+        [Test]
+        public void TheBenchViewShowsTheWholeDroneAndTheShelvesAboveIt()
+        {
+            float Up(Vector3 at)
+            {
+                var v = Quaternion.Inverse(HangarBenchBuilder.ViewTurn) * (at - HangarBenchBuilder.ViewAt);
+                return v.y / v.z / Mathf.Tan(HangarBenchBuilder.ViewAngle * Mathf.Deg2Rad / 2); // -1 bottom, 1 top of the picture
+            }
+            const float top = HangarBenchBuilder.TableHeight;
+            Assert.Greater(Up(new Vector3(0, top, -.35f)), -1, "the table in front of the drone");
+            Assert.Less(Up(new Vector3(0, GarageBuilder.Boards[^1], GarageBuilder.ShelfFrontZ)), 1, "the top shelf");
+            // A ZD550 with its GNSS mast stands about 0.45 m; behind it only the pegboard is hidden, not a shelf.
+            Assert.Less(Up(new Vector3(0, top + .45f, 0)), Up(new Vector3(0, GarageBuilder.Boards[1], GarageBuilder.ShelfFrontZ)));
         }
     }
 }
