@@ -205,7 +205,9 @@ namespace FlyZone.EditorTools
         /// <summary>A round wire that curves smoothly through the points.</summary>
         public static PartMeshBuilder Wire(float diameter, params Vector3[] points)
         {
-            const int sides = 8, steps = 6;
+            // Eight sides show on a thick power lead.
+            int sides = diameter > 2 ? 14 : 8;
+            const int steps = 6;
             var path = new List<Vector3>();
             Vector3 At(int i) => points[Mathf.Clamp(i, 0, points.Length - 1)];
             for (int i = 0; i + 1 < points.Length; i++)

@@ -147,7 +147,7 @@ namespace FlyZone.Tests.EditMode
             {
                 Assert.IsTrue(Put(slot, part.Id), part.Id);
                 var own = Shown(slot).First().mount.GetComponentsInChildren<Renderer>().Select(r => r.sharedMaterial)
-                    .Where(m => m.name.StartsWith("HP_Print_")).Select(m => m.name).Distinct().ToArray();
+                    .Where(m => m.name.StartsWith("HP_Print_") && !m.name.StartsWith("HP_Print_XT")).Select(m => m.name).Distinct().ToArray();
                 Assert.AreEqual(1, own.Length, part.Id);
                 Assert.IsTrue(prints.Add(own[0]), $"{part.Id} shares {own[0]} with another part");
             }

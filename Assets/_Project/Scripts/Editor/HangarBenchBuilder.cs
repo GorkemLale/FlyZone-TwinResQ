@@ -257,7 +257,7 @@ namespace FlyZone.EditorTools
 
         static bool HasSize(Part p) => p.LengthMm.HasValue || p.WidthMm.HasValue || p.HeightMm.HasValue;
 
-        static PartDefinitionData Data(Part p) => new PartDefinitionData
+        internal static PartDefinitionData Data(Part p) => new PartDefinitionData
         {
             slot = p.Slot, id = p.Id, displayName = p.Name,
             dimensionsMm = new Dimensions

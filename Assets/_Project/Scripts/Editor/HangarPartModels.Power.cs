@@ -1,4 +1,5 @@
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Core.Rules;
 using FlyZone.Hangar.Parts;
 using UnityEngine;
@@ -208,15 +209,17 @@ namespace FlyZone.EditorTools
             k.Solid("Capacitor", "Capacitor", () => PartMeshes.Lathe(24, new Vector2(4.6f, 0), new Vector2(5, .5f), new Vector2(5, 13), new Vector2(4.4f, 13.6f), new Vector2(4.4f, 14)),
                 M.ShrinkBlue, Mm(-7, 5, -l / 2 - 8), Quaternion.Euler(0, 0, -90), acc); // lying across the rear
             foreach (int side in new[] { -1, 1 })
-                k.Solid(side > 0 ? "PowerRed" : "PowerBlack", $"4-in-1 power {side}", () => PartMeshes.Wire(3, Mm(side * 4, top + 1, -l / 2 + 4), Mm(side * 4.4f, top + 1.6f, -l / 2 - 2), Mm(side * 3.4f, 11.5f, -l / 2 - 8), Mm(side * 3, 9, -l / 2 - 20), Mm(side * 3, 5, -l / 2 - 27)),
+                k.Solid(side > 0 ? "PowerRed" : "PowerBlack", $"4-in-1 power {side}", () => PartMeshes.Wire(3, Mm(side * 4, top + 1, -l / 2 + 4), Mm(side * 4.4f, top + 1.6f, -l / 2 - 2), Mm(side * 3.4f, 11.5f, -l / 2 - 8), Mm(side * 3.2f, 8, -l / 2 - 16), Mm(XtSize.Xt60.Contact(side > 0) * -1, 5.2f, -l / 2 - 24), Mm(XtSize.Xt60.Contact(side > 0) * -1, 5.2f, -l / 2 - 29)),
                     side > 0 ? M.WireRed : M.WireBlack, parent: acc);
+            // The battery plugs in here: pins inside a shroud, opening to the rear.
+            XtConnector(k, XtSize.Xt60, true, Mm(0, 5.2f, -l / 2 - 28), Quaternion.LookRotation(Vector3.down, Vector3.back), acc);
         }
 
         // ---- battery ----
 
         static void Battery(Kit k, PartDefinitionData data)
         {
-            // Tattu 6S 10000 mAh: 186 × 70 × 63 mm (catalog); packs without a published size are scaled by mass.
+            // Tattu 6S 10000 mAh: 186 × 70 × 63 mm (catalog).
             var part = CatalogPart(data.id);
             var d = data.dimensionsMm;
             float l = Dim(d.length, 186), w = Dim(d.width, 70), h = Dim(d.height, 63);
@@ -227,9 +230,13 @@ namespace FlyZone.EditorTools
             string brand = (part?.GameBrand ?? "").ToUpperInvariant();
             string volts = liIon ? "LI-ION" : Number(cells * 3.7) + "V"; // a LiPo cell's nominal voltage
 
-            // Wrapped flat cells: soft long edges and a label all round.
-            k.Solid("Body", $"Battery {l}x{w}x{h}", () => PartMeshes.Box(Mm(l, h, w), 5, 3.4f), M.Wrap);
-            var acc = k.Group(AccessoriesName);
+            // Wrapped flat cells: soft long edges and a label all round. Without a published size the pack is as big as its
+            // mass suggests; its leads and plugs keep their real size.
+            float size = d.length.known ? 1 : PartScale.Of(part, CatalogPart("tattu-10000mah-6s-25c")).x;
+            var pack = k.Group("Pack");
+            pack.localScale = Vector3.one * size;
+            k.Solid("Body", $"Battery {l}x{w}x{h}", () => PartMeshes.Box(Mm(l, h, w), 5, 3.4f), M.Wrap, parent: pack);
+            var acc = k.Group(AccessoriesName, parent: pack);
             PartCanvas Label(float high)
             {
                 float wide = l * .84f;
@@ -243,9 +250,9 @@ namespace FlyZone.EditorTools
             }
             foreach (int side in new[] { -1, 1 })
                 k.Solid("Label", $"Battery side label {l}x{h}", () => PartMeshes.Box(Mm(l * .84f, .5f, h * .74f), 2, .15f).MapTop(l * .84f, h * .74f), M.Printed("Battery_" + data.id, () => Label(h * .74f)),
-                    Mm(0, h / 2, side * (w / 2 - .3f)), Quaternion.LookRotation(Vector3.up, Vector3.forward * side), acc);
+                    Mm(0, h / 2, side * (w / 2 - .1f)), Quaternion.LookRotation(Vector3.up, Vector3.forward * side), acc);
             k.Solid("TopLabel", $"Battery top label {l}x{w}", () => PartMeshes.Box(Mm(l * .84f, .5f, w * .74f), 2, .15f).MapTop(l * .84f, w * .74f), M.Printed("Battery_" + data.id, () => Label(h * .74f)),
-                Mm(0, h - .3f, 0), parent: acc);
+                Mm(0, h - .1f, 0), parent: acc);
             foreach (int s in new[] { -1, 1 })
             {
                 k.Solid("Strap", $"Battery strap {w}x{h}", () =>
@@ -257,21 +264,28 @@ namespace FlyZone.EditorTools
                 k.Solid("Buckle", "Battery buckle", () => PartMeshes.Plate(PartMeshes.RoundedRect(19, 10, 1.5f), 1.6f, .3f, PartMeshes.RoundedRect(15, 3, .8f)), M.Steel,
                     Mm(s * l * .36f, h + 1, w * .22f), parent: acc);
             }
-            var plug = Mm(l / 2 + 60, h * .6f, 2);
-            foreach (int side in new[] { -1, 1 })
-                k.Solid(side > 0 ? "LeadRed" : "LeadBlack", $"Battery lead {l}x{h} {side}", () => PartMeshes.Wire(6.4f, Mm(l / 2 - 4, h * .72f, side * 8), Mm(l / 2 + 10, h * .73f, side * 8), Mm(l / 2 + 34, h * .64f, 2 + side * 6), plug + Mm(0, 0, side * 5)),
-                    side > 0 ? M.WireRed : M.WireBlack, parent: acc);
-            k.Solid("XtPlug", "XT plug", () =>
+            acc = k.Group(AccessoriesName);
+            (l, w, h) = (l * size, w * size, h * size);
+            // The small packs have an XT60 (catalog). TODO(human): the shops sell the 10000 mAh pack with several plugs; XT90 is
+            // a choice that fits its current.
+            var xt = small ? XtSize.Xt60 : XtSize.Xt90;
+            float lead = small ? 4.6f : 6.4f;
+            var plug = Mm(l / 2 + (small ? 45 : 60), h * .6f, 2);
+            foreach (bool plus in new[] { true, false })
             {
-                // Flat on one side, pointed on the other, so it cannot go in the wrong way round.
-                var b = PartMeshes.Plate(new[] { new Vector2(11, 5), new Vector2(-8, 5), new Vector2(-11, 2), new Vector2(-11, -2), new Vector2(-8, -5), new Vector2(11, -5) }, 20, .8f);
-                return b;
-            }, M.Xt90, plug - Mm(2, 0, 0), Quaternion.Euler(0, 0, -90) * Quaternion.Euler(0, 90, 0), acc);
-            foreach (int side in new[] { -1, 1 })
-                k.Solid("XtPin", "XT pin", () => PartMeshes.Plate(PartMeshes.Circle(4.4f, 16), 5, .8f), M.Gold, plug + Mm(18, 0, side * 5), Quaternion.Euler(0, 0, -90), acc);
-            // The balance plug has one wire more than the pack has cells.
-            var balance = Mm(l / 2 + 34, h * .2f, 28 * w / 70);
-            k.Solid("Balance", $"Battery balance wires {l} {cells}", () =>
+                int side = plus ? 1 : -1;
+                string colour = plus ? "Red" : "Black";
+                var end = plug - Mm(0, 0, xt.Contact(plus));
+                k.Solid("Lead" + colour, $"Battery lead {l:0.#}x{h:0.#} {side}", () => PartMeshes.Wire(lead, Mm(l / 2 - 4, h * .72f, side * 8), Mm(l / 2 + 10, h * .73f, side * 8), Mm(l / 2 + (small ? 24 : 34), h * .64f, 2 + side * 6), end - Mm(8, 0, 0), end),
+                    plus ? M.WireRed : M.WireBlack, parent: acc);
+                k.Solid("Shrink" + colour, $"XT shrink tube {lead}", () => PartMeshes.Plate(PartMeshes.Circle(lead + .9f, 20), 9, .5f), plus ? M.WireRed : M.WireBlack,
+                    end - Mm(8, 0, 0), Quaternion.Euler(0, 0, -90), acc);
+            }
+            XtConnector(k, xt, false, plug, Quaternion.Euler(0, 0, -90) * Quaternion.Euler(0, 90, 0), acc);
+            // The balance plug has one wire more than the pack has cells. On a small pack
+            // it is short and held up, clear of the propellers.
+            var balance = Mm(l / 2 + (small ? 18 : 34), h * (small ? .42f : .2f), 28 * w / 70);
+            k.Solid("Balance", $"Battery balance wires {l:0.#} {cells}", () =>
             {
                 var b = new PartMeshBuilder();
                 for (int i = 0; i <= cells; i++)
