@@ -119,7 +119,7 @@ namespace FlyZone.EditorTools
             var centre = root.transform.position + Vector3.up * (TableHeight + BenchViewCentreM);
             var camera = view("Bench View", centre - rotation * Vector3.forward * 3 - rotation * Vector3.right * BenchViewShiftM,
                 rotation, BenchViewSize);
-            // The close-up BenchFocus aims at the newest part when the bench opens.
+            // The close-up that MountingWorkshop aims at the part being mounted.
             var focus = view("Bench Focus View", camera.transform.position, rotation, BenchViewSize);
             return (bench, camera, focus);
         }

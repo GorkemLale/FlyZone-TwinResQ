@@ -29,7 +29,7 @@ namespace FlyZone.Core
         public GameObject[] hiddenOnFpv = Array.Empty<GameObject>(); // brackets the FPV frame brings itself
 
         /// <summary>True when a model shows on this mount.</summary>
-        public bool Shows => mount != null && mount.GetComponentsInChildren<Renderer>(false).Length > 0;
+        public bool Shows => mount != null && mount.gameObject.activeSelf && mount.GetComponentsInChildren<Renderer>(false).Length > 0;
     }
 
     /// <summary>A part's own model, built at its real size from the catalog dimensions.</summary>

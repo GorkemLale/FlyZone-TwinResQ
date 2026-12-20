@@ -215,11 +215,14 @@ namespace FlyZone.Tests.EditMode
                 if (companion) parts.Add(("companionComputer", "modalai-voxl-2"));
                 Build(parts.ToArray());
                 var (area, runner, telemetry, drone) = Mission();
+                area.Scatter(new System.Random(1)); // a fixed place: elsewhere a second person can be in the picture too
                 Face(drone, telemetry, area.People[0], 40, 15);
                 Watch(area, runner, drone, 3);
                 Assert.IsNull(area.Seen);
                 Assert.AreEqual(companion, area.Hint == area.People[0]);
                 Assert.IsFalse(area.People[0].Found, "a hint is not a find");
+                // The next round builds its own mission; these people would stand in its way.
+                Object.DestroyImmediate(area.transform.root.gameObject);
             }
         }
 

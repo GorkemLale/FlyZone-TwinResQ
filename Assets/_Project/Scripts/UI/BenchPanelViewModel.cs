@@ -10,11 +10,8 @@ namespace FlyZone.UI.Hangar
     // Text for the bench panel, in the player's language (Loc): English wording passes through Loc.T/F.
     public static class BenchPanelViewModel
     {
-        public static readonly string[] Slots =
-        {
-            "frame", "motor", "esc", "propeller", "battery", "flightController",
-            "camera", "receiver", "companionComputer", "gnss", "gimbalCamera", "lidar"
-        };
+        /// <summary>The parts in the order a drone is built.</summary>
+        public static readonly string[] Slots = AssemblyGuide.Order;
 
         public static string SlotLabel(string slot) => Loc.T(EnglishSlotLabel(slot));
 

@@ -1,0 +1,33 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Mounting.uss" />
+    <ui:VisualElement name="mounting-root" picking-mode="Ignore">
+        <ui:VisualElement name="mounting">
+            <ui:Label name="title" />
+            <ui:Label name="action" />
+            <ui:VisualElement name="bar">
+                <ui:VisualElement name="fill" />
+            </ui:VisualElement>
+            <ui:VisualElement name="lesson">
+                <ui:VisualElement class="column">
+                    <ui:Label name="how-title" class="caption" />
+                    <ui:Label name="how" />
+                </ui:VisualElement>
+                <ui:VisualElement class="column">
+                    <ui:Label name="why-title" class="caption" />
+                    <ui:Label name="why" />
+                </ui:VisualElement>
+                <ui:VisualElement class="column is-mistake">
+                    <ui:Label name="mistake-title" class="caption" />
+                    <ui:Label name="mistake" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="buttons">
+                <ui:Button name="hold" focusable="false" />
+                <ui:Button name="turn" focusable="false" />
+                <ui:Button name="clockwise" focusable="false" />
+                <ui:Button name="counter" focusable="false" />
+                <ui:Button name="continue" focusable="false" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -14,11 +14,13 @@ namespace FlyZone.UI.Hangar
     {
         [SerializeField] AssemblyBench bench;
         [SerializeField] HangarCameraController controller;
+        [SerializeField] MountingWorkshop workshop;
         VisualElement panel;
         QuitButton quit;
 
-        public void Configure(AssemblyBench target, HangarCameraController cameras)
+        public void Configure(AssemblyBench target, HangarCameraController cameras, MountingWorkshop mounting = null)
         {
+            workshop = mounting;
             bench = target;
             controller = cameras;
         }
@@ -29,6 +31,9 @@ namespace FlyZone.UI.Hangar
             panel.Q<Button>("fly").clicked += Fly;
             panel.Q<Button>("mission").clicked += GameSettings.NextMission;
             quit = new QuitButton(panel.Q<Button>("quit"));
+            panel.Q<Button>("next").clicked += ShowNext;
+            panel.Q<Button>("rebuild").clicked += Rebuild;
+            if (workshop) workshop.Changed += BindWork;
             bench.Changed += Bind;
             controller.ViewChanged += OnView;
             Loc.Changed += Bind;
@@ -39,12 +44,30 @@ namespace FlyZone.UI.Hangar
         }
 
         void Fly() => bench.Fly();
+        void ShowNext() => workshop.ShowNextPart();
+        void Rebuild() => workshop.Rebuild();
+
+        // The way through the build; while a part is mounted, its own card takes over.
+        void BindWork()
+        {
+            bool working = workshop && workshop.Active;
+            panel.EnableInClassList("is-working", working);
+            var next = panel.Q<Button>("next");
+            next.text = MountingViewModel.NextPart(workshop ? workshop.NextSlot : null) ?? "";
+            next.EnableInClassList("is-off", next.text.Length == 0);
+            var rebuild = panel.Q<Button>("rebuild");
+            rebuild.text = MountingViewModel.Rebuild;
+            rebuild.EnableInClassList("is-off", !workshop || workshop.NextSlot != null || !controller.AtBench);
+        }
 
         void OnDisable()
         {
             panel.Q<Button>("fly").clicked -= Fly;
             panel.Q<Button>("mission").clicked -= GameSettings.NextMission;
             quit.Detach();
+            panel.Q<Button>("next").clicked -= ShowNext;
+            panel.Q<Button>("rebuild").clicked -= Rebuild;
+            if (workshop) workshop.Changed -= BindWork;
             bench.Changed -= Bind;
             controller.ViewChanged -= OnView;
             Loc.Changed -= Bind;
@@ -112,6 +135,7 @@ namespace FlyZone.UI.Hangar
             bool overview = part == null && !controller.AtBench;
             panel.EnableInClassList("is-compact", overview);
             quit.Reset();
+            BindWork();
             panel.Q<Label>("controls").text = BenchPanelViewModel.Controls(overview);
             var slot = part != null ? part.data.slot : null;
             foreach (var row in panel.Query<Button>(className: "slot-row").ToList())

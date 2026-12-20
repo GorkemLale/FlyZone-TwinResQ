@@ -55,6 +55,9 @@ namespace FlyZone.EditorTools
             var camera = new GameObject("Overview").AddComponent<Camera>();
             camera.tag = "MainCamera";
             camera.orthographic = true;
+            // Seen past the walls in low close-ups: a calm grey instead of Unity's blue.
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(.27f, .31f, .37f);
             camera.orthographicSize = 3.9f;
             camera.transform.rotation = Quaternion.Euler(38, 0, 0);
             camera.transform.position = Vector3.up * .65f - camera.transform.forward * 12;
@@ -102,22 +105,32 @@ namespace FlyZone.EditorTools
             var controller = camera.gameObject.AddComponent<HangarCameraController>();
             controller.Configure(settings, overview, stands, views, benchView);
             camera.gameObject.AddComponent<BenchInput>().Configure(controller, bench);
-            camera.gameObject.AddComponent<BenchFocus>().Configure(controller, bench, benchFocus, benchView, settings);
-            BuildUi(controller, bench);
+            camera.gameObject.AddComponent<AudioListener>();
+            var noises = new GameObject("Workshop Sound", typeof(AudioSource)).AddComponent<WorkshopSound>();
+            noises.GetComponent<AudioSource>().playOnAwake = false;
+            var workshop = camera.gameObject.AddComponent<MountingWorkshop>();
+            var headlamp = new GameObject("Workshop Headlamp").AddComponent<Light>();
+            headlamp.type = LightType.Directional;
+            headlamp.color = new Color(1, .96f, .9f);
+            headlamp.shadows = LightShadows.None;
+            headlamp.enabled = false;
+            workshop.Configure(controller, bench, benchFocus, benchView, settings, HangarPartModels.Workshop(bench.transform), noises, headlamp);
+            BuildUi(controller, bench, workshop);
             PartMeshes.EndBuild();
             PartCanvas.EndBuild();
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException($"Could not save {ScenePath}");
         }
 
-        static void BuildUi(HangarCameraController controller, AssemblyBench bench)
+        static void BuildUi(HangarCameraController controller, AssemblyBench bench, MountingWorkshop workshop)
         {
             const string ui = "Assets/_Project/Art/UI/";
             const string path = "Assets/_Project/Settings/HangarPanel.asset";
             var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(ui + "InfoCard.uxml");
             var benchTree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(ui + "BenchPanel.uxml");
             var theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ui + "Hangar.tss");
-            if (!tree || !benchTree || !theme) throw new IOException("Missing hangar UI assets.");
+            var mountingTree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(ui + "Mounting.uxml");
+            if (!tree || !benchTree || !mountingTree || !theme) throw new IOException("Missing hangar UI assets.");
 
             var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
             if (!panel)
@@ -142,7 +155,12 @@ namespace FlyZone.EditorTools
             var panelDocument = new GameObject("Bench Panel").AddComponent<UIDocument>();
             panelDocument.panelSettings = panel;
             panelDocument.visualTreeAsset = benchTree;
-            panelDocument.gameObject.AddComponent<BenchPanelPresenter>().Configure(bench, controller);
+            panelDocument.gameObject.AddComponent<BenchPanelPresenter>().Configure(bench, controller, workshop);
+
+            var mounting = new GameObject("Mounting Card").AddComponent<UIDocument>();
+            mounting.panelSettings = panel;
+            mounting.visualTreeAsset = mountingTree;
+            mounting.gameObject.AddComponent<MountingPresenter>().Configure(workshop);
         }
 
         static HangarCameraSettings CameraSettings()

@@ -57,16 +57,6 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
-        public void APopSwellsAndSettlesBackToItsSize()
-        {
-            Assert.AreEqual(1f, BenchFocusMath.PopScale(-.1f, .5f, 1.2f));
-            Assert.AreEqual(1.2f, BenchFocusMath.PopScale(.25f, .5f, 1.2f), 1e-4f);
-            Assert.Greater(BenchFocusMath.PopScale(.1f, .5f, 1.2f), 1f);
-            Assert.AreEqual(1f, BenchFocusMath.PopScale(.5f, .5f, 1.2f));
-            Assert.AreEqual(1f, BenchFocusMath.PopScale(.2f, 0f, 1.2f));
-        }
-
-        [Test]
         public void TheBenchSaysWhichPartWentOnAndWhereItShows()
         {
             AssemblyBench bench = BenchFixture.Create(created);

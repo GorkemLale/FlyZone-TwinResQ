@@ -1,0 +1,130 @@
+#mounting-root {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 36px;
+    align-items: center;
+}
+
+#mounting {
+    display: none;
+    width: 1080px;
+    padding: 20px 28px;
+    background-color: rgba(12, 29, 43, 0.95);
+    border-radius: 16px;
+    border-top-width: 5px;
+    border-top-color: #f5a524;
+    font-size: 22px;
+}
+
+#mounting.is-done {
+    border-top-color: #54e18a;
+}
+
+#mounting.is-wrong {
+    border-top-color: #ff8a80;
+}
+
+#mounting Label {
+    color: #f2f8fc;
+    white-space: normal;
+    margin: 2px 0;
+}
+
+#mounting #title {
+    color: #f5c66b;
+    font-size: 22px;
+}
+
+#mounting #action {
+    font-size: 28px;
+    -unity-font-style: bold;
+    margin-bottom: 10px;
+}
+
+#mounting.is-wrong #action {
+    color: #ffb3ab;
+}
+
+#mounting #bar {
+    height: 12px;
+    margin-bottom: 14px;
+    border-radius: 6px;
+    background-color: #20394b;
+}
+
+#mounting #fill {
+    height: 100%;
+    width: 0;
+    border-radius: 6px;
+    background-color: #54e18a;
+}
+
+#mounting #lesson {
+    flex-direction: row;
+    margin-bottom: 14px;
+}
+
+#mounting .column {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background-color: #20394b;
+}
+
+#mounting .column.is-mistake {
+    margin-right: 0;
+    background-color: #43302a;
+}
+
+#mounting .column Label {
+    font-size: 20px;
+}
+
+#mounting .column .caption {
+    color: #76e5de;
+    font-size: 17px;
+}
+
+#mounting .column.is-mistake .caption {
+    color: #ffd27a;
+}
+
+#mounting #buttons {
+    flex-direction: row;
+}
+
+#mounting Button {
+    margin: 0 10px 0 0;
+    padding: 10px 20px;
+    border-width: 0;
+    border-radius: 8px;
+    background-color: #28506a;
+    background-image: none;
+    color: #f2f8fc;
+    font-size: 22px;
+}
+
+#mounting Button:hover {
+    background-color: #2f6a87;
+}
+
+#mounting #hold, #mounting #turn, #mounting #continue.is-main {
+    background-color: #1f6b4a;
+    -unity-font-style: bold;
+}
+
+#mounting #hold:hover, #mounting #turn:hover, #mounting #continue.is-main:hover {
+    background-color: #28885e;
+}
+
+#mounting #hold:active {
+    background-color: #39b07c;
+}
+
+#mounting #hold.is-waiting {
+    background-color: #2a3a46;
+    color: #7f95a5;
+}

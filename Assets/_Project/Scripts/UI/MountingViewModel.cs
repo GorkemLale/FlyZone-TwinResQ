@@ -1,0 +1,52 @@
+using FlyZone.Core.Text;
+using FlyZone.Hangar.Bench;
+
+namespace FlyZone.UI.Hangar
+{
+    /// <summary>Text for the mounting card, in the player's language.</summary>
+    public static class MountingViewModel
+    {
+        /// <summary>"Motors 2/4", or just the part's name when there is one place.</summary>
+        public static string Title(string slot, int place, int places) =>
+            places > 1 ? Loc.F("{0}: {1} of {2}", Name(slot), place + 1, places) : Name(slot);
+
+        // The bench panel's names count the pieces ("Motors ×4"); here the place does that.
+        static string Name(string slot) => slot == "motor" ? Loc.T("Motors") : slot == "propeller" ? Loc.T("Propellers") : BenchPanelViewModel.SlotLabel(slot);
+
+        /// <summary>What to do now.</summary>
+        public static string Action(MountingStep step, MountStage stage, bool motorClockwise, bool wrong) => stage switch
+        {
+            MountStage.Turn => Loc.T("Turn it until its arrow points to the front, like the green arrow."),
+            MountStage.Choose when wrong => Loc.T("Not this one: turning this way it would push the air up. Try the other one."),
+            MountStage.Choose => Loc.T(motorClockwise
+                ? "This motor turns clockwise (see the arrow). Which propeller belongs here?"
+                : "This motor turns counter-clockwise (see the arrow). Which propeller belongs here?"),
+            MountStage.Explain => Loc.T("Done!"),
+            _ => Loc.T(step.Action),
+        };
+
+        public static string HoldButton(Fixing fixing) => Loc.T(fixing switch
+        {
+            Fixing.Press => "Hold to press   (Space)",
+            Fixing.Plug => "Hold to plug in   (Space)",
+            Fixing.Strap => "Hold to pull   (Space)",
+            _ => "Hold to tighten   (Space)",
+        });
+
+        public static string TurnButton => Loc.T("Turn   (R)");
+        public static string ClockwiseButton => Loc.T("Clockwise   (1)");
+        public static string CounterButton => Loc.T("Counter-clockwise   (2)");
+        public static string SkipButton => Loc.T("Skip   (Enter)");
+
+        public static string ContinueButton(int waiting) =>
+            waiting > 0 ? Loc.F("Continue: {0} more   (Enter)", waiting) : Loc.T("Finish   (Enter)");
+
+        public static string HowTitle => Loc.T("HOW");
+        public static string WhyTitle => Loc.T("WHY");
+        public static string MistakeTitle => Loc.T("COMMON MISTAKE");
+
+        /// <summary>On the bench panel: the part to fetch next, or null when nothing needed is missing.</summary>
+        public static string NextPart(string slot) => slot == null ? null : Loc.F("Next part: {0}   (P)", Name(slot));
+        public static string Rebuild => Loc.T("Practise putting it together   (M)");
+    }
+}

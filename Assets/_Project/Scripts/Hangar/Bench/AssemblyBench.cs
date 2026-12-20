@@ -37,6 +37,9 @@ namespace FlyZone.Hangar.Bench
         public DroneBuild Build { get { Ensure(); return build; } }
         public PartMount[] Mounts => view.Mounts;
 
+        /// <summary>Height of the table top in the bench's own space.</summary>
+        public float RestHeight => restHeight;
+
         /// <summary>How far a part hangs below the skids, in millimetres (0 when the drone stands on its skids).</summary>
         public float LiftMm { get; private set; }
         /// <summary>The slot of the part the drone rests on instead of its skids, or null.</summary>

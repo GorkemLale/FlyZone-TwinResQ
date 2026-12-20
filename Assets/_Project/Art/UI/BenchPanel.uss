@@ -236,3 +236,40 @@
     background-color: #8a2f2a;
     color: #ffffff;
 }
+
+/* The way through the build: the part to fetch next, or practice once nothing is missing. */
+#bench-panel #next, #bench-panel #rebuild {
+    margin: 0 0 8px;
+    padding: 8px 10px;
+    border-width: 0;
+    border-radius: 8px;
+    background-color: #f5a524;
+    background-image: none;
+    color: #1c2b36;
+    font-size: 19px;
+    white-space: normal;
+    -unity-font-style: bold;
+}
+
+#bench-panel #rebuild {
+    background-color: #28506a;
+    color: #f2f8fc;
+    -unity-font-style: normal;
+}
+
+#bench-panel #next:hover {
+    background-color: #ffc25c;
+}
+
+#bench-panel #rebuild:hover {
+    background-color: #2f6a87;
+}
+
+#bench-panel #next.is-off, #bench-panel #rebuild.is-off {
+    display: none;
+}
+
+/* While a part is mounted the bench needs the room. */
+#bench-panel.is-working {
+    display: none;
+}

@@ -94,6 +94,7 @@ namespace FlyZone.EditorTools
             key.intensity = 1.15f;
             key.shadows = LightShadows.Soft;
             key.shadowStrength = .75f;
+            RenderSettings.sun = key; // stays the main light when the bench headlamp is brighter
 
             var fill = new GameObject("Fill").AddComponent<Light>();
             fill.type = LightType.Point;
