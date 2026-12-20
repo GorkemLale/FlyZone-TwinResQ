@@ -44,11 +44,26 @@ namespace FlyZone.EditorTools
             }
         }
 
-        /// <summary>Replaces the texture coordinates by a look straight down on the given rectangle (x, z).</summary>
-        public PartMeshBuilder MapTop(float width, float length)
+        /// <summary>Top-left texel of a painted canvas, kept at its plain background colour for non-top faces.</summary>
+        internal static readonly Vector2 PlainUv = new Vector2(0, 1);
+
+        /// <summary>
+        /// Replaces the texture coordinates of upward-facing triangles by a look straight down on the given rectangle (x, z),
+        /// and maps side and underside faces to <see cref="PlainUv"/> so top markings never show on the back.
+        /// </summary>
+        public PartMeshBuilder MapTop(float width, float length, float minY = float.NegativeInfinity)
         {
-            for (int i = 0; i < positions.Count; i++)
-                uvs[i] = new Vector2(positions[i].x / width + .5f, positions[i].z / length + .5f);
+            for (int i = 0; i < positions.Count; i += 3)
+            {
+                Vector3 a = positions[i], b = positions[i + 1], c = positions[i + 2];
+                var n = Vector3.Cross(b - a, c - a).normalized;
+                bool top = n.y > .1f && Mathf.Min(a.y, Mathf.Min(b.y, c.y)) >= minY;
+                for (int k = 0; k < 3; k++)
+                {
+                    var p = positions[i + k];
+                    uvs[i + k] = top ? new Vector2(p.x / width + .5f, p.z / length + .5f) : PlainUv;
+                }
+            }
             return this;
         }
 
@@ -250,7 +265,15 @@ namespace FlyZone.EditorTools
         /// An autopilot case: a box with bevelled corners whose top follows a side profile. The stations run from
         /// the rear (-z) to the front, each with the top height there; the last two bevel the front edge.
         /// </summary>
-        public static PartMeshBuilder Case(float width, float length, float corner, float bevel, params Vector2[] topProfile)
+        public static PartMeshBuilder Case(float width, float length, float corner, float bevel, params Vector2[] topProfile) =>
+            Case(width, length, corner, bevel, default, 0, topProfile);
+
+        /// <summary>
+        /// Same as <see cref="Case(float, float, float, float, Vector2[])"/>, with a rectangular bay recessed into
+        /// the flat rear (-z) wall: <paramref name="rearBay"/> gives its (x, y) opening and <paramref name="bayDepth"/>
+        /// how far it goes into the case (+z).
+        /// </summary>
+        public static PartMeshBuilder Case(float width, float length, float corner, float bevel, Rect rearBay, float bayDepth, params Vector2[] topProfile)
         {
             float Top(float z)
             {
@@ -281,7 +304,10 @@ namespace FlyZone.EditorTools
                 int j = (i + 1) % n;
                 Vector2 p = outline[i], q = outline[j];
                 float hp = Top(p.y) - bevel, hq = Top(q.y) - bevel;
-                b.Quad(V(p, 0), V(p, hp), V(q, hq), V(q, 0));
+                if (bayDepth > 0 && Mathf.Abs(p.y + length / 2) < .01f && Mathf.Abs(q.y + length / 2) < .01f && q.x > p.x)
+                    RearBay(b, p.x, q.x, hp, -length / 2, rearBay, bayDepth);
+                else
+                    b.Quad(V(p, 0), V(p, hp), V(q, hq), V(q, 0));
                 b.Quad(V(p, hp), V(inset[i], hp + bevel), V(inset[j], hq + bevel), V(q, hq));
             }
             foreach (var (p, q, r) in Triangulate(outline.ToArray())) b.Triangle(V(p, 0), V(q, 0), V(r, 0));
@@ -295,6 +321,27 @@ namespace FlyZone.EditorTools
                 b.Quad(new Vector3(-w0, h0, z0), new Vector3(-w1, h1, z1), new Vector3(w1, h1, z1), new Vector3(w0, h0, z0));
             }
             return b;
+        }
+
+        // Replaces the flat rear wall with four framing trapezoids around a recessed pocket (no T-junctions).
+        static void RearBay(PartMeshBuilder b, float xLeft, float xRight, float wallTop, float z0, Rect bay, float depth)
+        {
+            float x0 = bay.xMin, x1 = bay.xMax, y0 = bay.yMin, y1 = bay.yMax, z1 = z0 + depth;
+            Vector3 oBL = new Vector3(xLeft, 0, z0), oTL = new Vector3(xLeft, wallTop, z0),
+                oTR = new Vector3(xRight, wallTop, z0), oBR = new Vector3(xRight, 0, z0);
+            Vector3 iBL = new Vector3(x0, y0, z0), iTL = new Vector3(x0, y1, z0),
+                iTR = new Vector3(x1, y1, z0), iBR = new Vector3(x1, y0, z0);
+            Vector3 bBL = new Vector3(x0, y0, z1), bTL = new Vector3(x0, y1, z1),
+                bTR = new Vector3(x1, y1, z1), bBR = new Vector3(x1, y0, z1);
+            b.Quad(oBL, oTL, iTL, iBL);
+            b.Quad(oTL, oTR, iTR, iTL);
+            b.Quad(oTR, oBR, iBR, iTR);
+            b.Quad(oBR, oBL, iBL, iBR);
+            b.Quad(iBL, iTL, bTL, bBL);
+            b.Quad(iTL, iTR, bTR, bTL);
+            b.Quad(iTR, iBR, bBR, bTR);
+            b.Quad(iBR, iBL, bBL, bBR);
+            b.Quad(bBL, bTL, bTR, bBR);
         }
 
         /// <summary>

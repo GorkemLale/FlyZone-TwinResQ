@@ -94,7 +94,7 @@ namespace FlyZone.EditorTools
                 }
             }
             var plate = new Vector2(9, 4.6f) * s;
-            k.Solid("Name", name + " name", () => PartMeshes.Box(new Vector3(plate.x, .3f, plate.y), .4f, .1f).MapTop(plate.x, plate.y), M.Printed(xt.Name, () =>
+            k.Solid("Name", name + " name plain back", () => PartMeshes.Box(new Vector3(plate.x, .3f, plate.y), .4f, .1f).MapTop(plate.x, plate.y), M.Printed(xt.Name, () =>
             {
                 var c = new PartCanvas(plate.x, plate.y, 256, 128, new Color(.8f, .62f, .05f));
                 c.Text(xt.Name, Vector2.zero, plate.y * .62f, new Color(1, .86f, .25f), .17f, maxWidth: plate.x * .9f);

@@ -36,6 +36,9 @@ namespace FlyZone.Tests.EditMode
             yield return Case("StraightWire", PartMeshes.Wire(2, Vector3.zero, new Vector3(0, 0, 20)), Mathf.PI * 20, .12f);
             yield return Case("UprightWire", PartMeshes.Wire(2, Vector3.zero, new Vector3(0, 20, 0)), Mathf.PI * 20, .12f);
             yield return Case("Case", PartMeshes.Case(44, 85, 2, 1, new Vector2(-42.5f, 10), new Vector2(0, 10), new Vector2(5, 12), new Vector2(42.5f, 12)), 44 * (42.5f * 10 + 5 * 11 + 37.5f * 12), .06f);
+            yield return Case("CaseWithRearBay", PartMeshes.Case(52.4f, 103.4f, 2.5f, 1, new Rect(-20.8f, 1.6f, 43.6f, 8), 4.2f,
+                new Vector2(-51.7f, 12), new Vector2(-28.5f, 12), new Vector2(-26.5f, 8.6f), new Vector2(51.7f, 8.6f)),
+                52.4f * (23.2f * 12 + 2 * 10.3f + 78.2f * 8.6f) - 43.6f * 8 * 4.2f, .06f);
             // A hollow block: the rim and the floor overlap nowhere.
             yield return Case("Socket", PartMeshes.Socket(12, 5, 4, 1), (60 - 30) * 4 + 11 * 4 * .6f, .12f);
             foreach (bool clockwise in new[] { false, true })
@@ -89,6 +92,59 @@ namespace FlyZone.Tests.EditMode
             Assert.Greater(lit.Length, 100);
             Assert.GreaterOrEqual(lit.Min(i => i % 200), 100 - 43);
             Assert.LessOrEqual(lit.Max(i => i % 200), 100 + 43);
+        }
+
+        [Test]
+        public void MapTopLeavesSidesAndUndersidePlain()
+        {
+            var shapes = new[]
+            {
+                ("Box", PartMeshes.Box(new Vector3(20, 4, 30), 2, .4f).MapTop(20, 30), float.NegativeInfinity),
+                ("Plate", PartMeshes.Plate(PartMeshes.RoundedRect(20, 30, 2), 1.6f, 0, PartMeshes.Circle(4, 12)).MapTop(20, 30), float.NegativeInfinity),
+                ("CaseWithRearBay", PartMeshes.Case(52.4f, 103.4f, 2.5f, 1, new Rect(-20.8f, 1.6f, 43.6f, 8), 4.2f,
+                    new Vector2(-51.7f, 12), new Vector2(-28.5f, 12), new Vector2(-26.5f, 8.6f), new Vector2(51.7f, 8.6f)).MapTop(52.4f, 103.4f, 7.1f), 7.1f),
+            };
+            foreach (var (name, shape, minY) in shapes)
+            {
+                var mesh = shape.Bake(name);
+                try
+                {
+                    var v = mesh.vertices;
+                    var uv = mesh.uv;
+                    var t = mesh.triangles;
+                    var topMin = Vector2.positiveInfinity;
+                    var topMax = Vector2.negativeInfinity;
+                    int bottom = 0, side = 0;
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]];
+                        var n = Vector3.Cross(b - a, c - a).normalized;
+                        bool isTop = n.y > .1f && Mathf.Min(a.y, Mathf.Min(b.y, c.y)) >= minY;
+                        for (int k = 0; k < 3; k++)
+                        {
+                            var u = uv[t[i + k]];
+                            if (isTop) { topMin = Vector2.Min(topMin, u); topMax = Vector2.Max(topMax, u); }
+                            else Assert.AreEqual(0, Vector2.Distance(PartMeshBuilder.PlainUv, u), 1e-4f, $"{name}: non-top triangle mapped to {u}");
+                        }
+                        if (n.y < -.5f) bottom++;
+                        else if (Mathf.Abs(n.y) < .1f) side++;
+                    }
+                    Assert.Greater(bottom, 0, name + ": has underside");
+                    Assert.Greater(side, 0, name + ": has sides");
+                    Assert.Greater(topMax.x - topMin.x, .5f, name + ": top spans width");
+                    Assert.Greater(topMax.y - topMin.y, .5f, name + ": top spans length");
+                }
+                finally
+                {
+                    Object.DestroyImmediate(mesh);
+                }
+            }
+
+            // The canvas keeps the PlainUv corner (top-left) at its background colour even if shapes cover the whole face.
+            var bg = new Color(.12f, .34f, .56f);
+            var canvas = new PartCanvas(20, 10, 64, 32, bg);
+            canvas.Rect(Vector2.zero, new Vector2(20, 10), Color.white);
+            Assert.AreEqual(bg, canvas.Pixels[31 * 64], "top-left corner stays plain background");
         }
     }
 
@@ -288,6 +344,145 @@ namespace FlyZone.Tests.EditMode
             Assert.IsFalse(Bracket(), "the frame's camera plates hold the camera");
             Assert.IsTrue(Put("frame", "readytosky-zd550"));
             Assert.IsTrue(Bracket(), "a frame without camera plates needs the bracket");
+        }
+
+        // Issue #156: no flight controller or other labelled model projects its top writing onto its underside.
+        [TestCase("flightController")]
+        [TestCase("receiver")]
+        [TestCase("companionComputer")]
+        [TestCase("gnss")]
+        [TestCase("lidar")]
+        public void LabelledModelsKeepTheirBacksPlain(string slot)
+        {
+            int checkedMeshes = 0;
+            foreach (var part in bench.Catalog.Parts.Where(p => p.Slot == slot))
+            {
+                Assert.IsTrue(Put(slot, part.Id), part.Id);
+                var mount = Shown(slot).First().mount;
+                foreach (var r in mount.GetComponentsInChildren<Renderer>())
+                {
+                    if (!r.sharedMaterial || !r.sharedMaterial.name.StartsWith("HP_Print_")) continue;
+                    var mesh = r.GetComponent<MeshFilter>().sharedMesh;
+                    var v = mesh.vertices;
+                    var uv = mesh.uv;
+                    var t = mesh.triangles;
+                    int bottom = 0;
+                    var topMin = Vector2.positiveInfinity;
+                    var topMax = Vector2.negativeInfinity;
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        var n = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]).normalized;
+                        if (n.y < -.5f)
+                        {
+                            bottom++;
+                            for (int k = 0; k < 3; k++)
+                                Assert.AreEqual(0, Vector2.Distance(PartMeshBuilder.PlainUv, uv[t[i + k]]), 1e-4f,
+                                    $"{part.Id} ({r.name}): underside uses top print UV {uv[t[i + k]]}");
+                        }
+                        else if (n.y > .5f)
+                        {
+                            for (int k = 0; k < 3; k++)
+                            {
+                                topMin = Vector2.Min(topMin, uv[t[i + k]]);
+                                topMax = Vector2.Max(topMax, uv[t[i + k]]);
+                            }
+                        }
+                    }
+                    Assert.Greater(bottom, 0, $"{part.Id} ({r.name}) has underside triangles");
+                    Assert.Greater(topMax.x - topMin.x, .1f, $"{part.Id} ({r.name}) still maps its top");
+                    Assert.Greater(topMax.y - topMin.y, .1f, $"{part.Id} ({r.name}) still maps its top");
+                    checkedMeshes++;
+                }
+            }
+            Assert.Greater(checkedMeshes, 0, slot);
+        }
+
+        // Bounds of one mesh in the model's own millimetre axes (+Y up, +Z front).
+        static Bounds ModelBox(Transform model, MeshFilter filter)
+        {
+            var verts = filter.sharedMesh.vertices;
+            var box = new Bounds(model.InverseTransformPoint(filter.transform.TransformPoint(verts[0])), Vector3.zero);
+            for (int i = 1; i < verts.Length; i++)
+                box.Encapsulate(model.InverseTransformPoint(filter.transform.TransformPoint(verts[i])));
+            return box;
+        }
+
+        // Issue #156: no bare flight controller pins stick out; headers sit inside shrouds or recessed in the case,
+        // and the bare F7 board keeps shrouded JST sockets.
+        [Test]
+        public void FlightControllerPinsSitInsideShroudsOrCaseRecesses()
+        {
+            Transform Load(string id)
+            {
+                Assert.IsTrue(Put("flightController", id), id);
+                var mount = Shown("flightController").Single().mount;
+                return mount.GetComponentsInChildren<MeshFilter>().Single(f => f.name == "Body").transform.parent;
+            }
+
+            void AssertContactsInsideSockets(Transform model, string what)
+            {
+                var sockets = model.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "Sockets").ToArray();
+                var contacts = model.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "Contacts").ToArray();
+                Assert.AreEqual(sockets.Length, contacts.Length, what);
+                Assert.Greater(sockets.Length, 0, what);
+                for (int i = 0; i < sockets.Length; i++)
+                {
+                    var s = ModelBox(model, sockets[i]);
+                    var c = ModelBox(model, contacts[i]);
+                    Assert.Less(c.max.y, s.max.y - .15f, $"{what}: contacts end below socket rim");
+                    Assert.Greater(c.min.x, s.min.x + .5f, what);
+                    Assert.Less(c.max.x, s.max.x - .5f, what);
+                    Assert.Greater(c.min.z, s.min.z + .5f, what);
+                    Assert.Less(c.max.z, s.max.z - .5f, what);
+                }
+            }
+
+            // Pixhawk 6C: recessed top JST sockets, no bare pins.
+            var p6c = Load("holybro-pixhawk-6c");
+            Assert.IsFalse(p6c.GetComponentsInChildren<Transform>().Any(t => t.name.Contains("Pins")), "6C has no bare pins");
+            AssertContactsInsideSockets(p6c, "Pixhawk 6C");
+
+            // Pixhawk 6X: top JST sockets plus rear servo pins recessed inside the case's rear bay.
+            var p6x = Load("holybro-pixhawk-6x");
+            AssertContactsInsideSockets(p6x, "Pixhawk 6X");
+            var body6x = p6x.GetComponentsInChildren<MeshFilter>().Single(f => f.name == "Body");
+            var caseBox = ModelBox(p6x, body6x);
+            var servoPins = ModelBox(p6x, p6x.GetComponentsInChildren<MeshFilter>().Single(f => f.name == "ServoPins"));
+            Assert.Greater(servoPins.min.z, caseBox.min.z + .5f, "6X servo pins stay recessed inside the rear wall");
+            Assert.Greater(servoPins.min.x, caseBox.min.x + 1f, "6X servo pins inside case width");
+            Assert.Less(servoPins.max.x, caseBox.max.x - 1f, "6X servo pins inside case width");
+            Assert.Greater(servoPins.min.y, caseBox.min.y + 1f, "6X servo pins inside case height");
+            Assert.Less(servoPins.max.y, caseBox.max.y - 1f, "6X servo pins inside case height");
+            Assert.IsTrue(body6x.sharedMesh.vertices.Any(v => v.z > caseBox.min.z + 3f && v.z < caseBox.min.z + 5f && v.y > 1f && v.y < 10f),
+                "6X case actually has a recessed rear bay");
+
+            // APM 2.8: all three pin headers sit inside protective black shrouds, plus shrouded JST sockets.
+            var apm = Load("ardupilot-apm-2-8");
+            AssertContactsInsideSockets(apm, "APM 2.8");
+            foreach (string name in new[] { "Analog", "Outputs", "Inputs" })
+            {
+                var shroud = ModelBox(apm, apm.GetComponentsInChildren<MeshFilter>().Single(f => f.name == name));
+                var pins = ModelBox(apm, apm.GetComponentsInChildren<MeshFilter>().Single(f => f.name == name + "Pins"));
+                Assert.Less(pins.max.y, shroud.max.y - .8f, $"APM {name}: pins end inside shroud");
+                Assert.Greater(pins.min.x, shroud.min.x + .3f, $"APM {name}");
+                Assert.Less(pins.max.x, shroud.max.x - .3f, $"APM {name}");
+                Assert.Greater(pins.min.z, shroud.min.z + .3f, $"APM {name}");
+                Assert.Less(pins.max.z, shroud.max.z - .3f, $"APM {name}");
+            }
+
+            // SpeedyBee F7 V3: bare board with no pin headers and shrouded underside JST sockets.
+            var f7 = Load("speedybee-f7-v3");
+            Assert.IsFalse(f7.GetComponentsInChildren<Transform>().Any(t => t.name.Contains("Pins")), "F7 has no bare pins");
+            var bottomSockets = f7.GetComponentsInChildren<MeshFilter>().Single(f => f.name == "BottomSockets");
+            var bottomBox = ModelBox(f7, bottomSockets);
+            var bottomContacts = ModelBox(f7, f7.GetComponentsInChildren<MeshFilter>().Single(f => f.name == "BottomContacts"));
+            Assert.Greater(bottomContacts.min.y, bottomBox.min.y + .5f, "F7 underside contacts sit recessed inside sockets");
+            Assert.Greater(bottomContacts.min.x, bottomBox.min.x + .5f, "F7 underside contacts");
+            Assert.Less(bottomContacts.max.x, bottomBox.max.x - .5f, "F7 underside contacts");
+            Assert.Greater(bottomContacts.min.z, bottomBox.min.z + .5f, "F7 underside contacts");
+            Assert.Less(bottomContacts.max.z, bottomBox.max.z - .5f, "F7 underside contacts");
+            Assert.IsTrue(bottomSockets.sharedMesh.vertices.Any(v => v.y > bottomBox.min.y + .5f && v.y < bottomBox.max.y - .3f),
+                "F7 underside sockets have hollow recessed cavities");
         }
     }
 }

@@ -154,6 +154,7 @@ namespace FlyZone.EditorTools
             for (int y = y0; y <= y1; y++)
             for (int x = x0; x <= x1; x++)
             {
+                if (x <= 1 && y >= height - 2) continue; // keep PlainUv (0, 1) at the plain background colour
                 var p = new Vector2((x + .5f) / scale.x - sizeMm.x / 2, (y + .5f) / scale.y - sizeMm.y / 2);
                 float cover = Mathf.Clamp01(.5f - distance(p) / pixel) * color.a;
                 if (cover <= 0) continue;

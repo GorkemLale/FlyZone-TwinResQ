@@ -119,7 +119,7 @@ namespace FlyZone.EditorTools
                 new Port("FMU PWM OUT", -10.8f, -36.9f, 10), new Port("I/O PWM OUT", 10.8f, -36.9f, 10),
             };
             // The drawing's port rows start 40 mm behind the front edge.
-            k.Solid("Body", "Pixhawk 6C case", () => PartMeshes.Case(w, l, 2, 1,
+            k.Solid("Body", "Pixhawk 6C case plain back", () => PartMeshes.Case(w, l, 2, 1,
                     new Vector2(-l / 2, deck), new Vector2(4.4f, deck), new Vector2(6, deck + .3f), new Vector2(9.2f, h - .3f), new Vector2(11, h), new Vector2(l / 2, h))
                 .MapTop(w, l), M.Printed("PixelFalcon6C", () =>
             {
@@ -200,8 +200,10 @@ namespace FlyZone.EditorTools
                 new Port("ETH", -19, 24.4f, 4), new Port("I2C", -9, 24.4f, 4), new Port("SPI", 4.6f, 24.4f, 11), new Port("USB", 19.4f, 24.4f, 4),
             };
             var power = new[] { new Port("POWER2", -9.5f, -32, 6, 1.9f, 8), new Port("POWER1", 9.5f, -32, 6, 1.9f, 8) };
-            k.Solid("Body", "Pixhawk 6X baseboard", () => PartMeshes.Case(w, l, 2.5f, 1,
-                    new Vector2(-l / 2, rear), new Vector2(-28.5f, rear), new Vector2(-26.5f, deck), new Vector2(l / 2, deck)).MapTop(w, l),
+            const float bayDepth = 4.2f;
+            var rearBay = new Rect(-20.8f, 1.6f, 43.6f, 8);
+            k.Solid("Body", "Pixhawk 6X baseboard recessed", () => PartMeshes.Case(w, l, 2.5f, 1, rearBay, bayDepth,
+                    new Vector2(-l / 2, rear), new Vector2(-28.5f, rear), new Vector2(-26.5f, deck), new Vector2(l / 2, deck)).MapTop(w, l, deck - 1.5f),
                 M.Printed("PixelFalcon6X", () =>
                 {
                     var c = new PartCanvas(w, l, 1024, 2048, CaseBlack);
@@ -223,7 +225,7 @@ namespace FlyZone.EditorTools
                     return c;
                 }));
             // The module stands on the deck; its picture shows vents at both ends.
-            k.Solid("Module", "Pixhawk 6X module", () => PartMeshes.Box(new Vector3(31.8f, h - deck, 38.8f), 2, .8f).MapTop(31.8f, 38.8f),
+            k.Solid("Module", "Pixhawk 6X module plain back", () => PartMeshes.Box(new Vector3(31.8f, h - deck, 38.8f), 2, .8f).MapTop(31.8f, 38.8f),
                 M.Printed("PixelFalcon6XModule", () =>
                 {
                     var c = new PartCanvas(31.8f, 38.8f, 512, 512, CaseBlack * 1.15f);
@@ -242,8 +244,11 @@ namespace FlyZone.EditorTools
             Screws(k, 3.6f, rear - .25f, acc, new Vector2(-22.4f, -32), new Vector2(22.4f, -32));
             for (int i = 0; i < 3; i++)
                 k.Solid("Led", "Status bar", () => PartMeshes.Box(new Vector3(.9f, .2f, 1.8f), 0, 0), i == 2 ? M.LedGreen : M.Shadow, new Vector3(23.8f, deck, 4 - 5 * i), parent: acc);
-            // Three rows of servo pins look out of the rear wall.
-            k.Solid("ServoPins", "Pixhawk 6X servo pins", () => PinGrid(17, 3, 2.54f, 4.5f), M.Gold, new Vector3(1.5f, 5.6f, -l / 2 + 1), Quaternion.Euler(-90, 0, 0), acc);
+            // Three rows of servo pins recessed inside the rear bay of the case, on a black header block.
+            var bayBack = new Vector3(1, 5.6f, -l / 2 + bayDepth);
+            var rearTurn = Quaternion.Euler(-90, 0, 0);
+            k.Solid("ServoHousing", "Pixhawk 6X servo housing", () => PartMeshes.Box(new Vector3(43.2f, 1.4f, 7.6f), .15f, .1f), M.PcbBlack, bayBack, rearTurn, acc);
+            k.Solid("ServoPins", "Pixhawk 6X recessed servo pins", () => PinGrid(17, 3, 2.54f, 3.4f), M.Gold, bayBack, rearTurn, acc);
             UsbC(k, acc, new Vector3(w / 2 - .2f, 4.3f, 14), Quaternion.Euler(0, 90, 0), 1);
         }
 
@@ -338,7 +343,7 @@ namespace FlyZone.EditorTools
         {
             float l = Dim(d.length, 41), w = Dim(d.width, 38), h = Dim(d.height, 8.1f), board = 2.4f, top = board + 1.6f;
             const float hole = 15.25f;
-            k.Solid("Body", "F7 board", () => PartMeshes.Plate(StackBoardOutline(w, l), 1.6f, 0, Corners(hole, hole).Select(p => PartMeshes.Circle(4, 16, p)).ToArray()).MapTop(w, l),
+            k.Solid("Body", "F7 board plain back", () => PartMeshes.Plate(StackBoardOutline(w, l), 1.6f, 0, Corners(hole, hole).Select(p => PartMeshes.Circle(4, 16, p)).ToArray()).MapTop(w, l),
                 M.Printed("SwiftWaspF7", () =>
                 {
                     var c = new PartCanvas(w, l, 1024, 1024, new Color(.035f, .037f, .042f));
@@ -361,18 +366,30 @@ namespace FlyZone.EditorTools
                     c.Text("BOOT", new Vector2(-13.6f, -7.5f), .9f, Print, upwards: true);
                     return c;
                 }), new Vector3(0, board, 0));
-            // Envelope: the USB plug on top, the sockets for the ESC and the air unit underneath.
-            k.Solid("BottomSockets", "F7 bottom sockets", () =>
+            // Envelope: the USB plug on top, the shrouded JST sockets for the ESC and the air unit underneath.
+            var bottomSockets = new[] { (z: 0f, width: 13f, pins: 8), (z: -13f, width: 9f, pins: 6), (z: 13f, width: 9f, pins: 6) };
+            k.Solid("BottomSockets", "F7 shrouded bottom sockets", () =>
             {
-                var b = PartMeshes.Box(new Vector3(13, board, 5), .3f, .2f);
-                b.Append(PartMeshes.Box(new Vector3(9, board, 5), .3f, .2f), new Vector3(0, 0, -13));
-                b.Append(PartMeshes.Box(new Vector3(9, board, 5), .3f, .2f), new Vector3(0, 0, 13));
+                var b = new PartMeshBuilder();
+                var flip = Quaternion.Euler(180, 0, 0);
+                foreach (var s in bottomSockets)
+                    b.Append(PartMeshes.Socket(s.width, 5, board, .6f), new Vector3(0, board, s.z), flip);
                 return b;
             }, M.Connector);
             float usbDepth = 7.3f;
             UsbC(k, null, new Vector3(w / 2 - usbDepth + .6f, top + 1.7f, 7.5f), Quaternion.Euler(0, 90, 0), usbDepth);
             k.Solid("Tallest", "F7 inductor", () => PartMeshes.Box(new Vector3(4.2f, h - top, 4.2f), .6f, .3f), M.PlasticGraphite, new Vector3(-10.4f, top, -5.2f));
             var acc = k.Group(AccessoriesName);
+            k.Solid("BottomContacts", "F7 bottom contacts", () =>
+            {
+                var b = new PartMeshBuilder();
+                var flip = Quaternion.Euler(180, 0, 0);
+                foreach (var s in bottomSockets)
+                    for (int i = 0; i < s.pins; i++)
+                        b.Append(PartMeshes.Box(new Vector3(.35f, board * .5f, 1.4f), 0, 0),
+                            new Vector3((i - (s.pins - 1) / 2f) * 1f, board * .85f, s.z), flip);
+                return b;
+            }, M.Aluminium, parent: acc);
             Chip(k, acc, "F7 processor", new Vector3(-3, top, 4.6f), new Vector2(10, 10), 1.3f, 16);
             Chip(k, acc, "F7 gyro", new Vector3(6, top, -5), new Vector2(6.4f, 6.4f), .9f);
             Chip(k, acc, "F7 flash", new Vector3(5.6f, top, 4), new Vector2(2.6f, 3), .9f);
@@ -450,7 +467,7 @@ namespace FlyZone.EditorTools
             const float l = 67, w = 41, board = 1.6f;
             // Picture pixels to board millimetres: the board spans 142…988 by 105…620.
             Vector2 P(float px, float py) => new Vector2((py - 362.5f) / 515 * w, (px - 565) / 846 * l);
-            k.Solid("Body", "APM board", () => PartMeshes.Plate(PartMeshes.RoundedRect(w, l, 1.5f), board, 0,
+            k.Solid("Body", "APM board plain back", () => PartMeshes.Plate(PartMeshes.RoundedRect(w, l, 1.5f), board, 0,
                     new[] { P(172, 140), P(958, 140), P(172, 588), P(958, 588) }.Select(p => PartMeshes.Circle(3.2f, 16, p)).ToArray()).MapTop(w, l),
                 M.Printed("MakerPilotClassic", () =>
                 {
@@ -468,17 +485,17 @@ namespace FlyZone.EditorTools
                     c.Text("I2C", P(308, 527), 1.1f, Print, upwards: true);
                     return c;
                 }));
-            // The right-angle row of the picture stands up here: three rows of pins in black housings.
-            float pitch = 2.54f;
+            // Three rows of pins, each set inside a protective black plastic shroud.
+            float pitch = 2.54f, shroudH = 8.8f, wall = .75f;
             void Header(string name, Vector2 at, int along, bool alongZ)
             {
                 var turn = alongZ ? Quaternion.Euler(0, 90, 0) : Quaternion.identity;
-                k.Solid(name, $"Header {along}", () => PartMeshes.Box(new Vector3(along * pitch, 2.5f, 3 * pitch), .2f, .15f), M.PcbBlack, new Vector3(at.x, board, at.y), turn);
-                k.Solid(name + "Pins", $"Header pins {along}", () => PinGrid(along, 3, pitch, 8.5f), M.Gold, new Vector3(at.x, board, at.y), turn);
+                k.Solid(name, $"Shrouded header {along}", () => PartMeshes.Socket(along * pitch + .8f, 3 * pitch + .4f, shroudH, wall), M.PcbBlack, new Vector3(at.x, board, at.y), turn);
+                k.Solid(name + "Pins", $"Shrouded header pins {along}", () => PinGrid(along, 3, pitch, shroudH - 1.2f), M.Gold, new Vector3(at.x, board, at.y), turn);
             }
-            Header("Analog", P(497, 152), 13, true);
-            Header("Outputs", P(188, 362), 8, false);
-            Header("Inputs", P(942, 296), 8, false);
+            Header("Analog", P(497, 156), 13, true);
+            Header("Outputs", P(194, 362), 8, false);
+            Header("Inputs", P(936, 296), 8, false);
             var acc = k.Group(AccessoriesName);
             Sockets(k, "APM", new[] { new Port("", P(228, 157).x, P(228, 157).y, 5), new Port("", P(260, 560).x, P(260, 560).y, 6), new Port("", P(309, 576).x, P(309, 576).y, 4) }, board, 4.2f, acc);
             k.Solid("GpsSocket", "APM GPS socket", () => PartMeshes.Socket(8.6f, 4.4f, 4.2f), M.Connector, new Vector3(P(862, 528).x, board, P(862, 528).y), Quaternion.Euler(0, 90, 0), acc);
@@ -498,8 +515,8 @@ namespace FlyZone.EditorTools
             foreach (var (name, at, material) in new[] { ("LedA", P(190, 512), M.LedRed), ("LedB", P(190, 528), M.LedBlue), ("LedC", P(190, 544), M.LedBlue), ("LedPower", P(825, 440), M.LedGreen) })
                 k.Solid(name, "Small light", () => PartMeshes.Box(new Vector3(1.8f, .6f, 1), .1f, .1f), material, new Vector3(at.x, board, at.y), parent: acc);
             (Vector2, Vector2) Clear(float px, float py, float wide, float high) => (P(px, py), new Vector2(high / 515 * w, wide / 846 * l));
-            Components(k, "APM", new Vector2(w - 2, l - 2), board, 130, 4, acc,
-                Clear(497, 152, 470, 110), Clear(188, 362, 110, 270), Clear(942, 296, 110, 270), Clear(425, 350, 240, 225), Clear(228, 157, 70, 120), Clear(285, 560, 130, 130),
+            Components(k, "APM shrouded", new Vector2(w - 2, l - 2), board, 130, 4, acc,
+                Clear(497, 156, 470, 115), Clear(194, 362, 115, 280), Clear(936, 296, 115, 280), Clear(425, 350, 240, 225), Clear(228, 157, 70, 120), Clear(285, 560, 130, 130),
                 Clear(862, 560, 130, 130), Clear(812, 128, 120, 100), Clear(810, 296, 80, 80), Clear(664, 362, 70, 70), Clear(745, 477, 80, 95), Clear(572, 553, 60, 60), Clear(437, 543, 80, 80),
                 Clear(762, 378, 70, 50), Clear(650, 432, 100, 70), Clear(535, 606, 400, 45), Clear(190, 528, 50, 60), Clear(172, 140, 70, 70), Clear(958, 140, 70, 70), Clear(172, 588, 70, 70), Clear(958, 588, 70, 70), Clear(825, 440, 40, 30), Clear(277, 345, 30, 130), Clear(853, 300, 30, 130));
         }

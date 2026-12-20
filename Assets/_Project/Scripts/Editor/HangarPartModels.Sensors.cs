@@ -64,7 +64,7 @@ namespace FlyZone.EditorTools
         {
             // RadioMaster RP1-class ExpressLRS receiver. TODO(human): no catalog dimensions; 18 × 11 × 4 mm.
             bool crossfire = id.StartsWith("tbs"), frsky = id.StartsWith("frsky");
-            k.Solid("Body", "Receiver board", () => PartMeshes.Box(Mm(18, 1.2f, 11), .8f, 0).MapTop(18, 11), M.Printed("Receiver_" + id, () =>
+            k.Solid("Body", "Receiver board plain back", () => PartMeshes.Box(Mm(18, 1.2f, 11), .8f, 0).MapTop(18, 11), M.Printed("Receiver_" + id, () =>
             {
                 var c = new PartCanvas(18, 11, 512, 320, crossfire ? new Color(.05f, .05f, .055f) : frsky ? new Color(.05f, .16f, .1f) : new Color(.05f, .1f, .26f));
                 PaintTraces(c, new Vector2(18, 11), new Color(.12f, .2f, .36f) * (frsky || crossfire ? .6f : 1), 26, 31);
@@ -147,7 +147,7 @@ namespace FlyZone.EditorTools
             // the port heights are approximations.
             float l = Dim(d.length, 85), w = Dim(d.width, 56), top = 1.6f;
             var holes = new[] { new Vector2(-l / 2 + 3.5f, -w / 2 + 3.5f), new Vector2(-l / 2 + 61.5f, -w / 2 + 3.5f), new Vector2(-l / 2 + 3.5f, w / 2 - 3.5f), new Vector2(-l / 2 + 61.5f, w / 2 - 3.5f) };
-            k.Solid("Board", "Pi 5 board", () => PartMeshes.Plate(PartMeshes.RoundedRect(l, w, 3), top, 0, holes.Select(p => PartMeshes.Circle(2.7f, 12, p)).ToArray()).MapTop(l, w), M.Printed("BlueberryPi5", () =>
+            k.Solid("Board", "Pi 5 board plain back", () => PartMeshes.Plate(PartMeshes.RoundedRect(l, w, 3), top, 0, holes.Select(p => PartMeshes.Circle(2.7f, 12, p)).ToArray()).MapTop(l, w), M.Printed("BlueberryPi5", () =>
             {
                 var c = new PartCanvas(l, w, 1024, 768, new Color(.02f, .2f, .09f));
                 PaintTraces(c, new Vector2(l, w), new Color(.035f, .29f, .14f), 130, 41);
@@ -186,7 +186,7 @@ namespace FlyZone.EditorTools
             // Developer kit: carrier board, module and a finned heatsink with a fan. TODO(human): the catalog has no
             // dimensions; the board is drawn 100 × 79 mm as NVIDIA's earlier kits are, the rest by eye.
             float l = Dim(d.length, 100), w = Dim(d.width, 79), top = 1.6f;
-            k.Solid("Board", "Jetson carrier", () => PartMeshes.Plate(PartMeshes.RoundedRect(l, w, 2.5f), top, 0, Corners(l / 2 - 4, w / 2 - 4).Select(p => PartMeshes.Circle(2.7f, 12, p)).ToArray()).MapTop(l, w), M.Printed("JetstreamNano", () =>
+            k.Solid("Board", "Jetson carrier plain back", () => PartMeshes.Plate(PartMeshes.RoundedRect(l, w, 2.5f), top, 0, Corners(l / 2 - 4, w / 2 - 4).Select(p => PartMeshes.Circle(2.7f, 12, p)).ToArray()).MapTop(l, w), M.Printed("JetstreamNano", () =>
             {
                 var c = new PartCanvas(l, w, 1024, 768, BoardBlack);
                 PaintTraces(c, new Vector2(l, w), BoardLine, 120, 51);
@@ -226,7 +226,7 @@ namespace FlyZone.EditorTools
         {
             // VOXL 2: 70 × 36 mm board (catalog); its height is not published. TODO(human): port places by eye.
             float l = Dim(d.length, 70), w = Dim(d.width, 36), top = 1.4f;
-            k.Solid("Board", "VOXL 2 board", () => PartMeshes.Plate(PartMeshes.RoundedRect(l, w, 2), top, 0, Corners(l / 2 - 3, w / 2 - 3).Select(p => PartMeshes.Circle(2.2f, 12, p)).ToArray()).MapTop(l, w), M.Printed("VoxBrain2", () =>
+            k.Solid("Board", "VOXL 2 board plain back", () => PartMeshes.Plate(PartMeshes.RoundedRect(l, w, 2), top, 0, Corners(l / 2 - 3, w / 2 - 3).Select(p => PartMeshes.Circle(2.2f, 12, p)).ToArray()).MapTop(l, w), M.Printed("VoxBrain2", () =>
             {
                 var c = new PartCanvas(l, w, 1024, 512, BoardBlack);
                 PaintTraces(c, new Vector2(l, w), BoardLine, 80, 61);
@@ -273,7 +273,7 @@ namespace FlyZone.EditorTools
                 k.Solid(side < 0 ? "ArrowHeadL" : "ArrowHeadR", $"GNSS arrow head {side}", () => PartMeshes.Plate(side < 0
                     ? new[] { new Vector2(0, 3.5f), new Vector2(-3.4f, -3.5f), new Vector2(0, -1.6f) } : new[] { new Vector2(0, 3.5f), new Vector2(0, -1.6f), new Vector2(3.4f, -3.5f) }, .24f),
                     M.PlasticWhite, Mm(0, mast + h, 7), parent: acc);
-            k.Solid("Name", "GNSS name", () => PartMeshes.Box(Mm(13, .16f, 4.4f), 0, 0).MapTop(13, 4.4f), M.Printed("Gnss_" + receiver, () =>
+            k.Solid("Name", "GNSS name plain back", () => PartMeshes.Box(Mm(13, .16f, 4.4f), 0, 0).MapTop(13, 4.4f), M.Printed("Gnss_" + receiver, () =>
             {
                 var c = new PartCanvas(13, 4.4f, 256, 96, new Color(.15f, .16f, .18f));
                 c.Text(receiver, Vector2.zero, 3, Print, .16f);
@@ -372,7 +372,7 @@ namespace FlyZone.EditorTools
                 }
                 return b;
             }, livox ? M.PlasticGraphite : M.AnodBlack, parent: acc);
-            k.Solid("Badge", $"LiDAR badge {key}", () => PartMeshes.Box(Mm(30, .3f, 7), .6f, .05f).MapTop(30, 7), M.Printed(livox ? "LiVistaDome" : "OmniLidar", () =>
+            k.Solid("Badge", $"LiDAR badge plain {key}", () => PartMeshes.Box(Mm(30, .3f, 7), .6f, .05f).MapTop(30, 7), M.Printed(livox ? "LiVistaDome" : "OmniLidar", () =>
             {
                 var c = new PartCanvas(30, 7, 512, 128, livox ? new Color(.2f, .21f, .225f) : new Color(.1f, .1f, .11f));
                 c.Text(livox ? "DOME 360" : "OMNI 4D", Vector2.zero, 3.4f, Print, .16f);
