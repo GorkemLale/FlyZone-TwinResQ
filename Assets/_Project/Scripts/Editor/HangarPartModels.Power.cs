@@ -58,23 +58,28 @@ namespace FlyZone.EditorTools
             foreach (var p in holes) k.Hole("Hole", Mm(p.x, 0, p.y), Quaternion.Euler(180, 0, 0));
             k.Solid("Core", $"Motor core {dia}x{h}", () => PartMeshes.Lathe(32, new Vector2(dia * .3f, seat), new Vector2(dia * .3f, split + 1)), M.Steel);
             const int coils = 12;
-            k.Solid("Windings", $"Motor raised windings {dia}x{h}", () =>
+            k.Solid("Windings", $"Motor winding bands {dia}x{h}", () =>
             {
                 var b = new PartMeshBuilder();
                 for (int i = 0; i < coils; i++)
                 {
                     var turn = Quaternion.Euler(0, i * 360f / coils, 0);
-                    b.Append(PartMeshes.Box(Mm(dia * .16f, split - seat + .3f, dia * .15f), dia * .05f, dia * .025f), turn * Mm(0, seat + .3f, dia * .365f), turn);
+                    // Four visible bands suggest bundled turns, not a specified wire count.
+                    const int bands = 4;
+                    float pitch = (split - seat - .3f) / bands;
+                    var bundle = PartMeshes.Box(Mm(dia * .16f, pitch, dia * .15f), dia * .05f, pitch * .24f);
+                    for (int layer = 0; layer < bands; layer++)
+                        b.Append(bundle, turn * Mm(0, seat + .3f + layer * pitch, dia * .365f), turn);
                 }
                 return b;
             }, M.Copper);
-            k.Solid("Laminations", $"Motor laminations {dia}x{h}", () =>
+            k.Solid("Laminations", $"Motor pole faces {dia}x{h}", () =>
             {
                 var b = new PartMeshBuilder();
                 for (int i = 0; i < coils; i++)
                 {
                     var turn = Quaternion.Euler(0, i * 360f / coils, 0);
-                    b.Append(PartMeshes.Box(Mm(dia * .2f, split - seat - 1, 1), .3f, 0), turn * Mm(0, seat + 1, dia * .455f), turn);
+                    b.Append(PartMeshes.Box(Mm(dia * .125f, split - seat - 1.5f, 1), .32f, .16f), turn * Mm(0, seat + 1, dia * .44f), turn);
                 }
                 return b;
             }, M.Steel);
@@ -100,13 +105,16 @@ namespace FlyZone.EditorTools
             string label = string.Join(" ", (part?.GameName ?? "3508").Split(' ').Reverse().Take(2).Reverse());
             float band = shoulder - 2.4f - (split + 2.6f), arc = 110;
             foreach (int side in new[] { 0, 1 })
-                k.Solid("Label", $"Motor label {dia}x{h}", () => PartMeshes.Arc(r + .06f, band, arc), M.Printed("Motor_" + data.id, () =>
+                k.Solid("Label", $"Motor fine label {dia}x{h}", () => PartMeshes.Arc(r + .09f, band, arc, 32), M.Printed("Motor_" + data.id, () =>
                 {
                     var c = new PartCanvas(r * arc * Mathf.Deg2Rad, band, 512, 128, new Color(.1f, .102f, .11f));
                     c.Text(label, Vector2.zero, Mathf.Min(band * .52f, r * .4f), Print, .15f, maxWidth: r * arc * Mathf.Deg2Rad * .9f);
                     return c;
                 }), Mm(0, split + 2.6f, 0), Quaternion.Euler(0, 90 + side * 180, 0), acc);
-            k.Solid("Shaft", "Motor shaft", () => PartMeshes.Plate(PartMeshes.Circle(4, 16), 4, .4f), M.Steel, Mm(0, h, 0), parent: acc);
+            k.Solid("Shaft", "Motor turned shaft", () => PartMeshes.Lathe(32,
+                new Vector2(2, 0), new Vector2(2, 2.8f), new Vector2(1.85f, 2.9f),
+                new Vector2(1.85f, 3.2f), new Vector2(2, 3.3f), new Vector2(2, 3.7f),
+                new Vector2(1.7f, 4)), M.Steel, Mm(0, h, 0), parent: acc);
             for (int i = 0; i < 3; i++)
             {
                 float z = (i - 1) * 5;

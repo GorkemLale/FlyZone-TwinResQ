@@ -254,6 +254,21 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
+        public void MotorWindingsShowAboveAndBelowThePoleFaces()
+        {
+            foreach (var motor in bench.Build.Choices("motor"))
+            {
+                Assert.IsTrue(Put("motor", motor.Id), motor.Id);
+                var meshes = Shown("motor").First().mount.GetComponentsInChildren<MeshFilter>();
+                var copper = meshes.Single(f => f.name == "Windings").sharedMesh.bounds;
+                var poles = meshes.Single(f => f.name == "Laminations").sharedMesh.bounds;
+                Assert.Less(copper.min.y, poles.min.y, motor.Id);
+                Assert.Greater(copper.max.y, poles.max.y, motor.Id);
+                Assert.AreEqual(meshes.Single(f => f.name == "Bell").sharedMesh.bounds.min.y, copper.max.y, .01f, motor.Id);
+            }
+        }
+
+        [Test]
         public void EveryMotorHasAClosedPlateUnderTheWindings()
         {
             foreach (var motor in bench.Build.Choices("motor"))
