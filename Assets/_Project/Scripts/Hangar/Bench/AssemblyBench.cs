@@ -50,13 +50,11 @@ namespace FlyZone.Hangar.Bench
         void Ensure()
         {
             if (build != null) return;
-            build = new DroneBuild(view.Catalog);
             // Back from a flight: show the drone the learner flew, not an empty frame.
             var flown = setAside ?? LoadoutSession.Current?.Build;
             setAside = null;
-            if (flown != null)
-                foreach (var pair in flown) build.Install(pair.Key, pair.Value);
-            else if (!string.IsNullOrEmpty(startFrameId)) build.Install("frame", startFrameId);
+            build = new DroneBuild(view.Catalog, flown);
+            if (flown == null && !string.IsNullOrEmpty(startFrameId)) build.Install("frame", startFrameId);
             Apply();
         }
 

@@ -198,8 +198,39 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
+        public void EveryMotorHasAClosedPlateUnderTheWindings()
+        {
+            foreach (var motor in bench.Build.Choices("motor"))
+            {
+                Assert.IsTrue(Put("motor", motor.Id), motor.Id);
+                var meshes = Shown("motor").First().mount.GetComponentsInChildren<MeshFilter>();
+                var foot = meshes.Single(f => f.name == "Base").sharedMesh;
+                var copper = meshes.Single(f => f.name == "Windings").sharedMesh;
+                float top = foot.bounds.max.y;
+                Assert.GreaterOrEqual(copper.bounds.min.y, top - .01f, motor.Id);
+                Assert.Less(copper.bounds.min.y, meshes.Single(f => f.name == "Bell").sharedMesh.bounds.min.y, motor.Id);
+
+                // The top face covers the entire winding radius, including above the screw holes.
+                float radius = copper.vertices.Max(v => new Vector2(v.x, v.z).magnitude);
+                var vertices = foot.vertices;
+                var indices = foot.triangles;
+                float area = 0;
+                for (int i = 0; i < indices.Length; i += 3)
+                {
+                    var a = vertices[indices[i]];
+                    var b = vertices[indices[i + 1]];
+                    var c = vertices[indices[i + 2]];
+                    if (Mathf.Min(a.y, Mathf.Min(b.y, c.y)) > top - .01f)
+                        area += Vector3.Cross(b - a, c - a).y / 2;
+                }
+                Assert.Greater(area, Mathf.PI * radius * radius, motor.Id);
+            }
+        }
+
+        [Test]
         public void PropellersHaveTheCatalogDiameterAndBladeCountOnEveryFrame()
         {
+            Assert.IsTrue(Put("motor", "tmotor-mn3508-kv380"));
             foreach (var frame in new[] { "readytosky-zd550", "tbs-source-one-v5" })
             {
                 Assert.IsTrue(Put("frame", frame));
@@ -222,6 +253,7 @@ namespace FlyZone.Tests.EditMode
         [Test]
         public void TwoDiagonalPropellersAreMirrored()
         {
+            Assert.IsTrue(Put("motor", "tmotor-mn3508-kv380"));
             Assert.IsTrue(Put("propeller", "tmotor-p14x4-8-cf"));
             var pairs = Shown("propeller").Select(m =>
             {

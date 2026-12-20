@@ -137,6 +137,8 @@ namespace FlyZone.Core
             {
                 var m = mounts[i];
                 var part = partOf(m.slot);
+                // A flight preset can reach the view without passing through the bench.
+                if (part != null && m.slot == "propeller" && partOf("motor") == null) part = null;
                 // A 4-in-1 ESC is one board in the stack; single ESCs sit on the arms.
                 if (part != null && m.slot == "esc" && m.stack != PartScale.IsStackBoard(part)) part = null;
                 PartVariant own = null;

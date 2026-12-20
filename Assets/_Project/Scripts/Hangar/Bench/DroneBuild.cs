@@ -13,9 +13,12 @@ namespace FlyZone.Hangar.Bench
         readonly Catalog catalog;
         readonly Dictionary<string, string> slots = new Dictionary<string, string>();
 
-        public DroneBuild(Catalog catalog)
+        public DroneBuild(Catalog catalog, IReadOnlyDictionary<string, string> saved = null)
         {
             this.catalog = catalog;
+            if (saved != null)
+                foreach (var pair in saved)
+                    if (Find(pair.Key, pair.Value) != null) slots[pair.Key] = pair.Value;
             Evaluate();
         }
 
@@ -30,10 +33,12 @@ namespace FlyZone.Hangar.Bench
 
         public IEnumerable<Part> Choices(string slot) => catalog.Parts.Where(p => p.Slot == slot);
 
+        public bool CanMount(string slot) => slot != "propeller" || this["motor"] != null;
+
         /// <summary>Puts a catalog part in its slot, replacing the one there. False if nothing changed.</summary>
         public bool Install(string slot, string id)
         {
-            if (Find(slot, id) == null || this[slot] == id) return false;
+            if (!CanMount(slot) || Find(slot, id) == null || this[slot] == id) return false;
             slots[slot] = id;
             Evaluate();
             return true;
@@ -49,6 +54,10 @@ namespace FlyZone.Hangar.Bench
         Part Find(string slot, string id) =>
             id == null ? null : catalog.Parts.FirstOrDefault(p => p.Slot == slot && p.Id == id);
 
-        void Evaluate() => (Findings, Metrics) = RulesEngine.Evaluate(slots, catalog);
+        void Evaluate()
+        {
+            if (!CanMount("propeller")) slots.Remove("propeller");
+            (Findings, Metrics) = RulesEngine.Evaluate(slots, catalog);
+        }
     }
 }

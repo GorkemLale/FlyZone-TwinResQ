@@ -81,6 +81,24 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
+        public void PropellersNeedMotorsEvenWhenRestoredInReverseOrder()
+        {
+            var saved = new Dictionary<string, string> { ["propeller"] = "tmotor-p14x4-8-cf" };
+            var empty = new DroneBuild(catalog, saved);
+            Assert.IsNull(empty["propeller"]);
+            Assert.IsFalse(empty.Install("propeller", saved["propeller"]));
+
+            saved["motor"] = "tmotor-mn3508-kv380";
+            var build = new DroneBuild(catalog, saved);
+            Assert.AreEqual(saved["propeller"], build["propeller"]);
+            Assert.IsTrue(build.Remove("motor"));
+            Assert.IsNull(build["propeller"]);
+            Assert.IsTrue(build.Findings.Any(f => f.RuleId == "missing-slot" && f.Slots.Contains("propeller")));
+            Assert.IsTrue(build.Install("motor", saved["motor"]));
+            Assert.IsTrue(build.Install("propeller", saved["propeller"]));
+        }
+
+        [Test]
         public void InstallReplacesRemoveClearsAndInvalidPartsAreRefused()
         {
             var build = new DroneBuild(catalog);
@@ -321,6 +339,18 @@ namespace FlyZone.Tests.EditMode
                 Assert.AreEqual(m.slot == "frame", m.visual.activeSelf, m.slot);
             }
             Assert.AreEqual(HangarBenchBuilder.StartFrameId, bench.Build["frame"]);
+        }
+
+        [Test]
+        public void APresetCannotShowPropellersWithoutMotors()
+        {
+            var view = bench.GetComponentInChildren<DroneBuildView>();
+            var preset = new Dictionary<string, string> { ["frame"] = bench.Build["frame"], ["propeller"] = "tmotor-p14x4-8-cf" };
+            view.Show(preset);
+            Assert.IsEmpty(bench.PartMounts("propeller"));
+            preset["motor"] = "tmotor-mn3508-kv380";
+            view.Show(preset);
+            Assert.AreEqual(4, bench.PartMounts("propeller").Length);
         }
 
         [Test]

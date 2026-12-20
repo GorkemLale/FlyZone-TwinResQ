@@ -148,6 +148,13 @@ namespace FlyZone.Tests.EditMode
             bench.Remove("motor");
             var motor = wall.Find("motor", "tmotor-mn3508-kv380");
 
+            var prop = wall.Find("propeller", "tmotor-p14x4-8-cf");
+            workshop.Pick(prop);
+            Assert.IsFalse(prop.Carried);
+            BenchInput.Choose(null, bench, prop.Slot, prop.Id);
+            Assert.IsNull(bench.Build["propeller"]);
+            Assert.AreEqual("motor", workshop.NextSlot);
+
             workshop.Pick(motor);
             Assert.IsTrue(motor.Carried);
             Assert.IsNull(bench.Build.Part("motor"), "not before it is there");

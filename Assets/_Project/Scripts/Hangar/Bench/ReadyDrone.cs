@@ -23,11 +23,6 @@ namespace FlyZone.Hangar.Bench
             ["gimbalCamera"] = "siyi-zr10",
         };
 
-        public static DroneBuild Build(Catalog catalog)
-        {
-            var build = new DroneBuild(catalog);
-            foreach (var pair in Parts) build.Install(pair.Key, pair.Value);
-            return build;
-        }
+        public static DroneBuild Build(Catalog catalog) => new DroneBuild(catalog, Parts);
     }
 }

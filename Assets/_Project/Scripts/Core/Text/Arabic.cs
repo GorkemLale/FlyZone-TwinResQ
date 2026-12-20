@@ -60,6 +60,7 @@ namespace FlyZone.Core.Text
             ["The motor's thrust is unknown."] = "دفع المحرك غير معروف.",
             ["The frame's size is unknown."] = "حجم الهيكل غير معروف.",
             ["PART DETAILS"] = "معلومات القطعة",
+            ["Mount the motors first"] = "ركّب المحركات أولًا",
             ["CHOOSE FOR YOUR DRONE"] = "اختر لدرونك",
             ["CHOICES"] = "الخيارات",
             ["1–9  Choose     Del  Remove\n← →  Browse     B  Bench     Esc  Back"] = "1–9  اختيار     Del  إزالة\n← →  تصفّح     B  الطاولة     Esc  رجوع",

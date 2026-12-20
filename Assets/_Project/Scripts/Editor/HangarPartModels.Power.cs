@@ -48,22 +48,23 @@ namespace FlyZone.EditorTools
             float seat = 4, split = h * .4f, shoulder = h - 1.6f;
             var circle = MotorHoles(data.id);
             var holes = Enumerable.Range(0, 4).Select(i => Diagonal(i) * (i % 2 == 0 ? circle.x : circle.y) / 2).ToArray();
-            k.Solid("Base", $"Motor base {dia}x{h} {circle}", () =>
+            k.Solid("Base", $"Motor closed base {dia}x{h} {circle}", () =>
             {
-                // A foot ring, four arms to the bearing holder and a plate under the coils.
-                var slots = Enumerable.Range(0, 4).Select(i => PartMeshes.Move(PartMeshes.RoundedRect(dia * .2f, dia * .16f, 2), Quarter(i, dia * .3f), i * 90)).ToArray();
-                return PartMeshes.Plate(PartMeshes.Circle(dia, 40), seat, .5f, slots.Concat(holes.Select(p => PartMeshes.Circle(2.8f, 12, p))).ToArray());
+                var foot = PartMeshes.Plate(PartMeshes.Circle(dia, 40), seat, .5f, holes.Select(p => PartMeshes.Circle(2.8f, 12, p)).ToArray());
+                // Close the four threads above their full depth, under the windings.
+                foot.Append(PartMeshes.Plate(PartMeshes.Circle(dia * .94f, 40), .3f), Mm(0, seat, 0));
+                return foot;
             }, M.Aluminium);
             foreach (var p in holes) k.Hole("Hole", Mm(p.x, 0, p.y), Quaternion.Euler(180, 0, 0));
             k.Solid("Core", $"Motor core {dia}x{h}", () => PartMeshes.Lathe(32, new Vector2(dia * .3f, seat), new Vector2(dia * .3f, split + 1)), M.Steel);
             const int coils = 12;
-            k.Solid("Windings", $"Motor windings {dia}x{h}", () =>
+            k.Solid("Windings", $"Motor raised windings {dia}x{h}", () =>
             {
                 var b = new PartMeshBuilder();
                 for (int i = 0; i < coils; i++)
                 {
                     var turn = Quaternion.Euler(0, i * 360f / coils, 0);
-                    b.Append(PartMeshes.Box(Mm(dia * .16f, split - seat + .6f, dia * .15f), dia * .05f, dia * .025f), turn * Mm(0, seat, dia * .365f), turn);
+                    b.Append(PartMeshes.Box(Mm(dia * .16f, split - seat + .3f, dia * .15f), dia * .05f, dia * .025f), turn * Mm(0, seat + .3f, dia * .365f), turn);
                 }
                 return b;
             }, M.Copper);

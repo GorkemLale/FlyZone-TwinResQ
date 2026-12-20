@@ -129,7 +129,7 @@ namespace FlyZone.Hangar.Cameras
         /// </summary>
         public void Pick(ShelfPart part)
         {
-            if (carrying || Active || !part || part.Taken) return;
+            if (carrying || Active || !part || part.Taken || !bench.Build.CanMount(part.Slot)) return;
             carrying = part;
             showing = controller && part.Forward < 1 ? settings.showSeconds : 0;
             if (showing > 0) controller.Present(part);

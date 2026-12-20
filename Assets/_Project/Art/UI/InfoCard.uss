@@ -63,6 +63,10 @@
     border-left-width: 8px;
 }
 
+#choices Button:disabled {
+    opacity: 0.5;
+}
+
 #choices Button:hover {
     background-color: #2f6a87;
 }
