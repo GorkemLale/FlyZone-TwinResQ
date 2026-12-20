@@ -402,11 +402,11 @@ namespace FlyZone.EditorTools
         internal static (PartStand[] stands, Bounds[] places) Shelves(PartDefinition[] parts, AssemblyBench bench, Material hover)
         {
             var root = new GameObject("PartsWall").transform;
-            var wood = Wood;
+            var frame = Surface("CabinetEnamel", new Color(.10f, .22f, .29f), .42f, .32f);
             var led = Surface("ShelfLight", Color.white, .5f, 0, new Color(1.5f, 1.4f, 1.15f));
             var steel = Surface("Steel", new Color(.7f, .72f, .75f), .7f, .9f);
-            var mat = Surface("ShelfFelt", new Color(.3f, .36f, .4f), .08f);
-            var back = Surface("ShelfBack", new Color(.78f, .75f, .68f), .15f);
+            var mat = Surface("ShelfFelt", new Color(.49f, .56f, .59f), .08f);
+            var back = Surface("ShelfBack", new Color(.62f, .72f, .76f), .15f, 0, new Color(.08f, .11f, .13f));
 
             var tags = parts.SelectMany(p => p.data.choices.Select((c, i) => (i + 1, c.displayName))).ToArray();
             if (tags.Length > GarageTextures.TagColumns * GarageTextures.TagRows) throw new System.InvalidOperationException("More parts than the label sheet holds.");
@@ -460,9 +460,9 @@ namespace FlyZone.EditorTools
             float middle = ShelfLeft + ShelfWidth / 2, depth = WallZ - ShelfFrontZ;
             foreach (float y in Boards)
             {
-                Metric(Box(root, "Board", new Vector3(middle, y - Board / 2, ShelfFrontZ + depth / 2), new Vector3(ShelfWidth + .04f, Board, depth), wood));
+                Metric(Box(root, "Board", new Vector3(middle, y - Board / 2, ShelfFrontZ + depth / 2), new Vector3(ShelfWidth + .04f, Board, depth), frame));
                 // Level with the board: whatever lies behind it can be seen. It carries the labels.
-                Metric(Box(root, "Rail", new Vector3(middle, y - Rail / 2, ShelfFrontZ - .006f), new Vector3(ShelfWidth + .04f, Rail, .012f), wood));
+                Metric(Box(root, "Rail", new Vector3(middle, y - Rail / 2, ShelfFrontZ - .006f), new Vector3(ShelfWidth + .04f, Rail, .012f), frame));
             }
             // A cabinet: closed behind, its boards covered with felt.
             float lowest = Boards[0], highest = Boards[Boards.Length - 1];
@@ -470,8 +470,19 @@ namespace FlyZone.EditorTools
             for (int row = 0; row < Rows.Length - 1; row++)
                 Box(root, "Mat", new Vector3(middle, Boards[row] + MatThick / 2, ShelfFrontZ + depth / 2 - .003f), new Vector3(ShelfWidth, MatThick, depth - .02f), mat);
             foreach (int s in new[] { -1, 1 })
-                Metric(Box(root, "Side", new Vector3(middle + s * (ShelfWidth / 2 + .03f), (Boards[0] + Boards[3]) / 2 - .02f, ShelfFrontZ + depth / 2),
-                    new Vector3(.022f, Boards[3] - Boards[0] + .06f, depth + .012f), wood));
+            {
+                float postX = middle + s * (ShelfWidth / 2 + .03f);
+                float centreY = (lowest + highest - Rail) / 2;
+                float height = highest - lowest + Rail;
+                Box(root, "Side", new Vector3(postX, centreY, ShelfFrontZ + depth / 2),
+                    new Vector3(.022f, height, depth), frame);
+                // Folded front flanges cover the rail ends, outside the numbered tags.
+                Box(root, "Flange", new Vector3(postX, centreY, ShelfFrontZ - .008f),
+                    new Vector3(.05f, height, .016f), frame);
+                foreach (float y in Boards)
+                    Cyl(root, "RailBolt", new Vector3(postX, y - Rail / 2, ShelfFrontZ - .018f),
+                        new Vector3(.014f, .004f, .014f), steel).localRotation = Quaternion.Euler(90, 0, 0);
+            }
             for (int row = 0; row < Rows.Length; row++)
             {
                 bool top = row == Rows.Length - 1;
@@ -507,11 +518,11 @@ namespace FlyZone.EditorTools
                         x += cell;
                         // A low lip between neighbours.
                         if (!top && item != items[slot].Last())
-                            Metric(Box(root, "Lip", new Vector3(x, floor + .014f, ShelfFrontZ + .075f), new Vector3(.004f, .028f, .15f), wood));
+                            Metric(Box(root, "Lip", new Vector3(x, floor + .014f, ShelfFrontZ + .075f), new Vector3(.004f, .028f, .15f), frame));
                     }
                     Stand(slot, MinMax(new Vector3(from, floor - Rail, ShelfFrontZ - .012f), new Vector3(x, ceiling, WallZ)), top ? floor + .165f : ceiling - .006f, !top);
                     if (x < ShelfLeft + ShelfWidth - .01f)
-                        Metric(Box(root, "Divider", new Vector3(x, (floor + ceiling) / 2, ShelfFrontZ + depth / 2), new Vector3(.012f, ceiling - floor, depth), wood));
+                        Metric(Box(root, "Divider", new Vector3(x, (floor + ceiling) / 2, ShelfFrontZ + depth / 2), new Vector3(.012f, ceiling - floor, depth), frame));
                 }
             }
 

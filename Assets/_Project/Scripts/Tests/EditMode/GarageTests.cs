@@ -41,6 +41,15 @@ namespace FlyZone.Tests.EditMode
             created.Clear();
         }
 
+        [Test]
+        public void CabinetFlangesStayOutsideTheLabelArea()
+        {
+            var flanges = wall.GetComponentsInChildren<Renderer>().Where(r => r.name == "Flange").OrderBy(r => r.bounds.center.x).ToArray();
+            Assert.AreEqual(2, flanges.Length);
+            Assert.Less(flanges[0].bounds.max.x, GarageBuilder.ShelfLeft);
+            Assert.Greater(flanges[1].bounds.min.x, GarageBuilder.ShelfLeft + GarageBuilder.ShelfWidth);
+        }
+
         static Bounds Box(ShelfPart part) => HangarPartModels.WorldBounds(part.Model);
 
         [Test]
