@@ -162,9 +162,10 @@ namespace FlyZone.UI.Hangar
                 slots.Add(row);
             }
 
+            var (estimates, loadout) = bench.Plan;
             var numbers = panel.Q("numbers");
             numbers.Clear();
-            foreach (var line in BenchPanelViewModel.Numbers(build.Metrics))
+            foreach (var line in BenchPanelViewModel.Numbers(build.Metrics, loadout))
                 numbers.Add(new Label(line));
 
             var findings = panel.Q("findings");
@@ -182,12 +183,14 @@ namespace FlyZone.UI.Hangar
                 label.AddToClassList("finding-warning");
                 findings.Add(label);
             }
-            var (status, ready) = BenchPanelViewModel.Status(build.HasErrors, build.Metrics);
+            var blocker = bench.FlyBlocker;
+            var (status, ready) = BenchPanelViewModel.Status(blocker != null, build.Metrics, estimates.Length > 0);
             panel.Q<Label>("status").text = status;
             panel.EnableInClassList("is-ready", ready);
-            var blocker = bench.FlyBlocker;
             panel.Q<Button>("fly").SetEnabled(blocker == null);
             panel.Q<Label>("fly-reason").text = BenchPanelViewModel.FlyHint(blocker, build.Metrics);
+            string note = blocker == null ? BenchPanelViewModel.EstimateNote(estimates) : null;
+            if (note != null) panel.Q<Label>("fly-reason").text = note;
             OnView(controller.CurrentPart);
         }
     }

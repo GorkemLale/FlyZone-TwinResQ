@@ -139,7 +139,8 @@
     margin-bottom: 8px;
 }
 
-#bench-panel.is-compact #fly-reason {
+/* While Fly is off, the reason stays in view. */
+#bench-panel.is-compact.is-ready #fly-reason {
     display: none;
 }
 

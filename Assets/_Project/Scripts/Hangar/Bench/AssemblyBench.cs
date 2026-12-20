@@ -74,6 +74,9 @@ namespace FlyZone.Hangar.Bench
         /// <summary>Null when the build can fly; otherwise why not, in words for the learner.</summary>
         public string FlyBlocker => LoadoutFromBuild.Create(Build).reason;
 
+        /// <summary>The unknown values the flight would estimate, and the loadout it would fly (null when it cannot).</summary>
+        public (Estimate[] estimates, DroneLoadout loadout) Plan => (LoadoutFromBuild.Estimates(Build), LoadoutFromBuild.Create(Build).loadout);
+
         /// <summary>Hands the build to the flight (as a loadout in Core) and loads the training field.</summary>
         public bool Fly()
         {

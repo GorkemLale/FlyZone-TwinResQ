@@ -33,9 +33,11 @@ namespace FlyZone.UI.Hangar
         };
 
         /// <summary>Headline: errors block flight; without errors, unknown numbers are said plainly.</summary>
-        public static (string text, bool ready) Status(bool hasErrors, Metrics m)
+        /// <param name="estimated">It can fly, with estimates in place of the unknown numbers.</param>
+        public static (string text, bool ready) Status(bool hasErrors, Metrics m, bool estimated = false)
         {
             if (hasErrors) return (Loc.T("Not ready to fly yet"), false);
+            if (estimated) return (Loc.T("Ready to fly, with estimates"), true);
             if (m.HoverThrottle == null) return (Loc.T("No errors, but some numbers are unknown"), false);
             return (Loc.T("Ready to fly"), true);
         }
@@ -45,6 +47,15 @@ namespace FlyZone.UI.Hangar
             blocker != null ? Loc.T(blocker) : m.HoverThrottle.HasValue
                 ? Loc.F("It will hover near {0:F0}% throttle.", m.HoverThrottle.Value * 100)
                 : "";
+
+        /// <summary>Which values were estimated, and for which parts. Null when there are none.</summary>
+        public static string EstimateNote(Estimate[] estimates)
+        {
+            if (estimates.Length == 0) return null;
+            string names = string.Join(", ", System.Array.ConvertAll(estimates,
+                e => e.Thrust ? Loc.F("{0} (thrust)", e.Part.Name) : Loc.F("{0} (weight)", e.Part.Name)));
+            return Loc.F("No source gives these values, so the game estimates them: {0}.", names);
+        }
 
         public static string Controls(bool overview) => Loc.T(overview
             ? "B  Bench     Click a stand or the bench"
@@ -85,11 +96,12 @@ namespace FlyZone.UI.Hangar
 
         public static string PartName(Part part) => part == null ? "—" : part.Name;
 
-        public static IEnumerable<string> Numbers(Metrics m)
+        /// <param name="estimate">What the drone would fly with: fills in the unknown numbers, marked with ≈.</param>
+        public static IEnumerable<string> Numbers(Metrics m, DroneLoadout estimate = null)
         {
-            yield return Loc.T("Weight") + "  " + Format(m.AllUpWeightG / 1000, "{0:F2} kg");
-            yield return Loc.T("Thrust ÷ weight") + "  " + Format(m.ThrustToWeight, "{0:F1}");
-            yield return Loc.T("Hover throttle") + "  " + Format(m.HoverThrottle * 100, "{0:F0}%");
+            yield return Loc.T("Weight") + "  " + Format(m.AllUpWeightG / 1000, "{0:F2} kg", estimate?.TotalMassKg);
+            yield return Loc.T("Thrust ÷ weight") + "  " + Format(m.ThrustToWeight, "{0:F1}", 1 / estimate?.HoverThrottle);
+            yield return Loc.T("Hover throttle") + "  " + Format(m.HoverThrottle * 100, "{0:F0}%", estimate?.HoverThrottle * 100);
             yield return Loc.T("Flight time") + "  " + Format(m.FlightTimeMin, "{0:F0} min");
             if (m.PayloadPowerW > 0) yield return Loc.T("Mission power") + "  " + Format(m.PayloadPowerW, "{0:F0} W");
         }
@@ -108,6 +120,7 @@ namespace FlyZone.UI.Hangar
         public static string Message(Finding f) => f.Template == null ? f.Message : Loc.F(f.Template, f.Args ?? new object[0]);
 
         // A number with its unit in a translatable format ("{0:F0}%" is "%{0:F0}" in Turkish); "—" when unknown.
-        static string Format(double? value, string format) => value.HasValue ? Loc.F(format, value.Value) : "—";
+        static string Format(double? value, string format, double? estimate = null) =>
+            value.HasValue ? Loc.F(format, value.Value) : estimate.HasValue ? "≈ " + Loc.F(format, estimate.Value) : "—";
     }
 }

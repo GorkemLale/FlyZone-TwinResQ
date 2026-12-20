@@ -317,6 +317,12 @@ namespace FlyZone.Core.Text
             ["The battery is heavy, so its weight belongs in the middle of the drone."] = "Batarya ağırdır; bu yüzden ağırlığı dronun ortasında olmalıdır.",
             ["If one side is heavier, its motors must work harder all the time."] = "Bir taraf ağır olursa o taraftaki motorlar sürekli daha çok çalışmak zorunda kalır.",
             ["Plugging it in too early. That comes last, in the pre-flight check."] = "Fişi erken takmak. O en son, uçuş öncesi kontrolde takılır.",
+            // Unknown values, estimated for the flight (issue #139).
+            ["Ready to fly, with estimates"] = "Uçmaya hazır (tahmini değerlerle)",
+            ["No source gives these values, so the game estimates them: {0}."] = "Bu değerleri veren bir kaynak yok, oyun tahmin ediyor: {0}.",
+            ["{0} (weight)"] = "{0} (ağırlık)",
+            ["{0} (thrust)"] = "{0} (itki)",
+            ["Too heavy for these motors, as far as we can estimate. Choose a lighter battery or stronger motors."] = "Tahminimize göre bu motorlar için fazla ağır. Daha hafif bir batarya ya da daha güçlü motorlar seç.",
         };
     }
 }
