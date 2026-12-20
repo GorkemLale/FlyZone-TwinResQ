@@ -2,6 +2,7 @@ using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
 using FlyZone.Hangar.Parts;
+using FlyZone.Hangar.Stands;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -25,6 +26,9 @@ namespace FlyZone.UI.Hangar
         {
             card = GetComponent<UIDocument>().rootVisualElement.Q("info-card");
             controller.ViewChanged += Bind;
+            controller.HeldChanged += Mark;
+            // On the list, not on its rows: they are made anew whenever the build changes.
+            card.Q("choices").RegisterCallback<PointerLeaveEvent>(LetGo);
             if (bench) bench.Changed += Rebind;
             Loc.Changed += Rebind;
             Bind(controller.CurrentPart);
@@ -33,9 +37,13 @@ namespace FlyZone.UI.Hangar
         void OnDisable()
         {
             controller.ViewChanged -= Bind;
+            controller.HeldChanged -= Mark;
+            card.Q("choices").UnregisterCallback<PointerLeaveEvent>(LetGo);
             if (bench) bench.Changed -= Rebind;
             Loc.Changed -= Rebind;
         }
+
+        void LetGo(PointerLeaveEvent _) => controller.LookAt(null);
 
         void Rebind() => Bind(controller.CurrentPart);
 
@@ -66,16 +74,32 @@ namespace FlyZone.UI.Hangar
             {
                 var choice = data.choices[i];
                 bool installed = bench && bench.Build[data.slot] == choice.id;
-                var button = new Button(() => bench.Toggle(data.slot, choice.id))
+                var button = new Button(() => BenchInput.Choose(controller, bench, data.slot, choice.id))
                 {
-                    text = InfoCardViewModel.ChoiceLabel(i, choice.displayName, installed)
+                    text = InfoCardViewModel.ChoiceLabel(i, choice.displayName, installed), userData = choice.id
                 };
+                // The card and the shelf go together: the choice under the pointer (or with the keyboard focus) is held up.
+                button.RegisterCallback<PointerEnterEvent>(_ => controller.LookAt(choice.id));
+                button.RegisterCallback<FocusInEvent>(_ => controller.LookAt(choice.id));
+                button.RegisterCallback<FocusOutEvent>(_ => controller.LookAt(null));
                 button.EnableInClassList("is-installed", installed);
                 button.SetEnabled(bench);
                 choices.Add(button);
                 var effect = InfoCardViewModel.FlightEffect(choice);
                 if (effect.Length > 0)
                     choices.Add(new Label(effect) { name = "effect" });
+            }
+            Mark(controller.HeldPart);
+        }
+
+        // The part that is held up on the shelf, marked in the list.
+        void Mark(ShelfPart held)
+        {
+            foreach (var button in card.Q("choices").Query<Button>().ToList())
+            {
+                bool here = held && (string)button.userData == held.Id;
+                button.EnableInClassList("is-held", here);
+                if (here) card.Q<ScrollView>().ScrollTo(button);
             }
         }
     }

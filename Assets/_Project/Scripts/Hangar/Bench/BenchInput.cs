@@ -52,9 +52,19 @@ namespace FlyZone.Hangar.Bench
             for (int i = 0; i < Digits.Length; i++)
                 if (keys[Digits[i]].wasPressedThisFrame || keys[Numpad[i]].wasPressedThisFrame)
                 {
-                    Choose(bench, part.data, i);
+                    if (part.data.choices != null && i < part.data.choices.Length) Choose(controller, bench, part.data.slot, part.data.choices[i].id);
                     return;
                 }
+        }
+
+        /// <summary>
+        /// What a number key and a choice in the info card do: take the part from the shelf to the bench, as a click on the part
+        /// itself does, or take it off the drone when it is on it.
+        /// </summary>
+        public static void Choose(HangarCameraController controller, AssemblyBench bench, string slot, string id)
+        {
+            if (controller && controller.Busy != null && controller.Busy()) return;
+            if (!controller || !controller.Pick(id)) bench.Toggle(slot, id);
         }
 
         /// <summary>Toggles the choice at index on the bench. False when there is no such choice.</summary>

@@ -4,8 +4,10 @@ using UnityEngine;
 namespace FlyZone.Hangar.Stands
 {
     /// <summary>
-    /// One catalog part on its shelf behind the bench. Under the pointer it comes forward and turns, so it can be looked
-    /// at from all sides; picked, it is carried to the bench. While it is on the drone its place on the shelf is empty.
+    /// One catalog part on its shelf behind the bench. Looked at (under the pointer, or chosen in the info card) it comes
+    /// forward and turns, so it can be seen from all sides; picked, it is carried to the bench. While it is on the drone its
+    /// place on the shelf is empty. All parts share one turning angle: the next one goes on where the last one was, so two
+    /// parts can be compared from the same side.
     /// </summary>
     public sealed class ShelfPart : MonoBehaviour
     {
@@ -18,9 +20,16 @@ namespace FlyZone.Hangar.Stands
 
         Vector3 home, from, target;
         Quaternion homeTurn;
-        bool known, held;
-        float forward, yaw, carried, carrySeconds;
+        bool known, held, wanted;
+        float forward, turned, carried, carrySeconds;
         Action arrived;
+
+        /// <summary>The angle every held part turns at (degrees). It only moves on while one is held.</summary>
+        internal static float SharedTurn { get; set; }
+
+        /// <summary>How far the part has come forward, 0 to 1.</summary>
+        public float Forward => forward;
+        public bool Held => held;
 
         public string Slot => slot;
         public string Id => id;
@@ -37,10 +46,14 @@ namespace FlyZone.Hangar.Stands
             (home, homeTurn, known) = (model.localPosition, model.localRotation, true);
         }
 
-        /// <summary>The pointer is on the part.</summary>
+        /// <summary>The part is looked at.</summary>
         public void SetHeld(bool value)
         {
-            held = value && !Taken;
+            wanted = value;
+            value &= !Taken;
+            // From the angle it shows now the short way to the common one.
+            if (value && !held) turned += Mathf.DeltaAngle(turned, SharedTurn);
+            held = value;
             enabled = true;
         }
 
@@ -52,6 +65,7 @@ namespace FlyZone.Hangar.Stands
             held = false;
             if (arrived == null) PutBack();
             model.gameObject.SetActive(!value);
+            if (!value && wanted) SetHeld(true); // just taken off the drone in the info card: it shows itself
             if (TryGetComponent(out Collider hit)) hit.enabled = !value;
         }
 
@@ -65,7 +79,7 @@ namespace FlyZone.Hangar.Stands
 
         void PutBack()
         {
-            (forward, yaw) = (0, 0);
+            (forward, turned) = (0, 0);
             model.SetLocalPositionAndRotation(home, homeTurn);
         }
 
@@ -87,11 +101,14 @@ namespace FlyZone.Hangar.Stands
                 return;
             }
             forward = Mathf.MoveTowards(forward, held ? 1 : 0, dt / ReachSeconds);
-            // Back on the shelf it faces the front again, the short way round.
-            yaw = held ? Mathf.Repeat(yaw + turnSpeed * dt, 360) : Mathf.MoveTowardsAngle(yaw, 0, 720 * dt);
-            model.localPosition = home + reach * Mathf.SmoothStep(0, 1, forward);
-            model.localRotation = Quaternion.Euler(0, yaw, 0) * homeTurn;
-            if (!held && forward <= 0 && Mathf.Approximately(Mathf.DeltaAngle(yaw, 0), 0)) enabled = false;
+            if (held) SharedTurn = Mathf.Repeat(turned += turnSpeed * dt, 360);
+            // Right in front any full turns can be left out without a jump.
+            if (forward >= 1) turned = Mathf.DeltaAngle(0, turned);
+            // On its shelf it faces the front; on the way it turns to the common angle, or back.
+            float near = Mathf.SmoothStep(0, 1, forward);
+            model.localPosition = home + reach * near;
+            model.localRotation = Quaternion.Euler(0, turned * near, 0) * homeTurn;
+            if (!held && forward <= 0) enabled = false;
         }
     }
 }

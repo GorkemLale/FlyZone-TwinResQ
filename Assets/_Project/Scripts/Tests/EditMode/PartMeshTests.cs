@@ -246,10 +246,10 @@ namespace FlyZone.Tests.EditMode
             foreach (var arm in bench.Mounts.Single(m => m.slot == "frame").mount.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "Arm"))
                 Assert.Less(arm.sharedMesh.vertices.Min(v => BenchFixture.Flat(drone.InverseTransformPoint(arm.transform.TransformPoint(v))).magnitude), .1f, "reaches the middle");
 
-            var posts = BenchFixture.Box(Shown("esc").Single(), accessories: true, named: "Grommet").Value;
+            var nuts = BenchFixture.Box(Shown("esc").Single(), accessories: true, named: "Nut").Value;
             var controller = Shown("flightController").Single();
             var standoffs = BenchFixture.Box(controller, accessories: true, named: "Standoff").Value;
-            Assert.AreEqual(posts.max.y, standoffs.min.y, .5f, "the standoffs stand on the 4-in-1");
+            Assert.AreEqual(nuts.max.y, standoffs.min.y, .5f, "the standoffs stand on the nuts of the 4-in-1");
             Assert.GreaterOrEqual(standoffs.max.y, BenchFixture.Box(controller).Value.min.y, "and carry the flight controller");
 
             bool Bracket() => Shown("camera").Single().mount.GetComponentsInChildren<Renderer>().Any(r => r.name == "Bracket");

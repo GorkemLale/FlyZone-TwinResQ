@@ -36,8 +36,9 @@ namespace FlyZone.EditorTools
             new[] { "propeller" },
         };
 
-        // Flat boards lean back, so their faces can be read.
+        // Flat boards lean on a ledge, so their faces can be read.
         static readonly string[] Leaning = { "esc", "flightController", "receiver", "companionComputer" };
+        const float LeanDegrees = 62, LedgeHeight = .085f, MatThick = .003f;
 
         static Material Wood => Patterned("Plywood", new Color(.8f, .66f, .48f), .25f, 1, 1024, GarageTextures.Planks, .004f);
 
@@ -404,7 +405,8 @@ namespace FlyZone.EditorTools
             var wood = Wood;
             var led = Surface("ShelfLight", Color.white, .5f, 0, new Color(1.5f, 1.4f, 1.15f));
             var steel = Surface("Steel", new Color(.7f, .72f, .75f), .7f, .9f);
-            var pale = Surface("GarageWhite", new Color(.88f, .88f, .85f), .35f);
+            var mat = Surface("ShelfFelt", new Color(.3f, .36f, .4f), .08f);
+            var back = Surface("ShelfBack", new Color(.78f, .75f, .68f), .15f);
 
             var tags = parts.SelectMany(p => p.data.choices.Select((c, i) => (i + 1, c.displayName))).ToArray();
             if (tags.Length > GarageTextures.TagColumns * GarageTextures.TagRows) throw new System.InvalidOperationException("More parts than the label sheet holds.");
@@ -459,34 +461,53 @@ namespace FlyZone.EditorTools
             foreach (float y in Boards)
             {
                 Metric(Box(root, "Board", new Vector3(middle, y - Board / 2, ShelfFrontZ + depth / 2), new Vector3(ShelfWidth + .04f, Board, depth), wood));
-                Metric(Box(root, "Rail", new Vector3(middle, y - Rail / 2 + .004f, ShelfFrontZ - .006f), new Vector3(ShelfWidth + .04f, Rail, .012f), wood));
+                // Level with the board: whatever lies behind it can be seen. It carries the labels.
+                Metric(Box(root, "Rail", new Vector3(middle, y - Rail / 2, ShelfFrontZ - .006f), new Vector3(ShelfWidth + .04f, Rail, .012f), wood));
             }
+            // A cabinet: closed behind, its boards covered with felt.
+            float lowest = Boards[0], highest = Boards[Boards.Length - 1];
+            Box(root, "Back", new Vector3(middle, (lowest + highest) / 2, WallZ - .0145f), new Vector3(ShelfWidth, highest - lowest, .004f), back);
+            for (int row = 0; row < Rows.Length - 1; row++)
+                Box(root, "Mat", new Vector3(middle, Boards[row] + MatThick / 2, ShelfFrontZ + depth / 2 - .003f), new Vector3(ShelfWidth, MatThick, depth - .02f), mat);
             foreach (int s in new[] { -1, 1 })
                 Metric(Box(root, "Side", new Vector3(middle + s * (ShelfWidth / 2 + .03f), (Boards[0] + Boards[3]) / 2 - .02f, ShelfFrontZ + depth / 2),
                     new Vector3(.022f, Boards[3] - Boards[0] + .06f, depth + .012f), wood));
             for (int row = 0; row < Rows.Length; row++)
             {
                 bool top = row == Rows.Length - 1;
-                float floor = Boards[row], ceiling = top ? floor + .2f : Boards[row + 1] - Rail + .004f;
+                float floor = Boards[row], ceiling = top ? floor + .2f : Boards[row + 1] - Rail;
                 var line = Rows[row].SelectMany(s => items[s]).ToArray();
                 // The places share the board in proportion to what stands on them.
                 float stretch = ShelfWidth / line.Sum(i => i.Cell), x = ShelfLeft;
                 foreach (var slot in Rows[row])
                 {
                     float from = x;
+                    bool leans = Leaning.Contains(slot);
+                    // One sloping ledge for all the boards of the slot.
+                    const float ledgeZ = ShelfFrontZ + .062f;
+                    if (leans)
+                    {
+                        float width = items[slot].Sum(i => i.Cell) * stretch - .014f;
+                        var slope = Quaternion.Euler(-LeanDegrees, 0, 0);
+                        var foot = new Vector3(x + width / 2 + .007f, floor + MatThick, ledgeZ);
+                        var ledge = Box(root, "Ledge", foot + slope * new Vector3(0, -.0035f, LedgeHeight / 2), new Vector3(width, .006f, LedgeHeight), mat);
+                        ledge.localRotation = slope;
+                    }
                     foreach (var item in items[slot])
                     {
                         float cell = item.Cell * stretch;
                         float tall = item.Size.y + (top ? .06f : .02f);
                         if (tall > ceiling - floor) throw new System.InvalidOperationException($"{item.Id} is too tall for its shelf ({item.Size.y:0.000} m).");
-                        float behind = top ? WallZ - .02f - item.Size.z / 2 : Mathf.Max(ShelfFrontZ + .03f + item.Size.z / 2, Mathf.Min(ShelfFrontZ + .115f, WallZ - .01f - item.Size.z / 2));
-                        // What is very low stands on a block, so it shows over the rail; a propeller hangs clear of the board.
-                        float block = top ? .05f : item.Size.y < .06f ? .032f : 0;
-                        if (top) Rod(root, "Peg", new Vector3(x + cell / 2, floor + block + item.Size.y / 2, WallZ), new Vector3(x + cell / 2, floor + block + item.Size.y / 2, behind), .006f, steel);
-                        else if (block > 0) Box(root, "Block", new Vector3(x + cell / 2, floor + block / 2, behind), new Vector3(Mathf.Min(cell - .03f, item.Size.x + .012f), block, item.Size.z + .02f), pale);
-                        Settle(item, new Vector3(x + cell / 2, floor + block, behind), new Vector3(cell, ceiling - floor, depth),
-                            paper, new Vector3(x + cell / 2, floor - Rail / 2 + .004f, ShelfFrontZ - .0135f));
+                        // All stand in line along the front of the board; the boards lean on their ledge, the propellers hang on pegs.
+                        float behind = top ? WallZ - .02f - item.Size.z / 2 : leans ? ledgeZ : Mathf.Min(ShelfFrontZ + .035f + item.Size.z / 2, WallZ - .02f - item.Size.z / 2);
+                        float low = floor + (top ? .05f : MatThick);
+                        if (top) Rod(root, "Peg", new Vector3(x + cell / 2, low + item.Size.y / 2, WallZ), new Vector3(x + cell / 2, low + item.Size.y / 2, behind), .006f, steel);
+                        Settle(item, new Vector3(x + cell / 2, low, behind), new Vector3(cell, ceiling - floor, depth),
+                            paper, new Vector3(x + cell / 2, floor - Rail / 2, ShelfFrontZ - .0135f), leansAt: leans ? low : (float?)null);
                         x += cell;
+                        // A low lip between neighbours.
+                        if (!top && item != items[slot].Last())
+                            Metric(Box(root, "Lip", new Vector3(x, floor + .014f, ShelfFrontZ + .075f), new Vector3(.004f, .028f, .15f), wood));
                     }
                     Stand(slot, MinMax(new Vector3(from, floor - Rail, ShelfFrontZ - .012f), new Vector3(x, ceiling, WallZ)), top ? floor + .165f : ceiling - .006f, !top);
                     if (x < ShelfLeft + ShelfWidth - .01f)
@@ -566,7 +587,7 @@ namespace FlyZone.EditorTools
                 if (riser) Object.DestroyImmediate(riser.gameObject);
             bool hangs = slot == "frame" || slot == "propeller";
             var turn = hangs ? Quaternion.Euler(-90, 0, 0) * Quaternion.Euler(0, 180, 0) // seen from above, the front up
-                : Leaning.Contains(slot) ? Quaternion.Euler(-62, 0, 0) * Quaternion.Euler(0, 180, 0) : Quaternion.identity;
+                : Leaning.Contains(slot) ? Quaternion.Euler(-LeanDegrees, 0, 0) * Quaternion.Euler(0, 180, 0) : Quaternion.identity;
             mm.localRotation = turn;
             var size = HangarPartModels.WorldBounds(copy).size;
             if (slot == "propeller" && size.y > size.x)
@@ -579,12 +600,22 @@ namespace FlyZone.EditorTools
         }
 
         // Puts a part in its place, its lowest point at `at`, its label in front of it.
-        static void Settle(Item item, Vector3 at, Vector3 cell, Material paper, Vector3 label, float? from = null, float labelScale = 1)
+        static void Settle(Item item, Vector3 at, Vector3 cell, Material paper, Vector3 label, float? from = null, float labelScale = 1, float? leansAt = null)
         {
             item.Part.transform.position = at;
             var bounds = HangarPartModels.WorldBounds(item.Model);
             // The model turns about its own middle.
             item.Model.GetChild(0).position += at - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+            if (leansAt is float foot)
+            {
+                // Its back on the ledge, which rises from (foot, at.z): the part's point furthest back touches it.
+                var outwards = Quaternion.Euler(-LeanDegrees, 0, 0) * Vector3.up;
+                float gap = float.PositiveInfinity;
+                foreach (var f in item.Model.GetComponentsInChildren<MeshFilter>())
+                    foreach (var v in f.sharedMesh.vertices)
+                        gap = Mathf.Min(gap, Vector3.Dot(f.transform.TransformPoint(v) - new Vector3(0, foot, at.z), outwards));
+                item.Model.GetChild(0).position += Vector3.forward * (gap / -outwards.z);
+            }
             var hit = item.Part.gameObject.AddComponent<BoxCollider>();
             float low = from ?? at.y;
             hit.center = new Vector3(0, low + cell.y / 2 - at.y, 0);

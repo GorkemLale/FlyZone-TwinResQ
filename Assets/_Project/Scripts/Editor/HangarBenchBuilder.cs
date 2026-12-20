@@ -69,8 +69,8 @@ namespace FlyZone.EditorTools
         // the stack, battery strapped on the sloped top plate. Payloads a 5-inch rarely carries get a plausible
         // place (GNSS at the rear of the top plate, LiDAR at its front, gimbal and companion hung under the arms).
         // Keyed by the slot and its arm (0-3 for motors, ESCs and propellers).
-        // A 4-in-1 ESC is 6 mm high; the flight controller's standoffs stand on it.
-        internal const float FpvStackZ = 5, FpvEscHeight = 6;
+        // A 4-in-1 ESC is 6 mm high; the flight controller's standoffs stand on the nuts that hold it.
+        internal const float FpvStackZ = 5, FpvEscHeight = 6 + HangarPartModels.StackNut;
         internal static readonly Vector3 FpvBattery = new Vector3(0, 0, -10);
 
         static (Vector3 at, Quaternion turn, bool sitsOn)? Fpv(string slot, int arm)

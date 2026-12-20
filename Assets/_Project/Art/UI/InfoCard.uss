@@ -58,6 +58,7 @@
     font-size: 23px;
     white-space: normal;
     -unity-text-align: middle-left;
+    border-left-width: 8px;
 }
 
 #choices Button:hover {
@@ -67,6 +68,16 @@
 #choices Button.is-installed {
     background-color: #1f6b4a;
     border-color: #54e18a;
+}
+
+/* Held up on the shelf now, by the pointer over it or over this row. */
+#choices Button.is-held {
+    background-color: #2f6a87;
+    border-left-color: #f5a623;
+}
+
+#choices Button.is-held.is-installed {
+    background-color: #1f6b4a;
 }
 
 #info-card #controls {

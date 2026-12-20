@@ -20,6 +20,9 @@ namespace FlyZone.Hangar.Cameras
         public PartDefinition CurrentPart => state?.Stand is int index ? stands[index].Definition : null;
         /// <summary>A part was clicked on its shelf.</summary>
         public event Action<ShelfPart> PartPicked;
+        /// <summary>Another part is looked at on the shelf, whether by the pointer or from a panel; null for none.</summary>
+        public event Action<ShelfPart> HeldChanged;
+        public ShelfPart HeldPart => selection ? selection.Held : null;
         /// <summary>While true, clicks in the scene do nothing (a part is being mounted or carried).</summary>
         public Func<bool> Busy { get; set; }
         /// <summary>True where a panel covers the scene, for a screen position.</summary>
@@ -51,6 +54,7 @@ namespace FlyZone.Hangar.Cameras
             selection.CanSelect = () => state.AcceptsInput(brain.IsBlending) && (Busy == null || !Busy());
             selection.Covered = at => !Core.Menus.GameHasInput || Covered != null && Covered(at);
             selection.PartPicked += OnPartPicked;
+            selection.HeldChanged += OnHeldChanged;
             selection.StandSelected += OnSelected;
             selection.BenchClicked += OnBenchClicked;
             selection.Select(null);
@@ -62,6 +66,7 @@ namespace FlyZone.Hangar.Cameras
             selection.CanSelect = null;
             selection.Covered = null;
             selection.PartPicked -= OnPartPicked;
+            selection.HeldChanged -= OnHeldChanged;
             selection.StandSelected -= OnSelected;
             selection.BenchClicked -= OnBenchClicked;
         }
@@ -76,6 +81,31 @@ namespace FlyZone.Hangar.Cameras
         }
 
         void OnPartPicked(ShelfPart part) => PartPicked?.Invoke(part);
+        void OnHeldChanged(ShelfPart part) => HeldChanged?.Invoke(part);
+
+        /// <summary>Brings a part of the shelf the learner stands at close to the eye (the info card's choices); null lets go.</summary>
+        public void LookAt(string id)
+        {
+            if (Busy != null && Busy()) return;
+            selection.Ask(OnShelf(id));
+        }
+
+        /// <summary>Holds a part up until it is let go, whatever the pointer does (a part that is about to be carried).</summary>
+        internal void Present(ShelfPart part) => selection.Ask(part);
+
+        /// <summary>
+        /// Takes a part of the shelf the learner stands at, as a click on it does. False when it is not there to be taken:
+        /// it is on the drone already, or the hands are full.
+        /// </summary>
+        public bool Pick(string id)
+        {
+            var part = OnShelf(id);
+            if (!part || part.Taken || PartPicked == null || Busy != null && Busy()) return false;
+            PartPicked(part);
+            return true;
+        }
+
+        ShelfPart OnShelf(string id) => id != null && state?.Stand is int index ? Array.Find(stands[index].Parts, p => p.Id == id) : null;
 
         /// <summary>Back to the bench (B, a click on it, or a part that is carried there).</summary>
         public void ShowBench() => OnBenchClicked();

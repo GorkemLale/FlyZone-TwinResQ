@@ -61,6 +61,7 @@ namespace FlyZone.Hangar.Cameras
         Quaternion cameraTurn;
         float cameraView, cameraDistance, lampLevel;
         ShelfPart carrying;
+        float showing; // seconds the part is still held up before it is carried
         bool cameraSet;
 
         /// <summary>The work in hand, or null.</summary>
@@ -122,13 +123,36 @@ namespace FlyZone.Hangar.Cameras
             else if (!Active && !carrying) Begin(queue.Take());
         }
 
-        /// <summary>Takes a part off its shelf: it is carried to the bench, and there the work on it starts.</summary>
+        /// <summary>
+        /// Takes a part off its shelf: it is carried to the bench, and there the work on it starts. A part that is not in
+        /// front of the eye yet (it was chosen with a number key) is shown first.
+        /// </summary>
         public void Pick(ShelfPart part)
         {
             if (carrying || Active || !part || part.Taken) return;
             carrying = part;
-            if (controller) controller.ShowBench();
-            part.Carry(bench.transform.TransformPoint(Vector3.up * (bench.RestHeight + CarryToM)), settings.carrySeconds, Arrived);
+            showing = controller && part.Forward < 1 ? settings.showSeconds : 0;
+            if (showing > 0) controller.Present(part);
+            else Carry();
+        }
+
+        /// <summary>Waits until a part that was chosen without being looked at has been seen.</summary>
+        internal void Present(float dt)
+        {
+            if (!carrying || showing <= 0 || carrying.Forward < 1) return;
+            showing -= dt;
+            if (showing <= 0) Carry();
+        }
+
+        void Carry()
+        {
+            showing = 0;
+            if (controller)
+            {
+                controller.Present(null);
+                controller.ShowBench();
+            }
+            carrying.Carry(bench.transform.TransformPoint(Vector3.up * (bench.RestHeight + CarryToM)), settings.carrySeconds, Arrived);
         }
 
         void Arrived()
@@ -479,6 +503,7 @@ namespace FlyZone.Hangar.Cameras
 
         void Update()
         {
+            Present(Time.deltaTime);
             if (!Core.Menus.GameHasInput) return;
             var keys = Keyboard.current;
             if (!Active)

@@ -34,7 +34,20 @@ namespace FlyZone.Hangar.Stands
         readonly IRaycastSource source = new PhysicsSource();
         Camera overview;
         PartStand hovered, selected;
-        ShelfPart held;
+        ShelfPart held, asked;
+
+        /// <summary>The part that is looked at changed, by the pointer or from the info card; null for none.</summary>
+        public event Action<ShelfPart> HeldChanged;
+
+        /// <summary>The part that is looked at now.</summary>
+        public ShelfPart Held => held;
+
+        /// <summary>Looks at a part on behalf of a panel; null gives the choice back to the pointer.</summary>
+        public void Ask(ShelfPart part)
+        {
+            asked = part;
+            Hold(part);
+        }
 
         void Awake() => overview = GetComponent<Camera>();
 
@@ -45,7 +58,7 @@ namespace FlyZone.Hangar.Stands
             if (pointer == null || Covered != null && Covered(at))
             {
                 Hover(null);
-                Hold(null);
+                Hold(asked);
                 return;
             }
 
@@ -63,15 +76,19 @@ namespace FlyZone.Hangar.Stands
             bool can = CanSelect == null || CanSelect();
             Hover(stand);
             // From afar a click means the shelf; only at the shelf does it mean the part.
-            Hold(can && stand && stand == selected ? part : null);
+            Hold(asked ? asked : can && stand && stand == selected ? part : null);
             if (!pressed || !can || !hovered) return;
-            if (held) PartPicked?.Invoke(held);
+            if (held && !asked) PartPicked?.Invoke(held);
             else Select(hovered);
         }
 
         internal void Select(PartStand next)
         {
-            if (selected && selected != next) selected.SetSelected(false);
+            if (selected && selected != next)
+            {
+                asked = null;
+                selected.SetSelected(false);
+            }
             selected = next;
             if (!selected) return;
             selected.SetSelected(true);
@@ -92,10 +109,12 @@ namespace FlyZone.Hangar.Stands
             if (held) held.SetHeld(false);
             held = next;
             if (held) held.SetHeld(true);
+            HeldChanged?.Invoke(held);
         }
 
         void OnDisable()
         {
+            asked = null;
             Hover(null);
             Hold(null);
             Select(null);

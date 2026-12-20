@@ -19,5 +19,7 @@ namespace FlyZone.Hangar.Cameras
 
         [Header("Carrying a part from the shelf to the bench")]
         public float carrySeconds = .75f;
+        [Tooltip("A part chosen in the info card is held up this long before it is carried.")]
+        public float showSeconds = .35f;
     }
 }

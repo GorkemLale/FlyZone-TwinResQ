@@ -426,8 +426,8 @@ namespace FlyZone.EditorTools
             StackNuts(k, parent, 5, hole);
         }
 
-        /// The size of the M3 nuts of a stack, against the workshop's M5 nut.
-        internal const float StackNut = .62f;
+        /// The height of a stack's nuts: thin M3 nuts (DIN 439), as the boards above stand close.
+        internal const float StackNut = 1.8f;
 
         // The nuts on a stack board's four bolts, and the holes they press on.
         static void StackNuts(Kit k, Transform parent, float y, float hole)
@@ -437,8 +437,8 @@ namespace FlyZone.EditorTools
             {
                 var at = new Vector3(p.x, y, p.y);
                 k.Hole("Hole", at, Quaternion.identity, parent);
-                k.Solid("Nut", "Stack nut", () => NutMesh(StackNut), M.Aluminium, at, parent: nuts);
-                k.Solid("Bolt", "Stack bolt", () => PartMeshes.Plate(PartMeshes.Circle(2.8f, 12), 5.2f * StackNut + .5f, .3f), M.Steel, at, parent: nuts);
+                k.Solid("Nut", "Stack thin nut", () => PartMeshes.Plate(PartMeshes.Circle(6.2f, 6), StackNut, .25f, PartMeshes.Circle(2.8f, 16)), M.Aluminium, at, parent: nuts);
+                k.Solid("Bolt", "Stack bolt end", () => PartMeshes.Plate(PartMeshes.Circle(2.8f, 12), StackNut + .4f, .3f), M.Steel, at, parent: nuts);
             }
         }
 
