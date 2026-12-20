@@ -3,6 +3,8 @@
     <ui:VisualElement name="bench-panel" picking-mode="Ignore">
         <ui:Label name="title" text="YOUR DRONE" class="caption" />
         <ui:Label name="status" />
+        <ui:Button name="mission" text="Mission: Training flight   (N)" />
+        <ui:Label name="mission-hint" />
         <ui:Button name="fly" text="Fly this drone   (F)" />
         <ui:Label name="fly-reason" />
         <ui:ScrollView>

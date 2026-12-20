@@ -18,7 +18,9 @@ namespace FlyZone.Missions
         // A step longer than this (metres per physics step) is a teleport, such as a reset, not flight.
         const float TeleportDistance = 5f;
 
-        [SerializeField] MissionDefinition definition;
+        [SerializeField, Tooltip("The training flight.")] MissionDefinition definition;
+        [SerializeField, Tooltip("Flown instead when the learner chose search and rescue in the Hangar.")] MissionDefinition searchDefinition;
+        [SerializeField, Tooltip("People, places and camera of the search mission; off in the others.")] SearchArea search;
         [SerializeField, Tooltip("The flyable drone's component that implements IDroneTelemetry.")]
         MonoBehaviour drone;
 
@@ -39,6 +41,10 @@ namespace FlyZone.Missions
         public MissionRunner Runner => runner;
         public MissionDefinition Definition => definition;
         public bool UsingMockDrone => useMockDrone;
+        /// <summary>The search part of this mission, or null in a mission without one.</summary>
+        public SearchArea Search => definition != null && definition.PeopleCount > 0 ? search : null;
+
+        public void ConfigureSearch(MissionDefinition mission, SearchArea area) => (searchDefinition, search) = (mission, area);
 
         public void Configure(MissionDefinition mission, MonoBehaviour flyable, MockDrone mock, bool useMock = false)
         {
@@ -51,6 +57,9 @@ namespace FlyZone.Missions
 
         void Awake()
         {
+            // The scripted mock drone only knows the gate course.
+            if (GameSettings.Mission == MissionChoice.SearchRescue && !useMockDrone && searchDefinition != null && search != null) definition = searchDefinition;
+
             if (useMockDrone && mockDrone != null)
             {
                 if (flyableDrone != null) flyableDrone.SetActive(false);
@@ -70,6 +79,7 @@ namespace FlyZone.Missions
                 return;
             }
 
+            if (search != null) search.gameObject.SetActive(Search != null);
             runner = new MissionRunner(definition, telemetry);
             runner.ObjectiveCompleted += i => Debug.Log($"[FlyZone] Objective {i + 1}/{runner.ObjectiveCount} done at {runner.ElapsedSeconds:0.0}s.");
             runner.MissionCompleted += r => Debug.Log($"[FlyZone] Mission complete in {r.ElapsedSeconds:0.0}s, score {r.Score.Total}.");
@@ -78,6 +88,12 @@ namespace FlyZone.Missions
             restartAction = new InputAction("Restart Mission", InputActionType.Button);
             foreach (string path in RestartBindings) restartAction.AddBinding(path);
             restartAction.performed += _ => Restart();
+        }
+
+        // Not in Awake: the drone puts on the learner's build there (and moves to stand on its feet).
+        void Start()
+        {
+            if (Search != null) Search.Begin(((Component)telemetry).transform);
         }
 
         void OnEnable() => restartAction?.Enable();
@@ -94,6 +110,7 @@ namespace FlyZone.Missions
         {
             if (runner == null) return;
             runner.Restart();
+            if (Search != null) Search.Scatter(new System.Random());
             if (useMockDrone && mockDrone != null) mockDrone.Restart();
             resync = true;
         }
@@ -117,6 +134,7 @@ namespace FlyZone.Missions
             resync = false;
 
             runner.Tick(Time.fixedDeltaTime);
+            if (Search != null) Search.Step(runner, position, Time.fixedDeltaTime);
             UpdateMarkers();
         }
 

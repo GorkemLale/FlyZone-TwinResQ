@@ -26,10 +26,11 @@ namespace FlyZone.UI.Hangar
         {
             panel = GetComponent<UIDocument>().rootVisualElement.Q("bench-panel");
             panel.Q<Button>("fly").clicked += Fly;
+            panel.Q<Button>("mission").clicked += GameSettings.NextMission;
             bench.Changed += Bind;
             controller.ViewChanged += OnView;
             Loc.Changed += Bind;
-            GameSettings.Changed += BindColours;
+            GameSettings.Changed += BindSettings;
             BuildColours();
             Bind();
             OnView(controller.CurrentPart);
@@ -40,10 +41,11 @@ namespace FlyZone.UI.Hangar
         void OnDisable()
         {
             panel.Q<Button>("fly").clicked -= Fly;
+            panel.Q<Button>("mission").clicked -= GameSettings.NextMission;
             bench.Changed -= Bind;
             controller.ViewChanged -= OnView;
             Loc.Changed -= Bind;
-            GameSettings.Changed -= BindColours;
+            GameSettings.Changed -= BindSettings;
         }
 
         // A row of colour buttons per part. Built once: a choice only moves the mark, so the keyboard focus stays.
@@ -70,6 +72,21 @@ namespace FlyZone.UI.Hangar
                 row.Add(swatches);
                 rows.Add(row);
             }
+        }
+
+        void BindSettings()
+        {
+            BindColours();
+            BindMission();
+        }
+
+        void BindMission()
+        {
+            panel.Q<Button>("mission").text = BenchPanelViewModel.MissionButton(GameSettings.Mission);
+            string hint = BenchPanelViewModel.MissionHint(GameSettings.Mission, bench.Build.Part("gimbalCamera") != null, bench.Build.Part("companionComputer") != null);
+            var label = panel.Q<Label>("mission-hint");
+            label.text = hint ?? "";
+            label.style.display = hint == null ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         void BindColours()
@@ -102,7 +119,7 @@ namespace FlyZone.UI.Hangar
             panel.Q<Label>("title").text = Loc.T("YOUR DRONE");
             panel.Q<Label>("parts-title").text = Loc.T("PARTS");
             panel.Q<Button>("fly").text = BenchPanelViewModel.FlyButton;
-            BindColours();
+            BindSettings();
             var build = bench.Build;
             var slots = panel.Q("slots");
             slots.Clear();

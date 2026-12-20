@@ -18,36 +18,44 @@ MonoBehaviour:
     Altitude: 1
     Seconds: 0
     GateIndex: 0
+    Count: 0
   - Kind: 1
     Altitude: 1
     Seconds: 3
     GateIndex: 0
+    Count: 0
   - Kind: 2
     Altitude: 0
     Seconds: 0
     GateIndex: 0
+    Count: 0
   - Kind: 2
     Altitude: 0
     Seconds: 0
     GateIndex: 1
+    Count: 0
   - Kind: 2
     Altitude: 0
     Seconds: 0
     GateIndex: 2
+    Count: 0
   - Kind: 2
     Altitude: 0
     Seconds: 0
     GateIndex: 3
+    Count: 0
   - Kind: 3
     Altitude: 0
     Seconds: 0
     GateIndex: 0
+    Count: 0
   timeLimitSeconds: 240
   parTimeSeconds: 90
   weights:
     Time: 0.3
     Gates: 0.3
     Landing: 0.4
+    Safety: 0
   landingZoneCenter: {x: 0, y: 0, z: 0}
   landingZoneRadius: 1
   liftoffHeight: 0.6

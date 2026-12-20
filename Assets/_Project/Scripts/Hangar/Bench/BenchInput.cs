@@ -7,7 +7,7 @@ namespace FlyZone.Hangar.Bench
 {
     /// <summary>
     /// Keyboard alternative to the buttons: digit N toggles choice N of the shown part, Delete removes it,
-    /// F flies the finished drone. Z, X and C change the colour of the frame, the propellers and the front lights
+    /// F flies the finished drone, N chooses the mission. Z, X and C change the colour of the frame, the propellers and the front lights
     /// (with Shift the other way round).
     /// </summary>
     public sealed class BenchInput : MonoBehaviour
@@ -39,6 +39,7 @@ namespace FlyZone.Hangar.Bench
                 bench.Fly();
                 return;
             }
+            if (keys.nKey.wasPressedThisFrame) GameSettings.NextMission();
             for (int i = 0; i < ColourKeys.Length; i++)
                 if (keys[ColourKeys[i]].wasPressedThisFrame) DroneLook.Cycle(DroneLook.Parts[i], keys.shiftKey.isPressed ? -1 : 1);
             var part = controller.CurrentPart;

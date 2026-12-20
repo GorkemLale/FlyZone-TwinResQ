@@ -188,3 +188,24 @@
 #bench-panel .swatch.is-chosen:focus {
     border-color: #f5c66b;
 }
+
+#bench-panel #mission {
+    margin: 0 0 6px;
+    padding: 8px 10px;
+    border-width: 0;
+    border-radius: 8px;
+    background-color: #28506a;
+    background-image: none;
+    color: #f2f8fc;
+    font-size: 19px;
+}
+
+#bench-panel #mission:hover {
+    background-color: #2f6a87;
+}
+
+#bench-panel #mission-hint {
+    color: #ffd27a;
+    font-size: 16px;
+    margin-bottom: 8px;
+}

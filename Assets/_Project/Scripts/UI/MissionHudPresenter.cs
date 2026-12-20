@@ -57,7 +57,7 @@ namespace FlyZone.UI.Missions
             for (int i = 0; i < rows.Count; i++)
             {
                 ObjectiveRowState state = MissionHudViewModel.RowState(i, runner.CurrentIndex, runner.State);
-                rows[i].text = MissionHudViewModel.RowText(steps[i], state);
+                rows[i].text = MissionHudViewModel.RowText(steps[i], state, runner.PeopleFound);
                 rows[i].EnableInClassList("is-done", state == ObjectiveRowState.Done);
                 rows[i].EnableInClassList("is-current", state == ObjectiveRowState.Current);
             }
@@ -71,7 +71,7 @@ namespace FlyZone.UI.Missions
             result.EnableInClassList("is-failed", runner.State == MissionState.Failed);
             resultTitle.text = MissionHudViewModel.ResultTitle(runner.State, runner.FailReason);
             resultScore.text = MissionHudViewModel.ResultScore(runner.Result);
-            resultDetail.text = MissionHudViewModel.ResultDetail(runner.Result, runner.Definition.GateCount);
+            resultDetail.text = MissionHudViewModel.ResultDetail(runner);
         }
 
         void BuildRows(MissionDefinition definition)

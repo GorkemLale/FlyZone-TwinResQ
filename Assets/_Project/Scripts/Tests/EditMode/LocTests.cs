@@ -131,6 +131,21 @@ namespace FlyZone.Tests.EditMode
             shown.Add(BenchPanelViewModel.Controls(false));
             shown.Add(BenchPanelViewModel.FlyButton);
             shown.Add(BenchPanelViewModel.ColourHint);
+            foreach (FlyZone.Core.MissionChoice mission in System.Enum.GetValues(typeof(FlyZone.Core.MissionChoice)))
+                shown.Add(BenchPanelViewModel.MissionButton(mission));
+            shown.Add(BenchPanelViewModel.MissionHint(FlyZone.Core.MissionChoice.SearchRescue, false, false));
+            shown.Add(BenchPanelViewModel.MissionHint(FlyZone.Core.MissionChoice.SearchRescue, true, false));
+            foreach (var kit in new[] { new SearchKit(false, 1, false), new SearchKit(true, 4, true) })
+            {
+                shown.Add(SearchHudViewModel.CameraLine(kit, 1, 12));
+                shown.Add(SearchHudViewModel.Keys(kit));
+            }
+            foreach (var place in FlyZone.EditorTools.SearchMissionBuilder.Places())
+                shown.Add(SearchHudViewModel.Guide(false, 3, null, 2, false, place.Name, 0, 10));
+            shown.Add(SearchHudViewModel.Guide(true, 3, null, 2, false, null, 0, 10));
+            shown.Add(SearchHudViewModel.Guide(false, 3, 1, 2, false, null, 0, 10));
+            shown.Add(SearchHudViewModel.Guide(false, 3, null, 2, true, null, 0, 10));
+            shown.AddRange(SearchTexts());
             shown.Add(Loc.T("COLOURS"));
             foreach (var part in FlyZone.Core.DroneLook.Parts)
             {
@@ -207,6 +222,33 @@ namespace FlyZone.Tests.EditMode
 
             Assert.IsEmpty(Loc.Missing, "untranslated: " + string.Join(" | ", Loc.Missing));
             Assert.That(string.Join("\n", shown), Does.Contain("Şasi").And.Contain("Uçmaya hazır").And.Contain("%30"));
+        }
+
+        IEnumerable<string> SearchTexts()
+        {
+            var mission = ScriptableObject.CreateInstance<MissionDefinition>();
+            try
+            {
+                var find = ObjectiveDefinition.FindPeople(3);
+                mission.Configure("Search and rescue", new[] { find }, 60f, 20f, new ScoreWeights(1f, 1f, 1f, 1f), Vector3.zero, 1f);
+                yield return MissionHudViewModel.Title(mission);
+                yield return MissionHudViewModel.RowText(find, ObjectiveRowState.Current, 1);
+                var drone = new FakeTelemetry();
+                drone.At(new Vector3(0f, 5f, 0f));
+                using (var runner = new MissionRunner(mission, drone))
+                {
+                    runner.Tick(.02f);
+                    yield return MissionHudViewModel.Status(runner);
+                    yield return MissionHudViewModel.ResultDetail(runner);
+                    runner.CameTooClose();
+                    for (int i = 0; i < 3; i++) runner.PersonFound();
+                    yield return MissionHudViewModel.ResultDetail(runner);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(mission);
+            }
         }
 
         IEnumerable<string> MissionTexts()

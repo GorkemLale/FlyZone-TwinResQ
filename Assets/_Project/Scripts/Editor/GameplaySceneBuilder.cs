@@ -58,6 +58,7 @@ namespace FlyZone.EditorTools
             BuildPreflight(panel, drone, director);
             BuildSettings(panel, drone);
             BuildStickHud(panel, drone);
+            BuildSearchHud(panel, director);
             BuildWindsock(drone);
         }
 
@@ -142,6 +143,8 @@ namespace FlyZone.EditorTools
         const string PreflightUxmlPath = "Assets/_Project/Art/UI/Preflight.uxml";
         const string SettingsUxmlPath = "Assets/_Project/Art/UI/Settings.uxml";
         const string StickHudUxmlPath = "Assets/_Project/Art/UI/StickHud.uxml";
+        const string SearchHudUxmlPath = "Assets/_Project/Art/UI/SearchHud.uxml";
+        internal const string SearchHudObjectName = "SearchHud";
         internal const string StickHudObjectName = "StickHud";
         internal const string SettingsObjectName = "Settings";
         internal const string PreflightObjectName = "Preflight";
@@ -155,6 +158,7 @@ namespace FlyZone.EditorTools
             MockDrone mock = BuildMockDrone(manager.transform);
             var director = manager.AddComponent<MissionDirector>();
             director.Configure(MissionDefinitionBuilder.LoadOrBuild(), drone.GetComponent<QuadBody>(), mock);
+            director.ConfigureSearch(MissionDefinitionBuilder.LoadOrBuildSearch(), SearchMissionBuilder.Build(manager.transform));
             return director;
         }
 
@@ -245,6 +249,19 @@ namespace FlyZone.EditorTools
             document.visualTreeAsset = tree;
             document.sortingOrder = 2;
             settings.AddComponent<SettingsPresenter>().Configure(drone.GetComponent<FlightInput>());
+        }
+
+        // The drone's camera picture in the search mission; hidden in the others.
+        private static void BuildSearchHud(PanelSettings panel, MissionDirector director)
+        {
+            var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(SearchHudUxmlPath);
+            if (!tree) throw new IOException($"Missing {SearchHudUxmlPath}.");
+
+            var search = new GameObject(SearchHudObjectName);
+            var document = search.AddComponent<UIDocument>();
+            document.panelSettings = panel;
+            document.visualTreeAsset = tree;
+            search.AddComponent<SearchHudPresenter>().Configure(director);
         }
 
         private static void BuildStickHud(PanelSettings panel, GameObject drone)

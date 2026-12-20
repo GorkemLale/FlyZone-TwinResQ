@@ -12,6 +12,13 @@ namespace FlyZone.Core
         Strong,
     }
 
+    /// <summary>The missions a learner can choose in the Hangar.</summary>
+    public enum MissionChoice
+    {
+        Training,
+        SearchRescue,
+    }
+
     /// <summary>Where <see cref="GameSettings"/> keeps its values.</summary>
     public interface ISettingsStore
     {
@@ -69,6 +76,7 @@ namespace FlyZone.Core
         const string VolumeKey = "FlyZone.Volume";
         const string SensitivityKey = "FlyZone.Sensitivity";
         const string LookKey = "FlyZone.Look.";
+        const string MissionKey = "FlyZone.Mission";
 
         static ISettingsStore store = new PlayerPrefsStore();
 
@@ -157,6 +165,26 @@ namespace FlyZone.Core
             Commit();
         }
 
+        /// <summary>The mission the next flight flies.</summary>
+        public static MissionChoice Mission
+        {
+            get
+            {
+                int value = store.GetInt(MissionKey, 0);
+                return Enum.IsDefined(typeof(MissionChoice), value) ? (MissionChoice)value : MissionChoice.Training;
+            }
+        }
+
+        public static void SetMission(MissionChoice mission)
+        {
+            if (!Enum.IsDefined(typeof(MissionChoice), mission) || mission == Mission) return;
+            store.SetInt(MissionKey, (int)mission);
+            Commit();
+        }
+
+        /// <summary>The next mission of the list, round and round.</summary>
+        public static void NextMission() => SetMission((MissionChoice)(((int)Mission + 1) % Enum.GetValues(typeof(MissionChoice)).Length));
+
         /// <summary>The colour chosen for a part of the drone: an index into <see cref="DroneLook.Choices"/>, 0 until one was chosen.</summary>
         public static int Look(LookPart part)
         {
@@ -171,7 +199,7 @@ namespace FlyZone.Core
             Commit();
         }
 
-        /// <summary>Puts every setting of the settings menu back to its default, not the drone's colours (the assist goes back to the drone config's choice).</summary>
+        /// <summary>Puts every setting of the settings menu back to its default, not the drone's colours or the mission (the assist goes back to the drone config's choice).</summary>
         public static void ResetToDefaults()
         {
             store.SetInt(AcroKey, DefaultAcroAllowed ? 1 : 0);

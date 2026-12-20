@@ -26,6 +26,7 @@ namespace FlyZone.UI.Missions
                 case ObjectiveKind.Hover: return Loc.F("Hover for {0:0.#} s", objective.Seconds);
                 case ObjectiveKind.PassGate: return Loc.F("Fly through gate {0}", objective.GateIndex + 1);
                 case ObjectiveKind.Land: return Loc.T("Land on the pad");
+                case ObjectiveKind.FindPeople: return Loc.F("Find the {0} missing people", objective.Count);
                 default: return objective.Kind.ToString();
             }
         }
@@ -36,10 +37,12 @@ namespace FlyZone.UI.Missions
             return row == currentIndex && state != MissionState.Failed ? ObjectiveRowState.Current : ObjectiveRowState.Todo;
         }
 
-        public static string RowText(ObjectiveDefinition objective, ObjectiveRowState state)
+        /// <param name="found">People found so far, shown while the search is on.</param>
+        public static string RowText(ObjectiveDefinition objective, ObjectiveRowState state, int found = 0)
         {
             string mark = state == ObjectiveRowState.Done ? "✓" : state == ObjectiveRowState.Current ? "▶" : "•";
-            return $"{mark}  {ObjectiveText(objective)}";
+            string count = objective.Kind == ObjectiveKind.FindPeople && state == ObjectiveRowState.Current ? $"  ({found}/{objective.Count})" : "";
+            return $"{mark}  {ObjectiveText(objective)}{count}";
         }
 
         /// <summary>"m:ss / m:ss" — elapsed time and the limit.</summary>
@@ -73,6 +76,8 @@ namespace FlyZone.UI.Missions
                         : Loc.F("Stay above {0:0.#} m and hold still.", objective.Altitude);
                 case ObjectiveKind.PassGate:
                     return Loc.T("Follow the yellow marker.");
+                case ObjectiveKind.FindPeople:
+                    return Loc.T("Look for them in the camera picture.");
                 case ObjectiveKind.Land:
                     return Loc.T(runner.LandedOutsideZone ? "Not on the pad: lift off and land inside the yellow square." : "Come down gently on the pad.");
                 default:
@@ -88,6 +93,16 @@ namespace FlyZone.UI.Missions
 
         public static string ResultScore(MissionResult? result) =>
             result.HasValue ? Loc.F("Score  {0} / 100", result.Value.Score.Total) : Loc.T("No score this time");
+
+        /// <summary>The result line of any mission: gates for the course, people and distance for a search.</summary>
+        public static string ResultDetail(MissionRunner runner)
+        {
+            int people = runner.Definition.PeopleCount;
+            if (people == 0) return ResultDetail(runner.Result, runner.Definition.GateCount);
+            string found = Loc.F("People found {0}/{1}", runner.PeopleFound, people);
+            string close = runner.CloseCalls == 0 ? Loc.T("Always at a safe distance") : Loc.F("Too close to people: {0} times", runner.CloseCalls);
+            return (runner.Result.HasValue ? Loc.F("Time {0}", Clock(runner.ElapsedSeconds)) + "   ·   " : "") + found + "   ·   " + close;
+        }
 
         public static string ResultDetail(MissionResult? result, int gatesTotal)
         {

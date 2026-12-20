@@ -46,11 +46,16 @@ namespace FlyZone.Missions
         float landedFor;
         bool landedEvent;
         int gatesPassed;
+        int foundForObjective;
 
         public MissionState State { get; private set; }
         public int CurrentIndex { get; private set; }
         public float ElapsedSeconds { get; private set; }
         public float HoverHeldSeconds => hoverHeld;
+        /// <summary>People found so far in this attempt.</summary>
+        public int PeopleFound { get; private set; }
+        /// <summary>How often the drone flew too close to a person in this attempt.</summary>
+        public int CloseCalls { get; private set; }
         public MissionResult? Result { get; private set; }
         public MissionFailReason? FailReason { get; private set; }
         /// <summary>Set when the drone settled on the ground outside the landing zone during the landing objective.</summary>
@@ -92,6 +97,9 @@ namespace FlyZone.Missions
             landedFor = 0f;
             landedEvent = false;
             gatesPassed = 0;
+            foundForObjective = 0;
+            PeopleFound = 0;
+            CloseCalls = 0;
             Result = null;
             FailReason = null;
             LandedOutsideZone = false;
@@ -132,6 +140,22 @@ namespace FlyZone.Missions
             return true;
         }
 
+        /// <summary>Report that the camera found one more person. It counts only during the search.</summary>
+        public bool PersonFound()
+        {
+            if (State != MissionState.Running || !(Current is ObjectiveDefinition objective) || objective.Kind != ObjectiveKind.FindPeople)
+                return false;
+            PeopleFound++;
+            if (++foundForObjective >= objective.Count) Advance();
+            return true;
+        }
+
+        /// <summary>Report that the drone flew too close to a person.</summary>
+        public void CameTooClose()
+        {
+            if (State == MissionState.Running) CloseCalls++;
+        }
+
         bool Evaluate(ObjectiveDefinition objective, float dt)
         {
             switch (objective.Kind)
@@ -150,7 +174,7 @@ namespace FlyZone.Missions
                     return EvaluateLanding(dt);
 
                 default:
-                    return false; // gates complete through GatePassed
+                    return false; // gates complete through GatePassed, the search through PersonFound
             }
         }
 
@@ -182,13 +206,14 @@ namespace FlyZone.Missions
             int done = CurrentIndex++;
             hoverHeld = 0f;
             landedFor = 0f;
+            foundForObjective = 0;
             ObjectiveCompleted?.Invoke(done);
             if (CurrentIndex < definition.Objectives.Length) return;
 
             float distance = HorizontalDistance();
             bool hasLanding = Array.Exists(definition.Objectives, o => o.Kind == ObjectiveKind.Land);
             var inputs = new ScoreInputs(ElapsedSeconds, definition.ParTimeSeconds, definition.TimeLimitSeconds,
-                gatesPassed, definition.GateCount, hasLanding ? distance : (float?)null, definition.LandingZoneRadius);
+                gatesPassed, definition.GateCount, hasLanding ? distance : (float?)null, definition.LandingZoneRadius, CloseCalls);
             ScoreBreakdown score = ScoreCalculator.Calculate(inputs, definition.Weights);
             State = MissionState.Completed;
             Result = new MissionResult(ElapsedSeconds, distance, score);

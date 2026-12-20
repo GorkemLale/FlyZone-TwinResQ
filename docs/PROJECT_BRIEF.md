@@ -32,7 +32,7 @@ One continuous flow, with no avatar and no shopkeeper:
 1. **Hangar: learn the parts.** The learner stands in a drone hangar with part stands. Clicking a stand moves the camera smoothly to it (Cinemachine blend), the part rotates on a turntable, and an info card slides in.
 2. **Assembly bench: build your own drone.** The drone sits on a stand next to trays of catalog parts, sorted by slot. The learner picks a part for each slot (click or drag, with a keyboard alternative), and it snaps into its socket on the model. The compatibility checks give the same results as the web rules engine. The finished build sets the drone's mass, thrust and battery in `DroneConfig`, so the build changes how the drone flies. This link is the demo's strongest moment: protect it.
 3. **Pre-flight check.** 3–4 clicks: propeller direction, battery, arm.
-4. **Mission.** Takeoff, hover, a few gates, landing, then a score screen.
+4. **Mission.** Takeoff, hover, a few gates, landing, then a score screen. A second mission, search and rescue (human decision 2026-12-20, #128), is chosen at the bench: find three missing people (training mannequins, outdoors) with the drone's camera, then land.
 
 Hangar parts: frame, motor, ESC, flight controller, propeller, battery, camera/VTX, receiver, plus four mission parts: companion computer, GNSS/GPS module, gimbal camera and LiDAR (Unitree L2). Each card shows the part's name, what it does, 3–5 key specs, and its effect on flight (if any). The mission parts are optional slots: in the game they add mass and power draw.
 

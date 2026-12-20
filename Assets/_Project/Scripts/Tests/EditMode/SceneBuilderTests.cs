@@ -380,6 +380,7 @@ namespace FlyZone.Tests.EditMode
                 GameplaySceneBuilder.WindsockName,
                 GameplaySceneBuilder.SettingsObjectName,
                 GameplaySceneBuilder.StickHudObjectName,
+                GameplaySceneBuilder.SearchHudObjectName,
             }));
 
             GameObject droneSpawn = FindRoot(reopened, "DroneSpawn");

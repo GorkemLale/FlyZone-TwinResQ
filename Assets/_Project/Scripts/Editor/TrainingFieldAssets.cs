@@ -63,6 +63,7 @@ namespace FlyZone.EditorTools
         public const string PineCard = "PineCard";
         public const string GrassBlade = "GrassBlade";
         public const string Hill = "Hill";
+        public const string MannequinSkin = "MannequinSkin";
 
         public static readonly string[] GateMaterials = { GateGreen, GateBlue, GateYellow, GateRed };
         public static readonly string[] ContainerMaterials = { ContainerBlue, ContainerRed, ContainerGreen, ContainerYellow };
@@ -198,6 +199,7 @@ namespace FlyZone.EditorTools
             { LeafCard, new MaterialSpec(Rgb(0.52f, 0.68f, 0.35f), 0.05f, Surface.LeafSpray, metric: false) },
             { PineCard, new MaterialSpec(Rgb(0.38f, 0.56f, 0.35f), 0.05f, Surface.PineBranch, metric: false) },
             { GrassBlade, new MaterialSpec(Rgb(0.49f, 0.61f, 0.32f), 0.05f, Surface.BladeRamp, metric: false) },
+            { MannequinSkin, new MaterialSpec(Rgb(0.80f, 0.62f, 0.48f), 0.25f) },
             { Hill, new MaterialSpec(Rgb(0.58f, 0.70f, 0.46f), 0.0f, Surface.Leaves, 0.22f, metric: false) },
         };
 

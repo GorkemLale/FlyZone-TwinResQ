@@ -13,6 +13,8 @@ namespace FlyZone.Missions
         PassGate,
         /// <summary>Come to rest inside the landing zone.</summary>
         Land,
+        /// <summary>Find <see cref="ObjectiveDefinition.Count"/> people with the drone's camera (<see cref="SearchArea"/>).</summary>
+        FindPeople,
     }
 
     [Serializable]
@@ -25,10 +27,13 @@ namespace FlyZone.Missions
         public float Seconds;
         [Min(0), Tooltip("PassGate: the GateTrigger index in the scene.")]
         public int GateIndex;
+        [Min(0), Tooltip("FindPeople: how many people are missing.")]
+        public int Count;
 
         public static ObjectiveDefinition Takeoff(float altitude) => new ObjectiveDefinition { Kind = ObjectiveKind.Takeoff, Altitude = altitude };
         public static ObjectiveDefinition Hover(float minAltitude, float seconds) => new ObjectiveDefinition { Kind = ObjectiveKind.Hover, Altitude = minAltitude, Seconds = seconds };
         public static ObjectiveDefinition Gate(int index) => new ObjectiveDefinition { Kind = ObjectiveKind.PassGate, GateIndex = index };
+        public static ObjectiveDefinition FindPeople(int count) => new ObjectiveDefinition { Kind = ObjectiveKind.FindPeople, Count = count };
         public static ObjectiveDefinition Land() => new ObjectiveDefinition { Kind = ObjectiveKind.Land };
     }
 
@@ -38,9 +43,11 @@ namespace FlyZone.Missions
         [Min(0f)] public float Time;
         [Min(0f)] public float Gates;
         [Min(0f)] public float Landing;
+        [Min(0f), Tooltip("Keeping a safe distance from people.")] public float Safety;
 
-        public ScoreWeights(float time, float gates, float landing)
+        public ScoreWeights(float time, float gates, float landing, float safety = 0f)
         {
+            Safety = safety;
             Time = time;
             Gates = gates;
             Landing = landing;
@@ -105,6 +112,18 @@ namespace FlyZone.Missions
                 int count = 0;
                 foreach (ObjectiveDefinition objective in objectives)
                     if (objective.Kind == ObjectiveKind.PassGate) count++;
+                return count;
+            }
+        }
+
+        /// <summary>People to find in the whole mission; 0 for a mission without a search.</summary>
+        public int PeopleCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (ObjectiveDefinition objective in objectives)
+                    if (objective.Kind == ObjectiveKind.FindPeople) count += objective.Count;
                 return count;
             }
         }
