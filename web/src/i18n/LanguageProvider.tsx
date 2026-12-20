@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { LanguageContext, STORAGE_KEY, storedLang, useI18n, useSetLang } from './language';
-import { translators } from './translate';
+import { LANGS, translators } from './translate';
 import type { Lang } from './translate';
 
 export function LanguageProvider({ children, initial }: { children: ReactNode; initial?: Lang }) {
   const [lang, setLangState] = useState<Lang>(() => initial ?? storedLang());
 
-  useEffect(() => {
+  // Before the first paint, so an Arabic page does not flip from left to right.
+  useLayoutEffect(() => {
     document.documentElement.lang = lang;
+    document.documentElement.dir = translators[lang].dir;
     document.title = translators[lang].t('FlyZone Drone Builder');
   }, [lang]);
 
@@ -25,20 +27,26 @@ export function LanguageProvider({ children, initial }: { children: ReactNode; i
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
-/** Switches to the other language. Its label is written in that language, so either reader can find it. */
+const LANG_NAMES: Readonly<Record<Lang, string>> = { tr: 'Türkçe', en: 'English', ar: 'العربية' };
+
+/** One button per language, each named in that language, so every reader can find their own. */
 export function LanguageSwitch() {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const setLang = useSetLang();
-  const next: Lang = lang === 'tr' ? 'en' : 'tr';
   return (
-    <button
-      type="button"
-      className="btn btn-secondary lang-switch"
-      lang={next}
-      aria-label={next === 'en' ? 'Switch to English' : 'Türkçeye geç'}
-      onClick={() => setLang(next)}
-    >
-      {next === 'en' ? 'English' : 'Türkçe'}
-    </button>
+    <div className="lang-switch" role="group" aria-label={t('Language')}>
+      {LANGS.map(each => (
+        <button
+          key={each}
+          type="button"
+          className="lang-option"
+          lang={each}
+          aria-pressed={each === lang}
+          onClick={() => setLang(each)}
+        >
+          {LANG_NAMES[each]}
+        </button>
+      ))}
+    </div>
   );
 }

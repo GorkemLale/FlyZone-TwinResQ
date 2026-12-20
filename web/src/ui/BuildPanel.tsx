@@ -155,9 +155,9 @@ export function BuildPanel({
 
               {part ? (
                 <div className="slot-body">
-                  <p className="slot-part-name">{part.name}</p>
+                  <p className="slot-part-name"><bdi>{part.name}</bdi></p>
                   <p className="slot-part-meta">
-                    {part.manufacturer} · {formatMass(i18n, part.massG, partQuantity(part))}
+                    <bdi>{part.manufacturer}</bdi> · {formatMass(i18n, part.massG, partQuantity(part))}
                   </p>
                   <p className="slot-part-specs">{formatSpecs(i18n, part).slice(0, 2).join(' · ')}</p>
                   <div className="slot-actions">

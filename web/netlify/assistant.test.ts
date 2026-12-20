@@ -32,13 +32,15 @@ it('validates the domain shape and question limit', () => {
   ]) expect(validRequest({ ...input, ...change })).toBe(false);
 });
 
-it('accepts an English or Turkish answer language and asks for Turkish when chosen', () => {
+it('accepts an English, Turkish or Arabic answer language and asks for the chosen one', () => {
   expect(validRequest({ ...input, language: 'tr' })).toBe(true);
   expect(validRequest({ ...input, language: 'en' })).toBe(true);
+  expect(validRequest({ ...input, language: 'ar' })).toBe(true);
+  expect(buildPrompt({ ...input, language: 'ar' }, parts).system).toContain('in Arabic (العربية)');
   expect(validRequest({ ...input, language: 'de' })).toBe(false);
   expect(buildPrompt({ ...input, language: 'tr' }, parts).system).toContain('in Turkish (Türkçe)');
   expect(buildPrompt(input, parts).system).toContain('in plain English');
-  expect(buildPrompt(input, parts).system).not.toContain('Turkish');
+  expect(buildPrompt(input, parts).system).not.toMatch(/Turkish|Arabic/);
 });
 
 it('includes findings verbatim and the allowed ids and names', () => {

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { DEFAULT_LANG, translators } from './translate';
+import { DEFAULT_LANG, LANGS, translators } from './translate';
 import type { Lang, Translator } from './translate';
 
 export const STORAGE_KEY = 'flyzone.lang';
@@ -8,7 +8,7 @@ export const STORAGE_KEY = 'flyzone.lang';
 export function storedLang(): Lang {
   try {
     const value = localStorage.getItem(STORAGE_KEY);
-    return value === 'en' || value === 'tr' ? value : DEFAULT_LANG;
+    return LANGS.find(lang => lang === value) ?? DEFAULT_LANG;
   } catch {
     return DEFAULT_LANG;
   }

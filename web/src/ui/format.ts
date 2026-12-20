@@ -2,7 +2,7 @@ import { QUAD_MOTOR_COUNT, REQUIRED_SLOTS, SLOTS } from '../domain/types';
 import type { Finding, Part, Severity, Slot } from '../domain/types';
 import type { Key, Translator } from '../i18n';
 
-// Labels are English keys; components show them through `i18n.t`, which knows their Turkish.
+// Labels are English keys; components show them through `i18n.t`, which translates them.
 export const SLOT_LABELS: Record<Slot, Key> = {
   frame: 'Frame',
   motor: 'Motors',
@@ -61,36 +61,36 @@ export function slotQuantityHint(slot: Slot): string | null {
 export function formatMass(i18n: Translator, massG: number | null, quantity = 1): string {
   if (massG === null) return i18n.t('Mass unknown');
   const rounded = i18n.grouped(Math.round(massG));
-  return quantity > 1 ? `${rounded} g ×${quantity}` : `${rounded} g`;
+  return quantity > 1 ? i18n.t('{0} g ×{1}', rounded, quantity) : i18n.t('{0} g', rounded);
 }
 
 function formatCellsRange(i18n: Translator, min: number | null, max: number | null): string {
   if (min === null || max === null) return i18n.t('Cells —');
-  return min === max ? `${min}S` : `${min}–${max}S`;
+  return i18n.isolate(min === max ? `${min}S` : `${min}–${max}S`);
 }
 
-/** "fovDeg: 360x59" in English; Turkish names the spec. Free-text values stay as the catalog has them. */
+/** "fovDeg: 360x59" in English; the other languages name the spec. Free-text values stay as the catalog has them. */
 function formatSpecEntry(i18n: Translator, key: string, value: unknown): string {
-  return `${i18n.spec(key)}: ${typeof value === 'number' ? i18n.plain(value) : String(value)}`;
+  return `${i18n.spec(key)}: ${i18n.isolate(typeof value === 'number' ? i18n.plain(value) : String(value))}`;
 }
 
 export function formatSpecs(i18n: Translator, part: Part): string[] {
-  const { plain, grouped } = i18n;
+  const { plain, grouped, isolate } = i18n;
   switch (part.slot) {
     case 'frame':
       return [
-        part.specs.wheelbaseMm !== null ? `${plain(part.specs.wheelbaseMm)} mm` : i18n.t('Wheelbase —'),
+        part.specs.wheelbaseMm !== null ? i18n.t('{0} mm', plain(part.specs.wheelbaseMm)) : i18n.t('Wheelbase —'),
         part.specs.maxPropIn !== null ? i18n.t('Max prop {0}"', part.specs.maxPropIn) : i18n.t('Max prop —'),
       ];
     case 'motor':
       return [
-        part.specs.kv !== null ? `${plain(part.specs.kv)} KV` : 'KV —',
+        part.specs.kv !== null ? isolate(`${plain(part.specs.kv)} KV`) : 'KV —',
         formatCellsRange(i18n, part.specs.minCells, part.specs.maxCells),
         part.specs.maxThrustG !== null ? i18n.t('{0} g thrust', grouped(part.specs.maxThrustG)) : i18n.t('Thrust —'),
       ];
     case 'esc':
       return [
-        part.specs.continuousCurrentA !== null ? `${plain(part.specs.continuousCurrentA)} A` : i18n.t('Current —'),
+        part.specs.continuousCurrentA !== null ? isolate(`${plain(part.specs.continuousCurrentA)} A`) : i18n.t('Current —'),
         formatCellsRange(i18n, part.specs.minCells, part.specs.maxCells),
         part.specs.channels === 4 ? i18n.t('4-in-1') : i18n.t('Single (×{0})', QUAD_MOTOR_COUNT),
       ];
@@ -98,22 +98,22 @@ export function formatSpecs(i18n: Translator, part: Part): string[] {
       const { diameterIn, pitchIn, blades } = part.specs;
       const size =
         diameterIn !== null && pitchIn !== null
-          ? `${plain(diameterIn)}×${plain(pitchIn)}"`
+          ? isolate(`${plain(diameterIn)}×${plain(pitchIn)}"`)
           : diameterIn !== null
-            ? `${plain(diameterIn)}"`
+            ? isolate(`${plain(diameterIn)}"`)
             : i18n.t('Size —');
       return [size, blades !== null ? i18n.t('{0}-blade', blades) : i18n.t('Blades —')];
     }
     case 'battery':
       return [
-        part.specs.cells !== null ? `${part.specs.cells}S` : i18n.t('Cells —'),
-        part.specs.capacityMah !== null ? `${grouped(part.specs.capacityMah)} mAh` : i18n.t('Capacity —'),
+        part.specs.cells !== null ? isolate(`${part.specs.cells}S`) : i18n.t('Cells —'),
+        part.specs.capacityMah !== null ? isolate(`${grouped(part.specs.capacityMah)} mAh`) : i18n.t('Capacity —'),
         part.specs.chemistry ?? i18n.t('Chemistry —'),
       ];
     case 'flightController':
       return [
-        part.specs.firmware.length > 0 ? part.specs.firmware.join(' / ') : i18n.t('Firmware —'),
-        part.specs.escProtocols.length > 0 ? part.specs.escProtocols.join(', ') : i18n.t('Protocols —'),
+        part.specs.firmware.length > 0 ? isolate(part.specs.firmware.join(' / ')) : i18n.t('Firmware —'),
+        part.specs.escProtocols.length > 0 ? isolate(part.specs.escProtocols.join(', ')) : i18n.t('Protocols —'),
       ];
     case 'companionComputer':
     case 'gnss':
@@ -137,12 +137,12 @@ export function formatSpecs(i18n: Translator, part: Part): string[] {
 
 export function formatGrams(i18n: Translator, value: number | null): string {
   if (value === null) return '—';
-  return `${i18n.grouped(Math.round(value))} g`;
+  return i18n.t('{0} g', i18n.grouped(Math.round(value)));
 }
 
 export function formatRatio(i18n: Translator, value: number | null): string {
   if (value === null) return '—';
-  return `${i18n.fixed(value, 2)}:1`;
+  return i18n.isolate(`${i18n.fixed(value, 2)}:1`);
 }
 
 export function formatPercent(i18n: Translator, value: number | null): string {
@@ -152,7 +152,7 @@ export function formatPercent(i18n: Translator, value: number | null): string {
 
 export function formatWatts(i18n: Translator, value: number | null): string {
   if (value === null) return i18n.t('Power —');
-  return `${i18n.plain(Number(value.toFixed(1)))} W`;
+  return i18n.isolate(`${i18n.plain(Number(value.toFixed(1)))} W`);
 }
 
 export function formatMinutes(i18n: Translator, value: number | null): string {

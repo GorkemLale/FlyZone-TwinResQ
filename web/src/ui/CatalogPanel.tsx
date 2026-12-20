@@ -50,9 +50,12 @@ export function CatalogPanel({
     filter === 'all' ? catalog.parts.length : partsForSlot(catalog, filter).length;
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    // The next tab is on the left when the page runs from right to left.
+    const [nextKey, previousKey] =
+      i18n.dir === 'rtl' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
     let nextIndex: number | null = null;
-    if (event.key === 'ArrowRight') nextIndex = (index + 1) % FILTER_OPTIONS.length;
-    else if (event.key === 'ArrowLeft')
+    if (event.key === nextKey) nextIndex = (index + 1) % FILTER_OPTIONS.length;
+    else if (event.key === previousKey)
       nextIndex = (index - 1 + FILTER_OPTIONS.length) % FILTER_OPTIONS.length;
     else if (event.key === 'Home') nextIndex = 0;
     else if (event.key === 'End') nextIndex = FILTER_OPTIONS.length - 1;
@@ -140,8 +143,8 @@ export function CatalogPanel({
                     <div className="part-card-top">
                       <div>
                         <span className="part-slot-tag">{t(SLOT_LABELS[part.slot])}</span>
-                        <h3 className="part-name">{part.name}</h3>
-                        <p className="part-manufacturer">{part.manufacturer}</p>
+                        <h3 className="part-name"><bdi>{part.name}</bdi></h3>
+                        <p className="part-manufacturer"><bdi>{part.manufacturer}</bdi></p>
                       </div>
                       <span className="part-mass">{formatMass(i18n, part.massG, qty)}</span>
                     </div>

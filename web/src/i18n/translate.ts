@@ -1,16 +1,19 @@
 import { fill } from '../rules';
 import type { TemplateArg } from '../rules';
+import { ar, arSpecs } from './ar';
 import { tr, trSpecs } from './tr';
 import type { Key } from './tr';
 
-export type Lang = 'tr' | 'en';
+export type Lang = 'tr' | 'en' | 'ar';
+export const LANGS: readonly Lang[] = ['tr', 'en', 'ar'];
 export const DEFAULT_LANG: Lang = 'tr';
 
-/** Texts from data (rule templates, spec names, reference builds) with no Turkish yet. Tests keep it empty. */
+/** Texts from data (rule templates, spec names, reference builds) with no translation yet. Tests keep it empty. */
 export const missing = new Set<string>();
 
 export interface Translator {
   readonly lang: Lang;
+  readonly dir: 'ltr' | 'rtl';
   /** A fixed UI text, translated, with its "{0}" placeholders filled. */
   t(text: Key, ...args: TemplateArg[]): string;
   /** A text that comes from data, such as a rule template. Text without a translation stays English. */
@@ -23,28 +26,53 @@ export interface Translator {
   fixed(value: number, digits: number): string;
   /** A whole number with thousands separators: 1700 → "1.700". */
   grouped(value: number): string;
+  /** Keeps a name or a value with a unit ("5,000 mAh") in its own direction inside right-to-left text. */
+  isolate(text: string): string;
 }
 
-const table: Readonly<Record<string, string>> = tr;
+type Table = Readonly<Record<string, string>>;
+interface Rules {
+  dir: 'ltr' | 'rtl';
+  decimal: string;
+  locale: string;
+  /** None for English: the keys are the English texts. */
+  texts?: Table;
+  specs?: Table;
+}
+
+const RULES: Readonly<Record<Lang, Rules>> = {
+  tr: { dir: 'ltr', decimal: ',', locale: 'tr-TR', texts: tr, specs: trSpecs },
+  en: { dir: 'ltr', decimal: '.', locale: 'en-US' },
+  ar: { dir: 'rtl', decimal: '.', locale: 'en-US', texts: ar, specs: arSpecs },
+};
 
 function create(lang: Lang): Translator {
-  const decimal = lang === 'tr' ? ',' : '.';
-  const locale = lang === 'tr' ? 'tr-TR' : 'en-US';
-  const lookup = (text: string, from: Readonly<Record<string, string>>, tag = ''): string => {
-    if (lang === 'en') return text;
+  const { dir, decimal, locale, texts, specs } = RULES[lang];
+  const lookup = (text: string, from: Table | undefined, tag = ''): string => {
+    if (!from) return text;
     const found = from[text];
     if (found === undefined) missing.add(tag + text);
     return found ?? text;
   };
+  // First-strong isolate … pop: the text inside takes its direction from its own first letter.
+  const isolate = (text: string): string => (dir === 'rtl' ? `\u2068${text}\u2069` : text);
+  const write = (text: string, args: readonly TemplateArg[]): string =>
+    fill(lookup(text, texts), args.map(arg => (typeof arg === 'string' ? isolate(arg) : arg)), decimal);
   return {
     lang,
-    t: (text, ...args) => fill(lookup(text, table), args, decimal),
-    data: (text, args = []) => fill(lookup(text, table), args, decimal),
-    spec: key => lookup(key, trSpecs, 'spec: '),
+    dir,
+    isolate,
+    t: (text, ...args) => write(text, args),
+    data: (text, args = []) => write(text, args),
+    spec: key => lookup(key, specs, 'spec: '),
     plain: value => fill('{0}', [value], decimal),
     fixed: (value, digits) => fill(`{0:F${digits}}`, [value], decimal),
     grouped: value => value.toLocaleString(locale),
   };
 }
 
-export const translators: Readonly<Record<Lang, Translator>> = { tr: create('tr'), en: create('en') };
+export const translators: Readonly<Record<Lang, Translator>> = {
+  tr: create('tr'),
+  en: create('en'),
+  ar: create('ar'),
+};
