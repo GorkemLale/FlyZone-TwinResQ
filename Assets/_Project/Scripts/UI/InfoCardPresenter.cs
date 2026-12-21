@@ -73,8 +73,8 @@ namespace FlyZone.UI.Hangar
                 return;
             }
 
-            bool blocked = bench && !bench.Build.CanMount(data.slot);
-            if (blocked) card.Q<Label>("controls").text = Loc.T("Mount the motors first");
+            var blocker = bench ? InfoCardViewModel.MountBlocker(bench.Build, data.slot) : null;
+            if (blocker != null) card.Q<Label>("controls").text = blocker;
             choices.Add(new Label(InfoCardViewModel.ChoicesTitle(bench)) { name = "choices-title" });
             for (int i = 0; i < data.choices.Length; i++)
             {
@@ -89,11 +89,13 @@ namespace FlyZone.UI.Hangar
                 button.RegisterCallback<FocusInEvent>(_ => controller.LookAt(choice.id));
                 button.RegisterCallback<FocusOutEvent>(_ => controller.LookAt(null));
                 button.EnableInClassList("is-installed", installed);
-                button.SetEnabled(bench && !blocked);
+                button.SetEnabled(bench && blocker == null);
                 choices.Add(button);
                 var effect = InfoCardViewModel.FlightEffect(choice);
                 if (effect.Length > 0)
                     choices.Add(new Label(effect) { name = "effect" });
+                if (installed)
+                    choices.Add(new Button(() => bench.Remove(data.slot)) { name = "remove", text = InfoCardViewModel.RemoveLabel(choice.displayName) });
             }
             Mark(controller.HeldPart);
         }

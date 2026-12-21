@@ -36,6 +36,7 @@ namespace FlyZone.Tests.EditMode
             var (stands, _) = GarageBuilder.Shelves(parts, bench, null);
             wall = stands[0].GetComponentInParent<PartsWall>();
             created.Add(wall.gameObject);
+            Enable(wall);
 
             var settings = ScriptableObject.CreateInstance<HangarCameraSettings>();
             created.Add(settings);
@@ -87,8 +88,99 @@ namespace FlyZone.Tests.EditMode
         ShelfPart Free(string slot, int index = 0)
         {
             bench.Remove(slot);
-            wall.Refresh();
             return wall.Parts.Where(p => p.Slot == slot).ElementAt(index);
+        }
+
+        [Test]
+        public void ANewMotorReturnsTheOldMotorAndPropellersAndEndsTheirWork()
+        {
+            var old = wall.Find("motor", "tmotor-mn3508-kv380");
+            var next = wall.Find("motor", "tmotor-mn4014-kv400");
+            var prop = wall.Find("propeller", "tmotor-p14x4-8-cf");
+            bench.Install("motor", old.Id);
+            controller.ShowPart("motor");
+            BenchInput.Choose(controller, bench, old.Slot, old.Id);
+            Assert.IsTrue(old.Taken);
+            Assert.IsNull(workshop.Chosen);
+
+            controller.ShowPart("propeller");
+            BenchInput.Choose(controller, bench, prop.Slot, prop.Id);
+            Run(3);
+            Assert.IsTrue(prop.Taken);
+            Assert.AreEqual("propeller", workshop.Job?.Step.Slot);
+            workshop.HoldButton = true;
+            Assert.IsFalse(bench.Install("motor", old.Id));
+            Assert.IsTrue(workshop.Active, "a repeat choice must leave the work alone");
+
+            int changes = 0;
+            bench.Changed += () => changes++;
+            Assert.IsTrue(bench.Install("motor", next.Id));
+            Assert.AreEqual(1, changes);
+            Assert.IsFalse(workshop.Active);
+            Assert.IsFalse(workshop.HoldButton);
+            Assert.IsFalse(controller.Busy());
+            CollectionAssert.AreEqual(new[] { "motor" }, workshop.queue.Take());
+            Assert.IsEmpty(bench.PartMounts("propeller"));
+            Assert.AreEqual(4, bench.PartMounts("motor").Length);
+            Assert.IsTrue(next.Taken);
+            foreach (var returned in new[] { old, prop })
+            {
+                Assert.IsFalse(returned.Taken);
+                Assert.IsTrue(returned.Model.gameObject.activeSelf);
+                Assert.IsTrue(returned.GetComponent<Collider>().enabled);
+            }
+
+            controller.ShowPart("propeller");
+            Assert.IsTrue(controller.Pick(prop.Id));
+            Run(3);
+            Assert.AreEqual("propeller", workshop.Job?.Step.Slot, "mounting starts again after a fresh choice");
+        }
+
+        [Test]
+        public void AFrameSwapClosesTheOpenStackAndClearsWaitingPartsBeforeReseating()
+        {
+            var drone = bench.Mounts[0].mount.parent;
+            var home = drone.localPosition;
+            var camera = bench.Mounts.Single(m => m.slot == "camera").mount;
+            var seat = camera.localPosition;
+            bench.Install("frame", "tbs-source-one-v5");
+            bench.Install("esc", "speedybee-bls-50a-4in1");
+            bench.Install("flightController", "speedybee-f7-v3");
+            bench.Install("camera", "caddx-ant");
+            controller.ShowBench();
+            Assert.AreEqual("esc", workshop.Job?.Step.Slot);
+            Assert.IsTrue(workshop.LidOpen);
+            Assert.AreEqual(2, workshop.Waiting);
+
+            bench.Install("frame", "readytosky-zd550");
+            Assert.IsFalse(workshop.Active);
+            Assert.IsFalse(workshop.LidOpen);
+            Assert.AreEqual(0, workshop.Waiting);
+            Assert.AreEqual(home, drone.localPosition);
+            Assert.AreEqual(seat, camera.localPosition);
+            Assert.IsTrue(camera.gameObject.activeSelf);
+            CollectionAssert.AreEqual(new[] { "frame" }, wall.Parts.Where(p => p.Taken).Select(p => p.Slot));
+            Assert.AreEqual("motor", workshop.NextSlot);
+        }
+
+        [Test]
+        public void APropellerOnItsWayToAChangedMotorGoesBack([Values(false, true)] bool replace)
+        {
+            bench.Install("motor", "tmotor-mn3508-kv380");
+            var prop = wall.Find("propeller", "tmotor-p14x4-8-cf");
+            var home = prop.Model.localPosition;
+            controller.ShowPart("propeller");
+            controller.Pick(prop.Id);
+            Run(1);
+            Assert.IsTrue(prop.Carried);
+            if (replace) bench.Install("motor", "tmotor-mn4014-kv400");
+            else bench.Remove("motor");
+            Run(2);
+            Assert.IsNull(workshop.Chosen);
+            Assert.IsFalse(workshop.Active);
+            Assert.IsNull(bench.Build["propeller"]);
+            Assert.IsFalse(prop.Taken || prop.Carried);
+            Assert.Less(Vector3.Distance(home, prop.Model.localPosition), 1e-4f);
         }
 
         // The learner's report: a motor was chosen, Esc pressed in the middle of its work, then a camera chosen, and the motor

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FlyZone.Hangar.Bench;
 using UnityEngine;
 
 namespace FlyZone.EditorTools
@@ -12,7 +13,7 @@ namespace FlyZone.EditorTools
     internal static class SourceOneSpec
     {
         /// <summary>Catalog ids of frames drawn with this model instead of the ZD550 one.</summary>
-        internal static readonly HashSet<string> FrameIds = new HashSet<string> { "tbs-source-one-v5" };
+        internal static readonly HashSet<string> FrameIds = new HashSet<string>(AssemblyGuide.SourceOneFrames);
 
         // Published.
         public const float Wheelbase = 226;        // "Wheelbase (diagonal motor to motor distance): 226mm"

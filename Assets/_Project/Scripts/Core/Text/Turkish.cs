@@ -9,6 +9,7 @@ namespace FlyZone.Core.Text
         public static readonly IReadOnlyDictionary<string, string> Strings = new Dictionary<string, string>
         {
             ["YOUR DRONE"] = "DRONUN",
+            ["Back on the shelves\n{0}"] = "Raflara dönen parçalar\n{0}",
             ["PARTS"] = "PARÇALAR",
             ["COLOURS"] = "RENKLER",
             ["{0} ({1}): {2}"] = "{0} ({1}): {2}",
@@ -61,6 +62,8 @@ namespace FlyZone.Core.Text
             ["The motor's thrust is unknown."] = "Motorun itkisi bilinmiyor.",
             ["The frame's size is unknown."] = "Şasinin boyutu bilinmiyor.",
             ["PART DETAILS"] = "PARÇA BİLGİSİ",
+            ["Remove {0}"] = "{0} parçasını çıkar",
+            ["Mount the frame first"] = "Önce şasiyi tak",
             ["Mount the motors first"] = "Önce motorları tak",
             ["CHOOSE FOR YOUR DRONE"] = "DRONUN İÇİN SEÇ",
             ["CHOICES"] = "SEÇENEKLER",
@@ -366,7 +369,7 @@ namespace FlyZone.Core.Text
             ["Z / X / C"] = "Z / X / C",
             ["N"] = "N",
             ["F"] = "F",
-            ["choose a part on the shelf, or take it off"] = "raftaki parçayı seç ya da geri çıkar",
+            ["choose a part on the shelf"] = "raftaki parçayı seç",
             ["take the part off"] = "parçayı çıkar",
             ["look at the next shelf"] = "sıradaki rafa bak",
             ["go to the bench"] = "tezgâha git",

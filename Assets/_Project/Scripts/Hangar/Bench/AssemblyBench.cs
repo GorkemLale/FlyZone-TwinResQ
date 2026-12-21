@@ -19,12 +19,14 @@ namespace FlyZone.Hangar.Bench
         [SerializeField, Tooltip("Local height of the bench drone when it stands on its skids.")]
         float restHeight;
 
+        // Let the workshop restore any mounts it moved before the view seats the new build.
+        internal event Action BeforeApply;
         public event Action Changed;
 
         /// <summary>Raised with the slot after a part was installed (not when one was removed).</summary>
         public event Action<string> Installed;
 
-        /// <summary>Raised with the slot after a part was removed.</summary>
+        /// <summary>Raised once for an explicit removal. Build.LastRemoved includes all parts that came off.</summary>
         public event Action<string> Removed;
 
         DroneBuild build;
@@ -76,9 +78,6 @@ namespace FlyZone.Hangar.Bench
             return true;
         }
 
-        /// <summary>Installs the part, or removes it when it is already installed.</summary>
-        public bool Toggle(string slot, string id) => Build[slot] == id ? Remove(slot) : Install(slot, id);
-
         /// <summary>Null when the build can fly; otherwise why not, in words for the learner.</summary>
         public string FlyBlocker => LoadoutFromBuild.Create(Build).reason;
 
@@ -98,8 +97,8 @@ namespace FlyZone.Hangar.Bench
         // A build that is not finished, kept while the ready-made drone flies.
         static IReadOnlyDictionary<string, string> setAside;
 
-        /// <summary>True while the build is only the frame the garage starts with: nothing of the learner's own yet.</summary>
-        public bool Untouched => Build.Slots.All(p => p.Key == "frame" || string.IsNullOrEmpty(p.Value));
+        /// <summary>An empty bench or just the starting frame. A replacement frame is already the learner's own build.</summary>
+        public bool Untouched => Build.Slots.Count == 0 || Build.Slots.Count == 1 && Build["frame"] == startFrameId;
 
         /// <summary>Flies at once: the learner's drone when it can fly, else the ready-made one (their build waits in the garage).</summary>
         public bool FlyNow()
@@ -126,6 +125,7 @@ namespace FlyZone.Hangar.Bench
         bool Changes(bool changed)
         {
             if (!changed) return false;
+            BeforeApply?.Invoke();
             Apply();
             Changed?.Invoke();
             return true;

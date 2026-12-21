@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using FlyZone.Core;
 using FlyZone.Core.Rules;
+using FlyZone.Core.Text;
 using FlyZone.EditorTools;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
@@ -84,18 +85,109 @@ namespace FlyZone.Tests.EditMode
         public void PropellersNeedMotorsEvenWhenRestoredInReverseOrder()
         {
             var saved = new Dictionary<string, string> { ["propeller"] = "tmotor-p14x4-8-cf" };
-            var empty = new DroneBuild(catalog, saved);
-            Assert.IsNull(empty["propeller"]);
-            Assert.IsFalse(empty.Install("propeller", saved["propeller"]));
-
             saved["motor"] = "tmotor-mn3508-kv380";
+            Assert.IsEmpty(new DroneBuild(catalog, saved).Slots, "neither part can be restored without a frame");
+            saved["frame"] = "readytosky-zd550";
             var build = new DroneBuild(catalog, saved);
             Assert.AreEqual(saved["propeller"], build["propeller"]);
             Assert.IsTrue(build.Remove("motor"));
             Assert.IsNull(build["propeller"]);
+            Assert.IsFalse(build.Install("propeller", saved["propeller"]));
             Assert.IsTrue(build.Findings.Any(f => f.RuleId == "missing-slot" && f.Slots.Contains("propeller")));
             Assert.IsTrue(build.Install("motor", saved["motor"]));
             Assert.IsTrue(build.Install("propeller", saved["propeller"]));
+
+            saved.Remove("motor");
+            Assert.IsNull(new DroneBuild(catalog, saved)["propeller"]);
+        }
+
+        [Test]
+        public void EverySlotHasASeatAndNeedsAFrame()
+        {
+            var build = new DroneBuild(catalog);
+            Assert.IsNull(build.MountedOn("frame"));
+            foreach (string slot in AssemblyGuide.Order.Where(s => s != "frame"))
+            {
+                Assert.AreEqual(slot == "propeller" ? "motor" : "frame", build.MountedOn(slot), slot);
+                Assert.IsFalse(build.Install(slot, build.Choices(slot).First().Id), slot);
+            }
+        }
+
+        [Test]
+        public void ChangingTheFrameTakesOffEveryPartIncludingThePropellersAndStack([Values(false, true)] bool replace)
+        {
+            var build = new DroneBuild(catalog);
+            foreach (string slot in AssemblyGuide.Order)
+            {
+                string id = slot switch
+                {
+                    "frame" => "tbs-source-one-v5",
+                    "esc" => "speedybee-bls-50a-4in1",
+                    "flightController" => "speedybee-f7-v3",
+                    _ => build.Choices(slot).First().Id,
+                };
+                Assert.IsTrue(build.Install(slot, id), slot);
+            }
+            Assert.AreEqual("esc", build.MountedOn("flightController"));
+            Assert.IsFalse(build.Install("frame", build["frame"]));
+            Assert.AreEqual(AssemblyGuide.Order.Length, build.Slots.Count);
+
+            if (replace)
+            {
+                Assert.IsTrue(build.Install("frame", "readytosky-zd550"));
+                CollectionAssert.AreEqual(new[] { "frame" }, build.Slots.Keys);
+                Assert.AreEqual("readytosky-zd550", build["frame"]);
+            }
+            else
+            {
+                Assert.IsTrue(build.Remove("frame"));
+                Assert.IsEmpty(build.Slots);
+            }
+            CollectionAssert.AreEqual(AssemblyGuide.Order, build.LastRemoved.Select(p => p.Slot));
+        }
+
+        [Test]
+        public void OnlyARealMotorChangeTakesOffThePropellers()
+        {
+            var build = From("starter-compatible");
+            var prop = build["propeller"];
+            var esc = build["esc"];
+            var before = build.Metrics;
+            Assert.IsFalse(build.Install("motor", build["motor"]));
+            Assert.IsFalse(build.Install("motor", "not-a-motor"));
+            Assert.AreSame(before, build.Metrics);
+            Assert.AreEqual(prop, build["propeller"]);
+            Assert.IsEmpty(build.LastRemoved);
+
+            Assert.IsTrue(build.Install("motor", "tmotor-mn3508-kv380"));
+            Assert.IsNull(build["propeller"]);
+            Assert.AreEqual(esc, build["esc"], "the ESC is fixed to the arm");
+            CollectionAssert.AreEqual(new[] { "motor", "propeller" }, build.LastRemoved.Select(p => p.Slot));
+            Assert.IsTrue(build.Findings.Any(f => f.RuleId == "missing-slot" && f.Slots.Contains("propeller")));
+            Assert.AreEqual(RulesEngine.Evaluate(build.Slots, catalog).Metrics.AllUpWeightG, build.Metrics.AllUpWeightG);
+            Assert.IsTrue(build.Install("propeller", prop), "the propeller must be chosen again");
+            Assert.IsEmpty(build.LastRemoved);
+        }
+
+        [TestCase("tbs-source-one-v5", "speedybee-bls-50a-4in1", true)]
+        [TestCase("tbs-source-one-v5", "tmotor-air-40a", false)]
+        [TestCase("readytosky-zd550", "speedybee-bls-50a-4in1", false)]
+        public void ControllerFollowsOnlyTheEscItSitsOn(string frame, string esc, bool stacked)
+        {
+            foreach (bool replace in new[] { false, true })
+            {
+                var build = new DroneBuild(catalog);
+                build.Install("frame", frame);
+                build.Install("esc", esc);
+                build.Install("flightController", "speedybee-f7-v3");
+                build.Install("receiver", "radiomaster-rp1-v2");
+                Assert.AreEqual(stacked ? "esc" : "frame", build.MountedOn("flightController"));
+                Assert.IsFalse(build.Install("esc", esc));
+                Assert.IsNotNull(build["flightController"]);
+                Assert.IsTrue(replace ? build.Install("esc", "holybro-tekko32-f4-45a") : build.Remove("esc"));
+                Assert.AreEqual(stacked, build["flightController"] == null);
+                Assert.AreEqual("radiomaster-rp1-v2", build["receiver"]);
+            }
         }
 
         [Test]
@@ -175,6 +267,34 @@ namespace FlyZone.Tests.EditMode
 
     public sealed class BenchPanelTextTests
     {
+        [TearDown]
+        public void TearDown() => Loc.Set(Language.English);
+
+        [TestCase(Language.English, "Back on the shelves", "Propellers ×4", "Mount the frame first")]
+        [TestCase(Language.Turkish, "Raflara dönen parçalar", "Pervaneler ×4", "Önce şasiyi tak")]
+        [TestCase(Language.Arabic, "القطع التي عادت إلى الرفوف", "المراوح ×4", "ركّب الهيكل أولًا")]
+        public void TheBenchNamesReturnedPartsAndExplainsMissingSupports(Language language, string heading, string props, string frame)
+        {
+            Loc.Set(language);
+            var build = ReadyDrone.Build(Catalog.Parse(File.ReadAllText("data/parts/catalog.json"), gameNames: true));
+            Assert.IsNull(BenchPanelViewModel.ReturnedParts(build));
+            string oldMotor = build.Part("motor").Name;
+            StringAssert.Contains(oldMotor, InfoCardViewModel.RemoveLabel(oldMotor));
+            build.Install("motor", "tmotor-mn4014-kv400");
+            var notice = BenchPanelViewModel.ReturnedParts(build);
+            StringAssert.StartsWith(heading, notice);
+            StringAssert.Contains(oldMotor, notice);
+            StringAssert.Contains(props, notice);
+            StringAssert.DoesNotContain(BenchPanelViewModel.SlotLabel("battery"), notice);
+            Assert.IsNull(InfoCardViewModel.MountBlocker(build, "propeller"));
+            build.Remove("motor");
+            Assert.AreEqual(Loc.T("Mount the motors first"), InfoCardViewModel.MountBlocker(build, "propeller"));
+            build.Remove("frame");
+            Assert.AreEqual(frame, InfoCardViewModel.MountBlocker(build, "propeller"));
+            Assert.AreEqual(frame, InfoCardViewModel.MountBlocker(build, "battery"));
+            Assert.IsNull(InfoCardViewModel.MountBlocker(build, "frame"));
+        }
+
         [Test]
         public void RestingNoteNamesThePartAndKeepsAcronyms()
         {
@@ -356,7 +476,7 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
-        public void InstallingShowsThePartAndASmallerFrameMovesTheMotorsIn()
+        public void RepeatingAChoiceDoesNothingAndASmallerFrameMovesTheEmptyMotorSeatsIn()
         {
             var motor = bench.Mounts.First(m => m.slot == "motor");
             float reach = new Vector2(motor.mount.localPosition.x, motor.mount.localPosition.z).magnitude;
@@ -364,17 +484,18 @@ namespace FlyZone.Tests.EditMode
             bench.Changed += () => changes++;
 
             Assert.IsTrue(bench.Install("motor", "tmotor-mn3508-kv380"));
+            Assert.IsFalse(BenchInput.Choose(bench, new PartDefinitionData
+            {
+                slot = "motor", choices = new[] { new PartChoice { id = "tmotor-mn3508-kv380" } }
+            }, 0));
             Assert.IsTrue(bench.Mounts.Where(m => m.slot == "motor").All(m => m.visual.activeSelf));
             Assert.IsTrue(bench.Install("frame", "holybro-x500-v2"));
+            Assert.IsFalse(bench.Untouched, "the learner's new frame should wait for them if they fly the ready-made drone");
             float smaller = new Vector2(motor.mount.localPosition.x, motor.mount.localPosition.z).magnitude;
             Assert.AreEqual(reach * 500f / 550f, smaller, 1e-3f);
 
-            Assert.IsTrue(BenchInput.Choose(bench, new PartDefinitionData
-            {
-                slot = "motor", choices = new[] { new PartChoice { id = "tmotor-mn3508-kv380" } }
-            }, 0), "the same choice again removes it");
             Assert.IsFalse(bench.Mounts.Where(m => m.slot == "motor").Any(m => m.visual.activeSelf));
-            Assert.AreEqual(3, changes);
+            Assert.AreEqual(2, changes);
         }
 
         [Test]

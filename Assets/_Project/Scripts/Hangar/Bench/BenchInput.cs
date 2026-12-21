@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace FlyZone.Hangar.Bench
 {
     /// <summary>
-    /// Keyboard alternative to the buttons: digit N toggles choice N of the shown part, Delete removes it,
+    /// Keyboard alternative to the buttons: digit N picks choice N of the shown part, Delete removes it,
     /// F flies the finished drone, N chooses the mission. Z, X and C change the colour of the frame, the propellers and the front lights
     /// (with Shift the other way round).
     /// </summary>
@@ -58,21 +58,20 @@ namespace FlyZone.Hangar.Bench
         }
 
         /// <summary>
-        /// What a number key and a choice in the info card do: take the part from the shelf to the bench, as a click on the part
-        /// itself does, or take it off the drone when it is on it.
+        /// Number keys and the info card pick a new part from the shelf. Removal is a separate action.
         /// </summary>
         public static void Choose(HangarCameraController controller, AssemblyBench bench, string slot, string id)
         {
-            if (!bench.Build.CanMount(slot)) return;
+            if (bench.Build[slot] == id || !bench.Build.CanMount(slot)) return;
             if (controller && controller.Busy != null && controller.Busy()) return;
-            if (!controller || !controller.Pick(id)) bench.Toggle(slot, id);
+            if (!controller || !controller.Pick(id)) bench.Install(slot, id);
         }
 
-        /// <summary>Toggles the choice at index on the bench. False when there is no such choice.</summary>
+        /// <summary>Installs the choice at index on the bench. False when nothing changed.</summary>
         internal static bool Choose(AssemblyBench bench, Parts.PartDefinitionData part, int index)
         {
             if (part.choices == null || index < 0 || index >= part.choices.Length) return false;
-            return bench.Toggle(part.slot, part.choices[index].id);
+            return bench.Install(part.slot, part.choices[index].id);
         }
     }
 }

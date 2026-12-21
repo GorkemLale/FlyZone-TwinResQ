@@ -33,6 +33,9 @@ namespace FlyZone.Hangar.Bench
             "gimbalCamera", "propeller", "battery",
         };
 
+        /// <summary>Frames with the Source One centre stack. The model builder uses the same list for its seats.</summary>
+        public static IReadOnlyCollection<string> SourceOneFrames { get; } = new[] { "tbs-source-one-v5" };
+
         /// <summary>The parts every drone needs; the others depend on its mission.</summary>
         static readonly HashSet<string> Needed = new HashSet<string>
             { "frame", "motor", "esc", "flightController", "receiver", "camera", "propeller", "battery" };

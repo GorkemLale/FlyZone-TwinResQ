@@ -27,7 +27,7 @@ namespace FlyZone.Core.Text
 
         static readonly (string keys, string meaning)[] InWorkshop =
         {
-            ("1–9", "choose a part on the shelf, or take it off"),
+            ("1–9", "choose a part on the shelf"),
             ("Del", "take the part off"),
             ("← →", "look at the next shelf"),
             ("B", "go to the bench"),
