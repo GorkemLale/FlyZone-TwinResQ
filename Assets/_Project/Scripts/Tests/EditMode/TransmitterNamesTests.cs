@@ -6,12 +6,16 @@ using FlyZone.EditorTools;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.Layouts;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace FlyZone.Tests.EditMode
 {
     // An RC transmitter (RadioMaster TX12, EdgeTX) in USB joystick mode sends CH1-CH8 as X, Y, Z, Rx, Ry, Rz and two sliders.
     // Unity names those controls after the platform's driver: HID on Windows and macOS ("rx", "button2"), SDL on Linux
     // ("RotateX", "Thumb"). The yaw and two buttons were bound by the HID names only, so on Linux they read nothing.
+    // A transmitter whose USB descriptor says "Game Pad" (the TX12 does) reaches Linux as a gamepad: see the last tests.
     public sealed class TransmitterNamesTests
     {
         // Controls as Unity's HID layout builder names them (Windows, macOS).
@@ -66,6 +70,50 @@ namespace FlyZone.Tests.EditMode
                 Object.DestroyImmediate(actions);
                 InputSystem.RemoveDevice(device);
                 InputSystem.RemoveLayout(layout);
+            }
+        }
+
+        // On Linux, SDL takes the TX12 for a gamepad (its USB descriptor says "Game Pad") and Unity makes it a Gamepad:
+        // through the gamepad bindings the roll stick yawed, the yaw stick rolled, the pitch stick worked the throttle and
+        // the throttle stick (the left trigger) did nothing. The game makes it a joystick again.
+        [Test]
+        public void ATransmitterThatLinuxTakesForAGamepadReadsItsChannelsLikeAJoystick()
+        {
+            TransmitterLayouts.Register();
+            var radio = InputSystem.AddDevice(new InputDeviceDescription
+                { interfaceName = "SDL", deviceClass = "Gamepad", product = "OpenTX Radiomaster TX12 Joystick" });
+            var pad = InputSystem.AddDevice(new InputDeviceDescription
+                { interfaceName = "SDL", deviceClass = "Gamepad", product = "Xbox Wireless Controller" });
+            var actions = BuiltActions();
+            try
+            {
+                Assert.IsInstanceOf<Joystick>(radio, "the transmitter");
+                Assert.IsInstanceOf<Gamepad>(pad, "a gamepad stays a gamepad");
+                // CH1-CH4 as SDL hands them over: roll right, pitch back, throttle at three quarters, yaw right.
+                InputState.Change(radio, new GamepadState { leftStick = new Vector2(.3f, -.4f), rightStick = new Vector2(.6f, 0), leftTrigger = .75f });
+                var flight = actions.FindActionMap(FlightInput.ActionMapName, throwIfNotFound: true);
+                float Read(ControllerControl control)
+                {
+                    var action = flight.FindAction(ControllerSettings.ActionName(control), throwIfNotFound: true);
+                    var found = action.bindings.Where(b => b.groups == InputActionsBuilder.JoystickSchemeName)
+                        .Select(b => InputControlPath.TryFindControl(radio, b.effectivePath)).Where(c => c != null).Distinct().ToArray();
+                    Assert.AreEqual(1, found.Length, $"{control} reads one channel");
+                    // The settings page's live preview finds the same channel.
+                    Assert.IsTrue(ControllerSettings.DefaultPaths(control, ControllerScheme.Joystick)
+                        .Any(p => InputControlPath.TryFindControl(radio, p) == found[0]), $"{control} preview");
+                    return ((AxisControl)found[0]).ReadUnprocessedValue();
+                }
+                Assert.AreEqual(.3f, Read(ControllerControl.Roll), 1e-4f, "CH1 rolls");
+                Assert.AreEqual(-.4f, Read(ControllerControl.Pitch), 1e-4f, "CH2 pitches");
+                Assert.AreEqual(.5f, Read(ControllerControl.Throttle), 1e-4f, "CH3 is the throttle, from -1 to 1 as on Windows");
+                Assert.AreEqual(.6f, Read(ControllerControl.Yaw), 1e-4f, "CH4 yaws");
+            }
+            finally
+            {
+                Object.DestroyImmediate(actions);
+                InputSystem.RemoveDevice(radio);
+                InputSystem.RemoveDevice(pad);
+                InputSystem.RemoveLayout(TransmitterLayouts.SdlTransmitter);
             }
         }
 
