@@ -250,6 +250,14 @@ namespace FlyZone.EditorTools
             public static Material LightFront => Get("HP_LightFront", DroneLook.Choices(LookPart.Lights)[0].Color, 0, .6f, true);
             public static Material LightRear => Get("HP_LightRear", DroneLook.RearLight, 0, .6f, true);
             public static Material LedRed => Get("HP_LedRed", new Color(1, .1f, .08f), 0, .8f, true);
+            public static Material BellGunmetal => Get("HP_BellGunmetal", new Color(.21f, .22f, .24f), .72f, .68f);
+            public static Material BellCharcoal => Get("HP_BellCharcoal", new Color(.14f, .155f, .18f), .62f, .48f);
+            public static Material BellVeloxGreen => Get("HP_BellVeloxGreen", new Color(.24f, .64f, .36f), .75f, .72f);
+            public static Material AnodBlue => Get("HP_AnodizedBlue", new Color(.08f, .38f, .76f), .78f, .68f);
+            public static Material AnodGold => Get("HP_AnodizedGold", new Color(.78f, .62f, .24f), .85f, .72f);
+            public static Material SteelDark => Get("HP_SteelDark", new Color(.22f, .23f, .25f), .82f, .55f);
+            public static Material WireBraid => Get("HP_WireBraid", new Color(.11f, .115f, .125f), .08f, .22f);
+            public static Material WireNavy => Get("HP_WireNavy", new Color(.08f, .13f, .22f), 0, .42f);
 
             /// Woven carbon plate, for generated meshes (their texture coordinates are in millimetres).
             public static Material CarbonWeave => Textured("HP_CarbonWeave", new Color(.13f, .132f, .14f), .15f, .62f,
