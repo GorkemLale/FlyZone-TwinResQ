@@ -142,6 +142,36 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(new[] { "companion-link" }, Connections.Check(new List<Part> { fc, Computer(0), lidar }).Select(f => f.RuleId).ToArray());
         }
 
+        // Second review of #199: a cable that cannot be laid at both ends takes no port at either end.
+        [Test]
+        public void ATwoEndedCableIsLaidWholeOrNotAtAll()
+        {
+            var fc = new Part { Slot = "flightController", Id = "fc", Name = "FC", SerialPorts = 1, EthernetPorts = 0 };
+            var gnss = new Part { Slot = "gnss", Id = "g", Name = "GNSS" };
+            var computer = new Part { Slot = "companionComputer", Id = "c", Name = "PC", EthernetPorts = 1, SerialPorts = 0 };
+            var findings = Connections.Check(new List<Part> { fc, gnss, computer });
+            Assert.AreEqual(new[] { "companion-link" }, findings.Select(f => f.RuleId).ToArray(), "the GNSS keeps the serial port");
+        }
+
+        [Test]
+        public void OneFirmwareMustSuitEveryPart()
+        {
+            var fc = new Part
+            {
+                Slot = "flightController", Id = "fc", Name = "FC",
+                FirmwareMax = new Dictionary<string, string> { ["PX4"] = "1.13", ["ArduPilot"] = "4.3" },
+                Specs = new Dictionary<string, object> { ["firmware"] = new List<object> { "PX4", "ArduPilot" } },
+            };
+            var gnss = new Part { Slot = "gnss", Id = "g", Name = "GNSS", FirmwareMin = new Dictionary<string, string> { ["PX4"] = "1.14" } };
+            Part Lidar(string min) => new Part { Slot = "lidar", Id = "l", Name = "LiDAR", FirmwareMin = new Dictionary<string, string> { ["ArduPilot"] = min } };
+            string[] Firmware(params Part[] parts) => Evaluate(parts).Findings.Where(f => f.RuleId == "firmware-version").Select(f => f.Message).ToArray();
+            Assert.IsEmpty(Firmware(fc, gnss), "ArduPilot carries the GNSS");
+            Assert.IsEmpty(Firmware(fc, gnss, Lidar("4.3")));
+            var both = Firmware(fc, gnss, Lidar("4.4"));
+            Assert.AreEqual(1, both.Length, "each runs on one firmware, but not on the same one");
+            StringAssert.Contains("all of these parts at once", both[0]);
+        }
+
         [Test]
         public void AFrameWithABuiltInBoardFeedsSingleEscs()
         {

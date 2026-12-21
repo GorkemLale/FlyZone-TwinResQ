@@ -78,7 +78,7 @@ namespace FlyZone.Core.Rules
             if (esc != null && motor != null) CheckCurrent(findings, esc, motor);
             if (board != null && motor != null) CheckBoardCurrent(findings, board, motor);
             if (board != null && motor != null) CheckBoardLead(findings, board, motor);
-            if (controller != null) foreach (var part in parts) CheckFirmware(findings, controller, part);
+            if (controller != null) CheckFirmware(findings, controller, parts);
             if (prop != null && frame != null) CheckDiameter(findings, prop, frame);
             if (controller != null && esc != null) CheckProtocols(findings, controller, esc);
             if (battery != null) foreach (var part in parts) CheckSupplyVoltage(findings, battery, part);
@@ -252,22 +252,34 @@ namespace FlyZone.Core.Rules
             return 0;
         }
 
-        /// <summary>A part that needs newer firmware than the flight controller can run.</summary>
-        private static void CheckFirmware(List<Finding> findings, Part controller, Part part)
+        /// <summary>
+        /// Parts that need newer firmware than the flight controller can run. The controller runs one firmware for all of
+        /// them, so besides each part on its own, one firmware must suit them all.
+        /// </summary>
+        private static void CheckFirmware(List<Finding> findings, Part controller, List<Part> parts)
         {
-            var needs = part.FirmwareMin;
             var limits = controller.FirmwareMax;
-            var firmware = controller.Specs.TryGetValue("firmware", out var list) && list is List<object> items
+            var names = controller.Specs.TryGetValue("firmware", out var list) && list is List<object> items
                 ? items.OfType<string>().ToArray() : new string[0];
-            if (needs == null || limits == null || firmware.Length == 0) return;
-            string Get(IReadOnlyDictionary<string, string> map, string key) => map.TryGetValue(key, out var v) ? v : null;
-            // Fine as soon as one firmware the controller runs is new enough (or has no stated limit).
-            if (firmware.Any(name => Get(limits, name) == null || Get(needs, name) == null ||
-                                     CompareVersions(Get(limits, name), Get(needs, name)) >= 0)) return;
-            var first = firmware[0];
-            findings.Add(new Finding("firmware-version", "error",
-                "The {0} needs {1} {2} or newer, but the {3} can only run up to {1} {4}.",
-                Finding.A(part.Name, first, Get(needs, first), controller.Name, Get(limits, first)), part, controller));
+            if (limits == null || names.Length == 0) return;
+            string Get(IReadOnlyDictionary<string, string> map, string key) => map != null && map.TryGetValue(key, out var v) ? v : null;
+            // One firmware can carry a part: no stated limit, or new enough.
+            bool Runs(Part part, string name) =>
+                Get(limits, name) == null || Get(part.FirmwareMin, name) == null || CompareVersions(Get(limits, name), Get(part.FirmwareMin, name)) >= 0;
+            var limited = parts.Where(p => p != controller && p.FirmwareMin != null).ToList();
+            int before = findings.Count;
+            foreach (var part in limited)
+            {
+                if (names.Any(name => Runs(part, name))) continue;
+                var first = names[0];
+                findings.Add(new Finding("firmware-version", "error",
+                    "The {0} needs {1} {2} or newer, but the {3} can only run up to {1} {4}.",
+                    Finding.A(part.Name, first, Get(part.FirmwareMin, first) ?? "", controller.Name, Get(limits, first) ?? ""), part, controller));
+            }
+            if (findings.Count == before && limited.Count > 1 && !names.Any(name => limited.All(part => Runs(part, name))))
+                findings.Add(new Finding("firmware-version", "error",
+                    "No firmware the {0} can run supports all of these parts at once: {1}.",
+                    Finding.A(controller.Name, string.Join(", ", limited.Select(p => p.Name))), new[] { controller }.Concat(limited).ToArray()));
         }
 
         // A part whose input range starts above the 5 V rail takes battery voltage.

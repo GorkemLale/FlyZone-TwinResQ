@@ -74,7 +74,7 @@ export const evaluate: Evaluate = (build, catalog) => {
   if (esc && motor) findings.push(...checkCurrent(esc, motor));
   if (board && motor) findings.push(...checkBoardCurrent(board, motor));
   if (board && motor) findings.push(...checkBoardLead(board, motor));
-  if (controller) for (const part of parts) findings.push(...checkFirmware(controller, part));
+  if (controller) findings.push(...checkFirmware(controller, parts));
   if (prop && frame) findings.push(...checkDiameter(prop, frame));
   if (controller && esc) findings.push(...checkProtocols(controller, esc));
   if (battery) for (const part of parts) findings.push(...checkSupplyVoltage(battery, part));

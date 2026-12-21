@@ -245,6 +245,7 @@ namespace FlyZone.Core.Text
             ["The {0} battery has {1} cells, but the {2} needs at least {3} cells."] = "في البطارية {0} عدد {1} خلايا، لكن {2} يحتاج إلى {3} خلايا على الأقل.",
             ["The battery lead and plug that come with the {0} are rated {1} A, but the four {2} motors can draw {3} A. Fit thicker wire and a bigger plug."] = "سلك البطارية وقابسها المرفقان مع {0} مصنّفان لـ {1} أمبير، لكن المحركات الأربعة {2} قد تسحب {3} أمبير. ركّب سلكًا أسمك وقابسًا أكبر.",
             ["The {0} needs {1} {2} or newer, but the {3} can only run up to {1} {4}."] = "يحتاج {0} إلى {1} {2} أو أحدث، لكن {3} لا يشغّل إلا حتى {1} {4}.",
+            ["No firmware the {0} can run supports all of these parts at once: {1}."] = "لا يوجد برنامج ثابت يعمل على {0} ويدعم كل هذه القطع معًا: {1}.",
             ["We need both current ratings to compare the {0} and the {1}."] = "نحتاج إلى قيمة التيار للقطعتين لنقارن بينهما: {0} و{1}.",
             ["The {0} can draw {1} A. The {2} can supply {3} A continuously. That is too little."] = "قد يسحب {0} حتى {1} أمبير، ويعطي {2} باستمرار {3} أمبير. هذا لا يكفي.",
             ["The {0} can draw {1} A. The {2} can supply {3} A continuously. That leaves less than {4}% extra capacity."] = "قد يسحب {0} حتى {1} أمبير، ويعطي {2} باستمرار {3} أمبير. هذا أقل من هامش أمان قدره {4}%.",

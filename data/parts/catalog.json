@@ -41,7 +41,7 @@
       "gameBrand": "HaloWorks",
       "massG": null,
       "source": "https://holybro.com/collections/s500-v2-kits",
-      "notes": "TODO(human): Holybro lists 782 g for the S500 V2 kit including motors, ESCs and integrated PDB, not a bare frame-only weight; measure bare frame or confirm from datasheet. Kit ships with 1045 (10 in) propellers. The frame's bottom plate carries the kit's integrated PDB, so single ESCs can be wired to it without a separate board. TODO(human): number of ESC outputs on the integrated PDB not confirmed from Holybro's page (escOutputs null).",
+      "notes": "TODO(human): Holybro lists 782 g for the S500 V2 kit including motors, ESCs and integrated PDB, not a bare frame-only weight; measure bare frame or confirm from datasheet. Kit ships with 1045 (10 in) propellers. The frame's bottom plate carries the kit's integrated PDB, so single ESCs can be wired to it without a separate board. TODO(human): number of ESC outputs on the integrated PDB not confirmed from Holybro's page (escOutputs null). TODO(human): the integrated PDB's current rating is not confirmed either.",
       "specs": {
         "wheelbaseMm": 480,
         "maxPropIn": 10,
@@ -597,14 +597,15 @@
       "gameBrand": "HaloWorks",
       "massG": 20,
       "source": "https://docs.px4.io/main/en/power_module/holybro_pm02.html",
-      "notes": "Analog power module only: it sits between the battery and one ESC input (XT60 in and out) and has no ESC distribution pads, so it suits a 4-in-1 ESC. Up to 12S, 60 A rated, 120 A for <60 s, 5.2 V/3 A switching regulator, voltage and current for a 3.3 V ADC. TODO(human): minimum cell count and dimensions not stated.",
+      "notes": "Analog power module only: it sits between the battery and one ESC input (XT60 in and out) and has no ESC distribution pads, so it suits a 4-in-1 ESC. Up to 12S, 60 A rated, 120 A for <60 s, 5.2 V/3 A switching regulator, voltage and current for a 3.3 V ADC. TODO(human): minimum cell count and dimensions not stated. Holybro's store page (https://holybro.com/collections/power-modules-pdbs/products/pm02-v3-12s-power-module): \"The XT60 Plug and 12AWG wire that are pre-soldered on the board is rating for 30A continuous current and 60A burst current (< 60 Seconds)\", and \"PCB Burst Current Rating: 100A (<60 Sec)\"; PX4's page gives 120 A burst, the maker's figure is used.",
       "specs": {
         "escOutputs": 0,
         "continuousCurrentA": 60,
-        "burstCurrentA": 120,
+        "burstCurrentA": 100,
         "minCells": null,
         "maxCells": 12,
-        "fcPower": ["analogPowerModule"]
+        "fcPower": ["analogPowerModule"],
+        "leadCurrentA": 30
       },
       "dimensionsMm": {
         "lengthMm": null,
@@ -621,14 +622,15 @@
       "gameBrand": "HaloWorks",
       "massG": 59,
       "source": "https://docs.px4.io/main/en/power_module/holybro_pm03d.html",
-      "notes": "Digital (I2C) power module with ESC distribution (XT30 connectors and solder pads) for FMUv5X/FMUv6X boards such as the Pixhawk 6X; \"NOT compatible\" with flight controllers that need an analog power module. Max 6S, 60 A rated, 120 A for <60 s, 5.2 V/3 A outputs and selectable 8 V/12 V 3 A headers. 84 x 78 x 12 mm without wires. TODO(human): number of ESC outputs and minimum cell count not stated.",
+      "notes": "Digital (I2C) power module with ESC distribution (XT30 connectors and solder pads) for FMUv5X/FMUv6X boards such as the Pixhawk 6X; \"NOT compatible\" with flight controllers that need an analog power module. Max 6S, 60 A rated, 120 A for <60 s, 5.2 V/3 A outputs and selectable 8 V/12 V 3 A headers. 84 x 78 x 12 mm without wires. TODO(human): number of ESC outputs and minimum cell count not stated. TODO(human): rating of the lead and plug it comes with not found (Holybro's product page was unreachable).",
       "specs": {
         "escOutputs": null,
         "continuousCurrentA": 60,
         "burstCurrentA": 120,
         "minCells": null,
         "maxCells": 6,
-        "fcPower": ["digitalPowerModule", "battery"]
+        "fcPower": ["digitalPowerModule", "battery"],
+        "leadCurrentA": null
       },
       "dimensionsMm": {
         "lengthMm": 84,
@@ -895,13 +897,19 @@
       "gameBrand": "HaloWorks",
       "massG": 16,
       "source": "https://docs.holybro.com/gps-and-rtk-system/m8n-m9n-m10-gps/micro-m10-m9n-gps/overview",
-      "notes": "Candidate GNSS module. TODO(human): confirm which GNSS module the team uses. Small u-blox M10 receiver with IST8310 compass, up to 4 GNSS, JST-GH 6-pin. 34 × 28 × 11 mm and 16 g with its case (32 × 26 × 9 mm and 14 g without). Draws \"Less than 200mA @ 5V\"; powerW = 0.2 A × 5 V, an upper bound. TODO(human): minimum firmware versions not stated on this page (the standard M10 page requires PX4 1.14 / ArduPilot 4.3 or newer).",
+      "notes": "Candidate GNSS module. TODO(human): confirm which GNSS module the team uses. Small u-blox M10 receiver with IST8310 compass, up to 4 GNSS, JST-GH 6-pin. 34 × 28 × 11 mm and 16 g with its case (32 × 26 × 9 mm and 14 g without). Draws \"Less than 200mA @ 5V\"; powerW = 0.2 A × 5 V, an upper bound. \"PX4 1.14, ArduPilot 4.3, INAV 5.0.0, Betaflight 4.3.0 or newer is required.\" (warning on the overview page).",
       "specs": {
         "powerW": 1,
         "receiver": "u-blox M10",
         "compass": "IST8310",
         "constellations": 4,
-        "inputVoltageV": "4.7-5.2"
+        "inputVoltageV": "4.7-5.2",
+        "firmwareMin": {
+          "PX4": "1.14",
+          "ArduPilot": "4.3",
+          "INAV": "5.0.0",
+          "Betaflight": "4.3.0"
+        }
       },
       "dimensionsMm": {
         "lengthMm": 34,

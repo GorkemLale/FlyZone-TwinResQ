@@ -148,6 +148,46 @@ describe('receivers and ports', () => {
   });
 });
 
+describe('found in the second review', () => {
+  it('lays a two-ended cable whole or not at all', () => {
+    // One serial port on the controller, one Ethernet port on the computer: the GNSS keeps the serial port.
+    const catalog = edit('fixture-fc-px4', part => { if (part.slot === 'flightController') { part.specs.serialPorts = 1; part.specs.ethernetPorts = 0; } });
+    const computer = catalog.parts.find(part => part.id === 'fixture-computer-1eth')!;
+    if (computer.slot === 'companionComputer') computer.specs.serialPorts = 0;
+    const { findings } = run({ receiver: 'fixture-rx-sbus', gnss: 'fixture-gnss-1w', companionComputer: 'fixture-computer-1eth', lidar: 'fixture-lidar-3d' }, catalog);
+    expect(findings.map(f => `${f.severity}:${f.ruleId}`)).toEqual(['warning:companion-link']);
+    expect(findings[0].partIds).toEqual(['fixture-computer-1eth', 'fixture-fc-px4']);
+  });
+
+  it('uses ports of known count before a board whose count is unknown', () => {
+    const catalog = edit('fixture-frame-550', part => { if (part.slot === 'frame') part.specs.escOutputs = 4; });
+    const board = catalog.parts.find(part => part.id === 'fixture-pm-pdb')!;
+    if (board.slot === 'powerBoard') board.specs.escOutputs = null;
+    expect(ids({}, catalog)).toEqual([]);
+  });
+
+  it('needs one firmware that suits every part', () => {
+    const catalog = edit('fixture-fc-px4', part => { if (part.slot === 'flightController') part.specs.firmwareMax = { PX4: '1.13', ArduPilot: '4.3' }; });
+    const set = (id: string, min: Record<string, string>) => {
+      const part = catalog.parts.find(p => p.id === id)!;
+      (part.specs as Record<string, unknown>).firmwareMin = min;
+    };
+    set('fixture-gnss-1w', { PX4: '1.14', ArduPilot: '4.3' });
+    set('fixture-gimbal', { PX4: '1.13', ArduPilot: '4.4' });
+    const { findings } = run({ gnss: 'fixture-gnss-1w', gimbalCamera: 'fixture-gimbal' }, catalog);
+    expect(findings.filter(f => f.ruleId === 'firmware-version')).toMatchObject([{ severity: 'error',
+      message: 'No firmware the Fixture PX4 flight controller can run supports all of these parts at once: Fixture 1 W GNSS, Fixture gimbal.' }]);
+  });
+
+  it('ignores a firmware limit that is not a version', () => {
+    const catalog = edit('fixture-fc-px4', part => { if (part.slot === 'flightController') part.specs.firmwareMax = { ArduPilot: '3.2.1' }; });
+    const gnss = catalog.parts.find(p => p.id === 'fixture-gnss-1w')!;
+    (gnss.specs as Record<string, unknown>).firmwareMin = { ArduPilot: 4.3 };
+    expect(() => run({ gnss: 'fixture-gnss-1w' }, catalog)).not.toThrow();
+    expect(ids({ gnss: 'fixture-gnss-1w' }, catalog)).toEqual([]);
+  });
+});
+
 describe('frames with a built-in power distribution board', () => {
   it('lets single ESCs use the frame\'s outputs and flags a board nobody needs', () => {
     const catalog = edit('fixture-frame-550', part => { if (part.slot === 'frame') part.specs.escOutputs = 4; });

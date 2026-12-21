@@ -219,8 +219,8 @@ export interface Solution {
 
 /**
  * Maximum bipartite matching (Kuhn's augmenting paths) of need units to port units. Needs earlier in
- * the list keep their port once they have one, so list the ones that matter most first; within a
- * need, options are tried in order and ports of known capacity before unknown ones.
+ * the list keep their port once they have one, so list the ones that matter most first. Ports of
+ * known capacity come before any of unknown count; within each, a need tries its options in order.
  */
 function match(list: Need[], available: Offer[]): Solution {
   const units = list.flatMap((need, index) => Array.from({ length: need.units }, () => index));
@@ -231,8 +231,9 @@ function match(list: Need[], available: Offer[]): Solution {
   }
   const edges = units.map(index => {
     const result: number[] = [];
-    for (const option of list[index].options) {
-      for (const known of [true, false]) {
+    // Every port of known capacity before any port whose count is unknown; options in their order within each.
+    for (const known of [true, false]) {
+      for (const option of list[index].options) {
         ports.forEach((port, p) => {
           if (port.known === known && fits(option, port.offer) && !result.includes(p)) result.push(p);
         });
@@ -276,24 +277,34 @@ export function solve(list: Need[], available: Offer[]): Solution {
       choice.set(index, need.options[rest % need.options.length]);
       rest = Math.floor(rest / need.options.length);
     }
-    const expanded: Need[] = [];
-    const owner: number[] = [];
-    list.forEach((need, index) => {
-      const chosen = choice.get(index);
-      if (!chosen) {
-        expanded.push(need);
+    // A cable that cannot be laid at both ends takes no port at either: drop it and match again.
+    const dropped = new Set<number>();
+    let result: Solution;
+    let owner: number[];
+    for (;;) {
+      const expanded: Need[] = [];
+      owner = [];
+      list.forEach((need, index) => {
+        if (dropped.has(index)) return;
+        const chosen = choice.get(index);
+        if (!chosen) {
+          expanded.push(need);
+          owner.push(index);
+          return;
+        }
+        expanded.push({ ...need, options: [{ kind: chosen.kind, host: chosen.host, anyTag: chosen.anyTag }] });
         owner.push(index);
-        return;
-      }
-      expanded.push({ ...need, options: [{ kind: chosen.kind, host: chosen.host, anyTag: chosen.anyTag }] });
-      owner.push(index);
-      if (chosen.also) {
-        expanded.push({ ...need, options: [{ kind: chosen.also.kind, host: chosen.also.host }] });
-        owner.push(index);
-      }
-    });
-    const result = match(expanded, available);
-    const unmet = list.map(() => 0);
+        if (chosen.also) {
+          expanded.push({ ...need, options: [{ kind: chosen.also.kind, host: chosen.also.host }] });
+          owner.push(index);
+        }
+      });
+      result = match(expanded, available);
+      const halfLaid = new Set(owner.filter((index, i) => result.unmet[i] > 0 && choice.get(index)?.also));
+      if (!halfLaid.size) break;
+      halfLaid.forEach(index => dropped.add(index));
+    }
+    const unmet = list.map((need, index) => (dropped.has(index) ? need.units : 0));
     result.unmet.forEach((n, i) => { unmet[owner[i]] = Math.max(unmet[owner[i]], n); });
     const missed = unmet.reduce((sum, n) => sum + n, 0);
     // Fewest units left out, then fewest ports of unknown count, then the earlier option.
@@ -336,7 +347,7 @@ export function checkConnections(input: Part[]): Finding[] {
     if (!unmet[index]) return;
     const hosts = all.filter(offer => need.options.some(option => fitsAny(option, offer)));
     const { template, args } = hosts.length ? need.full : need.missing;
-    const involved = [need.part, ...new Set(hosts.map(offer => offer.part))];
+    const involved = [...new Set([need.part, ...hosts.map(offer => offer.part)])];
     const board = build.get('powerBoard');
     if (need.ruleId === 'power-distribution' || need.ruleId === 'flight-controller-power') {
       if (board && !involved.includes(board)) involved.push(board);

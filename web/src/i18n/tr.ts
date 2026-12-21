@@ -138,6 +138,7 @@ export const tr = {
   "The {0} battery has {1} cells, but the {2} needs at least {3} cells.": "Batarya ({0}) {1} hücreli, ama {2} en az {3} hücre ister.",
   "The battery lead and plug that come with the {0} are rated {1} A, but the four {2} motors can draw {3} A. Fit thicker wire and a bigger plug.": "{0} ile gelen batarya kablosu ve fişi {1} A için yapılmış, ama dört {2} motoru {3} A çekebilir. Daha kalın kablo ve daha büyük fiş takın.",
   "The {0} needs {1} {2} or newer, but the {3} can only run up to {1} {4}.": "{0} için {1} {2} ya da daha yenisi gerekir, ama {3} en fazla {1} {4} çalıştırabilir.",
+  "No firmware the {0} can run supports all of these parts at once: {1}.": "{0} için bu parçaların hepsini birden destekleyen bir yazılım yok: {1}.",
   "We need both current ratings to compare the {0} and the {1}.": "Karşılaştırmak için iki parçanın da akım değeri gerekli: {0} ve {1}.",
   "The {0} can draw {1} A. The {2} can supply {3} A continuously. That is too little.": "{0} en fazla {1} A çekebilir. {2} sürekli olarak {3} A verebilir. Bu yetersiz.",
   "The {0} can draw {1} A. The {2} can supply {3} A continuously. That leaves less than {4}% extra capacity.": "{0} en fazla {1} A çekebilir. {2} sürekli olarak {3} A verebilir. Bu, %{4} güvenlik payından az.",

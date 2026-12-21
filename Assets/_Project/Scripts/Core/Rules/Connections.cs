@@ -203,8 +203,8 @@ namespace FlyZone.Core.Rules
 
         /// <summary>
         /// Maximum bipartite matching (Kuhn's augmenting paths) of need units to port units. Needs earlier in the
-        /// list keep their port once they have one; within a need, options are tried in order and ports of known
-        /// capacity before unknown ones. Returns the unmet units per need and the unknown offers that were used.
+        /// list keep their port once they have one. Ports of known capacity come before any of unknown count; within each,
+        /// a need tries its options in order. Returns the unmet units per need and the unknown offers that were used.
         /// </summary>
         static (int[] Unmet, List<Offer> UsedUnknown) Match(IReadOnlyList<Need> needs, IReadOnlyList<Offer> offers)
         {
@@ -220,8 +220,9 @@ namespace FlyZone.Core.Rules
             var edges = units.Select(n =>
             {
                 var result = new List<int>();
-                foreach (var option in needs[n].Options)
-                    foreach (var known in new[] { true, false })
+                // Every port of known capacity before any port whose count is unknown; options in their order within each.
+                foreach (var known in new[] { true, false })
+                    foreach (var option in needs[n].Options)
                         for (int p = 0; p < ports.Count; p++)
                             if (ports[p].Known == known && Fits(option, ports[p].Offer) && !result.Contains(p)) result.Add(p);
                 return result;
@@ -268,27 +269,39 @@ namespace FlyZone.Core.Rules
                     choice[i] = needs[i].Options[rest % needs[i].Options.Length];
                     rest /= needs[i].Options.Length;
                 }
-                var expanded = new List<Need>();
-                var owner = new List<int>();
-                for (int i = 0; i < needs.Count; i++)
+                // A cable that cannot be laid at both ends takes no port at either: drop it and match again.
+                var dropped = new HashSet<int>();
+                List<int> owner;
+                (int[] Unmet, List<Offer> UsedUnknown) result;
+                while (true)
                 {
-                    if (!choice.TryGetValue(i, out var chosen))
+                    var expanded = new List<Need>();
+                    owner = new List<int>();
+                    for (int i = 0; i < needs.Count; i++)
                     {
-                        expanded.Add(needs[i]);
+                        if (dropped.Contains(i)) continue;
+                        if (!choice.TryGetValue(i, out var chosen))
+                        {
+                            expanded.Add(needs[i]);
+                            owner.Add(i);
+                            continue;
+                        }
+                        expanded.Add(Copy(needs[i], On(chosen.Kind, chosen.Host, chosen.AnyTag)));
                         owner.Add(i);
-                        continue;
+                        if (chosen.AlsoKind != null)
+                        {
+                            expanded.Add(Copy(needs[i], On(chosen.AlsoKind, chosen.AlsoHost)));
+                            owner.Add(i);
+                        }
                     }
-                    expanded.Add(Copy(needs[i], On(chosen.Kind, chosen.Host, chosen.AnyTag)));
-                    owner.Add(i);
-                    if (chosen.AlsoKind != null)
-                    {
-                        expanded.Add(Copy(needs[i], On(chosen.AlsoKind, chosen.AlsoHost)));
-                        owner.Add(i);
-                    }
+                    result = Match(expanded, offers);
+                    var halfLaid = owner.Where((index, e) => result.Unmet[e] > 0 && choice.TryGetValue(index, out var c) && c.AlsoKind != null).ToList();
+                    if (halfLaid.Count == 0) break;
+                    foreach (var index in halfLaid) dropped.Add(index);
                 }
-                var result = Match(expanded, offers);
                 var unmet = new int[needs.Count];
-                for (int e = 0; e < expanded.Count; e++) unmet[owner[e]] = Math.Max(unmet[owner[e]], result.Unmet[e]);
+                foreach (var index in dropped) unmet[index] = needs[index].Units;
+                for (int e = 0; e < owner.Count; e++) unmet[owner[e]] = Math.Max(unmet[owner[e]], result.Unmet[e]);
                 int missed = unmet.Sum();
                 if (missed < bestMissed || missed == bestMissed && best != null && result.UsedUnknown.Count < best.Value.UsedUnknown.Count)
                 {

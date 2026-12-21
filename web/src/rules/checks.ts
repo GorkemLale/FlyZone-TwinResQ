@@ -141,17 +141,44 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-/** A part that needs newer firmware than the flight controller can run. */
-export function checkFirmware(controller: FlightControllerPart, part: Part): Finding[] {
-  const needs = (part.specs as { firmwareMin?: Partial<Record<string, string>> }).firmwareMin;
-  const limits = controller.specs.firmwareMax;
-  if (!needs || !limits) return [];
-  // Fine as soon as one firmware the controller runs is new enough (or has no stated limit).
-  const blocked = controller.specs.firmware.map(name => ({ name, max: limits[name], min: needs[name] }));
-  if (!blocked.length || blocked.some(({ max, min }) => max === undefined || min === undefined || compareVersions(max, min) >= 0)) return [];
-  const { name, max, min } = blocked[0];
-  return [finding('firmware-version', 'error', 'The {0} needs {1} {2} or newer, but the {3} can only run up to {1} {4}.',
-    [part.name, name, min ?? '', controller.name, max ?? ''], part, controller)];
+/** A version from the catalog; anything else (a number, an object) is not modelled. */
+function versionOf(map: unknown, name: string): string | undefined {
+  if (typeof map !== 'object' || map === null) return undefined;
+  const value = (map as Record<string, unknown>)[name];
+  return typeof value === 'string' ? value : undefined;
+}
+
+/** Whether one firmware can carry a part on this controller: no stated limit, or new enough. */
+function runs(controller: FlightControllerPart, part: Part, name: string): boolean {
+  const max = versionOf(controller.specs.firmwareMax, name);
+  const min = versionOf((part.specs as { firmwareMin?: unknown }).firmwareMin, name);
+  return max === undefined || min === undefined || compareVersions(max, min) >= 0;
+}
+
+/**
+ * Parts that need newer firmware than the flight controller can run. The controller runs one firmware for all of them,
+ * so besides each part on its own, one firmware must suit them all.
+ */
+export function checkFirmware(controller: FlightControllerPart, parts: Part[]): Finding[] {
+  const names = controller.specs.firmware;
+  if (!controller.specs.firmwareMax || !names.length) return [];
+  const findings: Finding[] = [];
+  const limited = parts.filter(part => {
+    const min = (part.specs as { firmwareMin?: unknown }).firmwareMin;
+    return part !== controller && typeof min === 'object' && min !== null && !Array.isArray(min);
+  });
+  for (const part of limited) {
+    if (names.some(name => runs(controller, part, name))) continue;
+    const name = names[0];
+    findings.push(finding('firmware-version', 'error', 'The {0} needs {1} {2} or newer, but the {3} can only run up to {1} {4}.',
+      [part.name, name, versionOf((part.specs as { firmwareMin?: unknown }).firmwareMin, name) ?? '', controller.name,
+        versionOf(controller.specs.firmwareMax, name) ?? ''], part, controller));
+  }
+  if (!findings.length && limited.length > 1 && !names.some(name => limited.every(part => runs(controller, part, name)))) {
+    findings.push(finding('firmware-version', 'error', 'No firmware the {0} can run supports all of these parts at once: {1}.',
+      [controller.name, limited.map(part => part.name).join(', ')], controller, ...limited));
+  }
+  return findings;
 }
 
 /** "11-25.2" or 5 as [min, max] volts; null when it is not a range. */
