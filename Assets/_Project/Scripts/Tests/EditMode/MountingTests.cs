@@ -342,6 +342,66 @@ namespace FlyZone.Tests.EditMode
             CollectionAssert.IsEmpty(faults.Distinct().Take(1), string.Join("\n", faults.Distinct().Take(30)));
         }
 
+        // A nut used to turn from 12 mm above its seat: in the air over a stack's bolt end of 2 mm or a propeller shaft of 3.
+        // A screw or a nut turns only on its thread: a screw from where its tip enters the hole, a nut from the end of the
+        // bolt or shaft it goes on, which shows (or, where none stands out, on its seat).
+        [Test]
+        public void NothingIsTurnedInTheAir([Values("tbs-source-one-v5", "readytosky-zd550")] string frame)
+        {
+            var bench = BenchFixture.Create(created);
+            bench.Install("frame", frame);
+            var build = frame == "tbs-source-one-v5"
+                ? new[] { ("motor", "tmotor-velox-v2207-v3-kv1950"), ("esc", "speedybee-bls-50a-4in1"), ("flightController", "speedybee-f7-v3"), ("propeller", "hqprop-ethix-s5-5x4x3"), ("camera", "caddx-ratel-2") }
+                : new[] { ("motor", "tmotor-air2216-ii-kv920"), ("esc", "speedybee-bls-50a-4in1"), ("flightController", "speedybee-f7-v3"), ("propeller", "apc-10x4-5-mr"), ("companionComputer", "modalai-voxl-2") };
+            foreach (var (slot, id) in build) Assert.IsTrue(bench.Install(slot, id), id);
+            var drone = bench.Mounts[0].mount.parent;
+            var workshop = Workshop(bench);
+            workshop.Begin(build.Select(p => p.Item1));
+            var faults = new List<string>();
+            var nuts = new HashSet<string>();
+            int seen = 0;
+            Work(workshop, w =>
+            {
+                if (w.Job.Stage != MountStage.Fasten || w.Job.Step.Fixing != Fixing.Screws && w.Job.Step.Fixing != Fixing.Nuts) return;
+                for (int i = w.Job.Fastener; i < w.FastenerModels.Count; i++)
+                {
+                    seen++;
+                    var (at, axis) = w.Points[i];
+                    float up = Vector3.Dot(w.FastenerModels[i].localPosition - at, axis);
+                    string what = $"{w.Job.Step.Slot} {i} on {frame}";
+                    if (w.Job.Step.Fixing == Fixing.Screws)
+                    {
+                        if (up - w.Lengths[i] > .05f) faults.Add($"{what}: its tip is {up - w.Lengths[i]:0.0} mm above the hole");
+                        continue;
+                    }
+                    float thread = Thread(bench, drone, at, axis);
+                    if (up > thread + .05f) faults.Add($"{what}: it is {up:0.0} mm up, the bolt or shaft only {thread:0.0}");
+                    if (thread > 1) nuts.Add(w.Job.Step.Slot);
+                }
+            });
+            Assert.Greater(seen, 20);
+            CollectionAssert.IsEmpty(faults.Distinct(), string.Join("\n", faults.Distinct()));
+            CollectionAssert.AreEquivalent(new[] { "esc", "flightController", "propeller" }, nuts, "each nut runs down a thread that shows");
+        }
+
+        // How far a bolt or shaft that shows on the axis stands out of the seat (drone mm).
+        static float Thread(AssemblyBench bench, Transform drone, Vector3 at, Vector3 axis)
+        {
+            float top = 0;
+            foreach (var f in bench.Mounts.SelectMany(m => m.mount.GetComponentsInChildren<MeshFilter>()))
+            {
+                if (f.name != "Bolt" && f.name != "Shaft" || !f.sharedMesh) continue;
+                var box = f.sharedMesh.bounds;
+                if (Vector3.ProjectOnPlane(drone.InverseTransformPoint(f.transform.TransformPoint(box.center)) - at, axis).magnitude > 2.5f) continue;
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = box.center + Vector3.Scale(box.extents, new Vector3((c & 1) * 2 - 1, (c & 2) - 1, (c & 4) / 2 - 1));
+                    top = Mathf.Max(top, Vector3.Dot(drone.InverseTransformPoint(f.transform.TransformPoint(corner)) - at, axis));
+                }
+            }
+            return top;
+        }
+
         static bool PartScaleTooBig(Part motor) => HangarPartModels.StatorSize(motor)?.x > 33;
 
         // The pieces around a hole: not the screws, nuts and bolts themselves, nor what the screw is turned into.

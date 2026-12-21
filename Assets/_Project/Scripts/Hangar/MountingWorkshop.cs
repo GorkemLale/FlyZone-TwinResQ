@@ -23,7 +23,9 @@ namespace FlyZone.Hangar.Cameras
         internal const string Fasteners = "Fasteners";     // HangarPartModels.FastenersName: screws and nuts in their holes
         const float ShaftMm = 8, ThreadMm = 4;
         const float CarryToM = .42f; // above the table: over the drone
-        const float HoverMm = 26, StartMm = 110, LiftMm = 160, ScrewOutMm = 12, MoveMmPerSecond = 260, TurnDegreesPerSecond = 420;
+        const float HoverMm = 26, StartMm = 110, LiftMm = 160, MoveMmPerSecond = 260, TurnDegreesPerSecond = 420;
+        // The farthest a screw or nut is turned along its thread; a longer screw has gone in a little by hand.
+        const float MaxRunMm = 18;
 
         [SerializeField] HangarCameraController controller;
         [SerializeField] AssemblyBench bench;
@@ -43,19 +45,29 @@ namespace FlyZone.Hangar.Cameras
         readonly List<Transform> fasteners = new List<Transform>();
         readonly List<GameObject> tightened = new List<GameObject>(); // screws without a place in a model: they stay until the work ends
         readonly List<GameObject> drawn = new List<GameObject>(); // the model's own screws and nuts, hidden for now
+        readonly List<GameObject> covered = new List<GameObject>(); // its nuts, hidden while its bolts already show
         readonly List<float> lengths = new List<float>();
+        readonly List<float> runs = new List<float>();
         readonly List<(Vector3 at, Vector3 axis)> points = new List<(Vector3, Vector3)>();
 
         /// <summary>Where the current fasteners go, in drone millimetres, and which way they come from.</summary>
         internal IReadOnlyList<(Vector3 at, Vector3 axis)> Points => points;
         /// <summary>How long the shaft of each screw is, in the same order.</summary>
         internal IReadOnlyList<float> Lengths => lengths;
+        /// <summary>
+        /// How far each fastener turns along its thread, in the same order: a screw from where its tip enters the hole, a
+        /// nut from the end of the bolt or shaft it goes on. Nothing turns in the air.
+        /// </summary>
+        internal IReadOnlyList<float> Runs => runs;
+        /// <summary>The screws or nuts of the current place, in the same order.</summary>
+        internal IReadOnlyList<Transform> FastenerModels => fasteners;
 
         PartMount[] places = Array.Empty<PartMount>();
         Transform drone, tool, arrow;
         GameObject stand;
         Vector3 droneHome, coming;
         float offset, yaw, ticked, startOffset;
+        bool setOut; // the screws or nuts of the current place are out
         int shownPlace = -1;
         MountStage shownStage;
         Vector3 cameraAt;
@@ -279,7 +291,13 @@ namespace FlyZone.Hangar.Cameras
             else if (!newStage && Job.Stage == MountStage.Fasten) sound?.PlayClick();
             if (newStage && !newPlace)
             {
-                if (Job.Stage == MountStage.Fasten) SetOutFasteners();
+                if (Job.Stage == MountStage.Fasten)
+                {
+                    // A pressed part goes in as it comes down. Screws and nuts wait until the part is down and turned
+                    // as it goes: before that, they would turn in the air.
+                    setOut = false;
+                    if (Job.Step.Fixing == Fixing.Press) SetOut();
+                }
                 if (Job.Stage == MountStage.Choose) ShowTurningDirection();
                 if (Job.Stage == MountStage.Explain)
                 {
@@ -316,6 +334,7 @@ namespace FlyZone.Hangar.Cameras
 
         void StartPlace()
         {
+            setOut = false;
             Here.mount.gameObject.SetActive(true);
             (Here.mount.localPosition, Here.mount.localRotation) = home[Here.mount];
             startOffset = StartMm;
@@ -399,6 +418,7 @@ namespace FlyZone.Hangar.Cameras
             fasteners.Clear();
             points.Clear();
             lengths.Clear();
+            runs.Clear();
             tool = arrow = null;
             foreach (var pair in strapSize)
                 if (pair.Key) pair.Key.localScale = pair.Value;
@@ -451,6 +471,7 @@ namespace FlyZone.Hangar.Cameras
         {
             points.Clear();
             lengths.Clear();
+            runs.Clear();
             // Measured in its place, not where it still hovers.
             (Here.mount.localPosition, Here.mount.localRotation) = home[Here.mount];
             var own = Holes(Here.mount).ToArray();
@@ -473,12 +494,46 @@ namespace FlyZone.Hangar.Cameras
                 }
                 points.Add((at, axis));
                 lengths.Add(length);
+                runs.Add(Job.Step.Fixing == Fixing.Nuts ? ThreadOut(at, axis) : Mathf.Min(length, MaxRunMm));
             }
             if (points.Count != 4) return;
             // Four are tightened crosswise: the second is the one opposite the first.
             int across = Enumerable.Range(1, 3).OrderByDescending(i => (points[i].at - points[0].at).sqrMagnitude).First();
             (points[1], points[across]) = (points[across], points[1]);
             (lengths[1], lengths[across]) = (lengths[across], lengths[1]);
+            (runs[1], runs[across]) = (runs[across], runs[1]);
+        }
+
+        /// <summary>
+        /// How far the bolt or shaft a nut goes on stands out of its seat (drone mm): a stack's bolt through the board, the
+        /// motor's shaft through the propeller. The nut starts there. Where nothing stands out, it is only tightened.
+        /// </summary>
+        float ThreadOut(Vector3 at, Vector3 axis)
+        {
+            float top = 0;
+            var near = Here.restsOn >= 0 ? new[] { Here.mount, bench.Mounts[Here.restsOn].mount } : new[] { Here.mount };
+            foreach (var mount in near)
+                foreach (var mesh in mount.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mesh.name != "Bolt" && mesh.name != "Shaft" || !mesh.sharedMesh || !Shows(mesh.transform, mount)) continue;
+                    var box = mesh.sharedMesh.bounds;
+                    var centre = drone.InverseTransformPoint(mesh.transform.TransformPoint(box.center));
+                    if (Vector3.ProjectOnPlane(centre - at, axis).magnitude > 2.5f) continue; // another hole's
+                    for (int c = 0; c < 8; c++)
+                    {
+                        var corner = box.center + Vector3.Scale(box.extents, new Vector3((c & 1) * 2 - 1, (c & 2) - 1, (c & 4) / 2 - 1));
+                        top = Mathf.Max(top, Vector3.Dot(drone.InverseTransformPoint(mesh.transform.TransformPoint(corner)) - at, axis));
+                    }
+                }
+            return Mathf.Min(top, MaxRunMm);
+        }
+
+        // Part of the model that shows on the mount, counting the screws and nuts that wait to be put in.
+        static bool Shows(Transform t, Transform mount)
+        {
+            for (; t && t != mount; t = t.parent)
+                if (!t.gameObject.activeSelf && t.name != Fasteners) return false;
+            return true;
         }
 
         /// <summary>The holes of the model that shows on a mount, also while the mount itself is hidden.</summary>
@@ -508,11 +563,31 @@ namespace FlyZone.Hangar.Cameras
             foreach (var group in drawn)
                 if (group) group.SetActive(true);
             drawn.Clear();
+            foreach (var nut in covered)
+                if (nut) nut.SetActive(true);
+            covered.Clear();
+        }
+
+        // A stack's bolts stand out of the board once it is down, so that its nuts have something to go on.
+        void ShowBolts()
+        {
+            foreach (var group in drawn)
+            {
+                if (!group || !group.transform.Cast<Transform>().Any(t => t.name == "Bolt")) continue;
+                foreach (Transform t in group.transform)
+                    if (t.name != "Bolt" && t.gameObject.activeSelf)
+                    {
+                        t.gameObject.SetActive(false);
+                        covered.Add(t.gameObject);
+                    }
+                group.SetActive(true);
+            }
         }
 
         void SetOutFasteners()
         {
             if (arrow) arrow.gameObject.SetActive(false);
+            if (Job.Step.Fixing == Fixing.Nuts) ShowBolts();
             FindPoints();
             Pose();
             var fixing = Job.Step.Fixing;
@@ -611,7 +686,7 @@ namespace FlyZone.Hangar.Cameras
             var job = Job;
             bool fastening = job.Stage == MountStage.Fasten && hold;
             float before = job.Progress;
-            job.Tick(dt, hold);
+            job.Tick(dt, hold && (job.Stage != MountStage.Fasten || setOut));
             if (Job == null) return;
             if (fastening && Job.Stage == MountStage.Fasten && Job.Step.Fixing != Fixing.Press)
             {
@@ -628,9 +703,19 @@ namespace FlyZone.Hangar.Cameras
             if (was > 0 && offset <= 0) sound?.PlayThud();
             yaw = Mathf.MoveTowardsAngle(yaw, Job.QuarterTurns * 90, TurnDegreesPerSecond * dt);
             Pose();
+            if (Job.Stage == MountStage.Fasten && !setOut && Settled) SetOut();
             MoveFasteners();
             if (arrow) arrow.localRotation = Quaternion.Euler(0, arrow.localEulerAngles.y + (Job.Clockwise ? 90 : -90) * dt, 0);
             MoveCamera(dt);
+        }
+
+        // The part is down on its place and turned the way it goes.
+        bool Settled => offset <= 0 && Mathf.Abs(Mathf.DeltaAngle(yaw, Job.QuarterTurns * 90)) < .01f;
+
+        void SetOut()
+        {
+            SetOutFasteners();
+            setOut = true;
         }
 
         float TargetOffset() => Job.Stage switch
@@ -673,7 +758,8 @@ namespace FlyZone.Hangar.Cameras
                 }
                 var (at, axis) = points[i];
                 float spin = done * 1080;
-                fasteners[i].localPosition = at + axis * (Mathf.Clamp(lengths[i], ScrewOutMm, 18) * (1 - done));
+                // It turns only while it is on its thread: from where that begins down to its seat.
+                fasteners[i].localPosition = at + axis * (runs[i] * (1 - done));
                 fasteners[i].localRotation = Quaternion.FromToRotation(Vector3.up, axis) * Quaternion.Euler(0, spin, 0);
                 if (i == Job.Fastener && tool)
                     tool.SetLocalPositionAndRotation(fasteners[i].localPosition, fasteners[i].localRotation);
@@ -702,6 +788,8 @@ namespace FlyZone.Hangar.Cameras
                 turn = Quaternion.LookRotation(inwards).eulerAngles.y + 24;
             }
             else if (below && Here.slot == "battery") turn -= 50; // past the gimbal, onto the straps
+            // Under the rear half (LiDAR, companion computer): from behind, where the gimbal at the front is not in the way.
+            else if (below && at.z > 0) turn += 180;
             else if (bench.FpvLayout && Here.slot == "receiver") (turn, pitch) = (turn + 75, 42); // from the side, between the camera and the stack
             cameraTurn = Quaternion.Euler(pitch, turn, 0);
             lampLevel = below ? 2.2f : .2f;
