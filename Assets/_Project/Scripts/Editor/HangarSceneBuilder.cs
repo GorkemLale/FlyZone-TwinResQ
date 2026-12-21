@@ -1,11 +1,13 @@
 using System;
 using System.IO;
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
 using FlyZone.Hangar.Parts;
 using Unity.Cinemachine;
 using FlyZone.Hangar.Stands;
+using FlyZone.UI;
 using FlyZone.UI.Hangar;
 using FlyZone.UI.Missions;
 using UnityEngine.UIElements;
@@ -68,6 +70,7 @@ namespace FlyZone.EditorTools
             camera.gameObject.AddComponent<AudioListener>();
             var noises = new GameObject("Workshop Sound", typeof(AudioSource)).AddComponent<WorkshopSound>();
             noises.GetComponent<AudioSource>().playOnAwake = false;
+            var fxPlayer = noises.gameObject.AddComponent<SoundFxPlayer>();
             var workshop = camera.gameObject.AddComponent<MountingWorkshop>();
             var headlamp = new GameObject("Workshop Headlamp").AddComponent<Light>();
             headlamp.type = LightType.Spot;
@@ -77,17 +80,18 @@ namespace FlyZone.EditorTools
             headlamp.shadows = LightShadows.None;
             headlamp.enabled = false;
             workshop.Configure(controller, bench, benchFocus, benchView, settings, HangarPartModels.Workshop(bench.transform), noises, headlamp);
+            noises.Configure(workshop, bench, controller, fxPlayer);
             var startView = View("Start View", OverviewAt, OverviewTurn, 40);
             var stage = startView.gameObject.AddComponent<StartStage>();
             stage.Configure(startView, bench, bench.transform.position + Vector3.up * (HangarBenchBuilder.TableHeight + .2f));
-            BuildUi(controller, bench, workshop, stage);
+            BuildUi(controller, bench, workshop, stage, fxPlayer);
             PartMeshes.EndBuild();
             PartCanvas.EndBuild();
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException($"Could not save {ScenePath}");
         }
 
-        static void BuildUi(HangarCameraController controller, AssemblyBench bench, MountingWorkshop workshop, StartStage stage)
+        static void BuildUi(HangarCameraController controller, AssemblyBench bench, MountingWorkshop workshop, StartStage stage, SoundFxPlayer fxPlayer)
         {
             const string ui = "Assets/_Project/Art/UI/";
             const string path = "Assets/_Project/Settings/HangarPanel.asset";
@@ -116,6 +120,7 @@ namespace FlyZone.EditorTools
             document.panelSettings = panel;
             document.visualTreeAsset = tree;
             document.gameObject.AddComponent<InfoCardPresenter>().Configure(controller, bench);
+            document.gameObject.AddComponent<UiSoundHooks>().ConfigureHangar(fxPlayer, bench, controller, workshop);
             GameTextBuilder.SetUp(panel, document.gameObject);
 
             var panelDocument = new GameObject("Bench Panel").AddComponent<UIDocument>();

@@ -25,16 +25,25 @@ namespace FlyZone.Core
         /// <summary>True while this menu is the one on top.</summary>
         public static bool HasInput(object menu) => AnyOpen && Stack[Stack.Count - 1] == menu && Settled;
 
+        /// <summary>Raised when a menu opens.</summary>
+        public static event Action Opened;
+
+        /// <summary>Raised when a menu closes.</summary>
+        public static event Action Closed;
+
         public static void Open(object menu)
         {
             if (Stack.Contains(menu)) return;
             Stack.Add(menu);
             changedAt = Frame();
+            Opened?.Invoke();
         }
 
         public static void Close(object menu)
         {
-            if (Stack.Remove(menu)) changedAt = Frame();
+            if (!Stack.Remove(menu)) return;
+            changedAt = Frame();
+            Closed?.Invoke();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

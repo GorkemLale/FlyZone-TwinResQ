@@ -1,63 +1,115 @@
+using FlyZone.Core;
+using FlyZone.Hangar.Bench;
+using FlyZone.Hangar.Stands;
 using UnityEngine;
 
 namespace FlyZone.Hangar.Cameras
 {
-    /// <summary>The bench's small noises, synthesised, so no audio files are needed: ratchet, click, thud and a "no".</summary>
+    /// <summary>
+    /// Workshop assembly sounds routed through <see cref="SoundFxPlayer"/>: shelf pick, bench placement,
+    /// part removal, ratchet/driver ticks, seated torque clicks, connector snaps, strap tightening and prop presses.
+    /// </summary>
     [RequireComponent(typeof(AudioSource))]
     public sealed class WorkshopSound : MonoBehaviour
     {
-        const int Rate = 44100;
-        AudioSource source;
-        AudioClip tick, click, thud, wrong;
+        [SerializeField] MountingWorkshop workshop;
+        [SerializeField] AssemblyBench bench;
+        [SerializeField] HangarCameraController controller;
+        [SerializeField] SoundFxPlayer player;
 
-        void Awake()
+        public void Configure(MountingWorkshop mounting, AssemblyBench target, HangarCameraController cameras, SoundFxPlayer fx)
         {
-            source = GetComponent<AudioSource>();
-            tick = Clip("Ratchet", Tick());
-            click = Clip("Click", Click());
-            thud = Clip("Thud", Thud());
-            wrong = Clip("Wrong", Wrong());
+            workshop = mounting;
+            bench = target;
+            controller = cameras;
+            player = fx;
         }
 
-        public void PlayTick() => Play(tick, .35f);
-        public void PlayClick() => Play(click, .8f);
-        public void PlayThud() => Play(thud, .7f);
-        public void PlayWrong() => Play(wrong, .5f);
-
-        void Play(AudioClip clip, float volume)
+        void OnEnable()
         {
-            if (source != null && clip != null) source.PlayOneShot(clip, volume);
-        }
-
-        static AudioClip Clip(string name, float[] samples)
-        {
-            var clip = AudioClip.Create(name, samples.Length, 1, Rate, false);
-            clip.SetData(samples, 0);
-            return clip;
-        }
-
-        // Decaying tones (Hz, seconds to fade to a third, level) with a little noise at the start.
-        internal static float[] Strike(float seconds, float noise, params (float hz, float fade, float level)[] tones)
-        {
-            var samples = new float[(int)(seconds * Rate)];
-            uint seed = 2463534242;
-            for (int i = 0; i < samples.Length; i++)
+            if (controller != null) controller.PartPicked += OnPartPicked;
+            if (bench != null)
             {
-                float t = (float)i / Rate, value = 0;
-                foreach (var (hz, fade, level) in tones) value += Mathf.Sin(2 * Mathf.PI * hz * t) * Mathf.Exp(-t / fade) * level;
-                seed ^= seed << 13;
-                seed ^= seed >> 17;
-                seed ^= seed << 5;
-                value += (seed / (float)uint.MaxValue * 2 - 1) * noise * Mathf.Exp(-t / .004f);
-                // Fades out fully, so the clip does not end in a click of its own.
-                samples[i] = Mathf.Clamp(value * Mathf.Min(1, (samples.Length - i) / (.005f * Rate)), -1, 1);
+                bench.Installed += OnInstalled;
+                bench.Removed += OnRemoved;
             }
-            return samples;
         }
 
-        internal static float[] Tick() => Strike(.03f, .5f, (2600, .004f, .3f));
-        internal static float[] Click() => Strike(.12f, .5f, (1900, .012f, .4f), (3400, .008f, .25f), (420, .02f, .3f));
-        internal static float[] Thud() => Strike(.2f, .15f, (120, .05f, .6f), (190, .03f, .25f));
-        internal static float[] Wrong() => Strike(.3f, 0, (180, .12f, .4f), (191, .12f, .4f));
+        void OnDisable()
+        {
+            if (controller != null) controller.PartPicked -= OnPartPicked;
+            if (bench != null)
+            {
+                bench.Installed -= OnInstalled;
+                bench.Removed -= OnRemoved;
+            }
+        }
+
+        public void PlayTick()
+        {
+            SoundFx? fx = TickSound(workshop != null ? workshop.Job : null);
+            if (fx.HasValue) Play(fx.Value);
+        }
+
+        public void PlayClick() => Play(SeatSound(workshop != null ? workshop.Job : null));
+        public void PlayThud() => Play(PlaceSound(workshop != null ? workshop.Job : null));
+        public void PlayWrong() => Play(SoundFx.UiError);
+
+        void OnPartPicked(ShelfPart part)
+        {
+            if (!part || part.Taken || (workshop && workshop.Active) || (bench && !bench.Build.CanMount(part.Slot)))
+                return;
+            Play(SoundFx.PartPick);
+        }
+
+        void OnInstalled(string _) => Play(SoundFx.PartPlace);
+        void OnRemoved(string _) => Play(SoundFx.PartRemove);
+
+        void Play(SoundFx fx)
+        {
+            SoundFxPlayer target = player != null ? player : GetComponent<SoundFxPlayer>();
+            if (target == null) target = SoundFxPlayer.Current;
+            if (target != null) target.Play(fx);
+        }
+
+        internal static SoundFx? TickSound(MountingJob job)
+        {
+            if (job == null) return SoundFx.FastenerTurn;
+            if (job.Stage == MountStage.Fasten && job.Progress > 0f)
+            {
+                return job.Step.Fixing switch
+                {
+                    Fixing.Strap => SoundFx.StrapTighten,
+                    Fixing.Plug => (SoundFx?)null,
+                    _ => SoundFx.FastenerTurn,
+                };
+            }
+            return SoundFx.FastenerTurn;
+        }
+
+        internal static SoundFx SeatSound(MountingJob job)
+        {
+            if (job == null) return SoundFx.FastenerSeat;
+            return job.Step.Fixing switch
+            {
+                Fixing.Plug => SoundFx.ConnectorSnap,
+                Fixing.Strap => SoundFx.StrapTighten,
+                Fixing.Press => SoundFx.PropPress,
+                _ => SoundFx.FastenerSeat,
+            };
+        }
+
+        internal static SoundFx PlaceSound(MountingJob job)
+        {
+            if (job != null && (job.Step.Slot == "propeller" || job.Step.Fixing == Fixing.Press))
+                return SoundFx.PropPress;
+            return SoundFx.PartPlace;
+        }
+
+        // Kept for MountingTests.TheSoundsAreShortAndDoNotClip.
+        internal static float[] Tick() => SoundFxSynth.Synthesize(SoundFx.FastenerTurn);
+        internal static float[] Click() => SoundFxSynth.Synthesize(SoundFx.FastenerSeat);
+        internal static float[] Thud() => SoundFxSynth.Synthesize(SoundFx.PartPlace);
+        internal static float[] Wrong() => SoundFxSynth.Synthesize(SoundFx.UiError);
     }
 }

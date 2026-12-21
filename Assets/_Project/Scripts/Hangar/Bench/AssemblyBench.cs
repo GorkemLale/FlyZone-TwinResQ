@@ -24,6 +24,9 @@ namespace FlyZone.Hangar.Bench
         /// <summary>Raised with the slot after a part was installed (not when one was removed).</summary>
         public event Action<string> Installed;
 
+        /// <summary>Raised with the slot after a part was removed.</summary>
+        public event Action<string> Removed;
+
         DroneBuild build;
 
         public void Configure(DroneBuildView drone, string frameId)
@@ -66,7 +69,12 @@ namespace FlyZone.Hangar.Bench
             Installed?.Invoke(slot);
             return true;
         }
-        public bool Remove(string slot) => Changes(Build.Remove(slot));
+        public bool Remove(string slot)
+        {
+            if (!Changes(Build.Remove(slot))) return false;
+            Removed?.Invoke(slot);
+            return true;
+        }
 
         /// <summary>Installs the part, or removes it when it is already installed.</summary>
         public bool Toggle(string slot, string id) => Build[slot] == id ? Remove(slot) : Install(slot, id);
