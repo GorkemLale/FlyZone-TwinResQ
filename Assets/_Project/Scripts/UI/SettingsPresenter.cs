@@ -40,6 +40,7 @@ namespace FlyZone.UI.Missions
         float timeScaleBefore = 1f;
         VisualElement panel;
         QuitButton quit;
+        readonly ControllerPage controller = new ControllerPage();
         readonly Dictionary<SettingsGroup, List<Row>> rows = new Dictionary<SettingsGroup, List<Row>>();
         int row = -1;
 
@@ -59,6 +60,7 @@ namespace FlyZone.UI.Missions
             arming = drone as IDroneArming;
             toggleAction = new InputAction("Settings", InputActionType.Button, ToggleBinding);
             toggleAction.performed += _ => OnEscape();
+            controller.Init(Redraw);
         }
 
         void OnEnable()
@@ -67,6 +69,7 @@ namespace FlyZone.UI.Missions
             BindUi();
             Loc.Changed += Redraw;
             GameSettings.Changed += Redraw;
+            ControllerSettings.Changed += OnControllerSettingsChanged;
             toggleAction.Enable();
             Redraw();
         }
@@ -75,15 +78,26 @@ namespace FlyZone.UI.Missions
         {
             Loc.Changed -= Redraw;
             GameSettings.Changed -= Redraw;
+            ControllerSettings.Changed -= OnControllerSettingsChanged;
             toggleAction?.Disable();
             Close();
         }
 
-        void OnDestroy() => toggleAction?.Dispose();
+        void OnDestroy()
+        {
+            toggleAction?.Dispose();
+            controller.Dispose();
+        }
 
         // In the garage Esc walks back through the views, so there it only closes the menu.
         internal void OnEscape()
         {
+            if (controller.IsRebinding)
+            {
+                controller.CancelRebind();
+                return;
+            }
+            if (controller.RebindEndedThisFrame) return;
             if (IsOpen) Close();
             else if (InFlight) Open();
         }
@@ -109,6 +123,7 @@ namespace FlyZone.UI.Missions
             }
             quit?.Reset();
             row = -1;
+            controller.SetActive(Group == SettingsGroup.Controller);
             Redraw();
         }
 
@@ -117,6 +132,7 @@ namespace FlyZone.UI.Missions
         {
             if (!IsOpen) return;
             IsOpen = false;
+            controller.SetActive(false);
             Menus.Close(this);
             if (InFlight)
             {
@@ -130,8 +146,10 @@ namespace FlyZone.UI.Missions
 
         void Update()
         {
+            if (IsOpen && Group == SettingsGroup.Controller) controller.Tick();
             var keys = Keyboard.current;
             if (keys == null || !Menus.HasInput(this)) return;
+            if (controller.IsRebinding || controller.RebindEndedThisFrame) return;
             if (keys.tabKey.wasPressedThisFrame) NextGroup(keys.shiftKey.isPressed ? -1 : 1);
             else if (keys.downArrowKey.wasPressedThisFrame) MoveRow(1);
             else if (keys.upArrowKey.wasPressedThisFrame) MoveRow(-1);
@@ -151,6 +169,13 @@ namespace FlyZone.UI.Missions
         {
             Group = group;
             row = -1;
+            controller.SetActive(IsOpen && Group == SettingsGroup.Controller);
+            Redraw();
+        }
+
+        void OnControllerSettingsChanged()
+        {
+            controller.SyncOverrides();
             Redraw();
         }
 
@@ -185,6 +210,8 @@ namespace FlyZone.UI.Missions
             Switch(SettingsGroup.Flight, "acro", () => GameSettings.AcroAllowed, GameSettings.SetAcroAllowed);
             Choices(SettingsGroup.Flight, "wind", Winds, () => GameSettings.Wind, GameSettings.SetWind);
             Amount(SettingsGroup.Flight, "sensitivity", GameSettings.MinSensitivity, GameSettings.MaxSensitivity, () => GameSettings.Sensitivity, GameSettings.SetSensitivity);
+            controller.BindUi(panel, (element, change) =>
+                rows[SettingsGroup.Controller].Add(new Row { Element = element, Change = change }));
             Amount(SettingsGroup.Picture, "volume", 0f, 1f, () => GameSettings.Volume, GameSettings.SetVolume);
             Switch(SettingsGroup.Picture, "fullscreen", () => GameSettings.FullScreen, GameSettings.SetFullScreen);
             Choices(SettingsGroup.Picture, "quality", Qualities, () => GameSettings.Quality, GameSettings.SetQuality);
@@ -303,6 +330,7 @@ namespace FlyZone.UI.Missions
             var flight = Gamepad.current == null ? KeyList.Flight : KeyList.Flight.Append(KeyList.Gamepad);
             ShowKeys("keys-flight", SettingsViewModel.KeysInFlight, flight);
             ShowKeys("keys-workshop", SettingsViewModel.KeysInWorkshop, KeyList.Workshop);
+            controller.Redraw();
         }
 
         void Text(string name, string text) => panel.Q<TextElement>(name).text = text;

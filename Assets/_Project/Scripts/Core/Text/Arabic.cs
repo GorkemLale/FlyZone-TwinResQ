@@ -392,6 +392,24 @@ namespace FlyZone.Core.Text
             ["with the drone you built"] = "بالدرون الذي بنيته",
             ["Start screen   (Esc)"] = "شاشة البداية (Esc)",
             ["↑ ↓  Choose     Enter  Open"] = "↑ ↓  اختيار     Enter  فتح",
+            // Controller settings (issue #173).
+            ["Controller"] = "جهاز التحكم",
+            ["Throttle"] = "قوة المحركات",
+            ["Yaw (turn)"] = "الدوران (Yaw)",
+            ["Pitch (forward/back)"] = "أمام / خلف (Pitch)",
+            ["Roll (left/right)"] = "يمين / يسار (Roll)",
+            ["Arm / disarm"] = "تشغيل المحركات",
+            ["Camera"] = "الكاميرا",
+            ["Reset"] = "العودة للمنصة",
+            ["Set"] = "تعيين",
+            ["Cancel"] = "إلغاء",
+            ["Invert"] = "عكس",
+            ["Reset to default"] = "العودة للافتراضي",
+            ["Move a stick… (Esc to cancel)"] = "حرّك إحدى العصي… (Esc للإلغاء)",
+            ["Press a switch or button… (Esc to cancel)"] = "اضغط زرًا أو مفتاحًا… (Esc للإلغاء)",
+            ["Connected: {0}"] = "متصل: {0}",
+            ["No controller connected — plug in a gamepad or USB transmitter."] = "لا يوجد جهاز تحكم متصل — وصّل يد تحكم أو جهاز إرسال USB.",
+            ["Waiting…"] = "بانتظار الإدخال…",
         };
     }
 }

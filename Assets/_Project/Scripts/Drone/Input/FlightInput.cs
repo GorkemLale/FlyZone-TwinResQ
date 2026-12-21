@@ -167,12 +167,16 @@ namespace FlyZone.Drone.Input
                 _resetAction.performed += OnResetPerformed;
             }
 
+            ApplyControllerOverrides(_flightMap);
+            ControllerSettings.Changed += OnControllerSettingsChanged;
             _flightMap.Enable();
             ReadAxes();
         }
 
         private void OnDisable()
         {
+            ControllerSettings.Changed -= OnControllerSettingsChanged;
+
             if (_armAction != null)
             {
                 _armAction.performed -= OnArmPerformed;
@@ -241,11 +245,10 @@ namespace FlyZone.Drone.Input
 
         internal void ApplyRawAxes(float rawThrottle, float rawYaw, float rawPitch, float rawRoll)
         {
-            bool hasCal = calibration != null;
-            AxisCalibration throttleCal = hasCal ? calibration.Throttle : FallbackThrottle;
-            AxisCalibration yawCal = hasCal ? calibration.Yaw : FallbackCentered;
-            AxisCalibration pitchCal = hasCal ? calibration.Pitch : FallbackCentered;
-            AxisCalibration rollCal = hasCal ? calibration.Roll : FallbackCentered;
+            AxisCalibration throttleCal = CalibrationFor(ControllerControl.Throttle);
+            AxisCalibration yawCal = CalibrationFor(ControllerControl.Yaw);
+            AxisCalibration pitchCal = CalibrationFor(ControllerControl.Pitch);
+            AxisCalibration rollCal = CalibrationFor(ControllerControl.Roll);
 
             Throttle = InputShaping.ShapeThrottle(rawThrottle, in throttleCal);
             Yaw = InputShaping.ShapeAxis(rawYaw, in yawCal);
@@ -285,7 +288,7 @@ namespace FlyZone.Drone.Input
                 return true;
             }
 
-            AxisCalibration throttleCal = calibration != null ? calibration.Throttle : FallbackThrottle;
+            AxisCalibration throttleCal = CalibrationFor(ControllerControl.Throttle);
             float rawThrottle = _throttleAction != null ? _throttleAction.ReadValue<float>() : 0f;
             return TryToggleArm(InputShaping.ShapeThrottle(rawThrottle, in throttleCal)) && Armed;
         }
@@ -330,20 +333,89 @@ namespace FlyZone.Drone.Input
 
         private void OnArmPerformed(InputAction.CallbackContext context)
         {
-            AxisCalibration throttleCal = calibration != null ? calibration.Throttle : FallbackThrottle;
+            AxisCalibration throttleCal = CalibrationFor(ControllerControl.Throttle);
             float rawThrottle = _throttleAction != null ? _throttleAction.ReadValue<float>() : 0f;
             TryToggleArm(InputShaping.ShapeThrottle(rawThrottle, in throttleCal));
         }
 
         private void OnCameraTogglePerformed(InputAction.CallbackContext context)
         {
+            if (_armingPaused)
+            {
+                return;
+            }
+
             CameraToggle?.Invoke();
         }
 
         private void OnResetPerformed(InputAction.CallbackContext context)
         {
+            if (_armingPaused)
+            {
+                return;
+            }
+
             _keys.ResetThrottle();
             Reset?.Invoke();
+        }
+
+        private void OnControllerSettingsChanged()
+        {
+            ApplyControllerOverrides(_flightMap);
+        }
+
+        private AxisCalibration CalibrationFor(ControllerControl axis)
+        {
+            bool hasCal = calibration != null;
+            AxisCalibration cal = axis switch
+            {
+                ControllerControl.Throttle => hasCal ? calibration.Throttle : FallbackThrottle,
+                ControllerControl.Yaw => hasCal ? calibration.Yaw : FallbackCentered,
+                ControllerControl.Pitch => hasCal ? calibration.Pitch : FallbackCentered,
+                _ => hasCal ? calibration.Roll : FallbackCentered,
+            };
+
+            if (ControllerSettings.Inverted(axis))
+            {
+                cal.invert = !cal.invert;
+            }
+
+            return cal;
+        }
+
+        /// <summary>
+        /// Applies saved joystick and gamepad overrides from <see cref="ControllerSettings"/> to the <c>Flight</c>
+        /// action map without touching keyboard bindings.
+        /// </summary>
+        internal static void ApplyControllerOverrides(InputActionMap flightMap)
+        {
+            if (flightMap == null)
+            {
+                return;
+            }
+
+            foreach (ControllerControl control in ControllerSettings.All)
+            {
+                InputAction action = flightMap.FindAction(ControllerSettings.ActionName(control), throwIfNotFound: false);
+                if (action == null)
+                {
+                    continue;
+                }
+
+                foreach (ControllerScheme scheme in ControllerSettings.Schemes)
+                {
+                    string group = ControllerSettings.SchemeName(scheme);
+                    string path = ControllerSettings.BindingOverride(control, scheme);
+                    if (string.IsNullOrEmpty(path))
+                    {
+                        action.RemoveBindingOverride(InputBinding.MaskByGroup(group));
+                    }
+                    else
+                    {
+                        action.ApplyBindingOverride(new InputBinding { groups = group, overridePath = path });
+                    }
+                }
+            }
         }
     }
 }

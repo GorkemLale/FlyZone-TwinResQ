@@ -8,6 +8,7 @@ namespace FlyZone.UI.Missions
     public enum SettingsGroup
     {
         Flight,
+        Controller,
         Picture,
         Language,
         Keys,
@@ -38,11 +39,67 @@ namespace FlyZone.UI.Missions
 
         public static string Group(SettingsGroup group) => group switch
         {
+            SettingsGroup.Controller => Loc.T("Controller"),
             SettingsGroup.Picture => Loc.T("Sound and picture"),
             SettingsGroup.Language => Loc.T("Language"),
             SettingsGroup.Keys => Loc.T("Keys"),
             _ => Loc.T("Flight"),
         };
+
+        public static string ControllerSet => Loc.T("Set");
+        public static string ControllerCancel => Loc.T("Cancel");
+        public static string ControllerInvert => Loc.T("Invert");
+        public static string ControllerReset => Loc.T("Reset to default");
+        public static string ControllerWaiting => Loc.T("Waiting…");
+
+        public static string ControllerLabel(ControllerControl control) => control switch
+        {
+            ControllerControl.Throttle => Loc.T("Throttle"),
+            ControllerControl.Yaw => Loc.T("Yaw (turn)"),
+            ControllerControl.Pitch => Loc.T("Pitch (forward/back)"),
+            ControllerControl.Roll => Loc.T("Roll (left/right)"),
+            ControllerControl.Arm => Loc.T("Arm / disarm"),
+            ControllerControl.CameraToggle => Loc.T("Camera"),
+            _ => Loc.T("Reset"),
+        };
+
+        public static string ControllerStatus(ControllerControl? listening, string deviceName)
+        {
+            if (listening.HasValue)
+            {
+                return ControllerSettings.IsAxis(listening.Value)
+                    ? Loc.T("Move a stick… (Esc to cancel)")
+                    : Loc.T("Press a switch or button… (Esc to cancel)");
+            }
+
+            if (!string.IsNullOrEmpty(deviceName))
+                return Loc.F("Connected: {0}", deviceName);
+
+            return Loc.T("No controller connected — plug in a gamepad or USB transmitter.");
+        }
+
+        public static string ThrottlePercent(float value) =>
+            Loc.F("{0:F0}%", Mathf.RoundToInt(Mathf.Clamp01(value) * 100f));
+
+        public static string AxisPercent(float value)
+        {
+            int pct = Mathf.RoundToInt(Mathf.Clamp(value, -1f, 1f) * 100f);
+            string sign = pct > 0 ? "+" : pct < 0 ? "−" : "";
+            return Loc.Isolate(sign + Loc.F("{0:F0}%", Mathf.Abs(pct)));
+        }
+
+        /// <summary>Width percentage [0, 100] for the throttle live bar.</summary>
+        public static float ThrottleBar(float value) =>
+            float.IsFinite(value) ? Mathf.Clamp01(value) * 100f : 0f;
+
+        /// <summary>Left and width percentages for a centred [-1, 1] live bar.</summary>
+        public static (float leftPercent, float widthPercent) CenteredBar(float value)
+        {
+            float clamped = float.IsFinite(value) ? Mathf.Clamp(value, -1f, 1f) : 0f;
+            float width = Mathf.Abs(clamped) * 50f;
+            float left = clamped >= 0f ? 50f : 50f - width;
+            return (left, width);
+        }
 
         public static string QualityChoice(PictureQuality quality) => quality switch
         {

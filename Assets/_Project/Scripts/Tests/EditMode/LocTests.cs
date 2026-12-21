@@ -244,6 +244,14 @@ namespace FlyZone.Tests.EditMode
                 FlyZone.UI.Missions.SettingsViewModel.KeysInFlight, FlyZone.UI.Missions.SettingsViewModel.KeysInWorkshop });
             foreach (SettingsGroup group in System.Enum.GetValues(typeof(SettingsGroup))) shown.Add(SettingsViewModel.Group(group));
             foreach (FlyZone.Core.PictureQuality quality in System.Enum.GetValues(typeof(FlyZone.Core.PictureQuality))) shown.Add(SettingsViewModel.QualityChoice(quality));
+            shown.AddRange(new[] { SettingsViewModel.ControllerSet, SettingsViewModel.ControllerCancel, SettingsViewModel.ControllerInvert,
+                SettingsViewModel.ControllerReset, SettingsViewModel.ControllerWaiting,
+                SettingsViewModel.ControllerStatus(null, null), SettingsViewModel.ControllerStatus(null, "TX12"),
+                SettingsViewModel.ControllerStatus(FlyZone.Core.ControllerControl.Yaw, null),
+                SettingsViewModel.ControllerStatus(FlyZone.Core.ControllerControl.Arm, null),
+                SettingsViewModel.ThrottlePercent(.5f), SettingsViewModel.AxisPercent(-.4f) });
+            foreach (FlyZone.Core.ControllerControl control in FlyZone.Core.ControllerSettings.All)
+                shown.Add(SettingsViewModel.ControllerLabel(control));
             // Start screen.
             shown.Add(StartMenu.Tagline);
             shown.Add(StartMenu.Hint);

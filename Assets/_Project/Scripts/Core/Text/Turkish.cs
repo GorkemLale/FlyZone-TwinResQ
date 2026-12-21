@@ -399,6 +399,24 @@ namespace FlyZone.Core.Text
             ["with the drone you built"] = "kurduğun dronla",
             ["Start screen   (Esc)"] = "Başlangıç ekranı   (Esc)",
             ["↑ ↓  Choose     Enter  Open"] = "↑ ↓  Seç     Enter  Aç",
+            // Controller settings (issue #173).
+            ["Controller"] = "Kumanda",
+            ["Throttle"] = "Gaz",
+            ["Yaw (turn)"] = "Dönüş (yaw)",
+            ["Pitch (forward/back)"] = "İleri / geri (pitch)",
+            ["Roll (left/right)"] = "Sağa / sola (roll)",
+            ["Arm / disarm"] = "Motorlar (aç/kapa)",
+            ["Camera"] = "Kamera",
+            ["Reset"] = "Piste dön",
+            ["Set"] = "Ayarla",
+            ["Cancel"] = "İptal",
+            ["Invert"] = "Ters çevir",
+            ["Reset to default"] = "Varsayılana dön",
+            ["Move a stick… (Esc to cancel)"] = "Bir çubuğu hareket ettir… (İptal: Esc)",
+            ["Press a switch or button… (Esc to cancel)"] = "Bir anahtara ya da tuşa bas… (İptal: Esc)",
+            ["Connected: {0}"] = "Bağlı: {0}",
+            ["No controller connected — plug in a gamepad or USB transmitter."] = "Kumanda bağlı değil — bir oyun kolu ya da USB kumanda tak.",
+            ["Waiting…"] = "Bekleniyor…",
         };
     }
 }

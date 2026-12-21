@@ -35,6 +35,8 @@
 .rtl #preflight-legend,
 .rtl .settings-row,
 .rtl .settings-choices,
+.rtl .controller-row,
+.rtl .controller-footer,
 .rtl #settings-actions,
 .rtl #settings-body,
 .rtl #page-keys,
@@ -196,4 +198,26 @@
 
 .rtl #flight-help .help-row.is-long {
     height: auto;
+}
+
+/* Controller page: reverse row order for Arabic while keeping the axis bar itself left-to-right. */
+.rtl #settings .controller-label {
+    -unity-text-align: middle-right;
+    white-space: nowrap;
+}
+
+.rtl #settings .controller-binding {
+    margin-right: 0;
+    margin-left: 10px;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+.rtl #settings .controller-value {
+    -unity-text-align: middle-right;
+    white-space: nowrap;
+}
+
+.rtl .controller-set {
+    margin: 0 0 0 8px;
 }
