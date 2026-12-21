@@ -50,10 +50,14 @@ namespace FlyZone.Drone
             }
             else
             {
-                target ??= altitude + verticalSpeed * LatchLeadSeconds;
+                target ??= Mathf.Min(config.FlightCeiling, altitude + verticalSpeed * LatchLeadSeconds);
                 targetSpeed = Mathf.Clamp((target.Value - altitude) * config.AltHoldAltitudeGain,
                     -config.AltHoldMaxDescentRate, config.AltHoldMaxClimbRate);
             }
+
+            // Keep the climb controller from building up throttle against the fence.
+            float ceilingSpeed = (config.FlightCeiling - altitude) * config.FenceSpeedGain;
+            targetSpeed = Mathf.Min(targetSpeed, Mathf.Max(-config.AltHoldMaxDescentRate, ceilingSpeed));
 
             float g = DroneConfigMath.StandardGravityMps2;
             float accel = climbRate.Step(targetSpeed, verticalSpeed, dt, config.AltHoldClimbPid, config.AltHoldMaxAccel);

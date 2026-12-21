@@ -209,6 +209,8 @@ namespace FlyZone.Core.Text
             ["ACRO mode (M): the drone does not level itself. Centred arrows keep its tilt; push the other way to level it."] = "وضع الأكرو (M): الدرون لا يعتدل من نفسه. إذا تركت الأسهم بقي مائلًا، ولتعديله ادفع في الاتجاه المعاكس.",
             ["ARMED"] = "المحركات تعمل",
             ["DISARMED"] = "المحركات متوقفة",
+            ["Altitude limit · Descend"] = "حد الارتفاع · اخفض الطائرة",
+            ["Field boundary · Turn back"] = "حدود الميدان · عُد إلى الداخل",
             ["Throttle {0}%"] = "قوة المحركات {0}%",
             ["Throttle · Turn  (W/S, A/D)"] = "القوة · الدوران  (W/S, A/D)",
             ["Tilt  (arrows)"] = "الميل  (الأسهم)",

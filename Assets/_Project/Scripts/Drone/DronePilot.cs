@@ -1,4 +1,5 @@
 using FlyZone.Core;
+using FlyZone.Core.Text;
 using FlyZone.Drone.Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -11,7 +12,7 @@ namespace FlyZone.Drone
     /// </summary>
     [RequireComponent(typeof(FlightInput), typeof(FlightController), typeof(Rigidbody))]
     [DefaultExecutionOrder(-2)]
-    public sealed class DronePilot : MonoBehaviour, IPilotSticks
+    public sealed class DronePilot : MonoBehaviour, IPilotSticks, IFlightAreaWarning
     {
         private FlightInput input;
         private FlightController controller;
@@ -25,6 +26,8 @@ namespace FlyZone.Drone
 
         private readonly AltitudeHold altitudeHold = new AltitudeHold();
         private float lastThrottle;
+        public bool NearEdge { get; private set; }
+        public bool NearCeiling { get; private set; }
 
         /// <summary>The altitude-hold assist: W/S (or the stick around its middle) climb and descend, neutral holds.</summary>
         public bool AltitudeHoldOn { get; private set; }
@@ -138,6 +141,21 @@ namespace FlyZone.Drone
         private void FixedUpdate()
         {
             if (!PilotEnabled) return;
+            if (quad != null && quad.Config != null)
+            {
+                var area = new FlightArea(body.position, quad.Config);
+                if (area.NeedsReset)
+                {
+                    ResetToSpawn();
+                    return;
+                }
+
+                NearEdge = area.NearEdge;
+                NearCeiling = area.NearCeiling;
+                if (input.Armed && Mode == FlightMode.Angle && (NearEdge || NearCeiling))
+                    body.linearVelocity = area.Assist(body.linearVelocity, Time.fixedDeltaTime);
+            }
+
             // Re-arming after a crash does nothing until the drone is reset (R).
             if (quad != null && quad.HasCrashed && input.Armed) OnCrashed();
 
@@ -175,6 +193,7 @@ namespace FlyZone.Drone
             controller.Armed = false;
             lastThrottle = lastRoll = lastPitch = lastYaw = 0f;
             lastArmed = false;
+            NearEdge = NearCeiling = false;
             Mode = FlightMode.Angle; // back on the pad, the drone levels itself again
             controller.Mode = Mode;
             altitudeHold.Reset();

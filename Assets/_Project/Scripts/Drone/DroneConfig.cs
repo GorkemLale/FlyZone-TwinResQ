@@ -46,6 +46,13 @@ namespace FlyZone.Drone
         // The rate gains below were tuned on the ZD550 defaults; other builds get them scaled to the same response (#102).
         public const bool DefaultScaleRateGains = true;
         public const bool DefaultAllowAcroMode = true; // TODO(human): decide (instructors may lock acro out)
+        public const float DefaultFieldHalfExtent = 54f;
+        public const float DefaultFlightCeiling = 30f;
+        public const float DefaultFenceWarningDistance = 9f;
+        public const float DefaultFenceResetDistance = 4f;
+        public const float DefaultFenceSpeedGain = 1.5f;
+        public const float DefaultFenceBraking = 12f;
+
         public const float DefaultWindSpeedMps = 0.8f; // TODO(human): tune (light air, so the first hover stays easy; 0 = still air)
         public const float DefaultWindFromDegrees = 90f; // TODO(human): tune (from +X, the east)
         public const float DefaultWindGustSpeedMps = 0.5f; // TODO(human): tune
@@ -198,6 +205,20 @@ namespace FlyZone.Drone
         [Tooltip("Hold band around the throttle stick's middle, as a fraction of its half travel.")]
         [SerializeField] private float altHoldStickDeadband = DefaultAltHoldStickDeadband;
 
+        [Header("Flight Area")]
+        [Tooltip("Distance from the pad to each side (m). TrainingField spans ±60 m.")]
+        [SerializeField] private float fieldHalfExtent = DefaultFieldHalfExtent;
+        [Tooltip("Maximum height above field level (m).")]
+        [SerializeField] private float flightCeiling = DefaultFlightCeiling;
+        [Tooltip("Distance inside the fence where warnings and angle-mode braking start (m).")]
+        [SerializeField] private float fenceWarningDistance = DefaultFenceWarningDistance;
+        [Tooltip("Overshoot before returning to the pad in any mode (m). Keep inside the ground edge.")]
+        [SerializeField] private float fenceResetDistance = DefaultFenceResetDistance;
+        [Tooltip("Allowed outward speed per metre remaining, reversed outside (1/s).")]
+        [SerializeField] private float fenceSpeedGain = DefaultFenceSpeedGain;
+        [Tooltip("Maximum change in speed per second near each limit (m/s²).")]
+        [SerializeField] private float fenceBraking = DefaultFenceBraking;
+
         [Header("Wind")]
         [Min(0f)]
         [Tooltip("Mean wind speed (m/s). 0 with no gusts is still air.")]
@@ -315,6 +336,13 @@ namespace FlyZone.Drone
         public float AltHoldMaxAccel { get => altHoldMaxAccel; internal set => altHoldMaxAccel = value; }
         public float AltHoldStickDeadband { get => altHoldStickDeadband; internal set => altHoldStickDeadband = value; }
 
+        public float FieldHalfExtent { get => fieldHalfExtent; internal set => fieldHalfExtent = value; }
+        public float FlightCeiling { get => flightCeiling; internal set => flightCeiling = value; }
+        public float FenceWarningDistance { get => fenceWarningDistance; internal set => fenceWarningDistance = value; }
+        public float FenceResetDistance { get => fenceResetDistance; internal set => fenceResetDistance = value; }
+        public float FenceSpeedGain { get => fenceSpeedGain; internal set => fenceSpeedGain = value; }
+        public float FenceBraking { get => fenceBraking; internal set => fenceBraking = value; }
+
         public float WindSpeed { get => windSpeed; internal set => windSpeed = value; }
         public float WindFromDegrees { get => windFromDegrees; internal set => windFromDegrees = value; }
         public float WindGustSpeed { get => windGustSpeed; internal set => windGustSpeed = value; }
@@ -385,6 +413,13 @@ namespace FlyZone.Drone
             altHoldMaxAccel = DefaultAltHoldMaxAccelMps2;
             altHoldStickDeadband = DefaultAltHoldStickDeadband;
 
+            fieldHalfExtent = DefaultFieldHalfExtent;
+            flightCeiling = DefaultFlightCeiling;
+            fenceWarningDistance = DefaultFenceWarningDistance;
+            fenceResetDistance = DefaultFenceResetDistance;
+            fenceSpeedGain = DefaultFenceSpeedGain;
+            fenceBraking = DefaultFenceBraking;
+
             windSpeed = DefaultWindSpeedMps;
             windFromDegrees = DefaultWindFromDegrees;
             windGustSpeed = DefaultWindGustSpeedMps;
@@ -439,6 +474,13 @@ namespace FlyZone.Drone
             altHoldClimbPid.ClampNonNegative();
             altHoldMaxAccel = ClampMin(altHoldMaxAccel, 0.1f);
             altHoldStickDeadband = float.IsFinite(altHoldStickDeadband) ? Mathf.Clamp(altHoldStickDeadband, 0f, 0.9f) : DefaultAltHoldStickDeadband;
+
+            fieldHalfExtent = ClampMin(fieldHalfExtent, 0.1f);
+            flightCeiling = ClampMin(flightCeiling, 0.1f);
+            fenceWarningDistance = ClampMin(fenceWarningDistance, 0.1f);
+            fenceResetDistance = ClampMin(fenceResetDistance, 0.1f);
+            fenceSpeedGain = ClampMin(fenceSpeedGain, 0.1f);
+            fenceBraking = ClampMin(fenceBraking, 0.1f);
 
             windSpeed = ClampMin(windSpeed, 0f);
             windFromDegrees = float.IsFinite(windFromDegrees) ? Mathf.Repeat(windFromDegrees, 360f) : DefaultWindFromDegrees;

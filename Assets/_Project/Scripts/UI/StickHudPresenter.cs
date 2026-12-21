@@ -66,9 +66,14 @@ namespace FlyZone.UI.Flight
             hoverLine.style.display = hover.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             if (hover.HasValue) hoverLine.style.bottom = Length.Percent(hover.Value);
 
-            tag.text = StickHudViewModel.Tag(s);
+            var area = s as IFlightAreaWarning;
+            bool warning = area != null && (area.NearEdge || area.NearCeiling);
+            tag.text = warning
+                ? (area.NearCeiling ? Loc.T("Altitude limit · Descend") : Loc.T("Field boundary · Turn back"))
+                : StickHudViewModel.Tag(s);
             tag.style.display = tag.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
-            tag.EnableInClassList("is-assist", s.Armed && s.AssistFliesThrottle);
+            tag.EnableInClassList("is-assist", !warning && s.Armed && s.AssistFliesThrottle);
+            tag.style.backgroundColor = warning ? new StyleColor(new Color32(245, 165, 36, 255)) : StyleKeyword.Null;
             root.EnableInClassList("is-disarmed", !s.Armed);
         }
 

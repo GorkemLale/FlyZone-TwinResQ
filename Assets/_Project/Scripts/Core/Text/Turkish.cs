@@ -212,6 +212,8 @@ namespace FlyZone.Core.Text
             ["ACRO mode (M): the drone does not level itself. Centred arrows keep its tilt; push the other way to level it."] = "AKRO modu (M): drone kendini düzeltmez. Okları bırakınca eğik kalır; düzeltmek için ters yöne bas.",
             ["ARMED"] = "MOTORLAR ÇALIŞIYOR",
             ["DISARMED"] = "MOTORLAR DURUYOR",
+            ["Altitude limit · Descend"] = "İrtifa sınırı · Alçal",
+            ["Field boundary · Turn back"] = "Saha sınırı · Geri dön",
             ["Throttle {0}%"] = "Gaz %{0}",
             ["Throttle · Turn  (W/S, A/D)"] = "Gaz · Dönüş  (W/S, A/D)",
             ["Tilt  (arrows)"] = "Eğim  (oklar)",
