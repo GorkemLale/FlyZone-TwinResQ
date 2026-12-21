@@ -60,6 +60,7 @@ namespace FlyZone.Tests.EditMode
             var telemetry = new FakeTelemetry();
             var runner = new MissionRunner(mission, telemetry);
             area.Begin(drone);
+            area.Scatter(new System.Random(1));
             telemetry.At(new Vector3(0, 5, 0));
             runner.Tick(Dt);
             Assert.AreEqual(ObjectiveKind.FindPeople, runner.Current.Value.Kind);
@@ -110,7 +111,8 @@ namespace FlyZone.Tests.EditMode
         {
             Build(("gimbalCamera", "siyi-a8-mini"));
             var (area, runner, telemetry, drone) = Mission();
-            var person = area.People[0];
+            // Pick the person in the trees (north-west) so looking north or south never brings another area into view.
+            var person = area.People.First(p => area.Places[p.Place].Name == "Trees");
 
             Face(drone, telemetry, person, 45, 6);
             Watch(area, runner, drone, 3);
