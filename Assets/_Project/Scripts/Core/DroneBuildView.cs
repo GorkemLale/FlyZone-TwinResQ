@@ -127,6 +127,15 @@ namespace FlyZone.Core
         /// </summary>
         public const string DamperName = "Damper", LinerName = "Liner";
 
+        /// <summary>
+        /// The insulating tape under a power board (#199), part of its model: carbon fibre conducts, so the board's pads and
+        /// solder must not touch the plate. The learner lays it before the board goes on.
+        /// </summary>
+        public const string InsulationName = "Insulation";
+
+        /// <summary>The insulating tape under the power board a mount shows, or null.</summary>
+        public static Transform Insulation(PartMount m) => m == null || m.slot != "powerBoard" ? null : Named(ShownModel(m), InsulationName);
+
         /// <summary>The damper under the flight controller a mount shows, or null.</summary>
         public static Transform Damper(PartMount m) => m == null || m.slot != "flightController" ? null : Named(ShownModel(m), DamperName);
 

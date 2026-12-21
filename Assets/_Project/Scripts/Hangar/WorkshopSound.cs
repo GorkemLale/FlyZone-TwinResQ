@@ -75,6 +75,8 @@ namespace FlyZone.Hangar.Cameras
         internal static SoundFx? TickSound(MountingJob job)
         {
             if (job == null) return SoundFx.FastenerTurn;
+            // The tape crackles off its roll; the scissors make one snip, when they close. Never a screw sound.
+            if (job.Step.Fixing == Fixing.Tape) return job.Stage == MountStage.Fasten && job.Fastener == 0 ? SoundFx.TapePull : (SoundFx?)null;
             if (job.Stage == MountStage.Fasten && job.Progress > 0f)
             {
                 return job.Step.Fixing switch
@@ -95,6 +97,8 @@ namespace FlyZone.Hangar.Cameras
                 Fixing.Plug => SoundFx.ConnectorSnap,
                 Fixing.Strap => SoundFx.StrapTighten,
                 Fixing.Press => SoundFx.PropPress,
+                // The strip is down (one last pull), then it is cut.
+                Fixing.Tape => job.Stage >= MountStage.Explain ? SoundFx.ScissorSnip : SoundFx.TapePull,
                 _ => SoundFx.FastenerSeat,
             };
         }
@@ -103,6 +107,7 @@ namespace FlyZone.Hangar.Cameras
         {
             if (job != null && (job.Step.Slot == "propeller" || job.Step.Fixing == Fixing.Press))
                 return SoundFx.PropPress;
+            if (job != null && job.Step.Fixing == Fixing.Tape) return SoundFx.TapePull;
             return SoundFx.PartPlace;
         }
 

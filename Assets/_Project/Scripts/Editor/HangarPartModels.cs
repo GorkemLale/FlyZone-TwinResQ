@@ -235,6 +235,8 @@ namespace FlyZone.EditorTools
             public static Material PlasticGraphite => Get("HP_PlasticGraphite", new Color(.24f, .25f, .27f), .1f, .4f);
             public static Material PlasticGrey => Get("HP_PlasticGrey", new Color(.46f, .48f, .5f), 0, .35f);
             public static Material PlasticWhite => Get("HP_PlasticWhite", new Color(.92f, .92f, .9f), 0, .4f);
+            // Polyimide (Kapton) insulating tape: amber, glossy.
+            public static Material Kapton => Get("HP_Kapton", new Color(.86f, .5f, .1f), 0, .85f);
             public static Material Glass => Get("HP_Glass", new Color(.02f, .03f, .05f), .2f, .95f);
             public static Material Foam => Get("HP_Foam", new Color(.08f, .08f, .08f), 0, .05f);
             public static Material DamperSilicone => Get("HP_DamperSilicone", new Color(.93f, .52f, .1f), 0, .35f);

@@ -12,7 +12,8 @@ namespace FlyZone.UI.Hangar
 
         // The bench panel's names count the pieces ("Motors ×4"); here the place does that.
         static string Name(string slot) => slot == "motor" ? Loc.T("Motors") : slot == "propeller" ? Loc.T("Propellers")
-            : slot == AssemblyGuide.Damper ? Loc.T("Vibration damper") : BenchPanelViewModel.SlotLabel(slot);
+            : slot == AssemblyGuide.Damper ? Loc.T("Vibration damper")
+            : slot == AssemblyGuide.Insulation ? Loc.T("Insulating tape") : BenchPanelViewModel.SlotLabel(slot);
 
         /// <summary>What to do now.</summary>
         /// <param name="propsOut">For propellers: the pattern the motors turn in, or null while the first one may go either way.</param>
@@ -34,8 +35,10 @@ namespace FlyZone.UI.Hangar
             ? "Props out: diagonal motors turn the same way, neighbours the other way."
             : "Props in: diagonal motors turn the same way, neighbours the other way.");
 
-        public static string HoldButton(Fixing fixing) => Loc.T(fixing switch
+        /// <param name="fastener">For tape: 0 while it is pulled, 1 while it is cut.</param>
+        public static string HoldButton(Fixing fixing, int fastener = 0) => Loc.T(fixing switch
         {
+            Fixing.Tape => fastener == 0 ? "Hold to pull the tape   (Space)" : "Hold to cut   (Space)",
             Fixing.Press => "Hold to press   (Space)",
             Fixing.Plug => "Hold to plug in   (Space)",
             Fixing.Strap => "Hold to pull   (Space)",

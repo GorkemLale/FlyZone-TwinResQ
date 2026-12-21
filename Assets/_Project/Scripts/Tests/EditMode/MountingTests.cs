@@ -330,8 +330,10 @@ namespace FlyZone.Tests.EditMode
                 foreach (var m in bench.Mounts.Where(m => m.slot == slot && m.Shows))
                     Assert.Greater(m.mount.GetComponentsInChildren<Renderer>().Min(r => r.bounds.min.y), table - .004f, slot + " goes through the table");
             });
-            // The Pixhawk 6C brings its vibration damper, which goes on just before it (#194).
-            CollectionAssert.AreEqual(AssemblyGuide.Order.Where(s => s != "frame").SelectMany(s => s == "flightController" ? new[] { AssemblyGuide.Damper, s } : new[] { s }), order);
+            // The Pixhawk 6C brings its vibration damper, which goes on just before it (#194); the power board goes on
+            // insulating tape, laid just before it (#199).
+            CollectionAssert.AreEqual(AssemblyGuide.Order.Where(s => s != "frame").SelectMany(s => s == "flightController" ? new[] { AssemblyGuide.Damper, s }
+                : s == "powerBoard" ? new[] { AssemblyGuide.Insulation, s } : new[] { s }), order);
             Assert.AreEqual(droneAt, drone.localPosition);
             CollectionAssert.AreEqual(before, Poses());
             Assert.AreEqual(children, drone.childCount, "no tools or screws stay behind");
@@ -407,7 +409,7 @@ namespace FlyZone.Tests.EditMode
             int checkedParts = 0;
             Work(workshop, w =>
             {
-                if (w.Job.Stage != MountStage.Explain || w.Job.Step.Fixing == Fixing.Press || w.Job.Step.Fixing == Fixing.Strap) return;
+                if (w.Job.Stage != MountStage.Explain || w.Job.Step.Fixing is Fixing.Press or Fixing.Strap or Fixing.Tape) return;
                 checkedParts++;
                 // The vibration damper is part of the flight controller's model (#194).
                 string slot = w.Job.Step.Slot == AssemblyGuide.Damper ? "flightController" : w.Job.Step.Slot;
@@ -420,6 +422,89 @@ namespace FlyZone.Tests.EditMode
                 Assert.AreEqual(w.Job.Step.Fasteners, w.Points.Count, w.Job.Step.Slot);
             });
             Assert.AreEqual(7, checkedParts, "motors, ESCs, the power board, the damper, camera, companion computer and propellers");
+        }
+
+        // Issue #199: the learner lays the insulating tape under the power board: pulled off its roll, then cut with scissors.
+        [Test]
+        public void TheTapeIsPulledOffTheRollAndCutBeforeThePowerBoardGoesOn()
+        {
+            var bench = BenchFixture.Create(created);
+            bench.Install("frame", "readytosky-zd550");
+            foreach (var (slot, id) in new[] { ("motor", "tmotor-mn3508-kv380"), ("esc", "tmotor-air-40a"), ("powerBoard", "holybro-pm07") })
+                Assert.IsTrue(bench.Install(slot, id), id);
+            var board = bench.Mounts.Single(m => m.slot == "powerBoard" && m.Shows);
+            var tape = DroneBuildView.Insulation(board);
+            Assert.IsNotNull(tape, "the board sits on tape over the carbon plate");
+            var (tapeAt, tapeScale) = (tape.localPosition, tape.localScale);
+            var drone = board.mount.parent;
+            int children = drone.childCount;
+            var workshop = Workshop(bench);
+            workshop.Begin(new[] { "powerBoard" });
+
+            Transform Tool(string name) => drone.Cast<Transform>().FirstOrDefault(t => t.name == name);
+            var order = new List<string>();
+            float lastPulled = 0;
+            bool pulled = false, cut = false, sawRoll = false;
+            Work(workshop, w =>
+            {
+                var job = w.Job;
+                if (order.LastOrDefault() != job.Step.Slot) order.Add(job.Step.Slot);
+                if (job.Step.Slot != AssemblyGuide.Insulation) return;
+                Assert.AreEqual((Fixing.Tape, 2), (job.Step.Fixing, job.Step.Fasteners));
+                Assert.IsFalse(board.mount.GetComponentsInChildren<Renderer>().Any(r => !r.transform.IsChildOf(tape)), "the board waits");
+                if (job.Stage == MountStage.Fasten && job.Fastener == 0)
+                {
+                    Assert.GreaterOrEqual(w.TapePulled, lastPulled, "the strip only grows");
+                    lastPulled = w.TapePulled;
+                    Assert.IsTrue(Tool("TapeRoll") && Tool("TapeRoll").gameObject.activeSelf, "the roll lays it");
+                    Assert.IsFalse(Tool("Scissors").gameObject.activeSelf, "no scissors yet");
+                    Assert.AreEqual(tapeScale.x * Mathf.Max(.002f, w.TapePulled), tape.localScale.x, 1e-4f);
+                    sawRoll = true;
+                    if (job.Progress > 0) Assert.AreEqual(SoundFx.TapePull, WorkshopSound.TickSound(job));
+                    pulled |= w.TapePulled > .5f;
+                    StringAssert.Contains("pull", MountingViewModel.HoldButton(Fixing.Tape, 0));
+                }
+                if (job.Stage == MountStage.Fasten && job.Fastener == 1)
+                {
+                    Assert.AreEqual(1, w.TapePulled, "all down before the cut");
+                    Assert.IsTrue(Tool("Scissors").gameObject.activeSelf, "the scissors cut it");
+                    Assert.IsNull(WorkshopSound.TickSound(job), "one snip, not a crackle");
+                    StringAssert.Contains("cut", MountingViewModel.HoldButton(Fixing.Tape, 1));
+                    cut = true;
+                }
+                if (job.Stage == MountStage.Explain)
+                {
+                    Assert.AreEqual(SoundFx.ScissorSnip, WorkshopSound.SeatSound(job));
+                    Assert.IsFalse(Tool("TapeRoll").gameObject.activeSelf || Tool("Scissors").gameObject.activeSelf, "tools put away");
+                    Assert.AreEqual(tapeScale, tape.localScale, "the whole strip is down");
+                }
+            });
+            CollectionAssert.AreEqual(new[] { AssemblyGuide.Insulation, "powerBoard" }, order);
+            Assert.IsTrue(sawRoll && pulled && cut);
+            Assert.AreEqual(tapeAt, tape.localPosition, "back as the bench shows it");
+            Assert.AreEqual(tapeScale, tape.localScale);
+            Assert.AreEqual(children, drone.childCount, "the roll and scissors are gone");
+        }
+
+        [Test]
+        public void TheTapeCardSaysWhatToDoInEveryLanguage()
+        {
+            var step = AssemblyGuide.Step(AssemblyGuide.Insulation, false);
+            StringAssert.Contains("scissors", step.Action);
+            var pull = MountingViewModel.HoldButton(Fixing.Tape, 0);
+            var cut = MountingViewModel.HoldButton(Fixing.Tape, 1);
+            Loc.Missing.Clear();
+            foreach (var language in new[] { Language.Turkish, Language.Arabic })
+            {
+                Loc.Set(language);
+                foreach (var text in new[] { step.Action, step.How, step.Why, step.Mistake })
+                    Assert.AreNotEqual(text, Loc.T(text), $"{language}: {text}");
+                Assert.AreNotEqual(pull, MountingViewModel.HoldButton(Fixing.Tape, 0), language.ToString());
+                Assert.AreNotEqual(cut, MountingViewModel.HoldButton(Fixing.Tape, 1), language.ToString());
+            }
+            Loc.Set(Language.English);
+            Assert.AreEqual("Insulating tape", MountingViewModel.Title(AssemblyGuide.Insulation, 0, 1));
+            CollectionAssert.IsEmpty(Loc.Missing);
         }
 
         // Issue #152: where the model has no hole, a screw would go into solid carbon.

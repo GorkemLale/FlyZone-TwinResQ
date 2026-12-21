@@ -228,6 +228,9 @@ namespace FlyZone.Hangar.Cameras
             // A cased flight controller brings its vibration damper, which goes on first (#194).
             int controller = waiting.IndexOf("flightController");
             if (controller >= 0 && Mounts("flightController").Any(m => DroneBuildView.Damper(m) != null)) waiting.Insert(controller, AssemblyGuide.Damper);
+            // The power board's insulating tape goes on the plate first, by hand (#199).
+            int board = waiting.IndexOf("powerBoard");
+            if (board >= 0 && Mounts("powerBoard").Any(m => DroneBuildView.Insulation(m) != null)) waiting.Insert(board, AssemblyGuide.Insulation);
 
             drone = bench.Mounts[0].mount.parent;
             droneHome = drone.localPosition;
@@ -248,10 +251,13 @@ namespace FlyZone.Hangar.Cameras
 
         IEnumerable<PartMount> Mounts(string slot) => bench.Mounts.Where(m => m.slot == OnMount(slot) && m.Shows);
 
-        // The damper is part of the flight controller's model, on its mount.
-        static string OnMount(string slot) => slot == AssemblyGuide.Damper ? "flightController" : slot;
+        // The damper is part of the flight controller's model, the insulating tape part of the power board's: on their mounts.
+        static string OnMount(string slot) => slot == AssemblyGuide.Damper ? "flightController" : slot == AssemblyGuide.Insulation ? "powerBoard" : slot;
 
         bool DamperJob => Job != null && Job.Step.Slot == AssemblyGuide.Damper;
+        bool InsulationJob => Job != null && Job.Step.Slot == AssemblyGuide.Insulation;
+        // A layer that goes on in a job of its own before the part that sits on it: the damper or the tape.
+        bool UnderJob => DamperJob || InsulationJob;
 
         static bool InDamper(Component c)
         {
@@ -362,6 +368,8 @@ namespace FlyZone.Hangar.Cameras
             (Here.mount.localPosition, Here.mount.localRotation) = home[Here.mount];
             startOffset = StartMm;
             coming = WayIn();
+            // Tape is not brought: it is unrolled where it lies.
+            if (Job.Step.Fixing == Fixing.Tape) startOffset = 0;
             if (Job.Step.Arrow)
             {
                 // Shows where the front of the drone is.
@@ -370,6 +378,7 @@ namespace FlyZone.Hangar.Cameras
             }
             OpenLid(UnderLid(Here));
             StartDamper();
+            if (InsulationJob) MeasureTape();
             HideDrawnFasteners();
             offset = startOffset;
             yaw = Job.QuarterTurns * 90;
@@ -378,21 +387,23 @@ namespace FlyZone.Hangar.Cameras
             Pose();
         }
 
-        // ---- the vibration damper (#194) ----
+        // ---- the vibration damper (#194), and the same way the insulating tape under a power board (#199) ----
 
         Transform damper, liner;
         (Vector3 at, Quaternion turn) damperLocal, damperWorld;
+        Vector3 damperScale;
         readonly List<GameObject> besideDamper = new List<GameObject>();
 
         // The damper goes on alone, the controller hidden; then it stays on the frame while the controller comes down onto its tape.
         void StartDamper()
         {
-            damper = DroneBuildView.Damper(Here);
+            damper = DroneBuildView.Damper(Here) ?? DroneBuildView.Insulation(Here);
             if (!damper) return;
             liner = damper.Find(DroneBuildView.LinerName);
             damperLocal = (damper.localPosition, damper.localRotation);
             damperWorld = (damper.position, damper.rotation);
-            if (DamperJob)
+            damperScale = damper.localScale;
+            if (UnderJob)
             {
                 for (var t = damper; t && t != Here.mount; t = t.parent)
                     foreach (Transform other in t.parent)
@@ -408,7 +419,7 @@ namespace FlyZone.Hangar.Cameras
         // The controller's turn: the damper does not move with it, and its liner is peeled off once the controller is above it.
         void HoldDamper()
         {
-            if (!damper || DamperJob) return;
+            if (!damper || UnderJob) return;
             damper.SetPositionAndRotation(damperWorld.at, damperWorld.turn);
             if (liner && liner.gameObject.activeSelf && Job.Stage != MountStage.Bring) liner.gameObject.SetActive(false);
         }
@@ -418,10 +429,79 @@ namespace FlyZone.Hangar.Cameras
             foreach (var o in besideDamper)
                 if (o) o.SetActive(true);
             besideDamper.Clear();
-            if (damper) (damper.localPosition, damper.localRotation) = damperLocal;
+            if (damper)
+            {
+                (damper.localPosition, damper.localRotation) = damperLocal;
+                damper.localScale = damperScale;
+            }
             // Left on only between the damper's work and the controller's.
             if (liner && !(DamperJob && Job.Stage >= MountStage.Explain && waiting.FirstOrDefault() == "flightController")) liner.gameObject.SetActive(false);
             damper = liner = null;
+        }
+
+        // ---- the insulating tape (#199) ----
+
+        Transform roll, scissors;
+        float tapeHalf, tapeWide, tapeTop; // the strip's mesh: half its length (x), its width (z) and its top
+        Bounds tapeBox;                    // the whole strip, in drone millimetres, for the camera
+
+        void MeasureTape()
+        {
+            var mesh = damper ? damper.GetComponentInChildren<MeshFilter>(true) : null;
+            var size = mesh && mesh.sharedMesh ? mesh.sharedMesh.bounds.size : new Vector3(60, .3f, 50);
+            (tapeHalf, tapeWide, tapeTop) = (size.x / 2, size.z, size.y);
+            var r = damper ? damper.GetComponentInChildren<Renderer>(true) : null;
+            tapeBox = r ? new Bounds(drone.InverseTransformPoint(r.bounds.center), r.bounds.size / drone.lossyScale.x) : new Bounds(Here.mount.localPosition, Vector3.one * 60);
+            tapeBox.Expand(new Vector3(WorkshopTools.TapeRollDiameter * 2, WorkshopTools.TapeRollDiameter, 10));
+        }
+
+        void SetOutTape()
+        {
+            roll = Place(tools ? tools.tapeRoll : null, Vector3.zero, Quaternion.identity);
+            scissors = Place(tools ? tools.scissors : null, Vector3.zero, Quaternion.identity);
+            PoseTape();
+        }
+
+        /// <summary>How much of the strip is on the plate (0 to 1).</summary>
+        internal float TapePulled => !InsulationJob ? 1 : Job.Stage < MountStage.Fasten ? 0
+            : Job.Stage > MountStage.Fasten || Job.Fastener > 0 ? 1 : Job.Progress;
+
+        // The strip grows from its far end towards the roll, which rolls along the plate. For the cut the roll is drawn on a
+        // little past the plate, with a tail of tape under it, and the scissors close on that tail.
+        void PoseTape()
+        {
+            if (!damper) return;
+            bool done = Job.Stage >= MountStage.Explain, cutting = Job.Stage == MountStage.Fasten && Job.Fastener == 1;
+            var turn = Quaternion.Inverse(drone.rotation) * damper.rotation;
+            float unit = drone.InverseTransformVector(damper.parent.TransformVector(Vector3.right)).magnitude; // drone mm per damper-parent unit
+            float full = 2 * tapeHalf * damperScale.x * unit, tail = cutting ? WorkshopTools.TapeRollDiameter * 1.2f : 0;
+            float length = Mathf.Max(.002f, TapePulled + tail / Mathf.Max(full, 1e-4f));
+            damper.localScale = Vector3.Scale(damperScale, new Vector3(length, 1, 1));
+            damper.localPosition = damperLocal.at + damperLocal.turn * new Vector3((length - 1) * tapeHalf * damperScale.x, 0, 0);
+            var end = drone.InverseTransformPoint(damper.TransformPoint(new Vector3(tapeHalf, tapeTop, 0)));
+            float wide = drone.InverseTransformVector(damper.TransformVector(new Vector3(0, 0, tapeWide))).magnitude;
+            if (roll)
+            {
+                roll.gameObject.SetActive(!done);
+                roll.localPosition = end;
+                roll.localRotation = turn;
+                roll.localScale = new Vector3(1, 1, wide / WorkshopTools.TapeRollWidth);
+                float travelled = full * length;
+                if (roll.Find("Spin") is Transform spin)
+                    spin.localRotation = Quaternion.Euler(0, 0, -travelled / (WorkshopTools.TapeRollDiameter / 2) * Mathf.Rad2Deg);
+            }
+            if (scissors)
+            {
+                // Across the tail, just past the plate; they open, then close as the learner holds.
+                scissors.gameObject.SetActive(cutting);
+                float size = wide / WorkshopTools.TapeRollWidth;
+                scissors.localScale = Vector3.one * size;
+                scissors.localPosition = end + turn * new Vector3(-tail * .7f, 3, -wide / 2 - 8 * size);
+                scissors.localRotation = turn;
+                float open = cutting ? Mathf.Lerp(22, 0, Job.Progress) : 22;
+                if (scissors.Find("BladeA") is Transform a) a.localRotation = Quaternion.Euler(0, open, 0);
+                if (scissors.Find("BladeB") is Transform b) b.localRotation = Quaternion.Euler(0, -open, 0);
+            }
         }
 
         // ---- the top plate ----
@@ -489,7 +569,7 @@ namespace FlyZone.Hangar.Cameras
             points.Clear();
             lengths.Clear();
             runs.Clear();
-            tool = arrow = null;
+            tool = arrow = roll = scissors = null;
             EndDamper();
             foreach (var pair in strapSize)
                 if (pair.Key) pair.Key.localScale = pair.Value;
@@ -660,6 +740,11 @@ namespace FlyZone.Hangar.Cameras
         {
             // A propeller's motor keeps showing which way it turns.
             if (arrow && !Job.Step.Handed) arrow.gameObject.SetActive(false);
+            if (Job.Step.Fixing == Fixing.Tape)
+            {
+                SetOutTape();
+                return;
+            }
             if (Job.Step.Fixing == Fixing.Nuts) ShowBolts();
             FindPoints();
             Pose();
@@ -807,6 +892,7 @@ namespace FlyZone.Hangar.Cameras
             // The wrong propeller is the right one's mirror image.
             Here.mount.localScale = Vector3.Scale(bench.MountScale(Here.mount), new Vector3(Job.WrongChoice ? -1 : 1, 1, 1));
             HoldDamper();
+            if (InsulationJob) PoseTape();
             // A strap is wide until it is pulled tight.
             int i = 0;
             foreach (var pair in strapSize)
@@ -845,7 +931,7 @@ namespace FlyZone.Hangar.Cameras
         void Aim()
         {
             if (!benchView) return;
-            var box = Box(Here, body: true);
+            var box = InsulationJob ? tapeBox : Box(Here, body: true);
             var (at, _) = home[Here.mount];
             box.center += at - Here.mount.localPosition; // where the part will be, not where it hovers
             // At a propeller the hub and the motor matter; its blades reach out of the picture.
@@ -920,7 +1006,7 @@ namespace FlyZone.Hangar.Cameras
                 Job.Changed -= OnJob;
                 if (Job.Stage < MountStage.Explain) queue.Add(OnMount(Job.Step.Slot));
             }
-            foreach (var slot in waiting.Where(s => s != AssemblyGuide.Damper)) queue.Add(slot);
+            foreach (var slot in waiting.Where(s => s != AssemblyGuide.Damper && s != AssemblyGuide.Insulation)) queue.Add(slot);
             waiting.Clear();
             EndPlace();
             Job = null;

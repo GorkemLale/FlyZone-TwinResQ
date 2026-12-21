@@ -32,6 +32,10 @@ namespace FlyZone.EditorTools
             _ => new BoardLook { Length = 50, Width = 40, Height = 6, Hole = 15.25f, PadPairs = 2, Lacquer = new Color(.035f, .037f, .042f), Label = "PDB" },
         };
 
+        // M3 nylon spacers, and a layer of polyimide tape on the carbon (mm).
+        // M3 hex spacers are 5.5 mm across the flats (SpacerHex is the diameter across the corners).
+        const float Spacer = 5, SpacerHex = 5.5f / .866f, InsulationTape = .3f; // the tape drawn a little thick, so it never flickers into the plate
+
         static void PowerBoard(Kit k, PartDefinitionData part)
         {
             var look = LookOf(part.id);
@@ -68,6 +72,24 @@ namespace FlyZone.EditorTools
             // Four screws hold it on the frame plate, the way the bench guide says.
             foreach (var p in holes) k.Hole("Hole", Mm(p.x, board, p.y), Quaternion.identity);
             var acc = k.Group(AccessoriesName);
+            // Carbon fibre conducts: amber polyimide tape on the plate and white nylon spacers keep the board's pads and
+            // solder off it. They hang below the board, so the bench, which seats a part by its lowest point, lifts it.
+            // The tape is a group of its own at the middle of its strip: the workshop unrolls it along x (#199).
+            var tape = k.Group(FlyZone.Core.DroneBuildView.InsulationName, parent: acc);
+            if (holes.Length > 0)
+            {
+                foreach (var p in holes)
+                    k.Solid("Spacer", $"Nylon hex spacer {Spacer}", () => PartMeshes.Plate(PartMeshes.Circle(SpacerHex, 6), Spacer, .2f,
+                        PartMeshes.Circle(3, 12)), M.PlasticWhite, Mm(p.x, -Spacer, p.y), parent: acc);
+                tape.localPosition = Mm(0, -Spacer - InsulationTape, 0);
+                k.Solid("Tape", $"Insulating tape {l}x{w}", () => PartMeshes.Box(Mm(l + 8, InsulationTape, w + 8), 1, .05f), M.Kapton, parent: tape);
+            }
+            else
+            {
+                // No holes: the module sits on a pad of insulating tape itself.
+                tape.localPosition = Mm(0, -InsulationTape * 4, 0);
+                k.Solid("Tape", $"Insulating pad {l}x{w}", () => PartMeshes.Box(Mm(l + 4, InsulationTape * 4, w + 4), 1, .1f), M.Kapton, parent: tape);
+            }
             // The parts that set its height: the regulator's coil and the current sensor.
             // Part of the body: it sets the board's height.
             k.Solid("Coil", $"Power board coil {h}", () => PartMeshes.Box(Mm(7, h - board, 7), .6f, .4f), M.PlasticDark, Mm(-l / 2 + 9, board, 0));

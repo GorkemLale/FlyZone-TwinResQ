@@ -21,6 +21,8 @@ namespace FlyZone.Core
         ConnectorSnap,
         StrapTighten,
         PropPress,
+        TapePull,
+        ScissorSnip,
     }
 
     /// <summary>Timing, relative level, pitch variation and repeat limits of one <see cref="SoundFx"/>.</summary>
@@ -69,6 +71,8 @@ namespace FlyZone.Core
             SoundFx.ConnectorSnap => new SoundFxSpec(0.095f, 0.58f, 0.050f, 0.045f, 2),
             SoundFx.StrapTighten  => new SoundFxSpec(0.165f, 0.52f, 0.060f, 0.080f, 2),
             SoundFx.PropPress     => new SoundFxSpec(0.135f, 0.60f, 0.050f, 0.060f, 2),
+            SoundFx.TapePull      => new SoundFxSpec(0.300f, 0.50f, 0.080f, 0.150f, 2),
+            SoundFx.ScissorSnip   => new SoundFxSpec(0.110f, 0.55f, 0.060f, 0.060f, 2),
             _                     => new SoundFxSpec(0.040f, 0.30f, 0.030f, 0.050f, 2),
         };
 
@@ -113,6 +117,8 @@ namespace FlyZone.Core
                 case SoundFx.ConnectorSnap: RenderConnectorSnap(samples, sampleRate); break;
                 case SoundFx.StrapTighten:  RenderStrapTighten(samples, sampleRate); break;
                 case SoundFx.PropPress:     RenderPropPress(samples, sampleRate); break;
+                case SoundFx.TapePull:      RenderTapePull(samples, sampleRate); break;
+                case SoundFx.ScissorSnip:   RenderScissorSnip(samples, sampleRate); break;
                 default:                    RenderUiClick(samples, sampleRate); break;
             }
 
@@ -438,6 +444,57 @@ namespace FlyZone.Core
                          + Mathf.Sin(pHub) * Env(t2, 0.0008f, 0.012f) * 0.34f;
                 }
                 s[i] = press + seat;
+            }
+        }
+
+        // Tape pulled off its roll, the long "cirt": the glue lets go in tiny stick-slip bursts that come faster as the pull
+        // speeds up, a dry rasp with a little film flutter under it.
+        static void RenderTapePull(float[] s, int sr)
+        {
+            var rng = new Rng(0x7A9E5EEDu);
+            var bp = new Svf();
+            var body = new Svf();
+            float invSr = 1f / sr;
+            float dur = s.Length * invSr;
+            float burst = 0f;
+            int left = 0;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = i * invSr;
+                float u = Mathf.Clamp01(t / dur);
+                if (--left <= 0)
+                {
+                    // Each burst is one patch of glue coming loose.
+                    burst = .3f + .7f * (rng.Next() * .5f + .5f);
+                    left = Mathf.Max(1, Mathf.RoundToInt(sr * Mathf.Lerp(.006f, .0025f, u) * (.6f + .8f * (rng.Next() * .5f + .5f))));
+                }
+                float noise = rng.Next();
+                float rasp = bp.Band(noise, Mathf.Lerp(1500f, 2900f, u), 1.2f, sr) * burst;
+                float flutter = body.Low(noise, 420f, 1f, sr) * (.5f + .5f * Mathf.Sin(TwoPi * 34f * t)) * .5f;
+                float env = Mathf.Clamp01(t / .012f) * Mathf.Pow(1f - u, .7f);
+                s[i] = (rasp + flutter) * env;
+            }
+        }
+
+        // Scissors closing on the tape: a short metallic slide of the blades and the snip as they meet.
+        static void RenderScissorSnip(float[] s, int sr)
+        {
+            var rng = new Rng(0x5C155025u);
+            var bp = new Svf();
+            float pRing = 0f;
+            float invSr = 1f / sr;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = i * invSr;
+                float slide = bp.Band(rng.Next(), Mathf.Lerp(3200f, 4800f, Mathf.Clamp01(t / .05f)), 1.6f, sr) * Env(t, .004f, .03f) * .5f;
+                float snip = 0f;
+                float t2 = t - .045f;
+                if (t2 > 0f)
+                {
+                    pRing += TwoPi * 2650f * invSr;
+                    snip = (Mathf.Sin(pRing) * .6f + rng.Next() * .4f) * Env(t2, .0008f, .016f);
+                }
+                s[i] = slide + snip;
             }
         }
 

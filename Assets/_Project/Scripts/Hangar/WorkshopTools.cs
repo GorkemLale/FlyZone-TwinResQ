@@ -9,6 +9,10 @@ namespace FlyZone.Hangar.Cameras
     public sealed class WorkshopTools : MonoBehaviour
     {
         public GameObject hexDriver, nutDriver, screw, nut, connector, frontArrow, turnArrow, stand;
+        /// <summary>A roll of insulating tape (its zero where the tape leaves it, on the plate) and scissors (zero at the pivot).</summary>
+        public GameObject tapeRoll, scissors;
+        /// <summary>The roll of insulating tape (mm): its diameter and its width.</summary>
+        public const float TapeRollDiameter = 36, TapeRollWidth = 50;
 
         /// <summary>A working copy of a template under the drone, whose units are millimetres.</summary>
         public static Transform Take(GameObject template, Transform drone)

@@ -86,7 +86,7 @@ namespace FlyZone.UI.Hangar
             Show(turn, stage == MountStage.Turn);
             Show(clockwise, stage == MountStage.Choose);
             Show(counter, stage == MountStage.Choose);
-            hold.text = MountingViewModel.HoldButton(job.Step.Fixing);
+            hold.text = MountingViewModel.HoldButton(job.Step.Fixing, job.Fastener);
             turn.text = MountingViewModel.TurnButton;
             clockwise.text = MountingViewModel.ClockwiseButton;
             counter.text = MountingViewModel.CounterButton;

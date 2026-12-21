@@ -5,7 +5,7 @@ using System.Linq;
 namespace FlyZone.Hangar.Bench
 {
     /// <summary>How a part is held: what the learner does to fix it.</summary>
-    public enum Fixing { Screws, Nuts, Press, Plug, Strap }
+    public enum Fixing { Screws, Nuts, Press, Plug, Strap, Tape }
 
     /// <summary>One part of the assembly lesson. Texts are English keys; the UI translates them.</summary>
     public sealed class MountingStep
@@ -44,6 +44,12 @@ namespace FlyZone.Hangar.Bench
         /// controller, goes on just before it and is not chosen on its own.
         /// </summary>
         public const string Damper = "damper";
+
+        /// <summary>
+        /// Not a slot either: the insulating tape under the power board (#199). Carbon fibre conducts, so it goes on the
+        /// plate just before the board. Two steps: pull the strip off its roll, then cut it.
+        /// </summary>
+        public const string Insulation = "insulation";
 
         /// <summary>
         /// The damper's mass in grams. TODO(human): no maker's figure for the generic plate the bench shows; null leaves it
@@ -101,10 +107,10 @@ namespace FlyZone.Hangar.Bench
                     return new MountingStep
                     {
                         Slot = slot, Fixing = Fixing.Screws, Fasteners = 4,
-                        Action = "Screw the power board to the bottom plate: four screws.",
-                        How = "The battery lead plugs in here. Each single ESC's power wires are soldered to a pair of its pads, and a power module also feeds the flight controller.",
+                        Action = "Tape the plate, then screw the power board onto four nylon spacers.",
+                        How = "Carbon fibre conducts electricity, so insulating tape covers the plate and nylon spacers hold the board off it. The battery lead plugs in here; each single ESC's power wires are soldered to a pair of its pads.",
                         Why = "The battery's current has to be shared out to four ESCs, and the flight controller needs steady power and the battery readings.",
-                        Mistake = "Wires too thin for the current: they get hot. Red is plus, black is minus.",
+                        Mistake = "The board straight on the carbon: a pad or a solder joint that touches it shorts the battery. Red is plus, black is minus.",
                     };
                 case Damper:
                     return new MountingStep
@@ -114,6 +120,15 @@ namespace FlyZone.Hangar.Bench
                         How = "Its rubber balls hold the upper plate. The flight controller will stick to the foam tape on it.",
                         Why = "The motors shake the frame. Through the rubber, little of it reaches the flight controller's sensors.",
                         Mistake = "Tight cables between the frame and the flight controller: the shaking goes round the rubber through them.",
+                    };
+                case Insulation:
+                    return new MountingStep
+                    {
+                        Slot = slot, Fixing = Fixing.Tape, Fasteners = 2,
+                        Action = "Pull the insulating tape over the plate, then cut it with the scissors.",
+                        How = "The strip goes where the power board will sit, a little wider than the board. Smooth it down, so no air stays under it.",
+                        Why = "Carbon fibre conducts electricity. The tape keeps the board's pads and solder off the bare plate.",
+                        Mistake = "A strip narrower than the board: one edge of it can still touch the carbon.",
                     };
                 case "flightController":
                     return new MountingStep
