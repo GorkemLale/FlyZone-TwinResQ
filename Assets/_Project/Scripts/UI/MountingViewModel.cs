@@ -38,7 +38,7 @@ namespace FlyZone.UI.Hangar
         /// <param name="fastener">For tape: 0 while it is pulled, 1 while it is cut.</param>
         public static string HoldButton(Fixing fixing, int fastener = 0) => Loc.T(fixing switch
         {
-            Fixing.Tape => fastener == 0 ? "Hold to pull the tape   (Space)" : "Hold to cut   (Space)",
+            Fixing.Tape => fastener == 0 ? "Hold to pull the tape   (Space)" : fastener == 1 ? "Hold to cut   (Space)" : "Hold to lay it on the plate   (Space)",
             Fixing.Press => "Hold to press   (Space)",
             Fixing.Plug => "Hold to plug in   (Space)",
             Fixing.Strap => "Hold to pull   (Space)",

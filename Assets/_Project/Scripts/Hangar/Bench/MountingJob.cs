@@ -12,7 +12,7 @@ namespace FlyZone.Hangar.Bench
     {
         public const float BringSeconds = .7f, FastenSeconds = .55f, PressSeconds = .9f;
         /// <summary>Insulating tape: pulling the strip across the plate, then one cut with the scissors.</summary>
-        public const float TapePullSeconds = 1.4f, CutSeconds = .5f;
+        public const float TapePullSeconds = 1.4f, CutSeconds = .5f, LaySeconds = 1.2f;
 
         readonly Func<int, bool> clockwise;
         readonly Func<int> misturn;
@@ -91,7 +91,7 @@ namespace FlyZone.Hangar.Bench
             else if (Stage == MountStage.Fasten && hold)
             {
                 Progress += dt / (Step.Fixing == Fixing.Press ? PressSeconds
-                    : Step.Fixing == Fixing.Tape ? (Fastener == 0 ? TapePullSeconds : CutSeconds) : FastenSeconds);
+                    : Step.Fixing == Fixing.Tape ? (Fastener == 0 ? TapePullSeconds : Fastener == 1 ? CutSeconds : LaySeconds) : FastenSeconds);
                 if (Progress < 1) return;
                 Progress = 0;
                 if (++Fastener < Step.Fasteners) Changed?.Invoke();

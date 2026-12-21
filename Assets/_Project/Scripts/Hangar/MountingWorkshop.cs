@@ -339,7 +339,7 @@ namespace FlyZone.Hangar.Cameras
             shownPlace = Job.Place;
             shownStage = Job.Stage;
             ticked = 0;
-            if (newStage) Aim();
+            if (newStage || InsulationJob) Aim(); // the tape moves from beside the drone onto the plate
             Changed?.Invoke();
         }
 
@@ -443,16 +443,55 @@ namespace FlyZone.Hangar.Cameras
 
         Transform roll, scissors;
         float tapeHalf, tapeWide, tapeTop; // the strip's mesh: half its length (x), its width (z) and its top
-        Bounds tapeBox;                    // the whole strip, in drone millimetres, for the camera
+        Vector3 tapeSide;                  // from the strip's place on the plate to where it is pulled and cut, beside the drone (drone mm)
+        Bounds tapeSideBox, tapePlateBox;  // for the camera, in drone millimetres: the strip and roll beside the drone; the plate
+
+        const float TapeGap = 30, TapeLift = 20, TapeArc = 25; // mm: clear of the plate, above it, and the arc it is carried on
 
         void MeasureTape()
         {
             var mesh = damper ? damper.GetComponentInChildren<MeshFilter>(true) : null;
             var size = mesh && mesh.sharedMesh ? mesh.sharedMesh.bounds.size : new Vector3(60, .3f, 50);
             (tapeHalf, tapeWide, tapeTop) = (size.x / 2, size.z, size.y);
-            var r = damper ? damper.GetComponentInChildren<Renderer>(true) : null;
-            tapeBox = r ? new Bounds(drone.InverseTransformPoint(r.bounds.center), r.bounds.size / drone.lossyScale.x) : new Bounds(Here.mount.localPosition, Vector3.one * 60);
-            tapeBox.Expand(new Vector3(WorkshopTools.TapeRollDiameter * 2, WorkshopTools.TapeRollDiameter, 10));
+            if (!damper)
+            {
+                tapeSideBox = tapePlateBox = new Bounds(Here.mount.localPosition, Vector3.one * 60);
+                return;
+            }
+            // Along the strip's length, out past the frame's plates: the learner pulls and cuts it there, clear of the drone.
+            var rest = drone.InverseTransformPoint(damper.parent.TransformPoint(damperLocal.at));
+            var turn = Quaternion.Inverse(drone.rotation) * damper.parent.rotation * damperLocal.turn;
+            var along = Vector3.ProjectOnPlane(turn * Vector3.right, Vector3.up);
+            along = along.sqrMagnitude > 1e-6f ? along.normalized : Vector3.right;
+            float half = tapeHalf * damperScale.x * drone.InverseTransformVector(damper.parent.TransformVector(Vector3.right)).magnitude;
+            float reach = half;
+            foreach (var r in bench.Mounts.Where(m => m.slot == "frame").SelectMany(m => m.mount.GetComponentsInChildren<Renderer>()))
+            {
+                if (!r.name.Contains("Plate")) continue;
+                var b = r.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                    reach = Mathf.Max(reach, Vector3.Dot(drone.InverseTransformPoint(corner) - rest, along));
+                }
+            }
+            tapeSide = along * (reach + TapeGap + half) + Vector3.up * TapeLift;
+            tapePlateBox = new Bounds(rest, new Vector3(1, 0, 1) * (2 * half + 20) + Vector3.up * 10);
+            // The strip, the tail and the roll drawn out past it.
+            tapeSideBox = new Bounds(rest + tapeSide + along * WorkshopTools.TapeRollDiameter * .8f, Vector3.zero);
+            tapeSideBox.Encapsulate(new Bounds(rest + tapeSide, new Vector3(1, 0, 1) * (2 * half)));
+            tapeSideBox.Encapsulate(rest + tapeSide + along * (half + WorkshopTools.TapeRollDiameter * 1.8f) + Vector3.up * WorkshopTools.TapeRollDiameter);
+            tapeSideBox.Expand(new Vector3(10, 10, 10));
+        }
+
+        /// <summary>What the camera looks at: the strip beside the drone, both places while it is carried, then the plate.</summary>
+        Bounds TapeFocus()
+        {
+            if (Job.Stage > MountStage.Fasten) return tapePlateBox;
+            if (Job.Stage < MountStage.Fasten || Job.Fastener < 2) return tapeSideBox;
+            var both = tapeSideBox;
+            both.Encapsulate(tapePlateBox);
+            return both;
         }
 
         void SetOutTape()
@@ -462,27 +501,36 @@ namespace FlyZone.Hangar.Cameras
             PoseTape();
         }
 
-        /// <summary>How much of the strip is on the plate (0 to 1).</summary>
+        /// <summary>How much of the strip is off the roll (0 to 1).</summary>
         internal float TapePulled => !InsulationJob ? 1 : Job.Stage < MountStage.Fasten ? 0
             : Job.Stage > MountStage.Fasten || Job.Fastener > 0 ? 1 : Job.Progress;
 
-        // The strip grows from its far end towards the roll, which rolls along the plate. For the cut the roll is drawn on a
-        // little past the plate, with a tail of tape under it, and the scissors close on that tail.
+        /// <summary>How far the strip still is from its place on the plate: 1 beside the drone, 0 laid on.</summary>
+        internal float TapeAway => !InsulationJob || Job.Stage > MountStage.Fasten ? 0
+            : Job.Stage < MountStage.Fasten || Job.Fastener < 2 ? 1 : 1 - Mathf.SmoothStep(0, 1, Job.Progress);
+
+        // Beside the drone the strip grows from its inner end as the roll is drawn outwards; the roll is drawn on a little
+        // more, with a tail of tape under it, and the scissors close on that tail. Then the strip is carried onto the plate.
         void PoseTape()
         {
             if (!damper) return;
-            bool done = Job.Stage >= MountStage.Explain, cutting = Job.Stage == MountStage.Fasten && Job.Fastener == 1;
+            int fastener = Job.Stage == MountStage.Fasten ? Job.Fastener : Job.Stage < MountStage.Fasten ? 0 : 3;
+            bool cutting = fastener == 1;
             var turn = Quaternion.Inverse(drone.rotation) * damper.rotation;
             float unit = drone.InverseTransformVector(damper.parent.TransformVector(Vector3.right)).magnitude; // drone mm per damper-parent unit
             float full = 2 * tapeHalf * damperScale.x * unit, tail = cutting ? WorkshopTools.TapeRollDiameter * 1.2f : 0;
             float length = Mathf.Max(.002f, TapePulled + tail / Mathf.Max(full, 1e-4f));
+            float away = TapeAway;
+            var lift = tapeSide * away + Vector3.up * (TapeArc * Mathf.Sin(Mathf.PI * away));
             damper.localScale = Vector3.Scale(damperScale, new Vector3(length, 1, 1));
-            damper.localPosition = damperLocal.at + damperLocal.turn * new Vector3((length - 1) * tapeHalf * damperScale.x, 0, 0);
+            damper.localPosition = damperLocal.at + damperLocal.turn * new Vector3((length - 1) * tapeHalf * damperScale.x, 0, 0)
+                + damper.parent.InverseTransformVector(drone.TransformVector(lift));
             var end = drone.InverseTransformPoint(damper.TransformPoint(new Vector3(tapeHalf, tapeTop, 0)));
             float wide = drone.InverseTransformVector(damper.TransformVector(new Vector3(0, 0, tapeWide))).magnitude;
             if (roll)
             {
-                roll.gameObject.SetActive(!done);
+                // Put down once the strip is cut.
+                roll.gameObject.SetActive(fastener < 2);
                 roll.localPosition = end;
                 roll.localRotation = turn;
                 roll.localScale = new Vector3(1, 1, wide / WorkshopTools.TapeRollWidth);
@@ -492,7 +540,7 @@ namespace FlyZone.Hangar.Cameras
             }
             if (scissors)
             {
-                // Across the tail, just past the plate; they open, then close as the learner holds.
+                // Across the tail, just past the strip; they open, then close as the learner holds.
                 scissors.gameObject.SetActive(cutting);
                 float size = wide / WorkshopTools.TapeRollWidth;
                 scissors.localScale = Vector3.one * size;
@@ -931,7 +979,7 @@ namespace FlyZone.Hangar.Cameras
         void Aim()
         {
             if (!benchView) return;
-            var box = InsulationJob ? tapeBox : Box(Here, body: true);
+            var box = InsulationJob ? TapeFocus() : Box(Here, body: true);
             var (at, _) = home[Here.mount];
             box.center += at - Here.mount.localPosition; // where the part will be, not where it hovers
             // At a propeller the hub and the motor matter; its blades reach out of the picture.

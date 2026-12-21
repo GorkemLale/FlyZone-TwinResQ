@@ -424,9 +424,10 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(7, checkedParts, "motors, ESCs, the power board, the damper, camera, companion computer and propellers");
         }
 
-        // Issue #199: the learner lays the insulating tape under the power board: pulled off its roll, then cut with scissors.
+        // Issue #199: the learner lays the insulating tape under the power board: pulled off its roll and cut with scissors
+        // beside the drone, then laid on the plate.
         [Test]
-        public void TheTapeIsPulledOffTheRollAndCutBeforeThePowerBoardGoesOn()
+        public void TheTapeIsCutBesideTheDroneThenLaidOnThePlate()
         {
             var bench = BenchFixture.Create(created);
             bench.Install("frame", "readytosky-zd550");
@@ -443,14 +444,15 @@ namespace FlyZone.Tests.EditMode
 
             Transform Tool(string name) => drone.Cast<Transform>().FirstOrDefault(t => t.name == name);
             var order = new List<string>();
-            float lastPulled = 0;
-            bool pulled = false, cut = false, sawRoll = false;
+            float lastPulled = 0, lastAway = 1;
+            bool pulled = false, cut = false, laid = false, sawRoll = false;
+            float Off() => (drone.InverseTransformPoint(tape.parent.TransformPoint(tapeAt)) - drone.InverseTransformPoint(tape.position)).magnitude;
             Work(workshop, w =>
             {
                 var job = w.Job;
                 if (order.LastOrDefault() != job.Step.Slot) order.Add(job.Step.Slot);
                 if (job.Step.Slot != AssemblyGuide.Insulation) return;
-                Assert.AreEqual((Fixing.Tape, 2), (job.Step.Fixing, job.Step.Fasteners));
+                Assert.AreEqual((Fixing.Tape, 3), (job.Step.Fixing, job.Step.Fasteners));
                 Assert.IsFalse(board.mount.GetComponentsInChildren<Renderer>().Any(r => !r.transform.IsChildOf(tape)), "the board waits");
                 if (job.Stage == MountStage.Fasten && job.Fastener == 0)
                 {
@@ -459,6 +461,7 @@ namespace FlyZone.Tests.EditMode
                     Assert.IsTrue(Tool("TapeRoll") && Tool("TapeRoll").gameObject.activeSelf, "the roll lays it");
                     Assert.IsFalse(Tool("Scissors").gameObject.activeSelf, "no scissors yet");
                     Assert.AreEqual(tapeScale.x * Mathf.Max(.002f, w.TapePulled), tape.localScale.x, 1e-4f);
+                    Assert.AreEqual(1, w.TapeAway, "pulled off beside the drone");
                     sawRoll = true;
                     if (job.Progress > 0) Assert.AreEqual(SoundFx.TapePull, WorkshopSound.TickSound(job));
                     pulled |= w.TapePulled > .5f;
@@ -469,18 +472,31 @@ namespace FlyZone.Tests.EditMode
                     Assert.AreEqual(1, w.TapePulled, "all down before the cut");
                     Assert.IsTrue(Tool("Scissors").gameObject.activeSelf, "the scissors cut it");
                     Assert.IsNull(WorkshopSound.TickSound(job), "one snip, not a crackle");
+                    Assert.AreEqual(1, w.TapeAway, "cut beside the drone");
+                    Assert.Greater(Off(), 60, "clear of the plate");
                     StringAssert.Contains("cut", MountingViewModel.HoldButton(Fixing.Tape, 1));
                     cut = true;
                 }
+                if (job.Stage == MountStage.Fasten && job.Fastener == 2)
+                {
+                    Assert.AreEqual(SoundFx.ScissorSnip, WorkshopSound.SeatSound(job), "the snip as the cut ends");
+                    Assert.IsFalse(Tool("TapeRoll").gameObject.activeSelf || Tool("Scissors").gameObject.activeSelf, "roll and scissors put down");
+                    Assert.AreEqual(tapeScale, tape.localScale, "a strip as long as the plate needs");
+                    Assert.LessOrEqual(w.TapeAway, lastAway, "carried towards the plate");
+                    lastAway = w.TapeAway;
+                    StringAssert.Contains("lay", MountingViewModel.HoldButton(Fixing.Tape, 2));
+                    laid |= w.TapeAway < .5f;
+                }
                 if (job.Stage == MountStage.Explain)
                 {
-                    Assert.AreEqual(SoundFx.ScissorSnip, WorkshopSound.SeatSound(job));
+                    Assert.AreEqual(SoundFx.PropPress, WorkshopSound.SeatSound(job));
+                    Assert.Less(Off(), .01f, "on the plate");
                     Assert.IsFalse(Tool("TapeRoll").gameObject.activeSelf || Tool("Scissors").gameObject.activeSelf, "tools put away");
                     Assert.AreEqual(tapeScale, tape.localScale, "the whole strip is down");
                 }
             });
             CollectionAssert.AreEqual(new[] { AssemblyGuide.Insulation, "powerBoard" }, order);
-            Assert.IsTrue(sawRoll && pulled && cut);
+            Assert.IsTrue(sawRoll && pulled && cut && laid);
             Assert.AreEqual(tapeAt, tape.localPosition, "back as the bench shows it");
             Assert.AreEqual(tapeScale, tape.localScale);
             Assert.AreEqual(children, drone.childCount, "the roll and scissors are gone");
@@ -493,6 +509,7 @@ namespace FlyZone.Tests.EditMode
             StringAssert.Contains("scissors", step.Action);
             var pull = MountingViewModel.HoldButton(Fixing.Tape, 0);
             var cut = MountingViewModel.HoldButton(Fixing.Tape, 1);
+            var lay = MountingViewModel.HoldButton(Fixing.Tape, 2);
             Loc.Missing.Clear();
             foreach (var language in new[] { Language.Turkish, Language.Arabic })
             {
@@ -501,6 +518,7 @@ namespace FlyZone.Tests.EditMode
                     Assert.AreNotEqual(text, Loc.T(text), $"{language}: {text}");
                 Assert.AreNotEqual(pull, MountingViewModel.HoldButton(Fixing.Tape, 0), language.ToString());
                 Assert.AreNotEqual(cut, MountingViewModel.HoldButton(Fixing.Tape, 1), language.ToString());
+                Assert.AreNotEqual(lay, MountingViewModel.HoldButton(Fixing.Tape, 2), language.ToString());
             }
             Loc.Set(Language.English);
             Assert.AreEqual("Insulating tape", MountingViewModel.Title(AssemblyGuide.Insulation, 0, 1));

@@ -124,8 +124,8 @@ namespace FlyZone.Hangar.Bench
                 case Insulation:
                     return new MountingStep
                     {
-                        Slot = slot, Fixing = Fixing.Tape, Fasteners = 2,
-                        Action = "Pull the insulating tape over the plate, then cut it with the scissors.",
+                        Slot = slot, Fixing = Fixing.Tape, Fasteners = 3,
+                        Action = "Beside the drone, pull off a strip as long as the board, cut it with the scissors, then lay it on the plate.",
                         How = "The strip goes where the power board will sit, a little wider than the board. Smooth it down, so no air stays under it.",
                         Why = "Carbon fibre conducts electricity. The tape keeps the board's pads and solder off the bare plate.",
                         Mistake = "A strip narrower than the board: one edge of it can still touch the carbon.",

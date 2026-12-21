@@ -97,8 +97,8 @@ namespace FlyZone.Hangar.Cameras
                 Fixing.Plug => SoundFx.ConnectorSnap,
                 Fixing.Strap => SoundFx.StrapTighten,
                 Fixing.Press => SoundFx.PropPress,
-                // The strip is down (one last pull), then it is cut.
-                Fixing.Tape => job.Stage >= MountStage.Explain ? SoundFx.ScissorSnip : SoundFx.TapePull,
+                // The strip is off the roll (one last pull), then cut with a snip, then pressed onto the plate.
+                Fixing.Tape => job.Stage >= MountStage.Explain ? SoundFx.PropPress : job.Fastener >= 2 ? SoundFx.ScissorSnip : SoundFx.TapePull,
                 _ => SoundFx.FastenerSeat,
             };
         }
