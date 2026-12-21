@@ -273,6 +273,7 @@ namespace FlyZone.EditorTools
             float top = mount.InverseTransformPoint(HangarPartModels.WorldBounds(model, envelopeOnly: true).max).y;
             if (part.slot == "lidar") HangarPartModels.LidarBracket(visual, model, part.dimensionsMm, LidarDrop);
             if (part.slot == "companionComputer") HangarPartModels.Hanger(visual, model);
+            if (part.slot == "gimbalCamera") HangarPartModels.GimbalHanger(visual, model, -HangarPartModels.RailHalfLength - mount.localPosition.z);
             return (visual.gameObject, top);
         }
 

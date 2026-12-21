@@ -40,21 +40,28 @@ namespace FlyZone.Tests.EditMode
             return bench;
         }
 
-        public static bool IsAccessory(Transform t)
+        public static bool IsAccessory(Transform t) => IsUnder(t, HangarPartModels.AccessoriesName);
+
+        /// <summary>True for what only holds a part up over the drone (a hanger, a bracket): not the part itself.</summary>
+        public static bool IsRiser(Transform t) => IsUnder(t, HangarPartModels.RiserName);
+
+        static bool IsUnder(Transform t, string name)
         {
             for (; t != null; t = t.parent)
-                if (t.name == HangarPartModels.AccessoriesName) return true;
+                if (t.name == name) return true;
             return false;
         }
 
-        /// <summary>Union of a mount's active renderers in drone millimetres; body only, or accessories only.</summary>
-        public static Bounds? Box(PartMount m, bool accessories = false, string named = null)
+        /// <summary>Union of a mount's active renderers in drone millimetres; body only, or accessories only;
+        /// without what holds it up when <paramref name="risers"/> is false.</summary>
+        public static Bounds? Box(PartMount m, bool accessories = false, string named = null, bool risers = true)
         {
             var drone = m.mount.parent;
             Bounds? box = null;
             foreach (var r in m.mount.GetComponentsInChildren<Renderer>())
             {
                 if (IsAccessory(r.transform) != accessories || (named != null && r.name != named)) continue;
+                if (!risers && IsRiser(r.transform)) continue;
                 var b = new Bounds(drone.InverseTransformPoint(r.bounds.center), r.bounds.size * 1000);
                 if (box is Bounds sofar) { sofar.Encapsulate(b); box = sofar; } else box = b;
             }

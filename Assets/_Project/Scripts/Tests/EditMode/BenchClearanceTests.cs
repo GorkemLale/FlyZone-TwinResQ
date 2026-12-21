@@ -84,7 +84,8 @@ namespace FlyZone.Tests.EditMode
                 var m = Shown("gimbalCamera");
                 float ball = BenchFixture.Box(m, named: "Camera").Value.size.y;
                 float arm = BenchFixture.Box(m, named: "Arm").Value.size.y;
-                var body = BenchFixture.Box(m).Value.size;
+                // The plate and clamps that hang it on the rails are the frame's, not the gimbal's.
+                var body = BenchFixture.Box(m, risers: false).Value.size;
                 float w = (float)gimbal.WidthMm, h = (float)gimbal.HeightMm, l = (float)gimbal.LengthMm;
                 Expect(ball >= .45f * Mathf.Min(w, h), $"{gimbal.Id}: a {ball:0} mm camera on a {w}×{h} mm gimbal");
                 Expect(arm <= 2 * ball, $"{gimbal.Id}: a {arm:0} mm arm holds a {ball:0} mm camera");

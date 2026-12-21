@@ -231,11 +231,12 @@ namespace FlyZone.Tests.EditMode
             { "battery", "flightController", "camera", "receiver", "companionComputer", "gnss", "gimbalCamera", "lidar" };
 
         // Active renderers of one mount, as boxes in drone millimetres.
-        IEnumerable<Bounds> Boxes(PartMount m)
+        IEnumerable<Bounds> Boxes(PartMount m, bool risers = true)
         {
             var drone = m.mount.parent;
             foreach (var r in m.mount.GetComponentsInChildren<Renderer>())
             {
+                if (!risers && BenchFixture.IsRiser(r.transform)) continue;
                 var b = new Bounds(drone.InverseTransformPoint(r.bounds.center), Vector3.Scale(r.bounds.size, new Vector3(1000, 1000, 1000)));
                 yield return b;
             }
@@ -295,7 +296,8 @@ namespace FlyZone.Tests.EditMode
             var own = mount.variants.Single(v => v.partId == "siyi-zr10").visual;
             Assert.IsTrue(own.activeSelf);
             Assert.AreEqual(Vector3.one, own.transform.localScale);
-            var size = Boxes(mount).Aggregate((x, y) => { x.Encapsulate(y); return x; }).size;
+            // Without the plate and clamps that hang it on the rails: they are the frame's, not the gimbal's.
+            var size = Boxes(mount, risers: false).Aggregate((x, y) => { x.Encapsulate(y); return x; }).size;
             Assert.AreEqual(78, size.y, 78 * .12f, "height from the catalog (plus the dampers)");
             Assert.AreEqual(101, size.x, 101 * .12f, "width from the catalog");
         }
