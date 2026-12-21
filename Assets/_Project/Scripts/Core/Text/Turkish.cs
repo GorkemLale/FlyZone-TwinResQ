@@ -312,6 +312,7 @@ namespace FlyZone.Core.Text
             ["It hangs at the front, under the frame, where nothing blocks its view."] = "Önde, şasinin altında asılır; orada görüşünü hiçbir şey kapatmaz.",
             ["Its small motors turn against the drone's movement, so the picture stays level."] = "Küçük motorları dronun hareketinin tersine döner; böylece görüntü düz kalır.",
             ["Choosing one so big that it touches the ground on landing."] = "İnişte yere değecek kadar büyük olanını seçmek.",
+            ["Tighten the four screws into the motor's bell."] = "Dört vidayı motorun çanına sık.",
             ["Tighten the nut."] = "Somunu sık.",
             ["Motors next to each other turn opposite ways, and each propeller must match its motor."] = "Yan yana duran motorlar ters yönlere döner ve her pervane kendi motoruna uymalıdır.",
             ["That way the turning forces cancel out and the drone does not spin around itself."] = "Böylece döndürme etkileri birbirini dengeler ve dron kendi etrafında dönmez.",

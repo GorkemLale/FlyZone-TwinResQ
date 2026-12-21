@@ -117,6 +117,11 @@ namespace FlyZone.Core
         /// <summary>True when the shown frame is drawn as an FPV frame and its parts take their FPV positions.</summary>
         public bool FpvLayout { get; private set; }
 
+        /// <summary>A motor's threaded holes for a propeller screwed to its bell: one child per hole.</summary>
+        public const string BellScrewsName = "BellScrews";
+        /// <summary>A propeller's two ways on: with a nut on the shaft, or with screws (one "Seat" child each) into the bell.</summary>
+        public const string PropNutName = "PropNut", PropScrewsName = "PropScrews";
+
         /// <summary>The arm plane (the drone's centre in flight) above the view's zero, in millimetres.</summary>
         public float CentreMm { get; private set; }
 
@@ -163,7 +168,45 @@ namespace FlyZone.Core
                 {
                     var below = mounts[m.restsOn].mount.localPosition;
                     m.mount.localPosition = new Vector3(m.mount.localPosition.x, below.y + tops[m.restsOn], m.mount.localPosition.z);
+                    FixOn(m, mounts[m.restsOn]);
                 }
+        }
+
+        /// <summary>The model a mount shows: its own variant's or the reference model, or null when the slot is empty.</summary>
+        public static GameObject ShownModel(PartMount m)
+        {
+            foreach (var v in m.variants ?? Array.Empty<PartVariant>())
+                if (v.visual != null && v.visual.activeSelf) return v.visual;
+            return m.visual != null && m.visual.activeSelf ? m.visual : null;
+        }
+
+        static Transform Named(GameObject model, string name) =>
+            model == null ? null : model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
+
+        /// <summary>
+        /// A propeller on a motor whose bell takes screws (#189) is screwed into those holes; on any other motor a nut on
+        /// the shaft holds it. The propeller's screws move onto the bell's holes, whatever the motor.
+        /// </summary>
+        static void FixOn(PartMount prop, PartMount motor)
+        {
+            var model = ShownModel(prop);
+            var nut = Named(model, PropNutName);
+            var screws = Named(model, PropScrewsName);
+            var bell = Named(ShownModel(motor), BellScrewsName);
+            bool screwed = screws != null && bell != null && bell.childCount > 0;
+            if (nut != null) nut.gameObject.SetActive(!screwed);
+            if (screws != null) screws.gameObject.SetActive(screwed);
+            if (!screwed) return;
+            int seat = 0;
+            foreach (Transform s in screws)
+            {
+                if (seat >= bell.childCount) { s.gameObject.SetActive(false); continue; }
+                // In each mount's own axes: the propeller sits on the bell's axis, however the mounts stand right now.
+                var hole = motor.mount.InverseTransformPoint(bell.GetChild(seat++).position);
+                var at = screws.InverseTransformPoint(prop.mount.TransformPoint(new Vector3(hole.x, 0, hole.z)));
+                s.localPosition = new Vector3(at.x, s.localPosition.y, at.z);
+                s.gameObject.SetActive(true);
+            }
         }
 
         // Where a frame holds a part: arms as long as its wheelbase says, heights and plates as the frame has them. A frame

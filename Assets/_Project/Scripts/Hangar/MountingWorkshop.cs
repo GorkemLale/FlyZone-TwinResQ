@@ -252,7 +252,7 @@ namespace FlyZone.Hangar.Cameras
                 waiting.RemoveAt(0);
                 // Their models are hidden, not gone: these are the mounts that were seen when the work began.
                 places = bench.Mounts.Where(m => m.slot == slot && home.ContainsKey(m.mount)).ToArray();
-                var step = AssemblyGuide.Step(slot, OnBolts(slot));
+                var step = AssemblyGuide.Step(slot, OnBolts(slot), slot == "propeller" && places.Any(m => Holes(m.mount).Count() > 1));
                 if (places.Length == 0 || step == null) continue;
                 var mounts = places;
                 Job = new MountingJob(step, mounts.Length, i => TurnsClockwise(mounts[i]), () => UnityEngine.Random.Range(1, 4));

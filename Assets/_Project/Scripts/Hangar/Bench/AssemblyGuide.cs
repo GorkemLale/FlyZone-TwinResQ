@@ -44,10 +44,20 @@ namespace FlyZone.Hangar.Bench
 
         /// <summary>What to do for a slot, or null for the frame, which everything else goes onto.</summary>
         /// <param name="stack">The part is a board on the stack's bolts (a 4-in-1 ESC, a small flight controller).</param>
-        public static MountingStep Step(string slot, bool stack)
+        /// <param name="bellScrews">A propeller goes on a motor whose bell takes screws (MN), not a nut.</param>
+        public static MountingStep Step(string slot, bool stack, bool bellScrews = false)
         {
             switch (slot)
             {
+                case "propeller" when bellScrews:
+                    return new MountingStep
+                    {
+                        Slot = slot, Fixing = Fixing.Screws, Fasteners = 4, Handed = true,
+                        Action = "Tighten the four screws into the motor's bell.",
+                        How = "Motors next to each other turn opposite ways, and each propeller must match its motor.",
+                        Why = "That way the turning forces cancel out and the drone does not spin around itself.",
+                        Mistake = "Testing motors with the propellers on. They go on after the motors were tested.",
+                    };
                 case "motor":
                     return new MountingStep
                     {

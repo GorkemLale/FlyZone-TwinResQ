@@ -384,6 +384,62 @@ namespace FlyZone.Tests.EditMode
             CollectionAssert.AreEquivalent(new[] { "esc", "flightController", "propeller" }, nuts, "each nut runs down a thread that shows");
         }
 
+        // Issue #189: an MN motor's propeller is screwed into the bell's holes; on any other motor a nut holds it.
+        [Test]
+        public void OnAnMnMotorThePropellerIsScrewedIntoTheBell(
+            [Values("tmotor-mn3508-kv380", "tmotor-mn4014-kv400")] string motor)
+        {
+            var bench = BenchFixture.Create(created);
+            Assert.IsTrue(bench.Install("frame", "tarot-iron-man-650-tl65b01"));
+            Assert.IsTrue(bench.Install("motor", motor));
+            Assert.IsTrue(bench.Install("propeller", "tmotor-p14x4-8-cf"));
+            var drone = bench.Mounts[0].mount.parent;
+            Vector2 Flat(Transform t) { var p = drone.InverseTransformPoint(t.position); return new Vector2(p.x, p.z); }
+            var props = bench.Mounts.Where(m => m.slot == "propeller" && m.Shows).ToArray();
+            Assert.AreEqual(4, props.Length);
+            foreach (var prop in props)
+            {
+                var model = DroneBuildView.ShownModel(prop).transform;
+                var bell = DroneBuildView.ShownModel(bench.Mounts[prop.restsOn]).GetComponentsInChildren<Transform>(true)
+                    .Single(t => t.name == DroneBuildView.BellScrewsName);
+                var screws = model.GetComponentsInChildren<Transform>(true).Single(t => t.name == DroneBuildView.PropScrewsName);
+                Assert.IsTrue(screws.gameObject.activeInHierarchy, "the screws show");
+                Assert.IsFalse(model.GetComponentsInChildren<Transform>(true).Single(t => t.name == DroneBuildView.PropNutName).gameObject.activeSelf, "no nut");
+                var holes = bell.Cast<Transform>().Select(Flat).ToArray();
+                Assert.AreEqual(4, holes.Length);
+                foreach (Transform seat in screws)
+                    Assert.Less(holes.Min(h => Vector2.Distance(h, Flat(seat))), .05f, "each screw over a hole of the bell");
+            }
+
+            var workshop = Workshop(bench);
+            workshop.Begin(new[] { "propeller" });
+            int checkedPlaces = 0;
+            Work(workshop, w =>
+            {
+                if (w.Job.Stage != MountStage.Fasten || w.Job.Fastener != 0 || w.Points.Count == 0) return;
+                Assert.AreEqual(Fixing.Screws, w.Job.Step.Fixing);
+                Assert.AreEqual("Tighten the four screws into the motor's bell.", w.Job.Step.Action);
+                Assert.AreEqual(4, w.Points.Count);
+                for (int i = 0; i < 4; i++)
+                {
+                    var (at, axis) = w.Points[i];
+                    Assert.Greater(Vector3.Dot(axis, Vector3.up), .99f, "driven from above");
+                    Assert.LessOrEqual(Vector3.Dot(w.FastenerModels[i].localPosition - at, axis) - w.Lengths[i], .05f, "it starts in its hole");
+                }
+                checkedPlaces++;
+            });
+            Assert.Greater(checkedPlaces, 0);
+
+            Assert.IsTrue(bench.Install("motor", "tmotor-air2216-ii-kv920"));
+            foreach (var prop in bench.Mounts.Where(m => m.slot == "propeller" && m.Shows))
+            {
+                var model = DroneBuildView.ShownModel(prop).transform;
+                Assert.IsTrue(model.GetComponentsInChildren<Transform>(true).Single(t => t.name == DroneBuildView.PropNutName).gameObject.activeSelf, "a nut on the AIR's shaft");
+                Assert.IsFalse(model.GetComponentsInChildren<Transform>(true).Single(t => t.name == DroneBuildView.PropScrewsName).gameObject.activeSelf);
+            }
+            Assert.AreEqual(Fixing.Nuts, AssemblyGuide.Step("propeller", false).Fixing);
+        }
+
         // How far a bolt or shaft that shows on the axis stands out of the seat (drone mm).
         static float Thread(AssemblyBench bench, Transform drone, Vector3 at, Vector3 axis)
         {

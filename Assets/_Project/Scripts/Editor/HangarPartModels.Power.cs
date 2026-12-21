@@ -311,10 +311,11 @@ namespace FlyZone.EditorTools
             var acc = k.Group(AccessoriesName);
             if (look.PropScrewRadius > 0)
             {
-                float screwDia = Mathf.Round(dia * .06f * 10) / 10;
+                // The bell's threaded holes: a propeller is screwed into them (#189), so they wait empty for its screws.
                 float corner = look.PropScrewRadius / Mathf.Sqrt(2f);
+                var bell = k.Group(DroneBuildView.BellScrewsName, parent: acc);
                 foreach (var p in Corners(corner, corner))
-                    k.Solid("Screw", $"Screw {screwDia}", () => Screw(screwDia), look.Screw, Mm(p.x, h - .6f, p.y), parent: acc);
+                    k.Solid("Thread", "Bell thread M3", () => PartMeshes.Plate(PartMeshes.Circle(3, 14), .08f), M.AnodBlack, Mm(p.x, h, p.y), parent: bell);
             }
             // Game-name series and stator/KV text around the bell, on both sides (no real trademarks).
             float band = shoulder - seat - 3, arc = 105;
