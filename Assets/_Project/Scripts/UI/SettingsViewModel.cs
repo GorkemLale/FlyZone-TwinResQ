@@ -75,7 +75,7 @@ namespace FlyZone.UI.Missions
             if (!string.IsNullOrEmpty(deviceName))
                 return Loc.F("Connected: {0}", deviceName);
 
-            return Loc.T("No controller connected — plug in a gamepad or USB transmitter.");
+            return Loc.T("No controller found. A transmitter: switch it on first, then plug in the USB cable and choose \"USB Joystick (HID)\".");
         }
 
         public static string ThrottlePercent(float value) =>

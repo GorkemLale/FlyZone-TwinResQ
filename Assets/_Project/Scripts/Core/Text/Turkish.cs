@@ -422,7 +422,7 @@ namespace FlyZone.Core.Text
             ["Move a stick… (Esc to cancel)"] = "Bir çubuğu hareket ettir… (İptal: Esc)",
             ["Press a switch or button… (Esc to cancel)"] = "Bir anahtara ya da tuşa bas… (İptal: Esc)",
             ["Connected: {0}"] = "Bağlı: {0}",
-            ["No controller connected — plug in a gamepad or USB transmitter."] = "Kumanda bağlı değil — bir oyun kolu ya da USB kumanda tak.",
+            ["No controller found. A transmitter: switch it on first, then plug in the USB cable and choose \"USB Joystick (HID)\"."] = "Kumanda bulunamadı. Verici kumandada: önce kumandayı aç, sonra USB kablosunu tak ve \"USB Joystick (HID)\" seç.",
             ["Waiting…"] = "Bekleniyor…",
         };
     }

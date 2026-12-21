@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FlyZone.Core
@@ -91,7 +92,7 @@ namespace FlyZone.Core
                 : control switch
                 {
                     ControllerControl.Throttle => "<Joystick>/z",
-                    ControllerControl.Yaw => "<Joystick>/rz",
+                    ControllerControl.Yaw => "<Joystick>/rx", // EdgeTX/OpenTX send CH4 (rudder in AETR) as the fourth axis, Rx
                     ControllerControl.Pitch => "<Joystick>/stick/y",
                     ControllerControl.Roll => "<Joystick>/stick/x",
                     ControllerControl.Arm => "<Joystick>/trigger",
@@ -99,6 +100,27 @@ namespace FlyZone.Core
                     ControllerControl.Reset => "<Joystick>/button3",
                     _ => "",
                 };
+
+        /// <summary>
+        /// The same joystick control under the name Linux gives it, or null where both names agree. Unity names a joystick's
+        /// controls after the platform's driver: on Windows and macOS (HID) the fourth axis is "rx" and the second button
+        /// "button2"; on Linux (SDL) they are "RotateX" and "Thumb". The throttle ("z"), the stick and the trigger match on both.
+        /// </summary>
+        public static string LinuxPath(ControllerControl control, ControllerScheme scheme) =>
+            scheme != ControllerScheme.Joystick ? null : control switch
+            {
+                ControllerControl.Yaw => "<Joystick>/rotateX",
+                ControllerControl.CameraToggle => "<Joystick>/thumb",
+                ControllerControl.Reset => "<Joystick>/thumb2",
+                _ => null,
+            };
+
+        /// <summary>Every built-in binding of a control in a scheme: <see cref="DefaultPath"/> first, then its Linux name.</summary>
+        public static IEnumerable<string> DefaultPaths(ControllerControl control, ControllerScheme scheme)
+        {
+            yield return DefaultPath(control, scheme);
+            if (LinuxPath(control, scheme) is string linux) yield return linux;
+        }
 
         /// <summary>The saved override path, or null when the built-in binding is in use.</summary>
         public static string BindingOverride(ControllerControl control, ControllerScheme scheme)

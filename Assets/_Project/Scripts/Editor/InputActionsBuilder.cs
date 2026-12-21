@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using FlyZone.Core;
 using FlyZone.Drone.Input;
 using UnityEditor;
 using UnityEngine;
@@ -31,11 +32,12 @@ namespace FlyZone.EditorTools
         public const string GamepadResetPath = "<Gamepad>/select";
 
         // Generic USB HID joystick axes assuming default AETR channel order (Ch1=Roll, Ch2=Pitch,
-        // Ch3=Throttle, Ch4=Yaw).
+        // Ch3=Throttle, Ch4=Yaw). EdgeTX/OpenTX in joystick mode send CH1-CH8 as X, Y, Z, Rx, Ry, Rz and two sliders.
+        // Each joystick binding is doubled with its Linux name (ControllerSettings.LinuxPath): SDL names Rx "RotateX".
         // TODO(human): verify axis and button paths against the team's actual RC transmitter model
         // (and record the model name in the PR).
         public const string JoystickThrottlePath = "<Joystick>/z";
-        public const string JoystickYawPath = "<Joystick>/rz";
+        public const string JoystickYawPath = "<Joystick>/rx";
         public const string JoystickPitchPath = "<Joystick>/stick/y";
         public const string JoystickRollPath = "<Joystick>/stick/x";
         public const string JoystickArmPath = "<Joystick>/trigger";
@@ -162,7 +164,17 @@ namespace FlyZone.EditorTools
             action.expectedControlType = "Axis";
             action.wantsInitialStateCheck = true;
             action.AddBinding(path: gamepadPath, groups: GamepadSchemeName);
+            AddJoystickBindings(action, joystickPath);
+        }
+
+        // The joystick path, and the same control under its Linux name where that differs.
+        private static void AddJoystickBindings(InputAction action, string joystickPath)
+        {
             action.AddBinding(path: joystickPath, groups: JoystickSchemeName);
+            foreach (ControllerControl control in ControllerSettings.All)
+                if (ControllerSettings.ActionName(control) == action.name &&
+                    ControllerSettings.LinuxPath(control, ControllerScheme.Joystick) is string linux)
+                    action.AddBinding(path: linux, groups: JoystickSchemeName);
         }
 
         private static void AddButtonAction(
@@ -175,7 +187,7 @@ namespace FlyZone.EditorTools
             InputAction action = map.AddAction(name, type: InputActionType.Button);
             action.expectedControlType = "Button";
             action.AddBinding(path: gamepadPath, groups: GamepadSchemeName);
-            action.AddBinding(path: joystickPath, groups: JoystickSchemeName);
+            AddJoystickBindings(action, joystickPath);
             action.AddBinding(path: keyboardPath, groups: KeyboardSchemeName);
         }
 

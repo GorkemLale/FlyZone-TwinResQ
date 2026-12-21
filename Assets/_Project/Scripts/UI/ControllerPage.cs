@@ -65,11 +65,8 @@ namespace FlyZone.UI.Missions
                 if (isAxis) action.wantsInitialStateCheck = true;
 
                 foreach (ControllerScheme scheme in ControllerSettings.Schemes)
-                {
-                    action.AddBinding(
-                        path: ControllerSettings.DefaultPath(control, scheme),
-                        groups: ControllerSettings.SchemeName(scheme));
-                }
+                    foreach (string path in ControllerSettings.DefaultPaths(control, scheme))
+                        action.AddBinding(path: path, groups: ControllerSettings.SchemeName(scheme));
 
                 actions[control] = action;
             }

@@ -91,15 +91,15 @@ namespace FlyZone.Tests.EditMode
                 var store = new MemorySettingsStore();
                 GameSettings.UseStore(store);
 
-                // EdgeTX default joystick rudder lands on rX instead of rZ.
-                ControllerSettings.SetBinding(ControllerControl.Yaw, ControllerScheme.Joystick, "<Joystick>/rx");
+                // A radio whose rudder is on another channel than the default (Rx, CH4 in AETR), here Rz.
+                ControllerSettings.SetBinding(ControllerControl.Yaw, ControllerScheme.Joystick, "<Joystick>/rz");
                 ControllerSettings.SetBinding(ControllerControl.Arm, ControllerScheme.Joystick, "<Joystick>/button4");
                 ControllerSettings.SetBinding(ControllerControl.Yaw, ControllerScheme.Gamepad, "<Gamepad>/rightStick/x");
                 Assert.AreEqual(3, changes);
                 Assert.IsTrue(ControllerSettings.HasOverrides);
 
                 // Setting the same path again is quiet.
-                ControllerSettings.SetBinding(ControllerControl.Yaw, ControllerScheme.Joystick, "<Joystick>/rx");
+                ControllerSettings.SetBinding(ControllerControl.Yaw, ControllerScheme.Joystick, "<Joystick>/rz");
                 Assert.AreEqual(3, changes);
 
                 // Swapping to an empty store restores defaults; swapping back reloads saved overrides.
@@ -109,8 +109,8 @@ namespace FlyZone.Tests.EditMode
                 Assert.IsFalse(ControllerSettings.HasOverrides);
 
                 GameSettings.UseStore(store);
-                Assert.AreEqual("<Joystick>/rx", ControllerSettings.BindingOverride(ControllerControl.Yaw, ControllerScheme.Joystick));
-                Assert.AreEqual("<Joystick>/rx", ControllerSettings.EffectivePath(ControllerControl.Yaw, ControllerScheme.Joystick));
+                Assert.AreEqual("<Joystick>/rz", ControllerSettings.BindingOverride(ControllerControl.Yaw, ControllerScheme.Joystick));
+                Assert.AreEqual("<Joystick>/rz", ControllerSettings.EffectivePath(ControllerControl.Yaw, ControllerScheme.Joystick));
                 Assert.AreEqual("<Joystick>/button4", ControllerSettings.EffectivePath(ControllerControl.Arm, ControllerScheme.Joystick));
                 Assert.AreEqual("<Gamepad>/rightStick/x", ControllerSettings.EffectivePath(ControllerControl.Yaw, ControllerScheme.Gamepad));
 
@@ -183,7 +183,7 @@ namespace FlyZone.Tests.EditMode
         public void ResetToDefaultsRestoresBindingsAndClearsInversions()
         {
             ControllerSettings.SetBinding(ControllerControl.Throttle, ControllerScheme.Joystick, "<Joystick>/ry");
-            ControllerSettings.SetBinding(ControllerControl.Yaw, ControllerScheme.Joystick, "<Joystick>/rx");
+            ControllerSettings.SetBinding(ControllerControl.Yaw, ControllerScheme.Joystick, "<Joystick>/rz");
             ControllerSettings.SetBinding(ControllerControl.Reset, ControllerScheme.Gamepad, "<Gamepad>/buttonEast");
             ControllerSettings.SetInverted(ControllerControl.Throttle, true);
             ControllerSettings.SetInverted(ControllerControl.Pitch, true);
@@ -246,13 +246,15 @@ namespace FlyZone.Tests.EditMode
             created.Add(asset);
             InputActionMap flight = asset.FindActionMap(FlightInput.ActionMapName, throwIfNotFound: true);
 
-            ControllerSettings.SetBinding(ControllerControl.Yaw, ControllerScheme.Joystick, "<Joystick>/rx");
+            ControllerSettings.SetBinding(ControllerControl.Yaw, ControllerScheme.Joystick, "<Joystick>/rz");
             ControllerSettings.SetBinding(ControllerControl.Arm, ControllerScheme.Joystick, "<Joystick>/button5");
             ControllerSettings.SetBinding(ControllerControl.Pitch, ControllerScheme.Gamepad, "<Gamepad>/leftStick/y");
 
             FlightInput.ApplyControllerOverrides(flight);
 
-            AssertEffectiveBinding(flight, FlightInput.YawActionName, InputActionsBuilder.JoystickSchemeName, "<Joystick>/rx");
+            AssertEffectiveBinding(flight, FlightInput.YawActionName, InputActionsBuilder.JoystickSchemeName, "<Joystick>/rz");
+            Assert.IsTrue(flight.FindAction(FlightInput.YawActionName).bindings.Where(b => b.groups == InputActionsBuilder.JoystickSchemeName)
+                .All(b => b.effectivePath == "<Joystick>/rz"), "the binding by the Linux name follows the override too");
             AssertEffectiveBinding(flight, FlightInput.YawActionName, InputActionsBuilder.GamepadSchemeName, InputActionsBuilder.GamepadYawPath);
             AssertEffectiveBinding(flight, FlightInput.ArmActionName, InputActionsBuilder.JoystickSchemeName, "<Joystick>/button5");
             AssertEffectiveBinding(flight, FlightInput.ArmActionName, InputActionsBuilder.GamepadSchemeName, InputActionsBuilder.GamepadArmPath);
@@ -347,7 +349,7 @@ namespace FlyZone.Tests.EditMode
             Assert.IsTrue(menu.IsOpen, "Esc cancels rebinding before closing the settings menu");
 
             // Walk down to the Reset to default button (rows 2..7 = 6 steps) and press Enter.
-            ControllerSettings.SetBinding(ControllerControl.Yaw, ControllerScheme.Joystick, "<Joystick>/rx");
+            ControllerSettings.SetBinding(ControllerControl.Yaw, ControllerScheme.Joystick, "<Joystick>/rz");
             for (int i = 0; i < 6; i++) menu.MoveRow(1);
             Assert.IsTrue(tree.Q<Button>("ctrl-defaults").ClassListContains("is-current"));
             menu.ChangeRow(0);
@@ -370,7 +372,8 @@ namespace FlyZone.Tests.EditMode
         static void AssertEffectiveBinding(InputActionMap map, string actionName, string group, string expectedPath)
         {
             InputAction action = map.FindAction(actionName, throwIfNotFound: true);
-            InputBinding binding = action.bindings.Single(b => b.groups == group);
+            // The first binding of a group is the built-in path; a joystick may also have its Linux name after it.
+            InputBinding binding = action.bindings.First(b => b.groups == group);
             Assert.AreEqual(expectedPath, binding.effectivePath, $"{actionName} [{group}]");
         }
     }
