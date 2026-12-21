@@ -43,7 +43,7 @@ namespace FlyZone.Tests.EditMode
         public static bool IsAccessory(Transform t) => IsUnder(t, HangarPartModels.AccessoriesName);
 
         /// <summary>True for what only holds a part up over the drone (a hanger, a bracket): not the part itself.</summary>
-        public static bool IsRiser(Transform t) => IsUnder(t, HangarPartModels.RiserName);
+        public static bool IsRiser(Transform t) => IsUnder(t, HangarPartModels.RiserName) || IsUnder(t, DroneBuildView.DamperName);
 
         static bool IsUnder(Transform t, string name)
         {
@@ -53,7 +53,7 @@ namespace FlyZone.Tests.EditMode
         }
 
         /// <summary>Union of a mount's active renderers in drone millimetres; body only, or accessories only;
-        /// without what holds it up when <paramref name="risers"/> is false.</summary>
+        /// without what holds it up (a hanger, a vibration damper) when <paramref name="risers"/> is false.</summary>
         public static Bounds? Box(PartMount m, bool accessories = false, string named = null, bool risers = true)
         {
             var drone = m.mount.parent;

@@ -181,7 +181,7 @@ namespace FlyZone.Tests.EditMode
                 Assert.IsTrue(faces.Add(body.sharedMaterial), $"{part.Id} has its own printed face");
                 Assert.IsNotNull(body.sharedMaterial.GetTexture("_BaseMap"), part.Id);
                 if (!part.LengthMm.HasValue) continue;
-                var size = BenchFixture.Box(mount).Value.size;
+                var size = BenchFixture.Box(mount, risers: false).Value.size; // its vibration damper is not part of it
                 Assert.AreEqual((float)part.LengthMm, size.z, 1, part.Id + " length");
                 Assert.AreEqual((float)part.WidthMm, size.x, 1, part.Id + " width");
                 Assert.AreEqual((float)part.HeightMm, size.y, .3f, part.Id + " height");

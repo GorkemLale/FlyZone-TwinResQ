@@ -127,7 +127,10 @@ namespace FlyZone.EditorTools
         static void Plates(Kit k, string frame, FrameSpec s, Vector2[] outline, Material material, params Vector2[][] holes)
         {
             k.Solid("BottomPlate", frame + " plate", () => PartMeshes.Plate(outline, s.Plate, .2f, holes), material, Vector3.up * s.GearHeight);
-            k.Solid("TopPlate", frame + " plate", () => PartMeshes.Plate(outline, s.Plate, .2f, holes), material, Vector3.up * (s.TopY - s.Plate));
+            // The top plate also has the four holes a flight controller's vibration damper is screwed to (#194).
+            float controller = ControllerZ * s.Deck;
+            var damper = DamperScrews.Select(p => PartMeshes.Circle(3.4f, 14, new Vector2(p.x, p.y + controller))).ToArray();
+            k.Solid("TopPlate", frame + " top plate", () => PartMeshes.Plate(outline, s.Plate, .2f, holes.Concat(damper).ToArray()), material, Vector3.up * (s.TopY - s.Plate));
         }
 
         static Vector2[] Slot(float x, float z, float width, float length, float turn = 0) =>

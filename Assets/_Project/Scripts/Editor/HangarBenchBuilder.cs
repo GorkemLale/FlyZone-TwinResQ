@@ -54,7 +54,7 @@ namespace FlyZone.EditorTools
             }
             yield return ("battery", MountLevel.Hang, Vector3.up * Zd550.hang, Quaternion.identity, Anchor.Hang);
             // The arrow on the flight controller points forward (-Z).
-            yield return ("flightController", MountLevel.Top, new Vector3(0, Zd550.top, -10), Quaternion.Euler(0, 180, 0), Anchor.Sit);
+            yield return ("flightController", MountLevel.Top, new Vector3(0, Zd550.top, HangarPartModels.ControllerZ), Quaternion.Euler(0, 180, 0), Anchor.Sit);
             // Between the plates, lens out at the front.
             yield return ("camera", MountLevel.Inner, new Vector3(0, Zd550.inner, -62), Quaternion.identity, Anchor.Sit);
             yield return ("receiver", MountLevel.Top, new Vector3(56, Zd550.top, -42), Quaternion.Euler(0, -90, 0), Anchor.Sit);

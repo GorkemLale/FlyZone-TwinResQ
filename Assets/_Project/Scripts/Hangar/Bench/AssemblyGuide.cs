@@ -39,6 +39,18 @@ namespace FlyZone.Hangar.Bench
 
         public static IEnumerable<string> InOrder(IEnumerable<string> slots) => slots.OrderBy(s => Array.IndexOf(Order, s));
 
+        /// <summary>
+        /// Not a slot of the catalog: the vibration damper a cased flight controller sits on (#194). It comes with the
+        /// controller, goes on just before it and is not chosen on its own.
+        /// </summary>
+        public const string Damper = "damper";
+
+        /// <summary>
+        /// The damper's mass in grams. TODO(human): no maker's figure for the generic plate the bench shows; null leaves it
+        /// out of the drone's weight, as any other unknown value.
+        /// </summary>
+        public static readonly double? DamperMassG = null;
+
         /// <summary>The next part a drone still needs, in building order; null when it has them all.</summary>
         public static string Next(Func<string, bool> has) => Order.FirstOrDefault(s => Needed.Contains(s) && !has(s));
 
@@ -85,11 +97,20 @@ namespace FlyZone.Hangar.Bench
                         Why = "If a motor turns the wrong way, swap any two of its three wires.",
                         Mistake = "Mixing up plus and minus. Red is plus, black is minus.",
                     };
+                case Damper:
+                    return new MountingStep
+                    {
+                        Slot = slot, Fixing = Fixing.Screws, Fasteners = 4,
+                        Action = "Screw the vibration damper to the frame: four screws, crosswise.",
+                        How = "Its rubber balls hold the upper plate. The flight controller will stick to the foam tape on it.",
+                        Why = "The motors shake the frame. Through the rubber, little of it reaches the flight controller's sensors.",
+                        Mistake = "Tight cables between the frame and the flight controller: the shaking goes round the rubber through them.",
+                    };
                 case "flightController":
                     return new MountingStep
                     {
                         Slot = slot, Fixing = stack ? Fixing.Nuts : Fixing.Press, Fasteners = stack ? 4 : 1, Arrow = true,
-                        Action = stack ? "Fix the board on its four bolts." : "Press it onto its foam pads.",
+                        Action = stack ? "Fix the board on its four bolts." : "Peel the liner off the double-sided tape and press it onto the damper.",
                         How = "Its arrow points to the front, and it sits close to the middle of the drone.",
                         Why = "It feels how the drone tilts. Turned the wrong way round, it would push the wrong motors.",
                         Mistake = "Fixing it without foam or rubber: then it feels every vibration of the motors.",

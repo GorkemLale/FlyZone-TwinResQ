@@ -208,6 +208,11 @@ namespace FlyZone.EditorTools
             Box(root, "Crate", new Vector3(-.15f, .28f, -.12f), new Vector3(.42f, .19f, .36f), blue);
 
             Mat(root, top);
+            // Spare vibration dampers for cased flight controllers (#194): they come with the controller, not from the shelves.
+            var dampers = Group(root, "DamperBox", new Vector3(-.6f, top, .42f));
+            dampers.localRotation = Quaternion.Euler(0, -8, 0);
+            dampers.localScale = Vector3.one * .001f;
+            HangarPartModels.DamperBox(dampers);
             Lamp(bench, root, top);
             Soldering(root, top);
             Tools(root, top);

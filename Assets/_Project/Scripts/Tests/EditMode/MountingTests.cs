@@ -330,7 +330,8 @@ namespace FlyZone.Tests.EditMode
                 foreach (var m in bench.Mounts.Where(m => m.slot == slot && m.Shows))
                     Assert.Greater(m.mount.GetComponentsInChildren<Renderer>().Min(r => r.bounds.min.y), table - .004f, slot + " goes through the table");
             });
-            CollectionAssert.AreEqual(AssemblyGuide.Order.Where(s => s != "frame"), order);
+            // The Pixhawk 6C brings its vibration damper, which goes on just before it (#194).
+            CollectionAssert.AreEqual(AssemblyGuide.Order.Where(s => s != "frame").SelectMany(s => s == "flightController" ? new[] { AssemblyGuide.Damper, s } : new[] { s }), order);
             Assert.AreEqual(droneAt, drone.localPosition);
             CollectionAssert.AreEqual(before, Poses());
             Assert.AreEqual(children, drone.childCount, "no tools or screws stay behind");
@@ -408,7 +409,9 @@ namespace FlyZone.Tests.EditMode
             {
                 if (w.Job.Stage != MountStage.Explain || w.Job.Step.Fixing == Fixing.Press || w.Job.Step.Fixing == Fixing.Strap) return;
                 checkedParts++;
-                var mount = bench.Mounts.Last(m => m.slot == w.Job.Step.Slot && m.Shows);
+                // The vibration damper is part of the flight controller's model (#194).
+                string slot = w.Job.Step.Slot == AssemblyGuide.Damper ? "flightController" : w.Job.Step.Slot;
+                var mount = bench.Mounts.Last(m => m.slot == slot && m.Shows);
                 var box = new Bounds(drone.InverseTransformPoint(mount.mount.GetComponentInChildren<Renderer>().bounds.center), Vector3.zero);
                 foreach (var r in mount.mount.GetComponentsInChildren<Renderer>())
                     box.Encapsulate(new Bounds(drone.InverseTransformPoint(r.bounds.center), r.bounds.size * 1000));
@@ -416,7 +419,7 @@ namespace FlyZone.Tests.EditMode
                 foreach (var (at, _) in w.Points) Assert.IsTrue(box.Contains(at), $"{w.Job.Step.Slot}: {at} is off {box}");
                 Assert.AreEqual(w.Job.Step.Fasteners, w.Points.Count, w.Job.Step.Slot);
             });
-            Assert.AreEqual(5, checkedParts, "motors, ESCs, camera, companion computer and propellers");
+            Assert.AreEqual(6, checkedParts, "motors, ESCs, the damper, camera, companion computer and propellers");
         }
 
         // Issue #152: where the model has no hole, a screw would go into solid carbon.

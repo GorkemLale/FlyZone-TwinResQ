@@ -225,6 +225,9 @@ namespace FlyZone.Hangar.Cameras
             waiting.Clear();
             waiting.AddRange(AssemblyGuide.InOrder(slots.Where(s => s != "frame" && bench.Build.Part(s) != null && bench.PartMounts(s).Length > 0)));
             if (waiting.Count == 0) return;
+            // A cased flight controller brings its vibration damper, which goes on first (#194).
+            int controller = waiting.IndexOf("flightController");
+            if (controller >= 0 && Mounts("flightController").Any(m => DroneBuildView.Damper(m) != null)) waiting.Insert(controller, AssemblyGuide.Damper);
 
             drone = bench.Mounts[0].mount.parent;
             droneHome = drone.localPosition;
@@ -243,7 +246,19 @@ namespace FlyZone.Hangar.Cameras
             NextJob();
         }
 
-        IEnumerable<PartMount> Mounts(string slot) => bench.Mounts.Where(m => m.slot == slot && m.Shows);
+        IEnumerable<PartMount> Mounts(string slot) => bench.Mounts.Where(m => m.slot == OnMount(slot) && m.Shows);
+
+        // The damper is part of the flight controller's model, on its mount.
+        static string OnMount(string slot) => slot == AssemblyGuide.Damper ? "flightController" : slot;
+
+        bool DamperJob => Job != null && Job.Step.Slot == AssemblyGuide.Damper;
+
+        static bool InDamper(Component c)
+        {
+            for (var t = c.transform; t; t = t.parent)
+                if (t.name == DroneBuildView.DamperName) return true;
+            return false;
+        }
 
         void NextJob()
         {
@@ -255,7 +270,7 @@ namespace FlyZone.Hangar.Cameras
                 string slot = waiting[0];
                 waiting.RemoveAt(0);
                 // Their models are hidden, not gone: these are the mounts that were seen when the work began.
-                places = bench.Mounts.Where(m => m.slot == slot && home.ContainsKey(m.mount)).ToArray();
+                places = bench.Mounts.Where(m => m.slot == OnMount(slot) && home.ContainsKey(m.mount)).ToArray();
                 var step = AssemblyGuide.Step(slot, OnBolts(slot), slot == "propeller" && places.Any(m => Holes(m.mount).Count() > 1));
                 if (places.Length == 0 || step == null) continue;
                 var mounts = places;
@@ -272,7 +287,7 @@ namespace FlyZone.Hangar.Cameras
         }
 
         // Small boards stand on the stack's bolts: a 4-in-1 ESC and a flight controller that has the holes for them.
-        bool OnBolts(string slot) => slot == "esc" ? places.Any(m => m.stack) : slot == "flightController" && places.Any(m => Holes(m.mount).Any());
+        bool OnBolts(string slot) => slot == "esc" ? places.Any(m => m.stack) : slot == "flightController" && places.Any(m => Holes(m.mount).Any(h => !InDamper(h)));
 
         // Seen from above, the front-left and rear-right motors turn clockwise (front is -Z, so left is +X).
         internal static bool TurnsClockwise(PartMount m) => m.basePosition.x * m.basePosition.z < 0;
@@ -354,12 +369,59 @@ namespace FlyZone.Hangar.Cameras
                 Place(tools ? tools.frontArrow : null, new Vector3(box.center.x, box.min.y + 1, box.center.z - Mathf.Max(box.extents.x, box.extents.z) - 24), Quaternion.identity);
             }
             OpenLid(UnderLid(Here));
+            StartDamper();
             HideDrawnFasteners();
             offset = startOffset;
             yaw = Job.QuarterTurns * 90;
             foreach (var strap in Here.mount.GetComponentsInChildren<Transform>().Where(t => t.name == "Strap"))
                 strapSize[strap] = strap.localScale;
             Pose();
+        }
+
+        // ---- the vibration damper (#194) ----
+
+        Transform damper, liner;
+        (Vector3 at, Quaternion turn) damperLocal, damperWorld;
+        readonly List<GameObject> besideDamper = new List<GameObject>();
+
+        // The damper goes on alone, the controller hidden; then it stays on the frame while the controller comes down onto its tape.
+        void StartDamper()
+        {
+            damper = DroneBuildView.Damper(Here);
+            if (!damper) return;
+            liner = damper.Find(DroneBuildView.LinerName);
+            damperLocal = (damper.localPosition, damper.localRotation);
+            damperWorld = (damper.position, damper.rotation);
+            if (DamperJob)
+            {
+                for (var t = damper; t && t != Here.mount; t = t.parent)
+                    foreach (Transform other in t.parent)
+                        if (other != t && other.gameObject.activeSelf)
+                        {
+                            other.gameObject.SetActive(false);
+                            besideDamper.Add(other.gameObject);
+                        }
+                if (liner) liner.gameObject.SetActive(true);
+            }
+        }
+
+        // The controller's turn: the damper does not move with it, and its liner is peeled off once the controller is above it.
+        void HoldDamper()
+        {
+            if (!damper || DamperJob) return;
+            damper.SetPositionAndRotation(damperWorld.at, damperWorld.turn);
+            if (liner && liner.gameObject.activeSelf && Job.Stage != MountStage.Bring) liner.gameObject.SetActive(false);
+        }
+
+        void EndDamper()
+        {
+            foreach (var o in besideDamper)
+                if (o) o.SetActive(true);
+            besideDamper.Clear();
+            if (damper) (damper.localPosition, damper.localRotation) = damperLocal;
+            // Left on only between the damper's work and the controller's.
+            if (liner && !(DamperJob && Job.Stage >= MountStage.Explain && waiting.FirstOrDefault() == "flightController")) liner.gameObject.SetActive(false);
+            damper = liner = null;
         }
 
         // ---- the top plate ----
@@ -428,6 +490,7 @@ namespace FlyZone.Hangar.Cameras
             lengths.Clear();
             runs.Clear();
             tool = arrow = null;
+            EndDamper();
             foreach (var pair in strapSize)
                 if (pair.Key) pair.Key.localScale = pair.Value;
             strapSize.Clear();
@@ -482,7 +545,8 @@ namespace FlyZone.Hangar.Cameras
             runs.Clear();
             // Measured in its place, not where it still hovers.
             (Here.mount.localPosition, Here.mount.localRotation) = home[Here.mount];
-            var own = Holes(Here.mount).ToArray();
+            // The damper's screws in its job; none of them in the controller's.
+            var own = Holes(Here.mount).Where(h => InDamper(h) == DamperJob).ToArray();
             string through = "Hole_" + Here.slot;
             var onFrame = Holes(bench.Mounts.First(m => m.slot == "frame").mount).Where(h => h.name == through).ToArray();
             // Through the frame into the thread, or else into the part's own holes.
@@ -559,7 +623,7 @@ namespace FlyZone.Hangar.Cameras
         void HideDrawnFasteners()
         {
             foreach (var group in Here.mount.GetComponentsInChildren<Transform>(true).Select(t => t.gameObject))
-                if (group.name == Fasteners && group.activeSelf)
+                if (group.name == Fasteners && group.activeSelf && (DamperJob || !damper || !InDamper(group.transform)))
                 {
                     group.SetActive(false);
                     drawn.Add(group);
@@ -742,6 +806,7 @@ namespace FlyZone.Hangar.Cameras
             Here.mount.localRotation = turn * Quaternion.Euler(0, yaw, 0);
             // The wrong propeller is the right one's mirror image.
             Here.mount.localScale = Vector3.Scale(bench.MountScale(Here.mount), new Vector3(Job.WrongChoice ? -1 : 1, 1, 1));
+            HoldDamper();
             // A strap is wide until it is pulled tight.
             int i = 0;
             foreach (var pair in strapSize)
@@ -853,9 +918,9 @@ namespace FlyZone.Hangar.Cameras
             if (Job != null)
             {
                 Job.Changed -= OnJob;
-                if (Job.Stage < MountStage.Explain) queue.Add(Job.Step.Slot);
+                if (Job.Stage < MountStage.Explain) queue.Add(OnMount(Job.Step.Slot));
             }
-            foreach (var slot in waiting) queue.Add(slot);
+            foreach (var slot in waiting.Where(s => s != AssemblyGuide.Damper)) queue.Add(slot);
             waiting.Clear();
             EndPlace();
             Job = null;

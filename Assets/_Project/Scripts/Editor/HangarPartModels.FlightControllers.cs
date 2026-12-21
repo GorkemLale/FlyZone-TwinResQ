@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using FlyZone.Hangar.Parts;
+using FlyZone.Core;
 using UnityEngine;
 
 namespace FlyZone.EditorTools
@@ -21,6 +22,109 @@ namespace FlyZone.EditorTools
                 case "speedybee-f7-v3": SpeedyBeeF7(k, part.dimensionsMm); break;
                 case "ardupilot-apm-2-8": Apm28(k); break;
                 default: Pixhawk6C(k, part.dimensionsMm); break;
+            }
+            // A board on the stack's bolts sits on its grommets; a cased controller goes on a vibration damper (#194).
+            if (k.Root.GetComponentsInChildren<ScrewHole>(true).Length == 0) DamperUnder(k);
+        }
+
+        // ---- vibration damper (#194) ----
+        // Not a catalog part: a generic anti-vibration plate as sold for Pixhawk-size controllers. Two glass-fibre plates
+        // held apart by four silicone balls; the lower one is screwed to the frame, the controller sticks to the upper one
+        // with a double-sided foam pad. The sizes follow the controller; they are typical, not a maker's drawing.
+        internal const float DamperBall = 8, DamperPlate = 1.6f, DamperTape = 1;
+        internal const float DamperHeight = DamperTape + 2 * DamperPlate + DamperBall;
+        /// The lower plate is the same for every controller: its four screws sit beside the controller, where the frames
+        /// have their holes for it (Plates), whatever the controller's size.
+        internal const float DamperScrewX = 29, DamperScrewZ = 18;
+        internal static Vector2[] DamperScrews => Corners(DamperScrewX, DamperScrewZ);
+
+        // Under the controller just built: its case's footprint decides the plates' size.
+        static void DamperUnder(Kit k)
+        {
+            var root = k.Root;
+            var box = new Bounds();
+            bool any = false;
+            foreach (var f in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (!f.sharedMesh || f.name != "Body" && f.name != "Module") continue;
+                var b = f.sharedMesh.bounds;
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = root.InverseTransformPoint(f.transform.TransformPoint(b.center + Vector3.Scale(b.extents, new Vector3((c & 1) * 2 - 1, (c & 2) - 1, (c & 4) / 2 - 1))));
+                    if (any) box.Encapsulate(corner);
+                    else box = new Bounds(corner, Vector3.zero);
+                    any = true;
+                }
+            }
+            if (!any) return;
+            var group = k.Group(DroneBuildView.DamperName);
+            group.localPosition = new Vector3(box.center.x, box.min.y, box.center.z);
+            Damper(k, group, Mathf.Round(box.size.x), Mathf.Round(box.size.z));
+        }
+
+        /// <summary>
+        /// A vibration damper for a controller of this footprint (mm), its top at the group's y = 0: the foam pad, the plates,
+        /// the balls, the four screws into the frame (with their holes) and the pad's peel-off liner (inactive until shown).
+        /// </summary>
+        static void Damper(Kit k, Transform group, float width, float length)
+        {
+            float tw = width - 4, tl = length - 8, bw = 2 * DamperScrewX + 10, bl = 2 * DamperScrewZ + 12;
+            float topPlate = -DamperTape - DamperPlate, bottomTop = -DamperHeight + DamperPlate;
+            var balls = Corners(tw / 2 - 6, DamperScrewZ - 3);
+            var screws = DamperScrews;
+            string size = $"{width:0}x{length:0}";
+            k.Solid("UpperPlate", $"Damper upper plate {size} v2", () => PartMeshes.Plate(PartMeshes.RoundedRect(tw, tl, 3), DamperPlate, .25f,
+                balls.Select(p => PartMeshes.Circle(4.6f, 16, p)).ToArray()), M.CarbonWeave, new Vector3(0, topPlate, 0), parent: group);
+            k.Solid("LowerPlate", $"Damper lower plate {bw:0}x{bl:0}", () => PartMeshes.Plate(PartMeshes.RoundedRect(bw, bl, 3), DamperPlate, .25f,
+                screws.Select(p => PartMeshes.Circle(3.2f, 14, p)).Concat(new[] { PartMeshes.RoundedRect(14, 16, 4) }).ToArray()),
+                M.CarbonWeave, new Vector3(0, -DamperHeight, 0), parent: group);
+            foreach (var p in balls)
+            {
+                k.Solid("Ball", "Damper ball", () => PartMeshes.Lathe(20, new Vector2(2.3f, 0), new Vector2(3.6f, .5f), new Vector2(4.6f, 2.4f),
+                    new Vector2(4.6f, 5.6f), new Vector2(3.6f, 7.5f), new Vector2(2.3f, DamperBall)), M.DamperSilicone, new Vector3(p.x, bottomTop, p.y), parent: group);
+                // The ball's neck comes through the upper plate and holds it with a lip.
+                k.Solid("Lip", "Damper lip", () => PartMeshes.Lathe(16, new Vector2(2.3f, 0), new Vector2(2.9f, .1f), new Vector2(2.8f, .7f), new Vector2(1.6f, .8f)),
+                    M.DamperSilicone, new Vector3(p.x, -DamperTape, p.y), parent: group);
+            }
+            k.Solid("Tape", "Damper tape " + size, () => PartMeshes.Box(new Vector3(tw - 24, DamperTape, tl - 22), 1, .2f), M.TapeFoam,
+                new Vector3(0, -DamperTape, 0), parent: group);
+            var liner = k.Group(DroneBuildView.LinerName, parent: group);
+            k.Solid("Film", "Damper liner " + size, () =>
+            {
+                var b = PartMeshes.Plate(PartMeshes.RoundedRect(tw - 23, tl - 21, 1), .15f);
+                // A tab at the front right corner to peel it by.
+                b.Append(PartMeshes.Plate(PartMeshes.RoundedRect(6, 5, 1), .15f), new Vector3((tw - 23) / 2 - 3, 0, (tl - 21) / 2 + 2));
+                return b;
+            }, M.TapeLiner, Vector3.zero, parent: liner);
+            liner.gameObject.SetActive(false);
+            var held = k.Group(FastenersName, parent: group);
+            foreach (var p in screws)
+            {
+                k.Hole("Hole", new Vector3(p.x, bottomTop, p.y), Quaternion.identity, group);
+                k.Solid("Screw", "Screw 5.5", () => Screw(5.5f), M.Steel, new Vector3(p.x, bottomTop, p.y), parent: held);
+            }
+        }
+
+        /// <summary>An open box of spare dampers, new in their liners, for the workbench (mm, its floor at y = 0).</summary>
+        internal static void DamperBox(Transform parent)
+        {
+            var k = new Kit(parent);
+            float w = 150, d = 110, h = 34, wall = 1.5f;
+            k.Solid("Floor", "Damper box floor", () => PartMeshes.Box(new Vector3(w, wall, d), 2, .2f), M.Cardboard, parent: parent);
+            foreach (int s in new[] { -1, 1 })
+            {
+                k.Solid("Side", "Damper box side", () => PartMeshes.Box(new Vector3(wall, h, d), 0, .2f), M.Cardboard, new Vector3(s * (w - wall) / 2, 0, 0), parent: parent);
+                k.Solid("End", "Damper box end", () => PartMeshes.Box(new Vector3(w, h, wall), 0, .2f), M.Cardboard, new Vector3(0, 0, s * (d - wall) / 2), parent: parent);
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                var one = k.Group("Damper", parent: parent);
+                one.localPosition = new Vector3(i == 0 ? -34 : 34, wall + DamperHeight, i == 0 ? -4 : 6);
+                one.localRotation = Quaternion.Euler(0, i == 0 ? 6 : -9, 0);
+                Damper(k, one, 44, 84.8f);
+                one.Find(DroneBuildView.LinerName).gameObject.SetActive(true);
+                foreach (var hole in one.GetComponentsInChildren<ScrewHole>(true)) Object.DestroyImmediate(hole.gameObject);
+                Object.DestroyImmediate(one.Find(FastenersName).gameObject);
             }
         }
 

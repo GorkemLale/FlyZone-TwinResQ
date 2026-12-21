@@ -121,6 +121,14 @@ namespace FlyZone.Core
         public const string BellScrewsName = "BellScrews";
         /// <summary>A propeller's two ways on: with a nut on the shaft, or with screws (one "Seat" child each) into the bell.</summary>
         public const string PropNutName = "PropNut", PropScrewsName = "PropScrews";
+        /// <summary>
+        /// A cased flight controller's vibration damper (#194), part of its model: plates, balls, the foam pad, the screws
+        /// into the frame and the pad's peel-off liner (shown only while the controller goes on).
+        /// </summary>
+        public const string DamperName = "Damper", LinerName = "Liner";
+
+        /// <summary>The damper under the flight controller a mount shows, or null.</summary>
+        public static Transform Damper(PartMount m) => m == null || m.slot != "flightController" ? null : Named(ShownModel(m), DamperName);
 
         /// <summary>
         /// True when the propellers went on "props out": every motor turns the other way from PX4's quad X, so each

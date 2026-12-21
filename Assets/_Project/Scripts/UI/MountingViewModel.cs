@@ -11,7 +11,8 @@ namespace FlyZone.UI.Hangar
             places > 1 ? Loc.F("{0}: {1} of {2}", Name(slot), place + 1, places) : Name(slot);
 
         // The bench panel's names count the pieces ("Motors ×4"); here the place does that.
-        static string Name(string slot) => slot == "motor" ? Loc.T("Motors") : slot == "propeller" ? Loc.T("Propellers") : BenchPanelViewModel.SlotLabel(slot);
+        static string Name(string slot) => slot == "motor" ? Loc.T("Motors") : slot == "propeller" ? Loc.T("Propellers")
+            : slot == AssemblyGuide.Damper ? Loc.T("Vibration damper") : BenchPanelViewModel.SlotLabel(slot);
 
         /// <summary>What to do now.</summary>
         /// <param name="propsOut">For propellers: the pattern the motors turn in, or null while the first one may go either way.</param>

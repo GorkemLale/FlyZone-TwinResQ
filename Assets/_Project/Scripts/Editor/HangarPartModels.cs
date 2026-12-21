@@ -19,6 +19,8 @@ namespace FlyZone.EditorTools
         internal const string AccessoriesName = "Accessories";
         /// The screws and nuts that hold a part, drawn where its ScrewHoles are: not there while the learner still has to put them in.
         internal const string FastenersName = "Fasteners";
+        /// <summary>Where the flight controller sits on the reference frame, along its length (mm; the bench's front is -Z).</summary>
+        internal const float ControllerZ = -10;
         internal const string CameraBracketName = "CameraBracket";
         /// Model key for a 4-in-1 ESC board in the stack (the bench shows it instead of four arm ESCs).
         internal const string EscStackModel = "escStack";
@@ -46,7 +48,7 @@ namespace FlyZone.EditorTools
         static bool IsAccessory(Transform t, Transform root)
         {
             for (; t && t != root; t = t.parent)
-                if (t.name == AccessoriesName) return true;
+                if (t.name == AccessoriesName || t.name == DroneBuildView.DamperName) return true;
             return false;
         }
 
@@ -146,6 +148,7 @@ namespace FlyZone.EditorTools
         {
             readonly Transform root;
             public Kit(Transform root) => this.root = root;
+            public Transform Root => root;
 
             public Transform Group(string name, Quaternion? rotation = null, Transform parent = null)
             {
@@ -233,6 +236,10 @@ namespace FlyZone.EditorTools
             public static Material PlasticWhite => Get("HP_PlasticWhite", new Color(.92f, .92f, .9f), 0, .4f);
             public static Material Glass => Get("HP_Glass", new Color(.02f, .03f, .05f), .2f, .95f);
             public static Material Foam => Get("HP_Foam", new Color(.08f, .08f, .08f), 0, .05f);
+            public static Material DamperSilicone => Get("HP_DamperSilicone", new Color(.93f, .52f, .1f), 0, .35f);
+            public static Material TapeFoam => Get("HP_TapeFoam", new Color(.78f, .79f, .8f), 0, .08f);
+            public static Material TapeLiner => Get("HP_TapeLiner", new Color(.82f, .12f, .1f), 0, .7f);
+            public static Material Cardboard => Get("HP_Cardboard", new Color(.68f, .5f, .32f), 0, .1f);
             public static Material Orange => Get("HP_Orange", new Color(.96f, .45f, .05f), 0, .5f);
             public static Material LedGreen => Get("HP_LedGreen", new Color(.1f, 1, .35f), 0, .8f, true);
             public static Material NylonBlue => Get("HP_NylonBlue", new Color(.05f, .42f, .78f), 0, .45f);
