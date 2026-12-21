@@ -71,6 +71,10 @@ namespace FlyZone.Hangar.Cameras
         int shownPlace = -1;
         MountStage shownStage;
         Vector3 cameraAt;
+        /// <summary>Where the mounting camera is going (world), for tests.</summary>
+        internal Vector3 CameraTarget => cameraAt;
+        // The lowest the mounting camera goes, above the table top (m).
+        internal const float CameraAboveTable = .05f;
         Quaternion cameraTurn;
         float cameraView, cameraDistance, lampLevel;
         ShelfPart carrying;
@@ -804,6 +808,13 @@ namespace FlyZone.Hangar.Cameras
             cameraAt = world.center - cameraTurn * Vector3.forward * cameraDistance
                 // The card covers the bottom of the picture.
                 - cameraTurn * Vector3.up * (half * .3f);
+            // Never under the table (a tall gimbal hangs close to it, #192): rise to just above it and look up at the part.
+            float floor = bench.transform.TransformPoint(0, bench.RestHeight, 0).y + CameraAboveTable;
+            if (cameraAt.y < floor)
+            {
+                cameraAt.y = floor;
+                cameraTurn = Quaternion.LookRotation(world.center - cameraTurn * Vector3.up * (half * .3f) - cameraAt);
+            }
             if (!focusCamera) return;
             if (focusCamera.Priority <= 0) cameraSet = false; // the first time the brain blends in from the bench view
             focusCamera.Priority = 20;

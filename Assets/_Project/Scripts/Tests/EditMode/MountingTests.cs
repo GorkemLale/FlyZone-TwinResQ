@@ -158,6 +158,40 @@ namespace FlyZone.Tests.EditMode
             return workshop;
         }
 
+        // Issue #192: the mounting camera never goes into the table, even at the biggest gimbal under the lowest frame.
+        [Test]
+        public void TheMountingCameraStaysAboveTheTable(
+            [Values("readytosky-zd550", "holybro-x500-v2", "holybro-s500-v2", "tarot-iron-man-650-tl65b01", "tbs-source-one-v5")] string frame,
+            [Values("siyi-zr30", "siyi-a8-mini")] string gimbal)
+        {
+            var bench = BenchFixture.Create(created);
+            bench.Install("frame", frame);
+            Assert.IsTrue(bench.Install("gimbalCamera", gimbal));
+            var parent = new GameObject("Tools");
+            created.Add(parent);
+            var focus = new GameObject("Focus").AddComponent<Unity.Cinemachine.CinemachineCamera>();
+            var view = new GameObject("View").AddComponent<Unity.Cinemachine.CinemachineCamera>();
+            created.Add(focus.gameObject);
+            created.Add(view.gameObject);
+            view.transform.SetPositionAndRotation(bench.transform.position + new Vector3(0, 1.3f, -1), Quaternion.Euler(30, 0, 0));
+            var settings = ScriptableObject.CreateInstance<HangarCameraSettings>();
+            created.Add(settings);
+            var go = new GameObject("Workshop");
+            created.Add(go);
+            var workshop = go.AddComponent<MountingWorkshop>();
+            workshop.Configure(null, bench, focus, view, settings, HangarPartModels.Workshop(parent.transform), null);
+            workshop.Begin(new[] { "gimbalCamera" });
+            float table = bench.transform.TransformPoint(0, bench.RestHeight, 0).y;
+            int looked = 0;
+            Work(workshop, w =>
+            {
+                if (w.CameraTarget == Vector3.zero) return;
+                looked++;
+                Assert.GreaterOrEqual(w.CameraTarget.y, table + MountingWorkshop.CameraAboveTable - 1e-4f, $"{gimbal} on {frame}, {w.Job.Stage}");
+            });
+            Assert.Greater(looked, 0);
+        }
+
         static void Work(MountingWorkshop workshop, System.Action<MountingWorkshop> look = null)
         {
             for (int i = 0; workshop.Active && i < 20000; i++)
