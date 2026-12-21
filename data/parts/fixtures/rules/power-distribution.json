@@ -1,0 +1,46 @@
+{
+  "build": {
+    "frame": "holybro-x500-v2",
+    "motor": "tmotor-air2216-ii-kv920",
+    "esc": "holybro-tekko32-f4-45a",
+    "propeller": "apc-10x4-5-mr",
+    "battery": "tattu-5200mah-4s-35c",
+    "flightController": "holybro-pixhawk-6c",
+    "powerBoard": null,
+    "receiver": "radiomaster-rp1-v2"
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "power-distribution",
+        "severity": "error",
+        "message": "Single ESCs like the Tekko32 F4 45A Single ESC need a power distribution board to share the battery current. A 4-in-1 ESC does not.",
+        "slots": [
+          "esc"
+        ],
+        "partIds": [
+          "holybro-tekko32-f4-45a"
+        ]
+      },
+      {
+        "ruleId": "flight-controller-power",
+        "severity": "error",
+        "message": "The Pixhawk 6C (Plastic Case) takes its power and battery readings from an analog power module. Choose a power board that has one.",
+        "slots": [
+          "flightController"
+        ],
+        "partIds": [
+          "holybro-pixhawk-6c"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": 1422.5,
+      "totalMaxThrustG": 5328,
+      "thrustToWeight": 3.746,
+      "hoverThrottle": 0.267,
+      "flightTimeMin": 17.333,
+      "payloadPowerW": 0
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "build": {
+    "frame": "holybro-x500-v2",
+    "motor": "tmotor-air2216-ii-kv920",
+    "esc": "holybro-tekko32-f4-45a",
+    "propeller": "apc-10x4-5-mr",
+    "battery": "tattu-5200mah-4s-35c",
+    "flightController": "holybro-pixhawk-6x",
+    "powerBoard": "holybro-pm07",
+    "receiver": "radiomaster-rp1-v2"
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "flight-controller-power",
+        "severity": "error",
+        "message": "The Pixhawk 6X (Standard Baseboard) takes its power and battery readings from a digital (I2C) power module. Choose a power board that has one.",
+        "slots": [
+          "flightController",
+          "powerBoard"
+        ],
+        "partIds": [
+          "holybro-pixhawk-6x",
+          "holybro-pm07"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": 1497.9,
+      "totalMaxThrustG": 5328,
+      "thrustToWeight": 3.557,
+      "hoverThrottle": 0.281,
+      "flightTimeMin": 17.333,
+      "payloadPowerW": 0
+    }
+  }
+}

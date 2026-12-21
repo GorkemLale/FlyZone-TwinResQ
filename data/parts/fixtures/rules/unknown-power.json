@@ -6,9 +6,10 @@
     "propeller": "tmotor-p14x4-8-cf",
     "battery": "tattu-10000mah-6s-25c",
     "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm07",
     "camera": null,
     "receiver": null,
-    "companionComputer": null,
+    "companionComputer": "raspberry-pi-5",
     "gnss": "holybro-m10-gps-v2",
     "gimbalCamera": "siyi-a8-mini",
     "lidar": "unitree-l2"
@@ -16,6 +17,17 @@
   "unknownPowerPartId": "unitree-l2",
   "expected": {
     "findings": [
+      {
+        "ruleId": "unknown-mass",
+        "severity": "info",
+        "message": "We need the mass of the Raspberry Pi 5 to calculate total weight.",
+        "slots": [
+          "companionComputer"
+        ],
+        "partIds": [
+          "raspberry-pi-5"
+        ]
+      },
       {
         "ruleId": "unknown-power",
         "severity": "info",
@@ -29,10 +41,10 @@
       }
     ],
     "metrics": {
-      "allUpWeightG": 3119.4,
+      "allUpWeightG": null,
       "totalMaxThrustG": 6920,
-      "thrustToWeight": 2.218,
-      "hoverThrottle": 0.451,
+      "thrustToWeight": null,
+      "hoverThrottle": null,
       "flightTimeMin": null,
       "payloadPowerW": null
     }

@@ -6,6 +6,7 @@
     "propeller": "tmotor-p16x5-4-cf",
     "battery": "tattu-10000mah-6s-25c",
     "flightController": "speedybee-f7-v3",
+    "powerBoard": "matek-pdb-hex",
     "camera": null,
     "receiver": null,
     "companionComputer": null,
@@ -43,10 +44,10 @@
       }
     ],
     "metrics": {
-      "allUpWeightG": 2773.7,
+      "allUpWeightG": 2785.7,
       "totalMaxThrustG": 6920,
-      "thrustToWeight": 2.495,
-      "hoverThrottle": 0.401,
+      "thrustToWeight": 2.484,
+      "hoverThrottle": 0.403,
       "flightTimeMin": 41.379,
       "payloadPowerW": 0
     }

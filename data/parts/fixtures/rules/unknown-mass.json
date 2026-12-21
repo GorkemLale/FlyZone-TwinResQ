@@ -6,6 +6,7 @@
     "propeller": "tmotor-p14x4-8-cf",
     "battery": "tattu-10000mah-6s-25c",
     "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm07",
     "camera": null,
     "receiver": null,
     "companionComputer": "raspberry-pi-5",

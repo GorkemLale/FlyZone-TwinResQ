@@ -10,6 +10,7 @@ export const SLOT_LABELS: Record<Slot, Key> = {
   propeller: 'Propellers',
   battery: 'Battery',
   flightController: 'Flight Controller',
+  powerBoard: 'Power Board',
   camera: 'Camera / VTX',
   receiver: 'Receiver',
   companionComputer: 'Companion Computer',
@@ -25,6 +26,7 @@ export const SLOT_SINGULAR: Record<Slot, Key> = {
   propeller: 'propeller',
   battery: 'battery',
   flightController: 'flight controller',
+  powerBoard: 'power board',
   camera: 'camera / VTX',
   receiver: 'receiver',
   companionComputer: 'companion computer',
@@ -115,6 +117,17 @@ export function formatSpecs(i18n: Translator, part: Part): string[] {
         part.specs.firmware.length > 0 ? isolate(part.specs.firmware.join(' / ')) : i18n.t('Firmware —'),
         part.specs.escProtocols.length > 0 ? isolate(part.specs.escProtocols.join(', ')) : i18n.t('Protocols —'),
       ];
+    case 'powerBoard': {
+      const { escOutputs, continuousCurrentA, minCells, maxCells, fcPower } = part.specs;
+      const module = fcPower.includes('digitalPowerModule') ? [i18n.t('Digital power module')]
+        : fcPower.includes('analogPowerModule') ? [i18n.t('Analog power module')] : [];
+      return [
+        escOutputs !== null ? i18n.t('{0} ESC outputs', escOutputs) : i18n.t('ESC outputs —'),
+        continuousCurrentA !== null ? isolate(`${plain(continuousCurrentA)} A`) : i18n.t('Current —'),
+        formatCellsRange(i18n, minCells, maxCells),
+        ...module,
+      ];
+    }
     case 'companionComputer':
     case 'gnss':
     case 'gimbalCamera':

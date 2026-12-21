@@ -8,6 +8,7 @@ export const SLOTS = [
   'propeller',
   'battery',
   'flightController',
+  'powerBoard',
   'camera',
   'receiver',
   'companionComputer',
@@ -45,6 +46,15 @@ export type EscProtocol =
   | 'DShot600'
   | 'DShot1200';
 
+/** How a flight controller takes its power. */
+export type FcPower = 'analogPowerModule' | 'digitalPowerModule' | 'battery';
+
+/** Signals between a receiver and a flight controller. */
+export type RcProtocol = 'PWM' | 'PPM' | 'SBUS' | 'DSM' | 'CRSF';
+
+/** Data links of a mission part: serial (UART), Ethernet or the I2C bus. */
+export type Link = 'serial' | 'ethernet' | 'i2c';
+
 export type FirmwareName = 'PX4' | 'ArduPilot' | 'Betaflight' | 'INAV';
 
 /** `null` means "unknown": the rules engine must report it, never guess it. */
@@ -74,6 +84,8 @@ export interface EscSpecs {
   minCells: Maybe<number>;
   maxCells: Maybe<number>;
   protocols: EscProtocol[];
+  /** Power handed to the flight controller through the harness (a 4-in-1 stack carries battery voltage). */
+  fcPower?: FcPower[];
 }
 
 export interface PropellerSpecs {
@@ -94,13 +106,56 @@ export interface FlightControllerSpecs {
   escProtocols: EscProtocol[];
   minCells?: Maybe<number>;
   maxCells?: Maybe<number>;
+  /** Missing means "not modelled": no power check. */
+  powerInput?: Maybe<FcPower>;
+  /** Serial ports (UARTs) free for peripherals. */
+  serialPorts?: Maybe<number>;
+  /** Protocols the dedicated RC input reads. */
+  rcInputs?: RcProtocol[];
+  /** RC protocols the firmware reads on a serial port. */
+  serialRc?: RcProtocol[];
+  ethernetPorts?: Maybe<number>;
+}
+
+/** A power distribution board, a power module, or both on one board. */
+export interface PowerBoardSpecs {
+  /** ESC power outputs; 0 for a power module that only passes the battery on to one ESC input. */
+  escOutputs: Maybe<number>;
+  /** Total continuous current through the board. */
+  continuousCurrentA: Maybe<number>;
+  burstCurrentA?: Maybe<number>;
+  minCells: Maybe<number>;
+  maxCells: Maybe<number>;
+  /** Power the board can give the flight controller. */
+  fcPower: FcPower[];
 }
 
 export type OptionalSpecs = Record<string, unknown>;
 
+export interface ReceiverSpecs extends OptionalSpecs {
+  /** Signals the receiver can send to the flight controller. */
+  outputs?: RcProtocol[];
+}
+
 export interface MissionSpecs extends OptionalSpecs {
   /** Power drawn from the flight battery in watts (typical, or the stated maximum; see the part's notes). */
   powerW: Maybe<number>;
+}
+
+export interface CompanionSpecs extends MissionSpecs {
+  ethernetPorts?: Maybe<number>;
+  serialPorts?: Maybe<number>;
+}
+
+export interface GimbalSpecs extends MissionSpecs {
+  /** Control links in order of preference: serial to the flight controller, Ethernet to a companion computer. */
+  links?: Link[];
+}
+
+export interface LidarSpecs extends MissionSpecs {
+  links?: Link[];
+  /** Who reads the data: a rangefinder goes to the flight controller, a 3D point cloud needs a companion computer. */
+  host?: 'flightController' | 'companionComputer';
 }
 
 /** Outer size of one unit in millimetres. A round part gives its diameter as length and width. */
@@ -136,12 +191,13 @@ export type EscPart = PartBase<'esc', EscSpecs>;
 export type PropellerPart = PartBase<'propeller', PropellerSpecs>;
 export type BatteryPart = PartBase<'battery', BatterySpecs>;
 export type FlightControllerPart = PartBase<'flightController', FlightControllerSpecs>;
+export type PowerBoardPart = PartBase<'powerBoard', PowerBoardSpecs>;
 export type CameraPart = PartBase<'camera', OptionalSpecs>;
-export type ReceiverPart = PartBase<'receiver', OptionalSpecs>;
-export type CompanionComputerPart = PartBase<'companionComputer', MissionSpecs>;
+export type ReceiverPart = PartBase<'receiver', ReceiverSpecs>;
+export type CompanionComputerPart = PartBase<'companionComputer', CompanionSpecs>;
 export type GnssPart = PartBase<'gnss', MissionSpecs>;
-export type GimbalCameraPart = PartBase<'gimbalCamera', MissionSpecs>;
-export type LidarPart = PartBase<'lidar', MissionSpecs>;
+export type GimbalCameraPart = PartBase<'gimbalCamera', GimbalSpecs>;
+export type LidarPart = PartBase<'lidar', LidarSpecs>;
 export type MissionPart = CompanionComputerPart | GnssPart | GimbalCameraPart | LidarPart;
 
 export type Part =
@@ -151,6 +207,7 @@ export type Part =
   | PropellerPart
   | BatteryPart
   | FlightControllerPart
+  | PowerBoardPart
   | CameraPart
   | ReceiverPart
   | MissionPart;

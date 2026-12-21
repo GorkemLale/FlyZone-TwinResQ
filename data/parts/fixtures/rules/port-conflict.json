@@ -1,0 +1,61 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn3508-kv380",
+    "esc": "tmotor-air-40a",
+    "propeller": "tmotor-p14x4-8-cf",
+    "battery": "tattu-10000mah-6s-25c",
+    "flightController": "ardupilot-apm-2-8",
+    "powerBoard": "holybro-pm07",
+    "receiver": "frsky-r-xsr",
+    "companionComputer": "raspberry-pi-5",
+    "gnss": "holybro-m10-gps-v2",
+    "gimbalCamera": "siyi-a8-mini",
+    "lidar": "livox-mid-360"
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "unknown-ports",
+        "severity": "info",
+        "message": "We need the number of free serial ports on the APM 2.8 to check that every part gets one.",
+        "slots": [
+          "flightController"
+        ],
+        "partIds": [
+          "ardupilot-apm-2-8"
+        ]
+      },
+      {
+        "ruleId": "unknown-mass",
+        "severity": "info",
+        "message": "We need the mass of the APM 2.8 to calculate total weight.",
+        "slots": [
+          "flightController"
+        ],
+        "partIds": [
+          "ardupilot-apm-2-8"
+        ]
+      },
+      {
+        "ruleId": "unknown-mass",
+        "severity": "info",
+        "message": "We need the mass of the Raspberry Pi 5 to calculate total weight.",
+        "slots": [
+          "companionComputer"
+        ],
+        "partIds": [
+          "raspberry-pi-5"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": null,
+      "totalMaxThrustG": 6920,
+      "thrustToWeight": null,
+      "hoverThrottle": null,
+      "flightTimeMin": 36.12,
+      "payloadPowerW": 37.5
+    }
+  }
+}

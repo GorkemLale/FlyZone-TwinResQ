@@ -41,7 +41,7 @@ namespace FlyZone.Core.Rules
         private const double ThrustError = 1.5, ThrustWarning = 2;
         private static readonly string[] Required = { "frame", "motor", "esc", "propeller", "battery", "flightController" };
         private static readonly string[] Mission = { "companionComputer", "gnss", "gimbalCamera", "lidar" };
-        private static readonly string[] Slots = Required.Concat(new[] { "camera", "receiver" }).Concat(Mission).ToArray();
+        private static readonly string[] Slots = Required.Concat(new[] { "powerBoard", "camera", "receiver" }).Concat(Mission).ToArray();
 
         public static (Finding[] Findings, Metrics Metrics) Evaluate(
             IReadOnlyDictionary<string, string> build, Catalog catalog)
@@ -68,11 +68,19 @@ namespace FlyZone.Core.Rules
             var prop = parts.Find(p => p.Slot == "propeller");
             var frame = parts.Find(p => p.Slot == "frame");
             var controller = parts.Find(p => p.Slot == "flightController");
+            var board = parts.Find(p => p.Slot == "powerBoard");
             if (battery != null && motor != null) CheckCells(findings, battery, motor);
             if (battery != null && esc != null) CheckCells(findings, battery, esc);
+            if (battery != null && board != null) CheckCells(findings, battery, board);
+            // A flight controller behind a power module has no cell range of its own: check only a stated one.
+            if (battery != null && controller?.MinCells != null && controller.MaxCells != null)
+                CheckCells(findings, battery, controller);
             if (esc != null && motor != null) CheckCurrent(findings, esc, motor);
+            if (board != null && motor != null) CheckBoardCurrent(findings, board, motor);
             if (prop != null && frame != null) CheckDiameter(findings, prop, frame);
             if (controller != null && esc != null) CheckProtocols(findings, controller, esc);
+            if (battery != null) foreach (var part in parts) CheckSupplyVoltage(findings, battery, part);
+            findings.AddRange(Connections.Check(parts));
 
             var metrics = new Metrics();
             double? weight = parts.Count == 0 ? (double?)null : 0;
@@ -189,6 +197,63 @@ namespace FlyZone.Core.Rules
                         : "The {0} can draw {1} A. The {2} can supply {3} A continuously. That leaves less than {4}% extra capacity.",
                     Finding.A(motor.Name, peak, esc.Name, rated, EscMargin * 100), esc, motor));
             }
+        }
+
+        /// <summary>The power board carries the current of all four motors.</summary>
+        private static void CheckBoardCurrent(List<Finding> findings, Part board, Part motor)
+        {
+            var rated = board.ContinuousCurrentA;
+            var total = motor.MaxCurrentA * Motors;
+            if (rated == null || total == null)
+                findings.Add(new Finding("power-board-current", "info",
+                    "We need both current ratings to compare the {0} and the {1}.", Finding.A(board.Name, motor.Name), board, motor));
+            else if (rated < total * (1 + EscMargin))
+            {
+                var low = rated < total;
+                findings.Add(new Finding("power-board-current", low ? "error" : "warning", low
+                        ? "The four {0} motors can draw {1} A together. The {2} can carry {3} A continuously. That is too little."
+                        : "The four {0} motors can draw {1} A together. The {2} can carry {3} A continuously. That leaves less than {4}% extra capacity.",
+                    Finding.A(motor.Name, total, board.Name, rated, EscMargin * 100), board, motor));
+            }
+        }
+
+        // A part whose input range starts above the 5 V rail takes battery voltage.
+        private const double RegulatedRailV = 5.5;
+        private static readonly System.Text.RegularExpressions.Regex Range =
+            new System.Text.RegularExpressions.Regex(@"^\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*$");
+
+        /// <summary>"11-25.2" or 5 as (min, max) volts; null when it is not a range.</summary>
+        internal static (double Min, double Max)? VoltageRange(object value)
+        {
+            if (value is double volts) return (volts, volts);
+            if (!(value is string text)) return null;
+            var match = Range.Match(text);
+            if (!match.Success) return null;
+            return (double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture),
+                double.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>Parts that only run above the 5 V rail take battery voltage: the pack must stay in their range.</summary>
+        private static void CheckSupplyVoltage(List<Finding> findings, Part battery, Part part)
+        {
+            part.Specs.TryGetValue("inputVoltageV", out var value);
+            var range = VoltageRange(value);
+            double? fullCell = battery.Chemistry switch { "LiPo" => 4.2, "Li-ion" => 4.2, "LiHV" => 4.35, _ => null };
+            double? nominalCell = battery.Chemistry switch { "LiPo" => 3.7, "Li-ion" => 3.6, "LiHV" => 3.8, _ => null };
+            if (range == null || range.Value.Min <= RegulatedRailV || battery.Cells == null || fullCell == null) return;
+            // Rounded to millivolts, so 6 × 4.2 V is exactly 25.2 V.
+            double Volts(double cell) => Math.Round(battery.Cells.Value * cell * 1000, MidpointRounding.AwayFromZero) / 1000;
+            var (min, max) = range.Value;
+            var full = Volts(fullCell.Value);
+            var nominal = Volts(nominalCell.Value);
+            if (full > max)
+                findings.Add(new Finding("supply-voltage", "error",
+                    "The {0} works on {1}–{2} V, but the {3} battery reaches {4:F1} V when full.",
+                    Finding.A(part.Name, min, max, battery.Name, full), battery, part));
+            else if (nominal < min)
+                findings.Add(new Finding("supply-voltage", "error",
+                    "The {0} works on {1}–{2} V, but the {3} battery gives only {4:F1} V.",
+                    Finding.A(part.Name, min, max, battery.Name, nominal), battery, part));
         }
 
         private static void CheckDiameter(List<Finding> findings, Part prop, Part frame)

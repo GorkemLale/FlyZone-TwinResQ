@@ -6,6 +6,7 @@
     "propeller": "apc-10x4-5-mr",
     "battery": "tattu-5200mah-4s-35c",
     "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm07",
     "camera": null,
     "receiver": "radiomaster-rp1-v2",
     "companionComputer": null,
@@ -16,10 +17,10 @@
   "expected": {
     "findings": [],
     "metrics": {
-      "allUpWeightG": 1422.5,
+      "allUpWeightG": 1458.5,
       "totalMaxThrustG": 5328,
-      "thrustToWeight": 3.746,
-      "hoverThrottle": 0.267,
+      "thrustToWeight": 3.653,
+      "hoverThrottle": 0.274,
       "flightTimeMin": 17.333,
       "payloadPowerW": 0
     }

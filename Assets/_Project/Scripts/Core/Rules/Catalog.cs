@@ -51,9 +51,22 @@ namespace FlyZone.Core.Rules
                 MaxThrustG = specs.Number("maxThrustG"), Channels = specs.Number("channels"),
                 ContinuousCurrentA = specs.Number("continuousCurrentA"),
                 MaxPropIn = specs.Number("maxPropIn"), DiameterIn = specs.Number("diameterIn"),
-                Protocols = specs.Strings("protocols"), EscProtocols = specs.Strings("escProtocols")
+                Protocols = specs.Strings("protocols"), EscProtocols = specs.Strings("escProtocols"),
+                // Connection specs: a missing key means "not modelled" (no limit), null means unknown.
+                EscOutputs = Ports(specs, "escOutputs"), SerialPorts = Ports(specs, "serialPorts"),
+                EthernetPorts = Ports(specs, "ethernetPorts"),
+                PowerInputStated = specs.ContainsKey("powerInput"),
+                PowerInput = specs.TryGetValue("powerInput", out var power) ? power as string : null,
+                FcPower = List(specs, "fcPower"), RcInputs = List(specs, "rcInputs"), SerialRc = List(specs, "serialRc"),
+                Outputs = List(specs, "outputs"), Links = List(specs, "links"),
+                Host = specs.TryGetValue("host", out var host) ? host as string : null
             };
         }
+
+        static double? Ports(JsonObject specs, string key) =>
+            specs.ContainsKey(key) ? specs.Number(key) : double.PositiveInfinity;
+
+        static string[] List(JsonObject specs, string key) => specs.ContainsKey(key) ? specs.Strings(key) : null;
     }
 
     public sealed class Part
@@ -67,5 +80,17 @@ namespace FlyZone.Core.Rules
         public double? MaxCurrentA, HoverCurrentA, MaxThrustG, Channels, ContinuousCurrentA;
         public double? MaxPropIn, DiameterIn;
         public string[] Protocols = System.Array.Empty<string>(), EscProtocols = System.Array.Empty<string>();
+
+        /// <summary>Port counts: null = unknown, infinity = not modelled (no limit).</summary>
+        public double? EscOutputs = double.PositiveInfinity, SerialPorts = double.PositiveInfinity,
+            EthernetPorts = double.PositiveInfinity;
+        /// <summary>How a flight controller is powered: analogPowerModule, digitalPowerModule or battery.
+        /// Null with <see cref="PowerInputStated"/> means unknown; without it, not modelled.</summary>
+        public string PowerInput;
+        public bool PowerInputStated;
+        /// <summary>Lists from the catalog; null when the spec is not modelled.</summary>
+        public string[] FcPower, RcInputs, SerialRc, Outputs, Links;
+        /// <summary>A LiDAR's reader: flightController or companionComputer.</summary>
+        public string Host;
     }
 }

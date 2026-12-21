@@ -6,6 +6,7 @@
     "propeller": "tmotor-p14x4-8-cf",
     "battery": "tattu-10000mah-6s-25c",
     "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm07",
     "camera": null,
     "receiver": null,
     "companionComputer": null,
@@ -16,10 +17,10 @@
   "expected": {
     "findings": [],
     "metrics": {
-      "allUpWeightG": 2757.6,
+      "allUpWeightG": 2793.6,
       "totalMaxThrustG": 6920,
-      "thrustToWeight": 2.509,
-      "hoverThrottle": 0.398,
+      "thrustToWeight": 2.477,
+      "hoverThrottle": 0.404,
       "flightTimeMin": 41.379,
       "payloadPowerW": 0
     }

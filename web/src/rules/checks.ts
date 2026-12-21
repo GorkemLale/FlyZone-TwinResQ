@@ -1,10 +1,13 @@
+import { QUAD_MOTOR_COUNT } from '../domain/types';
 import type {
   BatteryPart, EscPart, Finding, FlightControllerPart, FramePart, MotorPart,
-  Part, PropellerPart, Severity,
+  Part, PowerBoardPart, PropellerPart, Severity,
 } from '../domain/types';
 import { fill } from './template';
 import type { TemplateArg } from './template';
-import { ESC_MARGIN, THRUST_ERROR, THRUST_WARNING } from './thresholds';
+import {
+  ESC_MARGIN, FULL_CELL_VOLTAGE, NOMINAL_CELL_VOLTAGE, REGULATED_RAIL_V, THRUST_ERROR, THRUST_WARNING,
+} from './thresholds';
 
 /** A finding whose message is `template` filled with `args`, so the UI can translate the template. */
 export function finding(
@@ -22,10 +25,11 @@ export function cellRange(min: number, max: number): string {
   return min === max ? `${min}` : `${min}–${max}`;
 }
 
-export function checkCells(battery: BatteryPart, part: MotorPart | EscPart): Finding[] {
+export function checkCells(battery: BatteryPart, part: MotorPart | EscPart | PowerBoardPart | FlightControllerPart): Finding[] {
   const id = `battery-cells-vs-${part.slot}`;
   const { cells } = battery.specs;
-  const { minCells, maxCells } = part.specs;
+  const minCells = part.specs.minCells ?? null;
+  const maxCells = part.specs.maxCells ?? null;
   if (cells === null || minCells === null || maxCells === null) {
     return [cells === null
       ? finding(id, 'info', 'We need the cell count for {0} to check whether these parts work together.', [battery.name], battery, part)
@@ -82,4 +86,51 @@ export function checkThrust(motor: MotorPart, ratio: number, parts: Part[]): Fin
   return [finding('thrust-to-weight', low ? 'error' : 'warning',
     'With the {0}, thrust is {1:F2} times the build’s weight. Aim for at least {2} times its weight.',
     [motor.name, ratio, THRUST_WARNING], ...parts)];
+}
+
+/** The power board carries the current of all four motors. */
+export function checkBoardCurrent(board: PowerBoardPart, motor: MotorPart): Finding[] {
+  const id = 'power-board-current';
+  const rated = board.specs.continuousCurrentA;
+  const each = motor.specs.maxCurrentA;
+  if (rated === null || each === null) {
+    return [finding(id, 'info', 'We need both current ratings to compare the {0} and the {1}.', [board.name, motor.name], board, motor)];
+  }
+  const total = each * QUAD_MOTOR_COUNT;
+  if (rated >= total * (1 + ESC_MARGIN)) return [];
+  const low = rated < total;
+  return [low
+    ? finding(id, 'error', 'The four {0} motors can draw {1} A together. The {2} can carry {3} A continuously. That is too little.',
+      [motor.name, total, board.name, rated], board, motor)
+    : finding(id, 'warning', 'The four {0} motors can draw {1} A together. The {2} can carry {3} A continuously. That leaves less than {4}% extra capacity.',
+      [motor.name, total, board.name, rated, ESC_MARGIN * 100], board, motor)];
+}
+
+/** "11-25.2" or 5 as [min, max] volts; null when it is not a range. */
+export function voltageRange(value: unknown): [number, number] | null {
+  if (typeof value === 'number') return [value, value];
+  if (typeof value !== 'string') return null;
+  const match = /^\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*$/.exec(value);
+  return match ? [Number(match[1]), Number(match[2])] : null;
+}
+
+/** Parts that only run above the 5 V rail take battery voltage: the pack must stay inside their range. */
+export function checkSupplyVoltage(battery: BatteryPart, part: Part): Finding[] {
+  const specs = part.specs as Record<string, unknown>;
+  const range = voltageRange(specs.inputVoltageV);
+  const { cells, chemistry } = battery.specs;
+  if (!range || range[0] <= REGULATED_RAIL_V || cells === null || chemistry === null) return [];
+  const [min, max] = range;
+  // Rounded to millivolts, so 6 × 4.2 V is exactly 25.2 V and not 25.200000000000003.
+  const full = Math.round(cells * FULL_CELL_VOLTAGE[chemistry] * 1000) / 1000;
+  const nominal = Math.round(cells * NOMINAL_CELL_VOLTAGE[chemistry] * 1000) / 1000;
+  if (full > max) {
+    return [finding('supply-voltage', 'error', 'The {0} works on {1}–{2} V, but the {3} battery reaches {4:F1} V when full.',
+      [part.name, min, max, battery.name, full], battery, part)];
+  }
+  if (nominal < min) {
+    return [finding('supply-voltage', 'error', 'The {0} works on {1}–{2} V, but the {3} battery gives only {4:F1} V.',
+      [part.name, min, max, battery.name, nominal], battery, part)];
+  }
+  return [];
 }

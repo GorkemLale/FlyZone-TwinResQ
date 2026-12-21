@@ -7,10 +7,10 @@ import { STORAGE_KEY } from './i18n';
 // Independent of what data/parts/catalog.json contains; the empty-catalog
 // case is covered in ui/DroneBuilder.test.tsx with an explicit catalog.
 describe('App', () => {
-  it('renders the builder in Turkish on a first visit, with all 12 slots and the assistant region', () => {
+  it('renders the builder in Turkish on a first visit, with all 13 slots and the assistant region', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: 'FlyZone Dron Atölyesi' })).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Dron yuvaları' }).children).toHaveLength(12);
+    expect(screen.getByRole('list', { name: 'Dron yuvaları' }).children).toHaveLength(13);
     expect(screen.getByRole('region', { name: 'Asistan' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('tr');
     expect(document.title).toBe('FlyZone Dron Atölyesi');
@@ -28,7 +28,7 @@ describe('App', () => {
 
     unmount();
     render(<App />);
-    expect(screen.getByRole('list', { name: 'Build slots' }).children).toHaveLength(12);
+    expect(screen.getByRole('list', { name: 'Build slots' }).children).toHaveLength(13);
 
     await user.click(screen.getByRole('button', { name: 'Türkçe' }));
     expect(screen.getByRole('heading', { name: 'FlyZone Dron Atölyesi' })).toBeInTheDocument();
@@ -49,7 +49,7 @@ describe('App', () => {
 
     unmount();
     render(<App />);
-    expect(screen.getByRole('list', { name: 'خانات الدرون' }).children).toHaveLength(12);
+    expect(screen.getByRole('list', { name: 'خانات الدرون' }).children).toHaveLength(13);
 
     await user.click(screen.getByRole('button', { name: 'English' }));
     expect(document.documentElement.dir).toBe('ltr');

@@ -64,7 +64,7 @@ describe('Turkish builder', () => {
     await user.selectOptions(screen.getByLabelText('Hazır dron yükle'), 'fixture-good-build');
 
     const metrics = screen.getByRole('region', { name: 'Dronun Değerleri' });
-    for (const value of ['1.700 g', '6.000 g', '3,53:1', '%28', '15,0 dk']) {
+    for (const value of ['1.720 g', '6.000 g', '3,49:1', '%29', '15,0 dk']) {
       expect(within(metrics).getByText(value)).toBeInTheDocument();
     }
     expect(screen.getByText('Bütün uyumluluk kontrollerinden geçti. Seçtiğin her parça birlikte çalışıyor.')).toBeInTheDocument();
@@ -92,7 +92,7 @@ describe('Arabic builder', () => {
     await user.selectOptions(screen.getByLabelText('حمّل درونًا جاهزًا'), 'fixture-good-build');
 
     const metrics = screen.getByRole('region', { name: 'أرقام درونك' });
-    for (const value of ['\u20681,700\u2069 غ', '\u20683.53:1\u2069', '28%', '\u206815.0\u2069 دقيقة']) {
+    for (const value of ['\u20681,720\u2069 غ', '\u20683.49:1\u2069', '29%', '\u206815.0\u2069 دقيقة']) {
       expect(within(metrics).getByText(value)).toBeInTheDocument();
     }
 

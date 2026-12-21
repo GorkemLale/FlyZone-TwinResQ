@@ -240,14 +240,7 @@
         "burstCurrentA": 30,
         "minCells": 2,
         "maxCells": 4,
-        "protocols": [
-          "PWM",
-          "Oneshot125",
-          "Multishot",
-          "DShot150",
-          "DShot300",
-          "DShot600"
-        ]
+        "protocols": ["PWM", "Oneshot125", "Multishot", "DShot150", "DShot300", "DShot600"]
       }
     },
     {
@@ -259,14 +252,15 @@
       "gameBrand": "SwiftWasp",
       "massG": 13.8,
       "source": "https://www.speedybee.com/speedybee-f405-v3-bls-50a-30x30-fc-esc-stack/",
-      "notes": "4-in-1 board (one unit per quadcopter), 50 A continuous per channel, 55 A burst (5 s). Official product page lists DShot300/600.",
+      "notes": "4-in-1 board (one unit per quadcopter), 50 A continuous per channel, 55 A burst (5 s). Official product page lists DShot300/600. Its connector to the flight controller carries battery voltage (\"Power Output | VBAT\") and a current sensor, per https://www.speedybee.com/speedybee-f7-v3-bl32-50a-30x30-stack/.",
       "specs": {
         "channels": 4,
         "continuousCurrentA": 50,
         "burstCurrentA": 55,
         "minCells": 3,
         "maxCells": 6,
-        "protocols": ["DShot300", "DShot600"]
+        "protocols": ["DShot300", "DShot600"],
+        "fcPower": ["battery"]
       }
     },
     {
@@ -468,12 +462,17 @@
       "gameBrand": "HaloWorks",
       "massG": 34.6,
       "source": "https://holybro.com/products/pixhawk-6c",
-      "notes": "Weight 34.6 g for plastic case (aluminum case is 59.3 g). Powered via regulated 5 V power module (max 6 V input), so battery cell range depends on the paired power module. 16 PWM outputs (8 I/O, 8 FMU); DShot supported via firmware on FMU outputs.",
+      "notes": "Weight 34.6 g for plastic case (aluminum case is 59.3 g). Powered via regulated 5 V power module (max 6 V input), so battery cell range depends on the paired power module. 16 PWM outputs (8 I/O, 8 FMU); DShot supported via firmware on FMU outputs. Ports per https://docs.px4.io/main/en/flight_controller/pixhawk6c.html: \"2 Power input ports (Analog)\", 3 general purpose serial ports (TELEM1–3) and 2 GPS ports (serialPorts 5), dedicated RC input for DSM, S.BUS and CPPM; CRSF receivers go on a serial port. No Ethernet.",
       "specs": {
         "firmware": ["PX4", "ArduPilot"],
         "escProtocols": ["PWM", "DShot150", "DShot300", "DShot600"],
         "minCells": null,
-        "maxCells": null
+        "maxCells": null,
+        "powerInput": "analogPowerModule",
+        "serialPorts": 5,
+        "rcInputs": ["PPM", "SBUS", "DSM"],
+        "serialRc": ["CRSF"],
+        "ethernetPorts": 0
       },
       "dimensionsMm": {
         "lengthMm": 84.8,
@@ -491,12 +490,17 @@
       "gameBrand": "HaloWorks",
       "massG": 74,
       "source": "https://holybro.com/products/pixhawk-6x",
-      "notes": "Weight is 23 g FMU module + 51 g standard baseboard = 74 g (mini baseboard is 26.5 g). Powered via regulated 5 V power module (max 6 V input), so battery cell range depends on the paired power module. 16 PWM outputs; supports DShot via firmware. Size is the standard baseboard's (103.4 × 52.4 × 16.7 mm); the FMU module on it is 38.8 × 31.8 × 14.6 mm.",
+      "notes": "Weight is 23 g FMU module + 51 g standard baseboard = 74 g (mini baseboard is 26.5 g). Powered via regulated 5 V power module (max 6 V input), so battery cell range depends on the paired power module. 16 PWM outputs; supports DShot via firmware. Size is the standard baseboard's (103.4 × 52.4 × 16.7 mm); the FMU module on it is 38.8 × 31.8 × 14.6 mm. Ports per https://docs.px4.io/main/en/flight_controller/pixhawk6x.html: 2 power inputs with digital I2C/SMBus battery monitoring (analog ADC monitoring \"is not supported on this particular board\"), 4 general purpose serial ports plus GPS1 and GPS2 (serialPorts 6), dedicated RC input for PPM, S.Bus and DSM, 1 Ethernet port.",
       "specs": {
         "firmware": ["PX4", "ArduPilot"],
         "escProtocols": ["PWM", "DShot150", "DShot300", "DShot600"],
         "minCells": null,
-        "maxCells": null
+        "maxCells": null,
+        "powerInput": "digitalPowerModule",
+        "serialPorts": 6,
+        "rcInputs": ["PPM", "SBUS", "DSM"],
+        "serialRc": ["CRSF"],
+        "ethernetPorts": 1
       },
       "dimensionsMm": {
         "lengthMm": 103.4,
@@ -514,12 +518,17 @@
       "gameBrand": "SwiftWasp",
       "massG": 10.7,
       "source": "https://www.speedybee.com/speedybee-f7-v3-flight-controller/",
-      "notes": "Weight 10.7 g (FC only). Official spec lists 3–6S LiPo input and DShot300/600 ESC protocol support (no PWM listed), allowing ESC protocol mismatch testing with PWM-only ESCs. Size is the specification table's 41(L) x 38(W) x 8.1(H) mm; TODO(human): a note on the same page gives 36.5 x 36.5 x 7.0 mm, measure one.",
+      "notes": "Weight 10.7 g (FC only). Official spec lists 3–6S LiPo input and DShot300/600 ESC protocol support (no PWM listed), allowing ESC protocol mismatch testing with PWM-only ESCs. Size is the specification table's 41(L) x 38(W) x 8.1(H) mm; TODO(human): a note on the same page gives 36.5 x 36.5 x 7.0 mm, measure one. Power input 3–6S, taken from the 4-in-1 ESC's 8-pin harness or battery pads. 5 UARTs (UART1, 2, 3, 4, 6), UART4 is for ESC telemetry, so serialPorts is 4 (https://www.speedybee.com/speedybee-f7-v3-bl32-50a-30x30-stack/). Receivers connect to a UART as serial RX (CRSF or SBUS) in Betaflight/INAV.",
       "specs": {
         "firmware": ["Betaflight", "INAV"],
         "escProtocols": ["DShot300", "DShot600"],
         "minCells": 3,
-        "maxCells": 6
+        "maxCells": 6,
+        "powerInput": "battery",
+        "serialPorts": 4,
+        "rcInputs": [],
+        "serialRc": ["CRSF", "SBUS"],
+        "ethernetPorts": 0
       },
       "dimensionsMm": {
         "lengthMm": 41,
@@ -536,12 +545,114 @@
       "gameBrand": "MakerPilot",
       "massG": null,
       "source": "https://ardupilot.org/copter/docs/common-apm25-wiring-quickstart.html",
-      "notes": "Legacy ATmega2560 autopilot (8 PWM outputs, no DShot). Powered via regulated 5 V supply. Included for PWM-only FC vs DShot-only ESC protocol mismatch testing. TODO(human): official ArduPilot wiring page does not state board mass (vendor listings report ~29–30 g bare); confirm from a specific vendor datasheet if needed.",
+      "notes": "Legacy ATmega2560 autopilot (8 PWM outputs, no DShot). Powered via regulated 5 V supply. Included for PWM-only FC vs DShot-only ESC protocol mismatch testing. TODO(human): official ArduPilot wiring page does not state board mass (vendor listings report ~29–30 g bare); confirm from a specific vendor datasheet if needed. Powered by an analog 3DR-style power module (https://ardupilot.org/copter/docs/common-apm25-and-26-overview.html). RC input is PWM per channel or PPM with a jumper (https://ardupilot.org/copter/docs/common-connecting-the-radio-receiver-apm2.html); SBUS/CRSF are not listed. TODO(human): number of free serial ports (GPS and telemetry) not confirmed.",
       "specs": {
         "firmware": ["ArduPilot"],
         "escProtocols": ["PWM"],
         "minCells": null,
-        "maxCells": null
+        "maxCells": null,
+        "powerInput": "analogPowerModule",
+        "serialPorts": null,
+        "rcInputs": ["PWM", "PPM"],
+        "serialRc": [],
+        "ethernetPorts": 0
+      }
+    },
+    {
+      "id": "holybro-pm07",
+      "slot": "powerBoard",
+      "name": "PM07 Power Module with PDB",
+      "manufacturer": "Holybro",
+      "gameName": "HaloWorks PowerHub 8",
+      "gameBrand": "HaloWorks",
+      "massG": 36,
+      "source": "https://docs.holybro.com/power-module-and-pdb/power-module/pm07-quick-start-guide",
+      "notes": "Analog power module and ESC power/signal distribution board for Pixhawk-style flight controllers: \"integrated ESC power & signal distribution for up to 8 ESCs\". PCB continuous rating 90 A, burst 140 A (<60 s), current sensing to 120 A; 5 V/3 A BEC; 2–12S LiPo input (https://docs.px4.io/main/en/power_module/holybro_pm07_pixhawk4_power_module.html). The included XT60 and 12 AWG lead are rated 30 A continuous: a heavier lead is needed above that. 68 x 50 x 8 mm, 45 x 45 mm holes.",
+      "specs": {
+        "escOutputs": 8,
+        "continuousCurrentA": 90,
+        "burstCurrentA": 140,
+        "minCells": 2,
+        "maxCells": 12,
+        "fcPower": ["analogPowerModule", "battery"]
+      },
+      "dimensionsMm": {
+        "lengthMm": 68,
+        "widthMm": 50,
+        "heightMm": 8
+      },
+      "dimensionsSource": "https://docs.px4.io/main/en/power_module/holybro_pm07_pixhawk4_power_module.html"
+    },
+    {
+      "id": "holybro-pm02-v3",
+      "slot": "powerBoard",
+      "name": "PM02 V3 12S Power Module",
+      "manufacturer": "Holybro",
+      "gameName": "HaloWorks PowerSense 12S",
+      "gameBrand": "HaloWorks",
+      "massG": 20,
+      "source": "https://docs.px4.io/main/en/power_module/holybro_pm02.html",
+      "notes": "Analog power module only: it sits between the battery and one ESC input (XT60 in and out) and has no ESC distribution pads, so it suits a 4-in-1 ESC. Up to 12S, 60 A rated, 120 A for <60 s, 5.2 V/3 A switching regulator, voltage and current for a 3.3 V ADC. TODO(human): minimum cell count and dimensions not stated.",
+      "specs": {
+        "escOutputs": 0,
+        "continuousCurrentA": 60,
+        "burstCurrentA": 120,
+        "minCells": null,
+        "maxCells": 12,
+        "fcPower": ["analogPowerModule"]
+      },
+      "dimensionsMm": {
+        "lengthMm": null,
+        "widthMm": null,
+        "heightMm": null
+      }
+    },
+    {
+      "id": "holybro-pm03d",
+      "slot": "powerBoard",
+      "name": "PM03D Digital Power Module with PDB",
+      "manufacturer": "Holybro",
+      "gameName": "HaloWorks PowerHub Digital",
+      "gameBrand": "HaloWorks",
+      "massG": 59,
+      "source": "https://docs.px4.io/main/en/power_module/holybro_pm03d.html",
+      "notes": "Digital (I2C) power module with ESC distribution (XT30 connectors and solder pads) for FMUv5X/FMUv6X boards such as the Pixhawk 6X; \"NOT compatible\" with flight controllers that need an analog power module. Max 6S, 60 A rated, 120 A for <60 s, 5.2 V/3 A outputs and selectable 8 V/12 V 3 A headers. 84 x 78 x 12 mm without wires. TODO(human): number of ESC outputs and minimum cell count not stated.",
+      "specs": {
+        "escOutputs": null,
+        "continuousCurrentA": 60,
+        "burstCurrentA": 120,
+        "minCells": null,
+        "maxCells": 6,
+        "fcPower": ["digitalPowerModule", "battery"]
+      },
+      "dimensionsMm": {
+        "lengthMm": 84,
+        "widthMm": 78,
+        "heightMm": 12
+      }
+    },
+    {
+      "id": "matek-pdb-hex",
+      "slot": "powerBoard",
+      "name": "PDB-HEX 12S Power Distribution Board",
+      "manufacturer": "Matek Systems",
+      "gameName": "VoltNest Hex Hub",
+      "gameBrand": "VoltNest",
+      "massG": 12,
+      "source": "https://www.mateksys.com/?portfolio=pdb-hex",
+      "notes": "Power distribution board without a power module port: 6 ESC power/signal pads (60 A continuous each), 140 A continuous and 264 A burst in total, 264 A current sensor for a 3.3 V ADC, 5 V/5 A BEC (9 V or 12 V by jumper). Input 6–60 V (2–12S). Battery pads can feed a flight controller that runs on battery voltage. 49 x 40 x 6 mm, 30.5 and 20 mm mounting holes.",
+      "specs": {
+        "escOutputs": 6,
+        "continuousCurrentA": 140,
+        "burstCurrentA": 264,
+        "minCells": 2,
+        "maxCells": 12,
+        "fcPower": ["battery"]
+      },
+      "dimensionsMm": {
+        "lengthMm": 49,
+        "widthMm": 40,
+        "heightMm": 6
       }
     },
     {
@@ -607,7 +718,8 @@
         "protocol": "ExpressLRS",
         "bus": "CRSF",
         "frequency": "2.4 GHz",
-        "inputVoltageV": 5
+        "inputVoltageV": 5,
+        "outputs": ["CRSF"]
       }
     },
     {
@@ -619,12 +731,13 @@
       "gameBrand": "FrostSky",
       "massG": 1.5,
       "source": "https://www.frsky-rc.com/r-xsr/",
-      "notes": "16 channels via SBUS, 8 via CPPM.",
+      "notes": "16 channels via SBUS, 8 via CPPM. Switchable SBUS/CPPM output.",
       "specs": {
         "bus": "SBUS/CPPM",
         "channels": 16,
         "frequency": "2.4 GHz",
-        "inputVoltageV": "3.5-10"
+        "inputVoltageV": "3.5-10",
+        "outputs": ["SBUS", "PPM"]
       }
     },
     {
@@ -636,11 +749,12 @@
       "gameBrand": "Team WhiteGoat",
       "massG": 0.5,
       "source": "https://www.team-blacksheep.com/products/prod:crossfire_nano_rx",
-      "notes": "Weight 0.5 g (receiver only, excluding antenna).",
+      "notes": "Weight 0.5 g (receiver only, excluding antenna). Output format: CRSF, SBUS, PPM, PWM.",
       "specs": {
         "protocol": "Crossfire",
         "frequency": "868/915 MHz",
-        "inputVoltageV": "3.3-8.4"
+        "inputVoltageV": "3.3-8.4",
+        "outputs": ["CRSF", "SBUS", "PPM", "PWM"]
       }
     },
     {
@@ -652,12 +766,14 @@
       "gameBrand": "Blueberry",
       "massG": null,
       "source": "https://www.raspberrypi.com/products/raspberry-pi-5/",
-      "notes": "Candidate companion computer. TODO(human): confirm which companion computer the team uses. Power input is \"5V/5A DC power via USB-C\"; the page gives no typical draw, so powerW is the 25 W supply rating (5 V × 5 A), an upper bound. TODO(human): mass and board dimensions are not stated on the product page (the mechanical drawing is an image).",
+      "notes": "Candidate companion computer. TODO(human): confirm which companion computer the team uses. Power input is \"5V/5A DC power via USB-C\"; the page gives no typical draw, so powerW is the 25 W supply rating (5 V × 5 A), an upper bound. TODO(human): mass and board dimensions are not stated on the product page (the mechanical drawing is an image). One Gigabit Ethernet port. TODO(human): count of UARTs free on the 40-pin header.",
       "specs": {
         "powerW": 25,
         "cpu": "Broadcom BCM2712 2.4 GHz quad-core Cortex-A76",
         "ramGb": "1, 2, 4, 8 or 16",
-        "inputVoltageV": 5
+        "inputVoltageV": 5,
+        "ethernetPorts": 1,
+        "serialPorts": null
       },
       "dimensionsMm": {
         "lengthMm": null,
@@ -674,11 +790,13 @@
       "gameBrand": "GreenCore",
       "massG": null,
       "source": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/nano-super-developer-kit/",
-      "notes": "Candidate companion computer for on-board AI. TODO(human): confirm which companion computer the team uses. The page lists \"Power 7W–25W\"; powerW is the 25 W upper end. TODO(human): mass, dimensions and input voltage are not stated on the product page.",
+      "notes": "Candidate companion computer for on-board AI. TODO(human): confirm which companion computer the team uses. The page lists \"Power 7W–25W\"; powerW is the 25 W upper end. TODO(human): mass, dimensions and input voltage are not stated on the product page. The developer kit has one Gigabit Ethernet port (https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html). TODO(human): count of UARTs free on the 40-pin header.",
       "specs": {
         "powerW": 25,
         "aiPerformance": "67 INT8 TOPS",
-        "powerRangeW": "7-25"
+        "powerRangeW": "7-25",
+        "ethernetPorts": 1,
+        "serialPorts": null
       },
       "dimensionsMm": {
         "lengthMm": null,
@@ -695,13 +813,15 @@
       "gameBrand": "ModeMind",
       "massG": 16,
       "source": "https://docs.modalai.com/voxl2-feature-matrix/",
-      "notes": "Candidate companion computer built for drones (PX4 runs on board). The feature matrix lists \"Power Consumption 0.1 - 7W\"; powerW is the 7 W upper end. Qualcomm QRB5165, 8 cores up to 3.091 GHz, 8 GB LPDDR5, 128 GB flash, 15 TOPS NPU. Board 70 × 36 mm. TODO(human): board height and input voltage are not stated on the feature matrix.",
+      "notes": "Candidate companion computer built for drones (PX4 runs on board). The feature matrix lists \"Power Consumption 0.1 - 7W\"; powerW is the 7 W upper end. Qualcomm QRB5165, 8 cores up to 3.091 GHz, 8 GB LPDDR5, 128 GB flash, 15 TOPS NPU. Board 70 × 36 mm. TODO(human): board height and input voltage are not stated on the feature matrix. TODO(human): the connector pages list no onboard Ethernet port, only the M0062 Ethernet expansion board (https://docs.modalai.com/voxl2-connectors/); UART count for peripherals not confirmed.",
       "specs": {
         "powerW": 7,
         "cpu": "Qualcomm QRB5165, 8 cores up to 3.091 GHz",
         "ramGb": 8,
         "aiPerformance": "15 TOPS NPU",
-        "powerRangeW": "0.1-7"
+        "powerRangeW": "0.1-7",
+        "ethernetPorts": null,
+        "serialPorts": null
       },
       "dimensionsMm": {
         "lengthMm": 70,
@@ -787,13 +907,14 @@
       "gameBrand": "SeeYonder",
       "massG": 95,
       "source": "https://siyi.biz/en/product/tri-axis-single-camera-gimbal/a8-mini/spec/",
-      "notes": "3-axis stabilised gimbal camera (pitch -135° to +45°, yaw -160° to +160°, roll -30° to +30°). Power: average 5 W, peak (\"Summit\") 12 W; powerW uses the average. Working voltage 11–25.2 V (3S–6S).",
+      "notes": "3-axis stabilised gimbal camera (pitch -135° to +45°, yaw -160° to +160°, roll -30° to +30°). Power: average 5 W, peak (\"Summit\") 12 W; powerW uses the average. Working voltage 11–25.2 V (3S–6S). Control signal input: S.Bus, UART, Ethernet UDP/TCP; video output over Ethernet.",
       "specs": {
         "powerW": 5,
         "sensor": "Sony 1/1.7-inch 8 MP",
         "videoResolution": "4K 25fps",
         "gimbalAxes": 3,
-        "inputVoltageV": "11-25.2"
+        "inputVoltageV": "11-25.2",
+        "links": ["serial", "ethernet"]
       },
       "dimensionsMm": {
         "lengthMm": 55,
@@ -810,14 +931,15 @@
       "gameBrand": "SeeYonder",
       "massG": 381,
       "source": "https://siyi.biz/en/product/tri-axis-single-camera-gimbal/zr10/spec/",
-      "notes": "3-axis stabilised zoom gimbal camera (pitch -135° to +45°, yaw -160° to +160°, roll -30° to +30°). 10× optical, 30× hybrid zoom. Power: average 4 W, peak (\"Summit\") 12 W; powerW uses the average. Working voltage 11–25.2 V (3S–6S); lots made before June 2023 were 11–16.5 V.",
+      "notes": "3-axis stabilised zoom gimbal camera (pitch -135° to +45°, yaw -160° to +160°, roll -30° to +30°). 10× optical, 30× hybrid zoom. Power: average 4 W, peak (\"Summit\") 12 W; powerW uses the average. Working voltage 11–25.2 V (3S–6S); lots made before June 2023 were 11–16.5 V. Control signal input: S.Bus, UART, Ethernet UDP/TCP; video output over Ethernet.",
       "specs": {
         "powerW": 4,
         "sensor": "1/2.7-inch 4 MP",
         "videoResolution": "2K 30fps",
         "opticalZoom": 10,
         "gimbalAxes": 3,
-        "inputVoltageV": "11-25.2"
+        "inputVoltageV": "11-25.2",
+        "links": ["serial", "ethernet"]
       },
       "dimensionsMm": {
         "lengthMm": 121,
@@ -834,14 +956,15 @@
       "gameBrand": "SeeYonder",
       "massG": 668,
       "source": "https://siyi.biz/en/product/tri-axis-single-camera-gimbal/zr30/spec/",
-      "notes": "3-axis stabilised long-zoom gimbal camera (pitch -90° to +25°, yaw -270° to +270°, roll -45° to +45°). 30× optical, 180× hybrid zoom. Weight and size include the 38 g quick-release board. Power: average 5 W, peak (\"Summit\") 12 W; powerW uses the average. Working voltage 11–25.2 V (3S–6S).",
+      "notes": "3-axis stabilised long-zoom gimbal camera (pitch -90° to +25°, yaw -270° to +270°, roll -45° to +45°). 30× optical, 180× hybrid zoom. Weight and size include the 38 g quick-release board. Power: average 5 W, peak (\"Summit\") 12 W; powerW uses the average. Working voltage 11–25.2 V (3S–6S). Control signal input: S.Bus, UART, Ethernet UDP/TCP; video output over Ethernet.",
       "specs": {
         "powerW": 5,
         "sensor": "1/2.7-inch Sony 8 MP",
         "videoResolution": "4K 25fps",
         "opticalZoom": 30,
         "gimbalAxes": 3,
-        "inputVoltageV": "11-25.2"
+        "inputVoltageV": "11-25.2",
+        "links": ["serial", "ethernet"]
       },
       "dimensionsMm": {
         "lengthMm": 132,
@@ -864,7 +987,9 @@
         "rangeM": 30,
         "fovDeg": "360x96",
         "pointsPerSecond": 64000,
-        "interface": "Ethernet UDP / TTL UART"
+        "interface": "Ethernet UDP / TTL UART",
+        "links": ["ethernet", "serial"],
+        "host": "companionComputer"
       },
       "dimensionsMm": {
         "lengthMm": 75,
@@ -888,7 +1013,9 @@
         "fovDeg": "360x59",
         "pointsPerSecond": 200000,
         "interface": "100BASE-TX Ethernet",
-        "inputVoltageV": "9-27"
+        "inputVoltageV": "9-27",
+        "links": ["ethernet"],
+        "host": "companionComputer"
       },
       "dimensionsMm": {
         "lengthMm": 65,
@@ -912,7 +1039,9 @@
         "fovDeg": 2,
         "frameRateHz": 100,
         "interface": "UART / I2C",
-        "inputVoltageV": 5
+        "inputVoltageV": 5,
+        "links": ["serial", "i2c"],
+        "host": "flightController"
       },
       "dimensionsMm": {
         "lengthMm": 42,
@@ -925,7 +1054,7 @@
     {
       "id": "zd550-class-reference",
       "name": "ZD550-class reference",
-      "notes": "TODO(human): the exact bill of materials of the FlyZone-TwinResQ ZD550-class aircraft (frame, motor, ESC, propeller, battery, camera and receiver models) is not yet finalised (see docs/PROJECT_BRIEF.md §10). The six required slots here use real, compatible stand-in catalog parts matching a ~3 kg, 550 mm, PX4-on-Pixhawk quadcopter (approx. 2.76 kg all-up without wiring, GPS or payload; ~6.92 kg total max thrust). Camera and receiver are left null until confirmed.",
+      "notes": "TODO(human): the exact bill of materials of the FlyZone-TwinResQ ZD550-class aircraft (frame, motor, ESC, propeller, battery, camera and receiver models) is not yet finalised (see docs/PROJECT_BRIEF.md §10). The six required slots here use real, compatible stand-in catalog parts matching a ~3 kg, 550 mm, PX4-on-Pixhawk quadcopter (approx. 2.76 kg all-up without wiring, GPS or payload; ~6.92 kg total max thrust). Camera and receiver are left null until confirmed. Single ESCs share the battery through the PM07, which also powers the Pixhawk 6C.",
       "slots": {
         "frame": "readytosky-zd550",
         "motor": "tmotor-mn3508-kv380",
@@ -933,6 +1062,7 @@
         "propeller": "tmotor-p14x4-8-cf",
         "battery": "tattu-10000mah-6s-25c",
         "flightController": "holybro-pixhawk-6c",
+        "powerBoard": "holybro-pm07",
         "camera": null,
         "receiver": null,
         "companionComputer": null,
@@ -944,7 +1074,7 @@
     {
       "id": "starter-compatible",
       "name": "Starter compatible (500 mm 4S)",
-      "notes": "Coherent 500 mm 4S quadcopter build with all required specs populated; should pass every compatibility rule (approx. 1.42 kg all-up, ~5.33 kg total max thrust).",
+      "notes": "Coherent 500 mm 4S quadcopter build with all required specs populated; should pass every compatibility rule (approx. 1.42 kg all-up, ~5.33 kg total max thrust). The PM07 distributes power to the four single ESCs and powers the Pixhawk 6C.",
       "slots": {
         "frame": "holybro-x500-v2",
         "motor": "tmotor-air2216-ii-kv920",
@@ -952,6 +1082,7 @@
         "propeller": "apc-10x4-5-mr",
         "battery": "tattu-5200mah-4s-35c",
         "flightController": "holybro-pixhawk-6c",
+        "powerBoard": "holybro-pm07",
         "camera": null,
         "receiver": "radiomaster-rp1-v2",
         "companionComputer": null,

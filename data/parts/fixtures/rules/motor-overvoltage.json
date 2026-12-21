@@ -6,6 +6,7 @@
     "propeller": "tmotor-p14x4-8-cf",
     "battery": "tattu-10000mah-6s-25c",
     "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm07",
     "camera": null,
     "receiver": null,
     "companionComputer": null,
@@ -51,6 +52,19 @@
         ],
         "partIds": [
           "holybro-blheli-s-20a",
+          "tmotor-mn3508-kv700"
+        ]
+      },
+      {
+        "ruleId": "power-board-current",
+        "severity": "error",
+        "message": "The four MN3508 KV700 motors can draw 92 A together. The PM07 Power Module with PDB can carry 90 A continuously. That is too little.",
+        "slots": [
+          "powerBoard",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-pm07",
           "tmotor-mn3508-kv700"
         ]
       },
