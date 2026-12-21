@@ -26,6 +26,8 @@ namespace FlyZone.Hangar.Cameras
         public string ShownId { get; private set; }
         public RenderTexture Picture => picture;
         internal Transform Shown => shown;
+        internal Vector3 CameraAt => film ? film.transform.position : default;
+        internal Light[] Lamps => key ? new[] { key, rim } : new Light[0];
 
         public void Configure(PartsWall parts) => wall = parts;
 
@@ -44,19 +46,21 @@ namespace FlyZone.Hangar.Cameras
             film.farClipPlane = 20;
             film.targetTexture = picture;
             film.enabled = false;
-            key = Lamp("Quiz Key Light", Quaternion.Euler(40, -35, 0), 1.4f, new Color(1, .97f, .92f));
-            rim = Lamp("Quiz Rim Light", Quaternion.Euler(20, 150, 0), .9f, new Color(.75f, .85f, 1));
+            key = Lamp("Quiz Key Light", Quaternion.Euler(40, -35, 0), new Color(1, .97f, .92f));
+            rim = Lamp("Quiz Rim Light", Quaternion.Euler(20, 150, 0), new Color(.75f, .85f, 1));
+            key.transform.SetParent(transform, true);
+            rim.transform.SetParent(transform, true);
             turntable = new GameObject("Quiz Turntable").transform;
             turntable.SetParent(transform, false);
         }
 
-        Light Lamp(string name, Quaternion turn, float intensity, Color color)
+        // Point lamps with a short reach: the renderer is Forward+, where a light's culling mask does not hold, so it is
+        // distance that keeps them off the garage, 300 m away. Placed for each part in Show.
+        static Light Lamp(string name, Quaternion turn, Color color)
         {
             var light = new GameObject(name).AddComponent<Light>();
-            light.transform.SetParent(transform, false);
-            light.transform.rotation = turn;
-            light.type = LightType.Directional;
-            light.intensity = intensity;
+            light.transform.rotation = turn; // where it shines from
+            light.type = LightType.Point;
             light.color = color;
             light.cullingMask = 1 << Layer;
             light.shadows = LightShadows.None;
@@ -72,6 +76,8 @@ namespace FlyZone.Hangar.Cameras
             var source = wall ? wall.Find(slot, id) : null;
             if (!source || !source.Model) return false;
             Make();
+            // Measured unturned: the same part is framed the same whenever it comes.
+            turntable.localRotation = Quaternion.identity;
             var copy = Instantiate(source.Model.gameObject, turntable, false);
             copy.name = id;
             copy.SetActive(true);
@@ -91,6 +97,13 @@ namespace FlyZone.Hangar.Cameras
             film.nearClipPlane = Mathf.Max(.005f, distance - radius * 2);
             film.farClipPlane = distance + radius * 2;
             turntable.localRotation = Quaternion.Euler(0, -30, 0);
+            // The lamps as near as the camera, reaching only a few times that far; intensity falls with the square of distance.
+            foreach (var (lamp, strength) in new[] { (key, 1.6f), (rim, 1f) })
+            {
+                lamp.transform.position = turntable.position - lamp.transform.forward * distance;
+                lamp.range = distance * 4;
+                lamp.intensity = strength * distance * distance;
+            }
             ShownId = id;
             film.enabled = key.enabled = rim.enabled = true;
             return true;
@@ -129,7 +142,12 @@ namespace FlyZone.Hangar.Cameras
         void OnDestroy()
         {
             Clear();
-            if (picture) picture.Release();
+            if (film) film.targetTexture = null;
+            if (picture)
+            {
+                picture.Release();
+                Remove(picture);
+            }
         }
     }
 }

@@ -1,3 +1,4 @@
+using FlyZone.Core;
 using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
@@ -81,7 +82,8 @@ namespace FlyZone.UI.Hangar
             {
                 var choice = data.choices[i];
                 bool installed = bench && bench.Build[data.slot] == choice.id;
-                var button = new Button(() => BenchInput.Choose(controller, bench, data.slot, choice.id))
+                // A button keeps the keyboard focus under a menu: Enter there must not change the build (#201).
+                var button = new Button(() => { if (!Menus.AnyOpen) BenchInput.Choose(controller, bench, data.slot, choice.id); })
                 {
                     text = InfoCardViewModel.ChoiceLabel(i, choice.displayName, installed), userData = choice.id
                 };

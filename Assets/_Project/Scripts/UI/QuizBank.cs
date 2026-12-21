@@ -58,7 +58,7 @@ namespace FlyZone.UI.Learning
                 Add(new QuizQuestion
                 {
                     Id = "battery-c", Lesson = "battery-c", Slot = "battery", PartId = pack.Id,
-                    Prompt = "This battery holds {0} mAh and is rated {1}. At most, how much current can it give?",
+                    Prompt = "This battery holds {0} mAh and is rated {1}. At most, how much current can it give without a break?",
                     Args = new object[] { mah, new Joined("{0}C", c) },
                     Options = new[] { Amps(c), Amps(ah), Amps(ah * c), Amps(mah / c) },
                     Answer = 2,
@@ -93,7 +93,7 @@ namespace FlyZone.UI.Learning
                     Options = new[]
                     {
                         new QuizOption("Its voltage"), new QuizOption("How fast it can give current"), new QuizOption("How much it weighs"),
-                        new QuizOption("How much charge it holds, so how long it can fly"),
+                        new QuizOption("How much charge it holds: at the same draw, more charge flies longer"),
                     },
                     Answer = 3,
                 }, true);
@@ -175,7 +175,7 @@ namespace FlyZone.UI.Learning
                 Options = new[]
                 {
                     new QuizOption("To keep it cool"), new QuizOption("To soak up vibration"), new QuizOption("To make the drone lighter"),
-                    new QuizOption("Carbon conducts electricity: a pad that touches it shorts the battery"),
+                    new QuizOption("Carbon conducts: pads that touch it can be joined, a short circuit"),
                 },
                 Answer = 3,
             }, board != null);
@@ -219,7 +219,7 @@ namespace FlyZone.UI.Learning
         public int? Picked { get; private set; }
         public bool Finished => Index >= Count;
         public QuizQuestion Current => Finished ? null : questions[Index];
-        public bool Right => Picked == Current?.Answer;
+        public bool Right => Picked.HasValue && Picked == Current?.Answer;
 
         /// <summary>Picks an answer; once per question. False if it cannot be picked.</summary>
         public bool Pick(int option)

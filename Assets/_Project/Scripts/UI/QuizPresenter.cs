@@ -56,6 +56,8 @@ namespace FlyZone.UI.Hangar
             session = new QuizSession(QuizBank.Build(bench.Catalog));
             IsOpen = true;
             Menus.Open(this);
+            // Nothing behind the quiz keeps the keyboard focus (a garage button would take Enter).
+            root.panel?.focusController?.focusedElement?.Blur();
             root.style.display = DisplayStyle.Flex;
             Show();
         }

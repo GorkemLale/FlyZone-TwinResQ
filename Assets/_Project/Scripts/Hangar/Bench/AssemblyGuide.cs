@@ -110,7 +110,7 @@ namespace FlyZone.Hangar.Bench
                         Action = "Tape the plate, then screw the power board onto four nylon spacers.",
                         How = "Carbon fibre conducts electricity, so insulating tape covers the plate and nylon spacers hold the board off it. The battery lead plugs in here; each single ESC's power wires are soldered to a pair of its pads.",
                         Why = "The battery's current has to be shared out to four ESCs, and the flight controller needs steady power and the battery readings.",
-                        Mistake = "The board straight on the carbon: a pad or a solder joint that touches it shorts the battery. Red is plus, black is minus.",
+                        Mistake = "The board straight on the carbon: pads and solder joints that touch it can be joined through it, a short circuit. Red is plus, black is minus.",
                     };
                 case Damper:
                     return new MountingStep

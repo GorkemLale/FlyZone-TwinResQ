@@ -23,7 +23,7 @@ namespace FlyZone.UI.Learning
             new Lesson
             {
                 Id = "battery-c", Slot = "battery", Title = "C rating",
-                Text = "The C rating says how much current a battery can give. Most current = capacity in Ah × C: a 5200 mAh (5.2 Ah) pack rated 35C gives up to 5.2 × 35 = 182 A. Asked for more, it heats up and swells.",
+                Text = "The C rating says how much current a battery can give without a break. Most continuous current = capacity in Ah × C: a 5200 mAh (5.2 Ah) pack rated 35C gives up to 5.2 × 35 = 182 A. Many packs also state a higher burst rating, for a few seconds only. Asked for more, a pack heats up and swells.",
             },
             new Lesson
             {
@@ -33,7 +33,7 @@ namespace FlyZone.UI.Learning
             new Lesson
             {
                 Id = "battery-capacity", Slot = "battery", Title = "Capacity",
-                Text = "mAh is how much charge the battery holds. More capacity flies longer, but the pack is heavier, and the drone has to lift that weight too.",
+                Text = "mAh is how much charge the battery holds. At the same current draw, more capacity flies longer; but the pack is heavier, and the drone has to lift that weight too.",
             },
             new Lesson
             {
@@ -58,12 +58,12 @@ namespace FlyZone.UI.Learning
             new Lesson
             {
                 Id = "frame-propeller", Slot = "frame", Title = "Largest propeller",
-                Text = "Every frame has a largest propeller. Bigger ones would hit each other or the frame, so the bench does not let them on.",
+                Text = "Every frame has a largest propeller. Bigger ones would hit each other or the frame: the bench marks them as an error, and the drone does not fly until they are swapped.",
             },
             new Lesson
             {
                 Id = "powerBoard-insulation", Slot = "powerBoard", Title = "Insulation",
-                Text = "Carbon fibre conducts electricity. Insulating tape and nylon spacers keep the board's pads off the plate: a pad that touches the carbon shorts the battery.",
+                Text = "Carbon fibre conducts electricity. If two pads at different voltages both touch the plate, the carbon joins them: a short circuit that can burn the board or the battery. Insulating tape and nylon spacers keep the pads off it.",
             },
         };
 

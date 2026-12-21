@@ -217,3 +217,8 @@
 #quiz-root.is-finished #quiz-prompt {
     font-size: 44px;
 }
+
+/* The language switch names the next language in its own script. */
+#quiz-hint {
+    -unity-text-generator: advanced;
+}

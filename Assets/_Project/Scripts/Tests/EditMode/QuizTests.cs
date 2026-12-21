@@ -83,7 +83,7 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(pack.Id, c.PartId, "the C-rating question shows its battery");
             Assert.AreEqual(182, amps, 1e-9);
             Assert.AreEqual("182 A", Right(c));
-            Assert.AreEqual("This battery holds 5200 mAh and is rated 35C. At most, how much current can it give?", c.Shown);
+            Assert.AreEqual("This battery holds 5200 mAh and is rated 35C. At most, how much current can it give without a break?", c.Shown);
             StringAssert.Contains("KV380", Question("motor-kv").Shown);
             StringAssert.StartsWith("This propeller is a 14x4.8.", Question("propeller-pitch").Shown);
             Assert.AreEqual("25.2 V", Right(Question("battery-full")));
@@ -100,6 +100,9 @@ namespace FlyZone.Tests.EditMode
             StringAssert.Contains("35C", Question("battery-c").Shown);
             StringAssert.Contains("KV380", Question("motor-kv").Shown);
             StringAssert.Contains("14x4.8", Question("propeller-pitch").Shown);
+            // A number and its unit too: 182 A, not A 182.
+            StringAssert.StartsWith("\u2066", Right(Question("battery-c")));
+            StringAssert.Contains("182 A", Right(Question("battery-c")).Replace("\u2068", "").Replace("\u2069", ""));
         }
 
         [Test]
@@ -131,6 +134,7 @@ namespace FlyZone.Tests.EditMode
             session.Next();
             Assert.IsTrue(session.Finished);
             Assert.IsNull(session.Current);
+            Assert.IsFalse(session.Right, "nothing is right once it is over");
             Assert.AreEqual(2, session.Score);
             Assert.AreEqual("You got 2 of 3 right.", QuizText.Score(session.Score, session.Count));
             session.Restart();
@@ -189,6 +193,21 @@ namespace FlyZone.Tests.EditMode
                 Assert.IsEmpty(stage.Shown.GetComponentsInChildren<Collider>(true), "it cannot be clicked in the garage");
                 Assert.IsNotNull(stage.Picture);
                 Assert.AreNotSame(wall.Find(q.Slot, q.PartId).Model, stage.Shown, "a copy: the shelf keeps its own");
+            }
+            // Framed the same whenever it comes, however far the turntable had turned.
+            var battery = QuizBank.Build(GameCatalog()).First(q => q.Visual);
+            stage.Show(battery.Slot, battery.PartId);
+            var first = stage.CameraAt;
+            stage.Turn(3.7f);
+            stage.Clear();
+            stage.Show(battery.Slot, battery.PartId);
+            Assert.Less((stage.CameraAt - first).magnitude, 1e-4f);
+            // Its lamps reach the part, never the garage 300 m above.
+            foreach (var lamp in stage.Lamps)
+            {
+                Assert.AreEqual(LightType.Point, lamp.type);
+                Assert.Less(lamp.range, 5);
+                Assert.Less((lamp.transform.position - stage.Shown.position).magnitude, lamp.range);
             }
             stage.Clear();
             Assert.IsNull(stage.Shown);
