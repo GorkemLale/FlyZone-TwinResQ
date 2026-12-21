@@ -360,6 +360,8 @@ namespace FlyZone.Hangar.Cameras
             ShowDrawnFasteners();
             foreach (var o in loose) Remove(o);
             loose.Clear();
+            foreach (var one in fasteners)
+                if (one && one.name == "Bullet") one.localPosition = Vector3.zero;
             fasteners.Clear();
             points.Clear();
             lengths.Clear();
@@ -479,11 +481,18 @@ namespace FlyZone.Hangar.Cameras
             if (arrow) arrow.gameObject.SetActive(false);
             FindPoints();
             Pose();
-            if (!tools || points.Count == 0) return;
             var fixing = Job.Step.Fixing;
+            if (fixing == Fixing.Plug)
+            {
+                // Slide the actual bullets along the motor leads. A tool copy would show two plugs per wire.
+                foreach (var hole in Holes(Here.mount))
+                    if (hole.transform.Find("Bullet") is Transform plug) fasteners.Add(plug);
+                return;
+            }
+            if (!tools || points.Count == 0) return;
             foreach (var (at, axis) in points)
             {
-                var one = Place(fixing == Fixing.Screws ? tools.screw : fixing == Fixing.Plug ? tools.connector : tools.nut, at, Quaternion.identity);
+                var one = Place(fixing == Fixing.Screws ? tools.screw : tools.nut, at, Quaternion.identity);
                 if (!one) continue;
                 one.localScale = Vector3.one * Size;
                 var shaft = fixing == Fixing.Screws ? one.Find("Shaft") : null;
@@ -495,7 +504,7 @@ namespace FlyZone.Hangar.Cameras
                 }
                 fasteners.Add(one);
             }
-            if (fixing != Fixing.Plug) tool = Place(fixing == Fixing.Screws ? tools.hexDriver : tools.nutDriver, Vector3.zero, Quaternion.identity);
+            tool = Place(fixing == Fixing.Screws ? tools.hexDriver : tools.nutDriver, Vector3.zero, Quaternion.identity);
             if (tool) tool.localScale = Vector3.one * Size;
         }
 
@@ -623,8 +632,13 @@ namespace FlyZone.Hangar.Cameras
             for (int i = 0; i < fasteners.Count && i < points.Count; i++)
             {
                 float done = i < Job.Fastener || Job.Stage == MountStage.Explain ? 1 : i == Job.Fastener ? Job.Progress : 0;
+                if (Job.Step.Fixing == Fixing.Plug)
+                {
+                    fasteners[i].localPosition = Vector3.up * (6 * (1 - done));
+                    continue;
+                }
                 var (at, axis) = points[i];
-                float spin = Job.Step.Fixing == Fixing.Plug ? 0 : done * 1080;
+                float spin = done * 1080;
                 fasteners[i].localPosition = at + axis * (Mathf.Clamp(lengths[i], ScrewOutMm, 18) * (1 - done));
                 fasteners[i].localRotation = Quaternion.FromToRotation(Vector3.up, axis) * Quaternion.Euler(0, spin, 0);
                 if (i == Job.Fastener && tool)

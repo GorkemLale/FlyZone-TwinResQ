@@ -30,12 +30,14 @@ namespace FlyZone.EditorTools
         // The reference frame, the ZD550 (HangarPartModels.Frames). Other frames hold the same parts at their own heights.
         static readonly FrameLevels Zd550 = HangarPartModels.SpecOf(StartFrameId).Levels;
         static readonly float Reach = HangarPartModels.SpecOf(StartFrameId).Reach, MountTop = Zd550.arm + 11;
-        internal const float RiserHeight = 40;
+        internal const float LidarDrop = 36;
+        const float LidarZ = 82;
         const float StackZ = 46;
 
         // Placed so that the largest catalog parts neither overlap nor enter a propeller disc (a test checks it):
-        // the top deck carries the flight controller, receiver, GNSS mast and a LiDAR riser; on the rails under the frame
-        // hang the battery (along X, between the legs), the gimbal at the front and the companion at the rear.
+        // the top deck carries the flight controller, receiver and GNSS mast; on the rails under the frame hang
+        // the battery (along X, between the legs), the gimbal at the front, the companion at the rear and the
+        // LiDAR below the rear bay on a rail bracket.
         static IEnumerable<(string slot, MountLevel level, Vector3 at, Quaternion turn, Anchor anchor)> Layout()
         {
             yield return ("frame", MountLevel.Arm, Vector3.zero, Quaternion.identity, Anchor.Origin);
@@ -60,14 +62,14 @@ namespace FlyZone.EditorTools
             // Turned so the arrow on the puck points forward (-Z), like the flight controller's.
             yield return ("gnss", MountLevel.Top, new Vector3(0, Zd550.top, 58), Quaternion.Euler(0, 180, 0), Anchor.Sit);
             yield return ("gimbalCamera", MountLevel.Hang, new Vector3(0, Zd550.hang, -88), Quaternion.identity, Anchor.Hang);
-            // Turned so its cable leaves to the right, away from the GNSS mast.
-            yield return ("lidar", MountLevel.Top, new Vector3(0, Zd550.top + RiserHeight, -10), Quaternion.Euler(0, 90, 0), Anchor.Sit);
+            // Hung below the rear bay on a rail bracket: 360° domes upside down below the battery, rangefinder looking down.
+            yield return ("lidar", MountLevel.Hang, new Vector3(0, Zd550.hang, LidarZ), Quaternion.identity, Anchor.Hang);
         }
 
         // Where each part goes on an FPV frame (SourceOneSpec, real size, no landing gear): motors on the arm tips,
         // a 4-in-1 and the flight controller stacked in the middle, camera in the front cage, receiver behind
         // the stack, battery strapped on the sloped top plate. Payloads a 5-inch rarely carries get a plausible
-        // place (GNSS at the rear of the top plate, LiDAR at its front, gimbal and companion hung under the arms).
+        // place (GNSS at the rear of the top plate; gimbal, companion and LiDAR hung under the arms).
         // Keyed by the slot and its arm (0-3 for motors, ESCs and propellers).
         // A 4-in-1 ESC is 6 mm high; the flight controller's standoffs stand on the nuts that hold it.
         internal const float FpvStackZ = 5, FpvEscHeight = 6 + HangarPartModels.StackNut;
@@ -91,7 +93,7 @@ namespace FlyZone.EditorTools
                 // Between the camera and the stack; behind the stack the battery plug would lie on it. Its antenna points to the side.
                 case "receiver": return (new Vector3(0, SourceOneSpec.DeckTop, -33), Quaternion.Euler(0, 90, 0), false);
                 case "gnss": return (OnTop(0, 70), tilt, true);
-                case "lidar": return (OnTop(0, -62), tilt, true);
+                case "lidar": return (new Vector3(0, 0, 48), Quaternion.identity, false);
                 case "gimbalCamera": return (new Vector3(0, 0, -45), Quaternion.identity, false);
                 case "companionComputer": return (new Vector3(0, 0, 40), Quaternion.identity, false);
                 default: return null;
@@ -224,6 +226,14 @@ namespace FlyZone.EditorTools
                 });
             }
 
+            var motors = mounts.Where(m => m.slot == "motor").ToArray();
+            var singles = mounts.Where(m => m.slot == "esc" && !m.stack).ToArray();
+            var stack = mounts.FirstOrDefault(m => m.stack);
+            // Each motor to the ESC on its own arm.
+            foreach (var motor in motors)
+                HangarPartModels.WireArm(motor, singles.OrderBy(e => Vector3.Angle(Flat(e.basePosition), Flat(motor.basePosition))).First(), stack);
+            static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0, v.z);
+
             foreach (var glow in drone.GetComponentsInChildren<LightGlow>(true)) glow.enabled = false; // the flying drone switches them on
             var built = drone.gameObject.AddComponent<DroneBuildView>();
             built.Configure(CatalogAsset(), mounts.ToArray(), Zd550);
@@ -241,8 +251,9 @@ namespace FlyZone.EditorTools
         {
             var visual = new GameObject(name).transform;
             visual.SetParent(mount, false);
-            visual.localRotation = turn;
-            var model = HangarPartModels.BuildRaw(visual, part, clockwise);
+            visual.localRotation = part.slot == "lidar" ? HangarPartModels.LidarTurn(part.dimensionsMm) : turn;
+            var model = part.slot == "motor" || part.slot == "esc"
+                ? HangarPartModels.Unwired(visual, part) : HangarPartModels.BuildRaw(visual, part, clockwise);
             model.localScale *= scale;
             var body = HangarPartModels.WorldBounds(model, envelopeOnly: true);
             // A propeller rests on its hub, not on the tip of a pitched blade.
@@ -259,7 +270,7 @@ namespace FlyZone.EditorTools
                 model.position += new Vector3(target.x - body.center.x,
                     target.y - (anchor == Anchor.Sit ? whole.min.y : whole.max.y), target.z - body.center.z);
             float top = mount.InverseTransformPoint(HangarPartModels.WorldBounds(model, envelopeOnly: true).max).y;
-            if (part.slot == "lidar") HangarPartModels.Riser(visual, RiserHeight);
+            if (part.slot == "lidar") HangarPartModels.LidarBracket(visual, model, part.dimensionsMm, LidarDrop);
             if (part.slot == "companionComputer") HangarPartModels.Hanger(visual, model);
             return (visual.gameObject, top);
         }

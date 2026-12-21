@@ -596,6 +596,11 @@ namespace FlyZone.EditorTools
             foreach (var glow in copy.GetComponentsInChildren<LightGlow>(true)) Object.DestroyImmediate(glow);
             foreach (var riser in copy.GetComponentsInChildren<Transform>(true).Where(t => t.name == HangarPartModels.RiserName).ToArray())
                 if (riser) Object.DestroyImmediate(riser.gameObject);
+            // Wires between a motor and its ESC belong to the drone: they follow both parts and make no sense alone.
+            foreach (var lead in copy.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(s => s.gameObject)
+                .Concat(copy.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Hole" && t.Find("Bullet")).Select(t => t.gameObject))
+                .Concat(copy.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name == "MotorWire").Select(f => f.gameObject)).ToArray())
+                if (lead) Object.DestroyImmediate(lead);
             bool hangs = slot == "frame" || slot == "propeller";
             var turn = hangs ? Quaternion.Euler(-90, 0, 0) * Quaternion.Euler(0, 180, 0) // seen from above, the front up
                 : Leaning.Contains(slot) ? Quaternion.Euler(-LeanDegrees, 0, 0) * Quaternion.Euler(0, 180, 0) : Quaternion.identity;

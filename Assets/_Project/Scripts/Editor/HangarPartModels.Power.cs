@@ -51,7 +51,7 @@ namespace FlyZone.EditorTools
             return steps.Select(i => Point(outer, i)).Concat(steps.Reverse().Select(i => Point(inner, i))).ToArray();
         }
 
-        static void Motor(Kit k, PartDefinitionData data)
+        static void Motor(Kit k, PartDefinitionData data, bool loose = true)
         {
             // T-Motor MN3508: Ø41.8 × 26.5 mm (catalog). Other motors have no published size in the catalog; see StatorSize.
             var part = CatalogPart(data.id);
@@ -117,6 +117,7 @@ namespace FlyZone.EditorTools
                 new Vector2(2, 0), new Vector2(2, 2.8f), new Vector2(1.85f, 2.9f),
                 new Vector2(1.85f, 3.2f), new Vector2(2, 3.3f), new Vector2(2, 3.7f),
                 new Vector2(1.7f, 4)), M.Steel, Mm(0, h, 0), parent: acc);
+            if (!loose) return; // On the drone the leads follow the mounts.
             for (int i = 0; i < 3; i++)
             {
                 float z = (i - 1) * 5;
@@ -132,7 +133,7 @@ namespace FlyZone.EditorTools
 
         // ---- ESCs ----
 
-        static void Esc(Kit k, PartDefinitionData data)
+        static void Esc(Kit k, PartDefinitionData data, bool loose = true)
         {
             // T-Motor AIR 40A. TODO(human): no catalog dimensions; 52 × 26 × 9 mm is an approximation.
             var part = CatalogPart(data.id);
@@ -156,18 +157,17 @@ namespace FlyZone.EditorTools
                 for (int i = 0; i < 7; i++) b.Append(PartMeshes.Box(Mm(l * .26f, 1, 1), 0, .1f), Mm(0, .6f, (i - 3) * w * .105f));
                 return b;
             }, M.Aluminium, Mm(-l * .27f, h, 0), parent: acc);
-            for (int i = 0; i < 3; i++)
-            {
-                // Where the motor's plug meets the wire's end.
-                k.Hole("Hole", Mm(l / 2 + 40, h / 2 - 2, (i - 1) * 8), Quaternion.LookRotation(Vector3.up, Vector3.right), acc);
-                k.Solid("MotorWire", $"ESC motor wire {l} {i}", () => PartMeshes.Wire(2.4f, Mm(l / 2 - 1, h / 2, (i - 1) * 6), Mm(l / 2 + 14, h / 2, (i - 1) * 6.6f), Mm(l / 2 + 40, h / 2 - 2, (i - 1) * 8)), M.WireBlack, parent: acc);
-            }
+            if (loose)
+                for (int i = 0; i < 3; i++)
+                    k.Solid("MotorWire", $"ESC motor wire {l} {i}", () => PartMeshes.Wire(2.4f, Mm(l / 2 - 1, h / 2, (i - 1) * 6), Mm(l / 2 + 14, h / 2, (i - 1) * 6.6f), Mm(l / 2 + 40, h / 2 - 2, (i - 1) * 8)), M.WireBlack, parent: acc);
             foreach (int side in new[] { -1, 1 })
                 k.Solid(side > 0 ? "PowerRed" : "PowerBlack", $"ESC power {l} {side}", () => PartMeshes.Wire(3, Mm(-l / 2 + 1, h / 2, side * 4.5f), Mm(-l / 2 - 16, h / 2 - .6f, side * 6), Mm(-l / 2 - 45, h / 2 - 2, side * 8)),
                     side > 0 ? M.WireRed : M.WireBlack, parent: acc);
             k.Solid("Signal", $"ESC signal {l}", () => PartMeshes.Wire(1.2f, Mm(-l / 2 + 1, h / 2 + 1, 0), Mm(-l / 2 - 14, h / 2 + 2.4f, .6f), Mm(-l / 2 - 30, h / 2 + 1.6f, 0)), M.WireWhite, parent: acc);
             k.Solid("ServoPlug", "Servo plug", () => PartMeshes.Box(Mm(9, 2.6f, 7.6f), .3f, .2f), M.PlasticDark, Mm(-l / 2 - 34, h / 2 + .3f, 0), parent: acc);
         }
+
+        static Vector2 MotorPad(float side, float end, int phase) => new Vector2(side * 17.4f, end * (8.2f - phase * 2.9f));
 
         static void EscStack(Kit k, Dimensions d)
         {
@@ -190,7 +190,7 @@ namespace FlyZone.EditorTools
                     // Three motor pads per arm on the sides, battery pads at the rear.
                     foreach (int side in new[] { -1, 1 })
                         foreach (int end in new[] { -1, 1 })
-                            PaintPads(c, new Vector2(side * 17.4f, end * 8.2f), new Vector2(0, -end * 2.9f), 3, new Vector2(2.6f, 2.2f));
+                            PaintPads(c, MotorPad(side, end, 0), new Vector2(0, -end * 2.9f), 3, new Vector2(2.6f, 2.2f));
                     foreach (int side in new[] { -1, 1 })
                     {
                         c.Rect(new Vector2(side * 4, -17.6f), new Vector2(5, 4.4f), PadGold, .4f);
@@ -219,23 +219,16 @@ namespace FlyZone.EditorTools
             Components(k, "4-in-1", new Vector2(10, 22), top, 22, 9, acc, (new Vector2(0, 3), new Vector2(6, 6)), (new Vector2(0, -10.6f), new Vector2(16, 3)));
             k.Solid("Plug", "4-in-1 plug", () => PartMeshes.Socket(11, 4, 2.8f), M.Connector, Mm(0, top, 13), parent: acc);
             StackNuts(k, acc, h, hole);
-            foreach (var p in Corners(hole, hole))
-            {
-                k.Solid("Grommet", $"4-in-1 grommet {h}", () => PartMeshes.Plate(PartMeshes.Circle(5.4f, 20), h, .4f, PartMeshes.Circle(3.2f, 12)), M.Foam, Mm(p.x, 0, p.y), parent: acc);
-                // Wires leave the motor pads diagonally towards their arm.
-                var corner = new Vector3(Mathf.Sign(p.x), 0, Mathf.Sign(p.y)).normalized;
-                k.Solid("MotorWires", $"4-in-1 motor wires {Mathf.Sign(p.x)} {Mathf.Sign(p.y)}", () =>
-                {
-                    var b = new PartMeshBuilder();
+            foreach (int side in new[] { -1, 1 })
+                foreach (int end in new[] { -1, 1 })
                     for (int i = 0; i < 3; i++)
                     {
-                        var from = Mm(p.x > 0 ? 17.6f : -17.6f, 0, Mathf.Sign(p.y) * (8.2f - i * 2.9f));
-                        var away = from + corner * 16 + Vector3.Cross(Vector3.up, corner) * (i - 1) * .4f;
-                        b.Append(PartMeshes.Wire(1.9f, from, from + Mm(Mathf.Sign(p.x) * 4, .4f, Mathf.Sign(p.y) * .8f), Mm(away.x, 0, away.z)), Vector3.zero);
+                        var p = MotorPad(side, end, i);
+                        k.Solid("WireSolder", "Motor pad solder", () => PartMeshes.Lathe(12,
+                            new Vector2(1.2f, 0), new Vector2(1, .7f), new Vector2(.5f, 1)), M.Steel, Mm(p.x, top, p.y), parent: acc);
                     }
-                    return b;
-                }, M.WireBlack, Mm(0, top + .5f, 0), parent: acc);
-            }
+            foreach (var p in Corners(hole, hole))
+                k.Solid("Grommet", $"4-in-1 grommet {h}", () => PartMeshes.Plate(PartMeshes.Circle(5.4f, 20), h, .4f, PartMeshes.Circle(3.2f, 12)), M.Foam, Mm(p.x, 0, p.y), parent: acc);
             k.Solid("Capacitor", "Capacitor", () => PartMeshes.Lathe(24, new Vector2(4.6f, 0), new Vector2(5, .5f), new Vector2(5, 13), new Vector2(4.4f, 13.6f), new Vector2(4.4f, 14)),
                 M.ShrinkBlue, Mm(-7, 5, -l / 2 - 8), Quaternion.Euler(0, 0, -90), acc); // lying across the rear
             foreach (int side in new[] { -1, 1 })
@@ -243,6 +236,110 @@ namespace FlyZone.EditorTools
                     side > 0 ? M.WireRed : M.WireBlack, parent: acc);
             // The battery plugs in here: pins inside a shroud, opening to the rear.
             XtConnector(k, XtSize.Xt60, true, Mm(0, 5.2f, -l / 2 - 28), Quaternion.LookRotation(Vector3.down, Vector3.back), acc);
+        }
+
+        // Shelf models have loose leads. On the drone both ends are known only after the parts are seated.
+        internal static Transform Unwired(Transform parent, PartDefinitionData data)
+        {
+            var model = new Kit(parent).Group("Model");
+            if (data.slot == "motor") Motor(new Kit(model), data, loose: false);
+            else Esc(new Kit(model), data, loose: false);
+            return model;
+        }
+
+        // One joint per phase just outside the arm, at the height of its underside. The arm mount follows the
+        // frame even with a 4-in-1, when the two lengths of insulation meet there without a plug.
+        internal static void WireArm(PartMount motor, PartMount esc, PartMount stack)
+        {
+            var turn = esc.visual.transform.localRotation;
+            var outward = turn * Vector3.right;
+            float side = -Mathf.Sign(outward.x * outward.z);
+            var across = turn * Vector3.forward * side;
+            GameObject[] Models(PartMount m) => m.variants.Select(v => v.visual).Append(m.visual).ToArray();
+            var motors = Models(motor);
+            var singles = Models(esc);
+            var foot = motor.fpvPosition - esc.fpvPosition;
+            Vector3 Lead(float x, float y, float z) => foot - outward * x + Vector3.up * y + across * z;
+            for (int i = 0; i < 3; i++)
+            {
+                float lane = (i - 1) * 4;
+                var joint = Mm(14, .25f, side * (20 + lane));
+                foreach (var visual in singles)
+                {
+                    var model = visual.transform.Find("Model");
+                    var body = model.Find("Body").GetComponent<MeshFilter>().sharedMesh.bounds;
+                    var start = model.TransformPoint(Mm(body.max.x - 1, body.center.y, -side * lane * 1.4f));
+                    var from = visual.transform.InverseTransformPoint(start);
+                    var k = new Kit(visual.transform);
+                    var acc = visual.transform.Find(AccessoriesName) ?? k.Group(AccessoriesName);
+                    k.Solid("MotorWire", $"Arm lead {from} {joint}", () => PartMeshes.Wire(2.4f, from,
+                        Mm(32 + lane, -7, from.z), Mm(35 + lane, -7, side * 10), Mm(29 + lane, -7, joint.z),
+                        Mm(19, -7, joint.z), joint + Vector3.down * 5, joint + Vector3.down * 2.5f, joint), M.WireBlack, parent: acc);
+                    var socket = k.Group("Hole", parent: acc);
+                    socket.localPosition = joint;
+                    socket.gameObject.AddComponent<ScrewHole>();
+                    k.Solid("Bullet", "Arm bullet", () => PartMeshes.Lathe(12, new Vector2(1.4f, -6),
+                        new Vector2(1.7f, -5), new Vector2(1.7f, -3), new Vector2(1.4f, -2.5f),
+                        new Vector2(1.7f, -2), new Vector2(1.7f, 0)), M.Gold, parent: socket);
+                }
+
+                // Draw in the shortest layout (Source One). The flexible span lengthens with the wheelbase.
+                var end = turn * joint;
+                foreach (var visual in motors)
+                {
+                    float r = visual.transform.Find("Model/Base").GetComponent<MeshFilter>().sharedMesh.bounds.extents.x;
+                    float bend = lane / 2; // stagger the turns around the edge of the short FPV arm
+                    Flex(visual, motor, esc, "Wire", $"Motor arm bend {r} {outward} {i}",
+                        Lead(25, 0, 0), Lead(33, 0, 0),
+                        Lead(r - 3, 2.2f, lane * .75f), Lead(25, 5.5f, 2 + lane), Lead(30 - bend, 6.5f + bend, 12 + lane),
+                        end + outward * (4 + bend) + Vector3.up * (8 + bend), end + outward * 2 + Vector3.up * 3, end);
+                }
+                if (stack == null) continue;
+                // The board faces aft. Match the outermost pad to the innermost wire on the arm.
+                var pad = MotorPad(-Mathf.Sign(outward.x), -Mathf.Sign(outward.z), i);
+                var startPad = stack.fpvPosition - esc.fpvPosition + stack.visual.transform.localRotation * Mm(pad.x, 3, pad.y);
+                Flex(stack.visual, stack, esc, "PadWire", $"Stack pad to arm {outward} {i}",
+                    startPad + outward * 7, end - outward * 10,
+                    startPad, startPad + Mm(Mathf.Sign(outward.x) * 6, 1, 0),
+                    end - outward * 32 + Vector3.up * 9, end - outward * 10 + Vector3.up * 7, end - outward * 3.6f + Vector3.up * 4, end);
+            }
+        }
+
+        // Two bones, the part and the arm's ESC mount. Both already move in DroneBuildView.Show, on the
+        // bench and in flight. Only the span between the bends stretches. Path points are relative to the ESC,
+        // in the drone's axes, with both mounts where the FPV layout puts them; the bind poses are taken there.
+        static void Flex(GameObject visual, PartMount part, PartMount esc, string name, string key,
+            Vector3 first, Vector3 last, params Vector3[] path)
+        {
+            var acc = visual.transform.Find(AccessoriesName)
+                ?? new Kit(visual.transform).Group(AccessoriesName, Quaternion.Inverse(visual.transform.localRotation));
+            var holder = new Kit(acc).Group(name);
+            var bones = new[] { part.mount, esc.mount };
+            var drone = part.mount.parent;
+            var poses = bones.Select(b => (b, b.localPosition, b.localRotation)).ToArray();
+            part.mount.SetLocalPositionAndRotation(part.fpvPosition, part.fpvRotation);
+            esc.mount.SetLocalPositionAndRotation(esc.fpvPosition, esc.fpvRotation);
+            // From the ESC-relative path to the wire's own space and back.
+            var toWire = holder.worldToLocalMatrix * drone.localToWorldMatrix * Matrix4x4.Translate(esc.fpvPosition);
+            var fromWire = toWire.inverse;
+            var mesh = PartMeshes.Get($"{key} {toWire.GetColumn(0)}{toWire.GetColumn(1)}{toWire.GetColumn(3)}", () => PartMeshes.Wire(2, path.Select(p => toWire.MultiplyPoint3x4(p)).ToArray()));
+            var span = last - first;
+            mesh.boneWeights = mesh.vertices.Select(v =>
+            {
+                float t = Mathf.Clamp01(Vector3.Dot(fromWire.MultiplyPoint3x4(v) - first, span) / span.sqrMagnitude);
+                return t < .5f ? new BoneWeight { boneIndex0 = 0, weight0 = 1 - t, boneIndex1 = 1, weight1 = t }
+                    : new BoneWeight { boneIndex0 = 1, weight0 = t, boneIndex1 = 0, weight1 = 1 - t };
+            }).ToArray();
+            mesh.bindposes = bones.Select(b => b.worldToLocalMatrix * holder.localToWorldMatrix).ToArray();
+            foreach (var (b, at, turn) in poses) b.SetLocalPositionAndRotation(at, turn);
+            var wire = holder.gameObject.AddComponent<SkinnedMeshRenderer>();
+            wire.sharedMesh = mesh;
+            wire.sharedMaterial = M.WireBlack;
+            wire.bones = bones;
+            wire.rootBone = part.mount;
+            wire.quality = SkinQuality.Bone2;
+            wire.localBounds = mesh.bounds;
+            wire.updateWhenOffscreen = true;
         }
 
         // ---- battery ----

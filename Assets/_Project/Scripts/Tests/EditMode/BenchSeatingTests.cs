@@ -243,7 +243,8 @@ namespace FlyZone.Tests.EditMode
         IEnumerable<Bounds> Pieces(PartMount m)
         {
             var drone = m.mount.parent;
-            return m.mount.GetComponentsInChildren<Renderer>()
+            // Flexible motor leads bend around parts; a box around a bent wire says nothing (MotorWireTests checks them).
+            return m.mount.GetComponentsInChildren<Renderer>().Where(r => !(r is SkinnedMeshRenderer))
                 .Select(r => new Bounds(drone.InverseTransformPoint(r.bounds.center), r.bounds.size * 1000));
         }
 
