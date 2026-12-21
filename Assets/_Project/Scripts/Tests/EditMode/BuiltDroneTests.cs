@@ -96,6 +96,26 @@ namespace FlyZone.Tests.EditMode
             }
         }
 
+        // Issue #193: a drone whose propellers went on "props out" flies with each propeller mirrored, turning the other way.
+        [Test]
+        public void PropsOutMirrorsEveryPropellerAndTurnsItTheOtherWay()
+        {
+            string tag = Tags.First();
+            var drone = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(DronePrefabBuilder.DefaultPrefabPath));
+            created.Add(drone);
+            drone.GetComponent<BuiltDroneVisual>().Show(Slots(tag), propsOut: true);
+            var spinner = drone.GetComponent<PropSpinner>();
+            Assert.IsTrue(spinner.PropsOut);
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.Less(spinner.Rotors[i].lossyScale.x * spinner.Rotors[i].lossyScale.y * spinner.Rotors[i].lossyScale.z, 0, $"rotor {i} is mirrored");
+                float before = spinner.Rotors[i].localEulerAngles.y;
+                spinner.Turn(i, .6f, true, .02f);
+                float turned = Mathf.DeltaAngle(before, spinner.Rotors[i].localEulerAngles.y);
+                Assert.AreEqual(-PropVisual.SpinSign(i), Mathf.Sign(turned), $"rotor {i} turns the other way");
+            }
+        }
+
         [Test]
         public void ItFliesNoseFirst()
         {

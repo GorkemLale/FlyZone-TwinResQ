@@ -17,7 +17,7 @@ namespace FlyZone.Drone
 
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
-        private readonly PropVisual[] _props = { new PropVisual(0), new PropVisual(1), new PropVisual(2), new PropVisual(3) };
+        private PropVisual[] _props = Props(false);
         private readonly float[] _shown = new float[4]; // how much of each disc is drawn now
         private MaterialPropertyBlock _block;
         private QuadBody _body;
@@ -28,13 +28,22 @@ namespace FlyZone.Drone
         internal GameObject[] Discs => discs;
 
         /// <summary>Points the spinner at another set of rotors (the drone built on the bench, <see cref="BuiltDroneVisual"/>).</summary>
-        public void Bind(Transform[] rotorSet, GameObject[] bladeSet, GameObject[] discSet)
+        /// <param name="propsOut">The propellers went on "props out": every one turns the other way.</param>
+        public void Bind(Transform[] rotorSet, GameObject[] bladeSet, GameObject[] discSet, bool propsOut = false)
         {
+            _props = Props(propsOut);
+            PropsOut = propsOut;
             rotors = rotorSet ?? new Transform[4];
             blades = bladeSet ?? new GameObject[4];
             discs = discSet ?? new GameObject[4];
             System.Array.Clear(_shown, 0, _shown.Length);
         }
+
+        /// <summary>True when every propeller turns the other way from PX4's quad X ("props out").</summary>
+        internal bool PropsOut { get; private set; }
+
+        private static PropVisual[] Props(bool propsOut) =>
+            new[] { new PropVisual(0, propsOut), new PropVisual(1, propsOut), new PropVisual(2, propsOut), new PropVisual(3, propsOut) };
 
         private void Awake()
         {

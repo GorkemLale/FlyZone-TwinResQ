@@ -30,13 +30,21 @@ namespace FlyZone.Hangar.Bench
         /// <summary>True after the learner picked the wrong propeller, until the right one is picked.</summary>
         public bool WrongChoice { get; private set; }
 
+        /// <summary>
+        /// Whether every motor turns the other way from <c>clockwise</c> ("props out", #193). Null while the learner may
+        /// still pick the first propeller either way: the motors are then set to turn its way, and the rest follow.
+        /// </summary>
+        public bool? Flipped { get; private set; }
+
         /// <summary>Raised when the stage, the place or the fastener changes.</summary>
         public event Action Changed;
 
         /// <param name="clockwise">Whether the motor at a place turns clockwise, seen from above.</param>
         /// <param name="misturn">How many quarter turns (1 to 3) a part with an arrow starts off.</param>
-        public MountingJob(MountingStep step, int places, Func<int, bool> clockwise = null, Func<int> misturn = null)
+        /// <param name="freeFirst">The first propeller may go either way and sets the pattern for the others.</param>
+        public MountingJob(MountingStep step, int places, Func<int, bool> clockwise = null, Func<int> misturn = null, bool freeFirst = false)
         {
+            Flipped = freeFirst && step != null && step.Handed ? null : false;
             Step = step ?? throw new ArgumentNullException(nameof(step));
             Places = Math.Max(1, places);
             this.clockwise = clockwise ?? (_ => false);
@@ -107,17 +115,21 @@ namespace FlyZone.Hangar.Bench
             return true;
         }
 
-        /// <summary>Picks a propeller by its turning direction. False when it does not match the motor.</summary>
+        /// <summary>
+        /// Picks a propeller by its turning direction. False when it does not match the motor. The first pick of a free
+        /// job is always right: it decides which way the motors turn.
+        /// </summary>
         public bool Choose(bool turnsClockwise)
         {
             if (Stage != MountStage.Choose) return false;
-            WrongChoice = turnsClockwise != clockwise(Place);
+            Flipped ??= turnsClockwise != clockwise(Place);
+            WrongChoice = turnsClockwise != Clockwise;
             Go(WrongChoice ? MountStage.Choose : MountStage.Fasten);
             return !WrongChoice;
         }
 
-        /// <summary>Which way the motor at the current place turns.</summary>
-        public bool Clockwise => clockwise(Place);
+        /// <summary>Which way the motor at the current place turns (as drawn until the first free pick decides).</summary>
+        public bool Clockwise => clockwise(Place) ^ (Flipped ?? false);
 
         /// <summary>Leaves the explanation, or skips the rest of the work.</summary>
         public void Finish()

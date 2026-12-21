@@ -14,16 +14,24 @@ namespace FlyZone.UI.Hangar
         static string Name(string slot) => slot == "motor" ? Loc.T("Motors") : slot == "propeller" ? Loc.T("Propellers") : BenchPanelViewModel.SlotLabel(slot);
 
         /// <summary>What to do now.</summary>
-        public static string Action(MountingStep step, MountStage stage, bool motorClockwise, bool wrong) => stage switch
+        /// <param name="propsOut">For propellers: the pattern the motors turn in, or null while the first one may go either way.</param>
+        public static string Action(MountingStep step, MountStage stage, bool motorClockwise, bool wrong, bool? propsOut = false) => stage switch
         {
             MountStage.Turn => Loc.T("Turn it until its arrow points to the front, like the green arrow."),
-            MountStage.Choose when wrong => Loc.T("Not this one: turning this way it would push the air up. Try the other one."),
-            MountStage.Choose => Loc.T(motorClockwise
+            MountStage.Choose when propsOut == null => Loc.T("The first propeller can go either way: the motors are set to turn its way. Which one?"),
+            MountStage.Choose when wrong => Loc.T("Not this one: turning this way it would push the air up. Try the other one.") + " " + Pattern(propsOut.Value),
+            MountStage.Choose => Pattern(propsOut.Value) + " " + Loc.T(motorClockwise
                 ? "This motor turns clockwise (see the arrow). Which propeller belongs here?"
                 : "This motor turns counter-clockwise (see the arrow). Which propeller belongs here?"),
             MountStage.Explain => Loc.T("Done!"),
+            MountStage.Fasten when step.Handed && propsOut is bool pattern => Pattern(pattern) + " " + Loc.T(step.Action),
             _ => Loc.T(step.Action),
         };
+
+        /// <summary>The propeller pattern, and the rule every pattern keeps.</summary>
+        public static string Pattern(bool propsOut) => Loc.T(propsOut
+            ? "Props out: diagonal motors turn the same way, neighbours the other way."
+            : "Props in: diagonal motors turn the same way, neighbours the other way.");
 
         public static string HoldButton(Fixing fixing) => Loc.T(fixing switch
         {

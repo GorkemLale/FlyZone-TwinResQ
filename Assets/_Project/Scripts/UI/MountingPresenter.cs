@@ -75,7 +75,7 @@ namespace FlyZone.UI.Hangar
             var stage = job.Stage;
             bool done = stage == MountStage.Explain;
             card.Q<Label>("title").text = MountingViewModel.Title(job.Step.Slot, job.Place, job.Places);
-            card.Q<Label>("action").text = MountingViewModel.Action(job.Step, stage, job.Clockwise, job.WrongChoice);
+            card.Q<Label>("action").text = MountingViewModel.Action(job.Step, stage, job.Clockwise, job.WrongChoice, job.Flipped);
             card.EnableInClassList("is-wrong", job.WrongChoice);
             card.EnableInClassList("is-done", done);
             Show(card.Q("bar"), !done);

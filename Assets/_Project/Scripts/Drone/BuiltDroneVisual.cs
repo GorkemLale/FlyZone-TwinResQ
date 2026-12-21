@@ -38,15 +38,17 @@ namespace FlyZone.Drone
         void Awake()
         {
             var build = LoadoutSession.Current?.Build;
-            if (build != null) Show(build);
+            if (build != null) Show(build, LoadoutSession.Current.PropsOut);
         }
 
         /// <summary>Replaces the standard visual by the build. Called once, before the flight starts.</summary>
-        public void Show(IReadOnlyDictionary<string, string> build)
+        /// <param name="propsOut">The propellers went on "props out" (#193): each is mirrored and turns the other way.</param>
+        public void Show(IReadOnlyDictionary<string, string> build, bool propsOut = false)
         {
             if (viewPrefab == null || View != null || !build.ContainsKey("frame")) return;
             View = Instantiate(viewPrefab, transform);
             View.name = "Built";
+            View.PropsOut = propsOut;
             View.Show(build);
             // The bench drone looks along -Z with its zero at the skids; the flight body along +Z around the arm plane.
             View.transform.localScale = viewPrefab.transform.localScale;
@@ -56,13 +58,13 @@ namespace FlyZone.Drone
             View.Prune();
             // On the bench the drone has no power; in the air its lights shine.
             foreach (var glow in View.GetComponentsInChildren<LightGlow>(true)) glow.enabled = true;
-            BindPropellers(build);
+            BindPropellers(build, propsOut);
             float bottom = FitContacts();
             // Keep the lowest point where it was: the drone keeps standing on the pad.
             transform.position += transform.up * (bottom - standardBottomM);
         }
 
-        void BindPropellers(IReadOnlyDictionary<string, string> build)
+        void BindPropellers(IReadOnlyDictionary<string, string> build, bool propsOut)
         {
             var (rotors, blades, discs) = (new Transform[4], new GameObject[4], new GameObject[4]);
             float diameterMm = build.TryGetValue("propeller", out string id)
@@ -87,7 +89,7 @@ namespace FlyZone.Drone
                     foreach (var piece in View.Mounts[m.restsOn].mount.GetComponentsInChildren<MeshFilter>().Where(f => Spinning.Contains(f.name)).ToArray())
                         piece.transform.SetParent(m.mount, true);
             }
-            GetComponent<PropSpinner>().Bind(rotors, blades, discs);
+            GetComponent<PropSpinner>().Bind(rotors, blades, discs, propsOut);
         }
 
         static float BladeHeight(GameObject blades, Transform mount)

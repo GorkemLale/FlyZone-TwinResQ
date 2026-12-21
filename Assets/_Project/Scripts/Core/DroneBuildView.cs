@@ -122,6 +122,26 @@ namespace FlyZone.Core
         /// <summary>A propeller's two ways on: with a nut on the shaft, or with screws (one "Seat" child each) into the bell.</summary>
         public const string PropNutName = "PropNut", PropScrewsName = "PropScrews";
 
+        /// <summary>
+        /// True when the propellers went on "props out": every motor turns the other way from PX4's quad X, so each
+        /// propeller is the mirror image of the one drawn for its place.
+        /// </summary>
+        public bool PropsOut
+        {
+            get => propsOut;
+            set
+            {
+                propsOut = value;
+                if (mounts == null) return;
+                foreach (var m in mounts)
+                    if (m.slot == "propeller") m.mount.localScale = MountScale(m);
+            }
+        }
+        bool propsOut;
+
+        /// <summary>A mount's scale at rest: a propeller of the other hand is its mirror image.</summary>
+        public Vector3 MountScale(PartMount m) => m.slot == "propeller" && propsOut ? new Vector3(-1, 1, 1) : Vector3.one;
+
         /// <summary>The arm plane (the drone's centre in flight) above the view's zero, in millimetres.</summary>
         public float CentreMm { get; private set; }
 
@@ -155,6 +175,7 @@ namespace FlyZone.Core
                 bool atFpv = fpv && m.hasFpvPosition;
                 if (m.slot != "frame") m.mount.localPosition = atFpv ? m.fpvPosition : Held(m, ownFrame?.levels, size);
                 m.mount.localRotation = atFpv ? m.fpvRotation : Quaternion.identity;
+                m.mount.localScale = MountScale(m);
                 foreach (var extra in m.hiddenOnFpv ?? Array.Empty<GameObject>()) extra.SetActive(!atFpv);
                 var scale = Vector3.one;
                 if (part != null && own == null)

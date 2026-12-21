@@ -94,6 +94,8 @@ namespace FlyZone.Tests.EditMode
             for (int i = 0; i < 4; i++)
             {
                 Assert.That(PropVisual.SpinSign(i), Is.EqualTo(signs[i]));
+                Assert.That(PropVisual.SpinSign(i, propsOut: true), Is.EqualTo(-signs[i]), "props out: the other way");
+                Assert.That(Mathf.Sign(new PropVisual(i, true).Step(0.02f, 0.6f, true)), Is.EqualTo(-signs[i]));
                 var prop = new PropVisual(i);
                 Assert.That(prop.Step(0.02f, 0f, false), Is.EqualTo(0f));
                 Assert.That((prop.Disc, prop.ShowBlades), Is.EqualTo((0f, true)), "switched off: plain blades");

@@ -65,7 +65,14 @@ namespace FlyZone.Hangar.Bench
 
         public bool Install(string slot, string id)
         {
-            if (!Changes(Build.Install(slot, id))) return false;
+            // New propellers start from the usual pattern; the first one put on decides.
+            bool was = propsOut;
+            if (slot == "propeller") propsOut = false;
+            if (!Changes(Build.Install(slot, id)))
+            {
+                propsOut = was;
+                return false;
+            }
             Installed?.Invoke(slot);
             return true;
         }
@@ -90,13 +97,38 @@ namespace FlyZone.Hangar.Bench
         {
             var (loadout, _) = LoadoutFromBuild.Create(Build);
             if (loadout == null) return false;
-            LoadoutSession.Set(loadout);
+            LoadoutSession.Set(loadout.WithPropsOut(PropsOut));
             SceneManager.LoadScene(CompanionScenes.BootstrapSceneName);
             return true;
         }
 
         // A build that is not finished, kept while the ready-made drone flies.
         static IReadOnlyDictionary<string, string> setAside;
+
+        // Kept with the build, through a flight and back.
+        static bool propsOut;
+
+        /// <summary>
+        /// True when the learner put the propellers on "props out" (#193): the first one may go either way, and the motors
+        /// are set to turn its way. Forgotten when the propellers come off.
+        /// </summary>
+        public bool PropsOut
+        {
+            get => propsOut && !string.IsNullOrEmpty(Build["propeller"]);
+            set
+            {
+                propsOut = value;
+                if (shown == null) view.PropsOut = PropsOut;
+            }
+        }
+
+        /// <summary>A mount's scale at rest (a propeller of the other hand is mirrored).</summary>
+        public Vector3 MountScale(Transform mount)
+        {
+            foreach (var m in view.Mounts)
+                if (m.mount == mount) return view.MountScale(m);
+            return Vector3.one;
+        }
 
         /// <summary>True while the build is only the frame the garage starts with: nothing of the learner's own yet.</summary>
         public bool Untouched => Build.Slots.All(p => p.Key == "frame" || string.IsNullOrEmpty(p.Value));
@@ -133,6 +165,8 @@ namespace FlyZone.Hangar.Bench
 
         internal void Apply()
         {
+            if (string.IsNullOrEmpty(build["propeller"])) propsOut = false;
+            view.PropsOut = shown == null && propsOut;
             view.Show((shown ?? build).Part);
             RestOnLowestPart(shown ?? build);
         }

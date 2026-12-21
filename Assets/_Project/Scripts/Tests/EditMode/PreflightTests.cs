@@ -236,6 +236,32 @@ namespace FlyZone.Tests.EditMode
             Assert.AreNotEqual(Spin(RotorCorner.FrontRight), Spin(RotorCorner.FrontLeft));
         }
 
+        // Issue #193: propellers put on "props out" turn every motor the other way, and the check says so.
+        [Test]
+        public void PropsOutTurnsEveryRotorTheOtherWayAndTheCheckSaysSo()
+        {
+            var usual = PreflightViewModel.RotorsFor(false);
+            var outward = PreflightViewModel.RotorsFor(true);
+            CollectionAssert.AreEqual(PreflightViewModel.Rotors, usual);
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.AreEqual(usual[i].Corner, outward[i].Corner);
+                Assert.AreNotEqual(usual[i].Clockwise, outward[i].Clockwise);
+                Assert.AreEqual(outward[i].Clockwise, PropVisual.SpinSign((int)outward[i].Corner, true) > 0, $"{outward[i].Corner} turns as the propeller does");
+            }
+            string inBody = PreflightViewModel.Body(PreflightStep.Propellers);
+            string outBody = PreflightViewModel.Body(PreflightStep.Propellers, propsOut: true);
+            Assert.AreNotEqual(inBody, outBody);
+            StringAssert.Contains("front right and rear left clockwise", outBody);
+            Loc.Missing.Clear();
+            Loc.Set(Language.Turkish);
+            Assert.AreNotEqual(outBody, PreflightViewModel.Body(PreflightStep.Propellers, propsOut: true));
+            Loc.Set(Language.Arabic);
+            Assert.AreNotEqual(outBody, PreflightViewModel.Body(PreflightStep.Propellers, propsOut: true));
+            Loc.Set(Language.English);
+            CollectionAssert.IsEmpty(Loc.Missing);
+        }
+
         [Test]
         public void TheBatteryStepShowsTheBuildsCellsCapacityAndFullVoltage()
         {

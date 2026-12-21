@@ -178,7 +178,7 @@ namespace FlyZone.UI.Missions
             }
 
             heading.text = PreflightViewModel.Heading(step);
-            body.text = PreflightViewModel.Body(step, loadout?.BatteryCells, loadout?.BatteryCapacityMah);
+            body.text = PreflightViewModel.Body(step, loadout?.BatteryCells, loadout?.BatteryCapacityMah, loadout?.PropsOut ?? false);
             legend.style.display = step == PreflightStep.Propellers ? DisplayStyle.Flex : DisplayStyle.None;
             clockwise.text = PreflightViewModel.Clockwise;
             anticlockwise.text = PreflightViewModel.Anticlockwise;
@@ -186,7 +186,7 @@ namespace FlyZone.UI.Missions
             hint.style.display = armRefused ? DisplayStyle.Flex : DisplayStyle.None;
             action.text = PreflightViewModel.Button(step);
             action.EnableInClassList("is-arm", step == PreflightStep.Arm);
-            diagram?.Show(step, loadout?.BatteryCells);
+            diagram?.Show(step, loadout?.BatteryCells, loadout?.PropsOut ?? false);
         }
     }
 }

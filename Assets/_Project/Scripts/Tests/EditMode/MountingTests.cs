@@ -92,6 +92,102 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(MountStage.Explain, job.Stage);
         }
 
+        // Issue #193: the first propeller may go either way; the motors are set to turn its way and the others follow,
+        // diagonals the same way and neighbours the other way.
+        [Test]
+        public void TheFirstPropellerGoesEitherWayAndTheOthersFollowIt([Values] bool propsOut)
+        {
+            // Places in order around the drone, every other one clockwise as drawn.
+            var job = new MountingJob(AssemblyGuide.Step("propeller", false), 4, i => i % 2 == 1, freeFirst: true);
+            Assert.IsNull(job.Flipped, "nothing decided yet");
+            Bring(job);
+            Assert.IsTrue(job.Choose(propsOut), "the first one is never wrong");
+            Assert.AreEqual(propsOut, job.Flipped);
+            Assert.AreEqual(propsOut, job.Clockwise, "its motor turns its way");
+            FastenOne(job);
+            var turns = new List<bool> { propsOut };
+            for (int i = 1; i < 4; i++)
+            {
+                Bring(job);
+                bool right = job.Clockwise;
+                turns.Add(right);
+                Assert.IsFalse(job.Choose(!right), $"place {i}: the other hand");
+                Assert.IsTrue(job.WrongChoice);
+                Assert.IsTrue(job.Choose(right));
+                FastenOne(job);
+            }
+            Assert.AreEqual(MountStage.Explain, job.Stage);
+            Assert.AreEqual(turns[0], turns[2], "diagonals turn the same way");
+            Assert.AreEqual(turns[1], turns[3]);
+            Assert.AreNotEqual(turns[0], turns[1], "neighbours turn the other way");
+        }
+
+        [Test]
+        public void ThePropellerPatternIsSaidOnTheCard()
+        {
+            var step = AssemblyGuide.Step("propeller", false);
+            Loc.Missing.Clear();
+            foreach (var language in new[] { Language.English, Language.Turkish, Language.Arabic })
+            {
+                Loc.Set(language);
+                string free = MountingViewModel.Action(step, MountStage.Choose, true, false, null);
+                string outward = MountingViewModel.Action(step, MountStage.Choose, true, false, true);
+                string inward = MountingViewModel.Action(step, MountStage.Choose, true, false, false);
+                Assert.AreNotEqual(free, outward);
+                Assert.AreNotEqual(outward, inward);
+                StringAssert.StartsWith(MountingViewModel.Pattern(true), outward);
+                StringAssert.StartsWith(MountingViewModel.Pattern(false), MountingViewModel.Action(step, MountStage.Fasten, true, false, false));
+                StringAssert.Contains(MountingViewModel.Pattern(true), MountingViewModel.Action(step, MountStage.Choose, true, true, true), "a wrong pick says the pattern");
+            }
+            Loc.Set(Language.English);
+            StringAssert.Contains("either way", MountingViewModel.Action(step, MountStage.Choose, true, false, null));
+            StringAssert.StartsWith("Props out", MountingViewModel.Pattern(true));
+            CollectionAssert.IsEmpty(Loc.Missing);
+        }
+
+        [Test]
+        public void TheFirstPropellerSetsThePatternOfTheWholeDroneUntilThePropellersComeOff()
+        {
+            var bench = BenchFixture.Create(created);
+            bench.Install("frame", "readytosky-zd550");
+            foreach (var (slot, id) in Zd550.Where(p => p.slot == "motor" || p.slot == "esc" || p.slot == "propeller"))
+                Assert.IsTrue(bench.Install(slot, id), id);
+            Assert.IsFalse(bench.PropsOut);
+            var props = bench.Mounts.Where(m => m.slot == "propeller" && m.Shows).ToArray();
+            Assert.AreEqual(4, props.Length);
+
+            var workshop = Workshop(bench);
+            workshop.Begin(new[] { "propeller" });
+            bool first = true;
+            for (int i = 0; workshop.Active && i < 20000; i++)
+            {
+                var job = workshop.Job;
+                if (job.Stage == MountStage.Choose)
+                {
+                    // The first one the other way from the usual pattern: props out.
+                    workshop.Choose(first ? !job.Clockwise : job.Clockwise);
+                    if (first) Assert.IsTrue(bench.PropsOut, "decided by the first propeller");
+                    first = false;
+                }
+                else if (job.Stage == MountStage.Explain) workshop.Continue();
+                else workshop.Step(.05f, true);
+            }
+            Assert.IsFalse(workshop.Active);
+            Assert.IsTrue(bench.PropsOut);
+            foreach (var m in props) Assert.AreEqual(new Vector3(-1, 1, 1), m.mount.localScale, "each propeller is the other hand");
+
+            var loadout = new DroneLoadout(3, 20, .275f, bench.Build.Slots.ToDictionary(p => p.Key, p => p.Value), 6, 10000);
+            Assert.IsFalse(loadout.PropsOut);
+            Assert.IsTrue(loadout.WithPropsOut(true).PropsOut);
+            Assert.AreEqual(loadout.TotalMassKg, loadout.WithPropsOut(true).TotalMassKg);
+
+            Assert.IsTrue(bench.Remove("propeller"));
+            Assert.IsFalse(bench.PropsOut, "new propellers start again");
+            Assert.IsTrue(bench.Install("propeller", "tmotor-p14x4-8-cf"));
+            Assert.IsFalse(bench.PropsOut);
+            foreach (var m in props) Assert.AreEqual(Vector3.one, m.mount.localScale);
+        }
+
         [Test]
         public void TheGuideCoversEverySlotInBuildingOrder()
         {

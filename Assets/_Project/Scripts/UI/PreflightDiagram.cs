@@ -21,6 +21,7 @@ namespace FlyZone.UI.Missions
         readonly Label tag = new Label();
         PreflightStep step;
         int? cells;
+        RotorSpin[] rotors = PreflightViewModel.Rotors;
 
         public PreflightDiagram()
         {
@@ -32,9 +33,10 @@ namespace FlyZone.UI.Missions
             generateVisualContent += Draw;
         }
 
-        public void Show(PreflightStep shownStep, int? batteryCells)
+        public void Show(PreflightStep shownStep, int? batteryCells, bool propsOut = false)
         {
             step = shownStep;
+            rotors = PreflightViewModel.RotorsFor(propsOut);
             cells = batteryCells;
             front.text = PreflightViewModel.Front;
             front.style.display = step == PreflightStep.Propellers ? DisplayStyle.Flex : DisplayStyle.None;
@@ -69,13 +71,13 @@ namespace FlyZone.UI.Missions
             }
         }
 
-        static void DrawQuad(Painter2D painter, Vector2 centre, float size)
+        void DrawQuad(Painter2D painter, Vector2 centre, float size)
         {
             float reach = size * .3f, rotor = size * .17f;
             painter.lineCap = LineCap.Round;
             painter.lineWidth = size * .045f;
             painter.strokeColor = Frame;
-            foreach (RotorSpin spin in PreflightViewModel.Rotors)
+            foreach (RotorSpin spin in rotors)
             {
                 painter.BeginPath();
                 painter.MoveTo(centre);
@@ -101,7 +103,7 @@ namespace FlyZone.UI.Missions
             painter.ClosePath();
             painter.Fill();
 
-            foreach (RotorSpin spin in PreflightViewModel.Rotors)
+            foreach (RotorSpin spin in rotors)
             {
                 Vector2 hub = centre + CornerOffset(spin.Corner) * reach;
                 Color colour = spin.Clockwise ? ClockwiseColor : AnticlockwiseColor;

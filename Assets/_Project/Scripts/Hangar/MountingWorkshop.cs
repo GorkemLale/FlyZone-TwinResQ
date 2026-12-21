@@ -259,7 +259,7 @@ namespace FlyZone.Hangar.Cameras
                 var step = AssemblyGuide.Step(slot, OnBolts(slot), slot == "propeller" && places.Any(m => Holes(m.mount).Count() > 1));
                 if (places.Length == 0 || step == null) continue;
                 var mounts = places;
-                Job = new MountingJob(step, mounts.Length, i => TurnsClockwise(mounts[i]), () => UnityEngine.Random.Range(1, 4));
+                Job = new MountingJob(step, mounts.Length, i => TurnsClockwise(mounts[i]), () => UnityEngine.Random.Range(1, 4), freeFirst: true);
                 Job.Changed += OnJob;
             }
             if (Job == null)
@@ -302,7 +302,9 @@ namespace FlyZone.Hangar.Cameras
                     setOut = false;
                     if (Job.Step.Fixing == Fixing.Press) SetOut();
                 }
-                if (Job.Stage == MountStage.Choose) ShowTurningDirection();
+                // The first propeller may go either way: its motor shows its turning only once it is picked.
+                if (Job.Stage == MountStage.Choose && Job.Flipped.HasValue || Job.Stage == MountStage.Fasten && Job.Step.Handed && !arrow)
+                    ShowTurningDirection();
                 if (Job.Stage == MountStage.Explain)
                 {
                     sound?.PlayClick();
@@ -311,6 +313,8 @@ namespace FlyZone.Hangar.Cameras
                 }
             }
             if (Job.WrongChoice) sound?.PlayWrong();
+            // The first propeller decided which way the motors turn: the others are drawn for that pattern.
+            if (Job.Step.Handed && Job.Flipped is bool flipped && bench.PropsOut != flipped) bench.PropsOut = flipped;
             shownPlace = Job.Place;
             shownStage = Job.Stage;
             ticked = 0;
@@ -435,7 +439,7 @@ namespace FlyZone.Hangar.Cameras
         {
             if (!mount || !home.TryGetValue(mount, out var pose)) return;
             mount.gameObject.SetActive(true);
-            mount.localScale = Vector3.one;
+            mount.localScale = bench.MountScale(mount);
             (mount.localPosition, mount.localRotation) = pose;
         }
 
@@ -590,7 +594,8 @@ namespace FlyZone.Hangar.Cameras
 
         void SetOutFasteners()
         {
-            if (arrow) arrow.gameObject.SetActive(false);
+            // A propeller's motor keeps showing which way it turns.
+            if (arrow && !Job.Step.Handed) arrow.gameObject.SetActive(false);
             if (Job.Step.Fixing == Fixing.Nuts) ShowBolts();
             FindPoints();
             Pose();
@@ -736,7 +741,7 @@ namespace FlyZone.Hangar.Cameras
             Here.mount.localPosition = at + coming * offset;
             Here.mount.localRotation = turn * Quaternion.Euler(0, yaw, 0);
             // The wrong propeller is the right one's mirror image.
-            Here.mount.localScale = new Vector3(Job.WrongChoice ? -1 : 1, 1, 1);
+            Here.mount.localScale = Vector3.Scale(bench.MountScale(Here.mount), new Vector3(Job.WrongChoice ? -1 : 1, 1, 1));
             // A strap is wide until it is pulled tight.
             int i = 0;
             foreach (var pair in strapSize)
