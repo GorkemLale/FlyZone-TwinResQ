@@ -13,6 +13,7 @@
 .rtl #search-hud Label,
 .rtl #settings Label,
 .rtl #start-menu Label,
+.rtl #quiz-card Label,
 .rtl #flight-help Label {
     -unity-text-align: upper-right;
     white-space: pre-wrap;
@@ -42,6 +43,10 @@
 .rtl #page-keys,
 .rtl .keys-row,
 .rtl .start-item,
+.rtl #quiz-body,
+.rtl #quiz-top,
+.rtl .quiz-option,
+.rtl #quiz-buttons,
 .rtl #start-languages,
 .rtl #flight-help .help-row {
     flex-direction: row-reverse;
@@ -220,4 +225,17 @@
 
 .rtl .controller-set {
     margin: 0 0 0 8px;
+}
+
+.rtl #quiz-side {
+    margin: 0 36px 0 0;
+}
+
+.rtl #quiz-buttons Button {
+    margin: 0 0 0 14px;
+}
+
+.rtl #lessons .lesson {
+    border-left-width: 0;
+    border-right-width: 5px;
 }

@@ -101,3 +101,37 @@
     -unity-text-generator: advanced;
     white-space: pre-wrap;
 }
+
+/* What the shelf teaches (#201): short lessons, which the quiz asks about. */
+#lessons {
+    margin: 0 0 16px;
+}
+
+#info-card #lessons-title {
+    color: #f5c66b;
+    font-size: 21px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+}
+
+#lessons .lesson {
+    margin: 8px 0 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border-left-width: 5px;
+    border-color: #f5c66b;
+    background-color: #1a3142;
+}
+
+#info-card #lesson-title {
+    margin: 0 0 2px;
+    color: #f5c66b;
+    font-size: 21px;
+    -unity-font-style: bold;
+}
+
+#info-card #lesson-text {
+    margin: 0;
+    font-size: 19px;
+    color: #d6e4ee;
+}

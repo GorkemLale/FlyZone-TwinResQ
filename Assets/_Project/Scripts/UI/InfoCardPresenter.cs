@@ -62,6 +62,7 @@ namespace FlyZone.UI.Hangar
             if (part != shown) card.Q<ScrollView>().scrollOffset = Vector2.zero;
             shown = part;
             card.Q<Label>("description").text = InfoCardViewModel.Description(data);
+            ShowLessons(data.slot);
             card.Q("specs").style.minHeight = StyleKeyword.Null;
             described = null;
 
@@ -96,6 +97,30 @@ namespace FlyZone.UI.Hangar
                     choices.Add(new Label(effect) { name = "effect" });
             }
             Mark(controller.HeldPart);
+        }
+
+        // What the shelf teaches (#201), under the description; the quiz asks about it.
+        void ShowLessons(string slot)
+        {
+            var lessons = card.Q("lessons");
+            if (lessons == null)
+            {
+                lessons = new VisualElement { name = "lessons" };
+                // Below the values of the part, which the lessons speak about, and above the choices.
+                var specs = card.Q("specs");
+                specs.parent.Insert(specs.parent.IndexOf(specs) + 1, lessons);
+            }
+            lessons.Clear();
+            foreach (var lesson in Learning.Lessons.For(slot))
+            {
+                if (lessons.childCount == 0) lessons.Add(new Label(Learning.Lessons.Heading) { name = "lessons-title" });
+                var box = new VisualElement();
+                box.AddToClassList("lesson");
+                box.Add(new Label(Loc.T(lesson.Title)) { name = "lesson-title" });
+                box.Add(new Label(Loc.T(lesson.Text)) { name = "lesson-text" });
+                lessons.Add(box);
+            }
+            lessons.style.display = lessons.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // The name and the values of the part that is held up, as the shelf shows it.

@@ -87,6 +87,8 @@ namespace FlyZone.Hangar.Parts
                     Add("chemistry", "Chemistry");
                     Add("cells", "Cells in series");
                     Add("capacityMah", "Capacity", "mAh");
+                    // The lesson on C ratings (#201) works out the most current from it: capacity in Ah × C.
+                    Add("cRating", "Discharge rating", "C");
                     return Create("Stores energy for the motors and electronics.", .5f, 25);
                 case "flightController":
                     Add("firmware", "Firmware");

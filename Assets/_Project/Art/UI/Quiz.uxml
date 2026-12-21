@@ -1,0 +1,31 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Quiz.uss" />
+    <ui:VisualElement name="quiz-root">
+        <ui:VisualElement name="quiz-body">
+            <ui:VisualElement name="quiz-card">
+                <ui:VisualElement name="quiz-top">
+                    <ui:Label name="quiz-title" />
+                    <ui:Label name="quiz-count" />
+                </ui:VisualElement>
+                <ui:VisualElement name="quiz-progress"><ui:VisualElement name="quiz-progress-fill" /></ui:VisualElement>
+                <ui:Label name="quiz-topic" />
+                <ui:Label name="quiz-prompt" />
+                <ui:VisualElement name="quiz-options" />
+                <ui:VisualElement name="quiz-feedback">
+                    <ui:Label name="quiz-verdict" />
+                    <ui:Label name="quiz-explain" />
+                    <ui:Label name="quiz-where" />
+                </ui:VisualElement>
+                <ui:VisualElement name="quiz-buttons">
+                    <ui:Button name="quiz-next" />
+                    <ui:Button name="quiz-back" />
+                </ui:VisualElement>
+                <ui:Label name="quiz-hint" />
+            </ui:VisualElement>
+            <ui:VisualElement name="quiz-side">
+                <ui:VisualElement name="quiz-picture" />
+                <ui:Label name="quiz-part" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

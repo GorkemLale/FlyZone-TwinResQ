@@ -134,7 +134,12 @@ namespace FlyZone.EditorTools
             var settings = Screen<SettingsPresenter>("Settings", ui + "Settings.uxml", panel, 10);
             settings.Configure(null);
             var start = Screen<StartScreenPresenter>("Start Screen", ui + "StartScreen.uxml", panel, 5);
-            start.Configure(stage, bench, settings);
+            // The quiz (#201) opens from the start screen, over it; the settings still open over both.
+            var quizStage = new GameObject("Quiz Stage").AddComponent<QuizStage>();
+            quizStage.Configure(UnityEngine.Object.FindFirstObjectByType<PartsWall>());
+            var quiz = Screen<QuizPresenter>("Quiz", ui + "Quiz.uxml", panel, 8);
+            quiz.Configure(bench, quizStage);
+            start.Configure(stage, bench, settings, quiz);
             benchPanel.ConfigureMenus(settings, start);
         }
 

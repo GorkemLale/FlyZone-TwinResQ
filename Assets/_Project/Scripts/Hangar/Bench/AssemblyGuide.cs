@@ -47,7 +47,7 @@ namespace FlyZone.Hangar.Bench
 
         /// <summary>
         /// Not a slot either: the insulating tape under the power board (#199). Carbon fibre conducts, so it goes on the
-        /// plate just before the board. Two steps: pull the strip off its roll, then cut it.
+        /// plate just before the board. Three holds: pull a strip off its roll beside the drone, cut it, lay it on the plate.
         /// </summary>
         public const string Insulation = "insulation";
 
