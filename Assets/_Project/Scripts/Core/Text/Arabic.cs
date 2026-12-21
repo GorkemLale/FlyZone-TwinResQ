@@ -213,6 +213,8 @@ namespace FlyZone.Core.Text
             ["Altitude limit · Descend"] = "حد الارتفاع · اخفض الطائرة",
             ["Field boundary · Turn back"] = "حدود الميدان · عُد إلى الداخل",
             ["Throttle {0}%"] = "قوة المحركات {0}%",
+            ["Motors {0}%"] = "المحركات {0}%",
+            ["Lower the throttle to arm"] = "اخفض قوة المحركات لتشغيلها",
             ["Throttle · Turn  (W/S, A/D)"] = "القوة · الدوران  (W/S, A/D)",
             ["Tilt  (arrows)"] = "الميل  (الأسهم)",
             ["hover"] = "ثابت",

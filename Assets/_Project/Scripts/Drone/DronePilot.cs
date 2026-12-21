@@ -44,10 +44,13 @@ namespace FlyZone.Drone
         private float lastRoll, lastPitch, lastYaw;
         private bool lastArmed;
 
-        float IPilotSticks.Throttle => lastThrottle;
-        float IPilotSticks.Roll => lastRoll;
-        float IPilotSticks.Pitch => lastPitch;
-        float IPilotSticks.Yaw => lastYaw;
+        // The sticks as the pilot holds them, armed or not: a disarmed drone still shows a throttle left up.
+        float IPilotSticks.Throttle => input != null ? input.Throttle : 0f;
+        float IPilotSticks.MotorThrottle => lastThrottle;
+        float IPilotSticks.ArmThrottleThreshold => input != null ? input.ArmThrottleThreshold : InputCalibration.DefaultArmThrottleThreshold;
+        float IPilotSticks.Roll => input != null ? input.Roll : 0f;
+        float IPilotSticks.Pitch => input != null ? input.Pitch : 0f;
+        float IPilotSticks.Yaw => input != null ? input.Yaw : 0f;
         bool IPilotSticks.Armed => lastArmed;
         bool IPilotSticks.AssistFliesThrottle => lastArmed && AssistActive;
 
@@ -166,7 +169,7 @@ namespace FlyZone.Drone
                 float climb = AltitudeHoldInput.Climb(input.UsingKeyboardThrottle, input.ThrottleKeys, input.Throttle,
                     quad.Config.AltHoldStickDeadband);
                 throttle = altitudeHold.Step(climb, body.position.y, body.linearVelocity.y,
-                    Vector3.Dot(transform.up, Vector3.up), Time.fixedDeltaTime, quad.Config, quad.AltitudeAgl);
+                    Vector3.Dot(transform.up, Vector3.up), Time.fixedDeltaTime, quad.Config, quad.AltitudeAgl, quad.OnGround);
             }
             else
             {

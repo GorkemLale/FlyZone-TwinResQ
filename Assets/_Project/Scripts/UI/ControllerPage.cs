@@ -66,7 +66,8 @@ namespace FlyZone.UI.Missions
 
                 foreach (ControllerScheme scheme in ControllerSettings.Schemes)
                     foreach (string path in ControllerSettings.DefaultPaths(control, scheme))
-                        action.AddBinding(path: path, groups: ControllerSettings.SchemeName(scheme));
+                        action.AddBinding(path: path, groups: ControllerSettings.SchemeName(scheme),
+                            processors: ControllerSettings.DefaultProcessors(control, scheme));
 
                 actions[control] = action;
             }

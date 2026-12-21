@@ -170,11 +170,15 @@ namespace FlyZone.EditorTools
         // The joystick path, and the same control under its Linux name where that differs.
         private static void AddJoystickBindings(InputAction action, string joystickPath)
         {
-            action.AddBinding(path: joystickPath, groups: JoystickSchemeName);
+            string processors = null;
+            foreach (ControllerControl control in ControllerSettings.All)
+                if (ControllerSettings.ActionName(control) == action.name)
+                    processors = ControllerSettings.DefaultProcessors(control, ControllerScheme.Joystick);
+            action.AddBinding(path: joystickPath, groups: JoystickSchemeName, processors: processors);
             foreach (ControllerControl control in ControllerSettings.All)
                 if (ControllerSettings.ActionName(control) == action.name &&
                     ControllerSettings.LinuxPath(control, ControllerScheme.Joystick) is string linux)
-                    action.AddBinding(path: linux, groups: JoystickSchemeName);
+                    action.AddBinding(path: linux, groups: JoystickSchemeName, processors: processors);
         }
 
         private static void AddButtonAction(

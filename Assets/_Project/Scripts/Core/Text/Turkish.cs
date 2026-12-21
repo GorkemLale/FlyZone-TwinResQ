@@ -216,6 +216,8 @@ namespace FlyZone.Core.Text
             ["Altitude limit · Descend"] = "İrtifa sınırı · Alçal",
             ["Field boundary · Turn back"] = "Saha sınırı · Geri dön",
             ["Throttle {0}%"] = "Gaz %{0}",
+            ["Motors {0}%"] = "Motorlar %{0}",
+            ["Lower the throttle to arm"] = "Motorları çalıştırmak için gazı indir",
             ["Throttle · Turn  (W/S, A/D)"] = "Gaz · Dönüş  (W/S, A/D)",
             ["Tilt  (arrows)"] = "Eğim  (oklar)",
             ["hover"] = "asılı",

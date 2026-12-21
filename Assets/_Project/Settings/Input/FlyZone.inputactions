@@ -4,12 +4,12 @@
     "maps": [
         {
             "name": "Flight",
-            "id": "550cd690-1ecf-4022-9ce8-c7562008e61e",
+            "id": "8c8e377a-69b1-4604-897d-a0a8807a504b",
             "actions": [
                 {
                     "name": "Throttle",
                     "type": "Value",
-                    "id": "b959b2e2-41b8-4792-85c3-7393bee009ce",
+                    "id": "17de089c-0dfb-4f65-af51-87a9435cc907",
                     "expectedControlType": "Axis",
                     "processors": "",
                     "interactions": "",
@@ -19,7 +19,7 @@
                 {
                     "name": "Yaw",
                     "type": "Value",
-                    "id": "4aadbc28-615a-40d3-976b-2d5997a1c0de",
+                    "id": "1d39163e-0a0a-4138-8014-7751b6fbf1ed",
                     "expectedControlType": "Axis",
                     "processors": "",
                     "interactions": "",
@@ -29,7 +29,7 @@
                 {
                     "name": "Pitch",
                     "type": "Value",
-                    "id": "f5b9c9e8-bb6c-4f9c-ba5d-46801a4d383e",
+                    "id": "488ded96-56dc-4f68-acf5-d9177d39a534",
                     "expectedControlType": "Axis",
                     "processors": "",
                     "interactions": "",
@@ -39,7 +39,7 @@
                 {
                     "name": "Roll",
                     "type": "Value",
-                    "id": "3ab32ef6-1c0a-4787-b011-9d2f80738126",
+                    "id": "b6e2099a-80fc-4b47-9ad8-300a12841b2a",
                     "expectedControlType": "Axis",
                     "processors": "",
                     "interactions": "",
@@ -49,7 +49,7 @@
                 {
                     "name": "Arm",
                     "type": "Button",
-                    "id": "bf118cde-18d0-49f2-bc54-0210b11d831b",
+                    "id": "59917c53-b7aa-4bcd-b432-c07698e5f6b1",
                     "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "",
@@ -59,7 +59,7 @@
                 {
                     "name": "CameraToggle",
                     "type": "Button",
-                    "id": "abe0ab91-0346-45c8-b2ff-0fa015d98c4c",
+                    "id": "5fa107a2-4025-4cb5-9319-a35c3774baf9",
                     "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "",
@@ -69,7 +69,7 @@
                 {
                     "name": "Reset",
                     "type": "Button",
-                    "id": "4790a87b-7349-4d18-9d85-bbfb6acd43ac",
+                    "id": "d413fd4a-ed0d-47d4-92c1-8067dea7afb3",
                     "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "",
@@ -79,7 +79,7 @@
                 {
                     "name": "KeyThrottle",
                     "type": "Value",
-                    "id": "6227e110-b84b-465e-b7cd-005fe3cd89ce",
+                    "id": "f8c3bfd3-99fb-44e6-9b8d-c4ecae3dc240",
                     "expectedControlType": "Axis",
                     "processors": "",
                     "interactions": "",
@@ -89,7 +89,7 @@
                 {
                     "name": "KeyYaw",
                     "type": "Value",
-                    "id": "0f9198df-89ce-4de9-b749-5fd5e2e857a2",
+                    "id": "ad8fa8b0-3ec3-4dfc-a582-394c92f53ef1",
                     "expectedControlType": "Axis",
                     "processors": "",
                     "interactions": "",
@@ -99,7 +99,7 @@
                 {
                     "name": "KeyPitch",
                     "type": "Value",
-                    "id": "150c8c5f-683a-43c8-9f8e-3061b9988449",
+                    "id": "1c6db677-4d22-4a21-95c2-1325efef3a57",
                     "expectedControlType": "Axis",
                     "processors": "",
                     "interactions": "",
@@ -109,7 +109,7 @@
                 {
                     "name": "KeyRoll",
                     "type": "Value",
-                    "id": "7842f5b1-4c1d-4b8e-b784-f66fdfb62701",
+                    "id": "e88afa66-0da4-402f-a02d-1ba2fb60dfff",
                     "expectedControlType": "Axis",
                     "processors": "",
                     "interactions": "",
@@ -120,7 +120,7 @@
             "bindings": [
                 {
                     "name": "",
-                    "id": "3135e47e-6489-4236-bdbe-bae6e84cc70d",
+                    "id": "caa19938-2162-4996-a354-16906d52e2b7",
                     "path": "<Gamepad>/leftStick/y",
                     "interactions": "",
                     "processors": "",
@@ -131,7 +131,7 @@
                 },
                 {
                     "name": "",
-                    "id": "ac886cbe-54ed-4678-a9a9-7f77503d736b",
+                    "id": "447be931-09b3-4d31-9783-d8b2e25b71a6",
                     "path": "<Joystick>/z",
                     "interactions": "",
                     "processors": "",
@@ -142,7 +142,7 @@
                 },
                 {
                     "name": "",
-                    "id": "fac987d3-25de-442d-8630-2112247bb3d5",
+                    "id": "d86a73f9-ac5a-46a1-995e-cfc9552c0771",
                     "path": "<Gamepad>/leftStick/x",
                     "interactions": "",
                     "processors": "",
@@ -153,7 +153,7 @@
                 },
                 {
                     "name": "",
-                    "id": "60d4f4de-0290-40cd-9bb8-b525d5440d1c",
+                    "id": "df1cde08-2b86-401a-83a9-993a488dacbb",
                     "path": "<Joystick>/rx",
                     "interactions": "",
                     "processors": "",
@@ -164,7 +164,7 @@
                 },
                 {
                     "name": "",
-                    "id": "64321f56-eb8a-4122-8c6f-293993864eb8",
+                    "id": "d88693d8-0f2d-4940-a64f-a30189e913fe",
                     "path": "<Joystick>/rotateX",
                     "interactions": "",
                     "processors": "",
@@ -175,7 +175,7 @@
                 },
                 {
                     "name": "",
-                    "id": "9bd16f56-5448-440b-915a-54b01ba9cb20",
+                    "id": "df88b3f9-f6e3-4177-8fbc-34d118680fbd",
                     "path": "<Gamepad>/rightStick/y",
                     "interactions": "",
                     "processors": "",
@@ -186,7 +186,7 @@
                 },
                 {
                     "name": "",
-                    "id": "62b8ec2b-8ce6-4e9c-a2c2-ae0d392dcc2b",
+                    "id": "5a19548d-7c00-4509-a799-d7051767745e",
                     "path": "<Joystick>/stick/y",
                     "interactions": "",
                     "processors": "",
@@ -197,7 +197,7 @@
                 },
                 {
                     "name": "",
-                    "id": "e5585bca-74e4-4dfd-bb67-25f45f13d6de",
+                    "id": "17883bba-6d38-424f-bb12-8e011376f574",
                     "path": "<Gamepad>/rightStick/x",
                     "interactions": "",
                     "processors": "",
@@ -208,10 +208,10 @@
                 },
                 {
                     "name": "",
-                    "id": "eb62640e-bfe4-4031-a6b8-b8dcf33d3ad9",
+                    "id": "0a9784f6-08c3-490e-910f-efdba3913e9e",
                     "path": "<Joystick>/stick/x",
                     "interactions": "",
-                    "processors": "",
+                    "processors": "invert",
                     "groups": "Joystick",
                     "action": "Roll",
                     "isComposite": false,
@@ -219,7 +219,7 @@
                 },
                 {
                     "name": "",
-                    "id": "7ca2e34c-265c-420b-a49b-93336db07078",
+                    "id": "4e6158e3-d5b3-4782-8330-9a6ed1b29234",
                     "path": "<Gamepad>/start",
                     "interactions": "",
                     "processors": "",
@@ -230,7 +230,7 @@
                 },
                 {
                     "name": "",
-                    "id": "5be3b429-1499-4252-8d07-2d78b09f6fde",
+                    "id": "f93d68a3-c194-4b49-9f98-1b3219dfeec8",
                     "path": "<Joystick>/trigger",
                     "interactions": "",
                     "processors": "",
@@ -241,7 +241,7 @@
                 },
                 {
                     "name": "",
-                    "id": "d1081037-e25c-47f1-ab9e-cc5d8dde6f33",
+                    "id": "6e752200-4c3a-4bbe-99ac-10fb7b993518",
                     "path": "<Keyboard>/space",
                     "interactions": "",
                     "processors": "",
@@ -252,7 +252,7 @@
                 },
                 {
                     "name": "",
-                    "id": "6e3197b3-a00a-45e0-a3db-5339cbd22c5a",
+                    "id": "8b6e6de8-2b44-4a13-8fa7-b122ee7490d2",
                     "path": "<Gamepad>/buttonNorth",
                     "interactions": "",
                     "processors": "",
@@ -263,7 +263,7 @@
                 },
                 {
                     "name": "",
-                    "id": "a5a49884-d2b6-4daf-9637-0409b81eda50",
+                    "id": "299c8f3f-9212-44af-b694-779d7b56d5e0",
                     "path": "<Joystick>/button2",
                     "interactions": "",
                     "processors": "",
@@ -274,7 +274,7 @@
                 },
                 {
                     "name": "",
-                    "id": "185a51d2-530d-4464-ad63-dfaa8aac08c7",
+                    "id": "9925fdef-68f5-4370-be17-a44d4938e619",
                     "path": "<Joystick>/thumb",
                     "interactions": "",
                     "processors": "",
@@ -285,7 +285,7 @@
                 },
                 {
                     "name": "",
-                    "id": "9a8cc74f-a712-4afc-a02b-ed3f608a8add",
+                    "id": "d0d946b7-3230-4df9-a379-c1803282c2e7",
                     "path": "<Keyboard>/c",
                     "interactions": "",
                     "processors": "",
@@ -296,7 +296,7 @@
                 },
                 {
                     "name": "",
-                    "id": "708c1930-5517-42db-b60a-c7030d7e0aad",
+                    "id": "f277e9fb-ab40-47e1-ad86-9ee804253ac9",
                     "path": "<Gamepad>/select",
                     "interactions": "",
                     "processors": "",
@@ -307,7 +307,7 @@
                 },
                 {
                     "name": "",
-                    "id": "9e97b815-1f35-40ae-b041-d01d398e320e",
+                    "id": "aad2656a-469e-4742-8d43-6926a0c43c67",
                     "path": "<Joystick>/button3",
                     "interactions": "",
                     "processors": "",
@@ -318,7 +318,7 @@
                 },
                 {
                     "name": "",
-                    "id": "6cab8b9c-3188-48b4-8cb5-60820a126f73",
+                    "id": "f204a509-5454-41e3-b755-88d5f0bb367d",
                     "path": "<Joystick>/thumb2",
                     "interactions": "",
                     "processors": "",
@@ -329,7 +329,7 @@
                 },
                 {
                     "name": "",
-                    "id": "2d8988b4-9857-4ca3-9742-e17ccc08e617",
+                    "id": "c89e7c5a-5940-417d-bef0-7890c371efee",
                     "path": "<Keyboard>/r",
                     "interactions": "",
                     "processors": "",
@@ -340,7 +340,7 @@
                 },
                 {
                     "name": "1DAxis",
-                    "id": "7b59ceef-dac7-40dc-a10e-9ac2d824ac16",
+                    "id": "2409c21b-bbe6-46cb-a37b-97af656d9ff5",
                     "path": "1DAxis",
                     "interactions": "",
                     "processors": "",
@@ -351,7 +351,7 @@
                 },
                 {
                     "name": "Negative",
-                    "id": "9dde3ff0-9d01-4289-b20a-100635826c9e",
+                    "id": "d1715f40-98ed-4eb6-9035-53beb2d3f0d6",
                     "path": "<Keyboard>/s",
                     "interactions": "",
                     "processors": "",
@@ -362,7 +362,7 @@
                 },
                 {
                     "name": "Positive",
-                    "id": "b255d568-0420-4050-80aa-04f6b72509cb",
+                    "id": "4a2b9857-e50e-4da2-8580-c26600b3f688",
                     "path": "<Keyboard>/w",
                     "interactions": "",
                     "processors": "",
@@ -373,7 +373,7 @@
                 },
                 {
                     "name": "1DAxis",
-                    "id": "7850cdb7-1a13-41b7-a042-08b49f52167b",
+                    "id": "b012bd72-58a9-4ca9-90e7-26d98367591e",
                     "path": "1DAxis",
                     "interactions": "",
                     "processors": "",
@@ -384,7 +384,7 @@
                 },
                 {
                     "name": "Negative",
-                    "id": "94b68487-0829-408a-8879-29426479906c",
+                    "id": "74bdfd18-c137-46e3-ba8b-f3a811bc7b7e",
                     "path": "<Keyboard>/a",
                     "interactions": "",
                     "processors": "",
@@ -395,7 +395,7 @@
                 },
                 {
                     "name": "Positive",
-                    "id": "4499e936-703d-4170-806f-a2cd04a9d9aa",
+                    "id": "a237dfe3-1d99-4b1e-b82a-2024c5b2e3d8",
                     "path": "<Keyboard>/d",
                     "interactions": "",
                     "processors": "",
@@ -406,7 +406,7 @@
                 },
                 {
                     "name": "1DAxis",
-                    "id": "5fd237f5-0c3e-43b7-95bc-9f99d205babb",
+                    "id": "34813a18-289e-454b-9a2b-48edcbbd8372",
                     "path": "1DAxis",
                     "interactions": "",
                     "processors": "",
@@ -417,7 +417,7 @@
                 },
                 {
                     "name": "Negative",
-                    "id": "837e8c80-60b5-4c49-b695-675a58eaecb9",
+                    "id": "85e80036-3d02-4954-988d-e38f5cbf0787",
                     "path": "<Keyboard>/downArrow",
                     "interactions": "",
                     "processors": "",
@@ -428,7 +428,7 @@
                 },
                 {
                     "name": "Positive",
-                    "id": "36588540-6c60-4a41-9770-6be17991d607",
+                    "id": "48539af8-a63c-47c7-b274-2c50329c7988",
                     "path": "<Keyboard>/upArrow",
                     "interactions": "",
                     "processors": "",
@@ -439,7 +439,7 @@
                 },
                 {
                     "name": "1DAxis",
-                    "id": "695ee776-f2ee-4b95-9224-1560aa9748cf",
+                    "id": "d15193e1-926c-4f40-a73b-2a0d443eb3ed",
                     "path": "1DAxis",
                     "interactions": "",
                     "processors": "",
@@ -450,7 +450,7 @@
                 },
                 {
                     "name": "Negative",
-                    "id": "0d8ec5bf-33e4-434b-aa9e-9e07c3f0a02e",
+                    "id": "12e2ee1a-9afc-4562-948e-bddd1add720f",
                     "path": "<Keyboard>/leftArrow",
                     "interactions": "",
                     "processors": "",
@@ -461,7 +461,7 @@
                 },
                 {
                     "name": "Positive",
-                    "id": "56bc4de5-945e-4b64-85c8-d29ee262cd7a",
+                    "id": "ae1f804e-94e2-4234-9878-ea0215f03962",
                     "path": "<Keyboard>/rightArrow",
                     "interactions": "",
                     "processors": "",

@@ -376,5 +376,25 @@ namespace FlyZone.Tests.EditMode
             InputBinding binding = action.bindings.First(b => b.groups == group);
             Assert.AreEqual(expectedPath, binding.effectivePath, $"{actionName} [{group}]");
         }
-    }
+    
+        // Issue #188: a transmitter's roll comes in the other way round; out of the box it is turned for the joystick only.
+        [Test]
+        public void TheJoysticksRollIsInvertedOutOfTheBoxAndNothingElse()
+        {
+            foreach (ControllerControl control in ControllerSettings.All)
+                foreach (ControllerScheme scheme in ControllerSettings.Schemes)
+                    Assert.AreEqual(control == ControllerControl.Roll && scheme == ControllerScheme.Joystick ? "invert" : null,
+                        ControllerSettings.DefaultProcessors(control, scheme), $"{control} {scheme}");
+
+            var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.InputSystem.InputActionAsset>(InputActionsBuilder.DefaultAssetPath);
+            Assert.IsNotNull(asset);
+            var roll = asset.FindAction(FlightInput.ActionMapName + "/" + ControllerSettings.ActionName(ControllerControl.Roll), true);
+            foreach (var binding in roll.bindings)
+                Assert.AreEqual(binding.groups == InputActionsBuilder.JoystickSchemeName ? "invert" : null,
+                    string.IsNullOrEmpty(binding.processors) ? null : binding.processors, binding.path);
+            var pitch = asset.FindAction(FlightInput.ActionMapName + "/" + ControllerSettings.ActionName(ControllerControl.Pitch), true);
+            foreach (var binding in pitch.bindings)
+                Assert.IsTrue(string.IsNullOrEmpty(binding.processors), binding.path);
+        }
+}
 }

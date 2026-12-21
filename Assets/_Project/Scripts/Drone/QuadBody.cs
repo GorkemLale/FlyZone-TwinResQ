@@ -54,6 +54,9 @@ namespace FlyZone.Drone
         /// <summary>True from a crash until the drone is reset.</summary>
         public bool HasCrashed => detector.HasCrashed;
 
+        /// <summary>The drone touched something during the last physics step (it stands or lies on it).</summary>
+        public bool OnGround { get; private set; }
+
         private DroneConfig loadoutCopy;
 
         private readonly WindModel windModel = new WindModel();
@@ -103,6 +106,7 @@ namespace FlyZone.Drone
         {
             detector.Reset();
             touching = false;
+            OnGround = false;
         }
 
         /// <summary>A collision began at <paramref name="impactSpeed"/> m/s.</summary>
@@ -135,6 +139,7 @@ namespace FlyZone.Drone
             // Contacts from the last simulation step arrive after FixedUpdate, so they are read here and cleared.
             StepDetection(touching, AltitudeAgl, body.linearVelocity.magnitude, Vector3.Angle(transform.up, Vector3.up),
                 Time.fixedDeltaTime);
+            OnGround = touching;
             touching = false;
 
             body.mass = config.TotalMass;

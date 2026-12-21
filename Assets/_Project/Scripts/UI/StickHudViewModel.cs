@@ -36,8 +36,24 @@ namespace FlyZone.UI.Flight
         public static string ThrottleText(float throttle) =>
             Loc.F("Throttle {0}%", Mathf.RoundToInt(ThrottleFill(throttle)));
 
-        /// <summary>The tag over the sticks: the assist while it flies, disarmed when the motors are off, else nothing.</summary>
-        public static string Tag(IPilotSticks s) => !s.Armed ? DisarmedTag : s.AssistFliesThrottle ? AssistTag : "";
+        /// <summary>The throttle line under the bar: the stick, and what the motors get while the assist flies them.</summary>
+        public static string ThrottleText(IPilotSticks s) => s.Armed && s.AssistFliesThrottle
+            ? ThrottleText(s.Throttle) + " · " + Loc.F("Motors {0}%", Mathf.RoundToInt(ThrottleFill(s.MotorThrottle)))
+            : ThrottleText(s.Throttle);
+
+        /// <summary>The hover line belongs on the bar only while the stick itself is the motors' throttle.</summary>
+        public static float? HoverLine(IPilotSticks s) => s.Armed && s.AssistFliesThrottle ? null : HoverLine(s.HoverThrottle);
+
+        /// <summary>Disarmed with the throttle above the arming limit: the drone will not arm until it comes down.</summary>
+        public static bool ThrottleBlocksArming(IPilotSticks s) =>
+            !s.Armed && Finite(s.Throttle) >= s.ArmThrottleThreshold;
+
+        public static string LowerThrottleTag => Loc.T("Lower the throttle to arm");
+
+        /// <summary>The tag over the sticks: why the drone will not arm, disarmed when the motors are off, the assist
+        /// while it flies, else nothing.</summary>
+        public static string Tag(IPilotSticks s) =>
+            ThrottleBlocksArming(s) ? LowerThrottleTag : !s.Armed ? DisarmedTag : s.AssistFliesThrottle ? AssistTag : "";
 
         static float Clamp(float v) => Mathf.Clamp(Finite(v), -1f, 1f);
         static float Finite(float v) => float.IsFinite(v) ? v : 0f;

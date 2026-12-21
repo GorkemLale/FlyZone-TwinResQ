@@ -115,6 +115,14 @@ namespace FlyZone.Core
                 _ => null,
             };
 
+        /// <summary>
+        /// Processors on a control's built-in bindings in a scheme, or null. A transmitter's roll channel comes in the other
+        /// way round from what the drone takes, so the joystick's roll is inverted out of the box; the player's Invert
+        /// switch still turns it back.
+        /// </summary>
+        public static string DefaultProcessors(ControllerControl control, ControllerScheme scheme) =>
+            scheme == ControllerScheme.Joystick && control == ControllerControl.Roll ? "invert" : null;
+
         /// <summary>Every built-in binding of a control in a scheme: <see cref="DefaultPath"/> first, then its Linux name.</summary>
         public static IEnumerable<string> DefaultPaths(ControllerControl control, ControllerScheme scheme)
         {
