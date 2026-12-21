@@ -239,8 +239,8 @@ namespace FlyZone.Tests.EditMode
         static readonly (string slot, string id)[] Zd550 =
         {
             ("motor", "tmotor-mn3508-kv380"), ("esc", "tmotor-air-40a"), ("propeller", "tmotor-p14x4-8-cf"), ("battery", "tattu-10000mah-6s-25c"),
-            ("flightController", "holybro-pixhawk-6c"), ("receiver", "radiomaster-rp1-v2"), ("gnss", "holybro-m10-gps-v2"), ("camera", "caddx-ratel-2"),
-            ("companionComputer", "modalai-voxl-2"), ("gimbalCamera", "siyi-zr10"), ("lidar", "unitree-l2"),
+            ("flightController", "holybro-pixhawk-6c"), ("powerBoard", "holybro-pm07"), ("receiver", "radiomaster-rp1-v2"), ("gnss", "holybro-m10-gps-v2"),
+            ("camera", "caddx-ratel-2"), ("companionComputer", "modalai-voxl-2"), ("gimbalCamera", "siyi-zr10"), ("lidar", "unitree-l2"),
         };
 
         MountingWorkshop Workshop(AssemblyBench bench)
@@ -419,7 +419,7 @@ namespace FlyZone.Tests.EditMode
                 foreach (var (at, _) in w.Points) Assert.IsTrue(box.Contains(at), $"{w.Job.Step.Slot}: {at} is off {box}");
                 Assert.AreEqual(w.Job.Step.Fasteners, w.Points.Count, w.Job.Step.Slot);
             });
-            Assert.AreEqual(6, checkedParts, "motors, ESCs, the damper, camera, companion computer and propellers");
+            Assert.AreEqual(7, checkedParts, "motors, ESCs, the power board, the damper, camera, companion computer and propellers");
         }
 
         // Issue #152: where the model has no hole, a screw would go into solid carbon.

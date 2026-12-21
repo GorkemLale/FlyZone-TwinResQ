@@ -23,6 +23,7 @@ namespace FlyZone.UI.Hangar
             "propeller" => "Propellers ×4",
             "battery" => "Battery",
             "flightController" => "Flight controller",
+            "powerBoard" => "Power board",
             "camera" => "FPV camera",
             "receiver" => "Receiver",
             "companionComputer" => "Companion computer",

@@ -427,7 +427,7 @@ namespace FlyZone.Hangar.Cameras
         // ---- the top plate ----
 
         // Boards between the plates go in before the top plate closes the frame.
-        bool UnderLid(PartMount m) => bench.FpvLayout ? m.stack || m.slot == "flightController" || m.slot == "receiver" || m.slot == "camera" : m.level == MountLevel.Inner;
+        bool UnderLid(PartMount m) => bench.FpvLayout ? m.stack || m.slot == "flightController" || m.slot == "receiver" || m.slot == "camera" || m.slot == "powerBoard" : m.level == MountLevel.Inner;
         bool OnLid(PartMount m) => bench.FpvLayout ? m.fpvSitsOn : m.level == MountLevel.Top;
 
         /// <summary>Takes the frame's top plate off, with everything that stands on it, or puts it back.</summary>

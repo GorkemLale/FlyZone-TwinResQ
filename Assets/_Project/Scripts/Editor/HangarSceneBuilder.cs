@@ -26,12 +26,9 @@ namespace FlyZone.EditorTools
         public static void Build()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            // The part cards follow the catalog: a new slot or spec reaches them here (idempotent, keeps the assets).
+            PartDefinitionBuilder.Build();
             var parts = LoadParts();
-            if (parts.Length < 12)
-            {
-                PartDefinitionBuilder.Build();
-                parts = LoadParts();
-            }
 
             if (!AssetDatabase.IsValidFolder(Materials))
                 AssetDatabase.CreateFolder("Assets/_Project/Art/Materials", "Hangar");

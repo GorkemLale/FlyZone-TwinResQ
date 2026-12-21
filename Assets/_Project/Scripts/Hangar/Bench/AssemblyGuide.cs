@@ -29,7 +29,7 @@ namespace FlyZone.Hangar.Bench
     {
         public static readonly string[] Order =
         {
-            "frame", "motor", "esc", "flightController", "receiver", "camera", "gnss", "companionComputer", "lidar",
+            "frame", "motor", "esc", "powerBoard", "flightController", "receiver", "camera", "gnss", "companionComputer", "lidar",
             "gimbalCamera", "propeller", "battery",
         };
 
@@ -96,6 +96,15 @@ namespace FlyZone.Hangar.Bench
                         How = "Each motor has its own ESC under the arm. Three wires lead to the motor, two to the battery.",
                         Why = "If a motor turns the wrong way, swap any two of its three wires.",
                         Mistake = "Mixing up plus and minus. Red is plus, black is minus.",
+                    };
+                case "powerBoard":
+                    return new MountingStep
+                    {
+                        Slot = slot, Fixing = Fixing.Screws, Fasteners = 4,
+                        Action = "Screw the power board to the bottom plate: four screws.",
+                        How = "The battery lead plugs in here. Each single ESC's power wires are soldered to a pair of its pads, and a power module also feeds the flight controller.",
+                        Why = "The battery's current has to be shared out to four ESCs, and the flight controller needs steady power and the battery readings.",
+                        Mistake = "Wires too thin for the current: they get hot. Red is plus, black is minus.",
                     };
                 case Damper:
                     return new MountingStep

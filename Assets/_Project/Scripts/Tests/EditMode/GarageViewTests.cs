@@ -303,7 +303,7 @@ namespace FlyZone.Tests.EditMode
                 }
             }
 
-            // Arabic signs are rendered into a 2048 x 436 RenderTexture (3 x 4 cells) via UI Toolkit + NotoSansArabic.
+            // Arabic signs are rendered into a RenderTexture 2048 wide, 109 pixels a row (3 columns), via UI Toolkit + NotoSansArabic.
             Loc.Set(Language.Arabic);
             var root = new VisualElement();
             GarageSigns.Draw(root, slots, GarageTextures.SignColumns, GarageTextures.SignRows);

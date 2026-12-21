@@ -58,11 +58,11 @@ namespace FlyZone.EditorTools
 
         // ---- signs & shelf labels ----
 
-        internal const int SignColumns = 3, SignRows = 4, TagColumns = 4, TagRows = 12;
-        // SignMm keeps the 6.26:1 aspect of the Arabic RenderTexture (2048 × 436 across 3 × 4 cells).
+        internal const int SignColumns = 3, SignRows = 5, TagColumns = 4, TagRows = 14;
+        // SignMm keeps the 6.26:1 aspect of the Arabic RenderTexture (2048 wide, 109 pixels a row, 3 columns).
         internal static readonly Vector2 SignMm = new Vector2(280, 45), TagMm = new Vector2(110, 40);
-        internal static readonly Vector2Int SignPixels = new Vector2Int(4096, 878);
-        internal static readonly Vector2Int TagPixels = new Vector2Int(2816, 3072);
+        internal static readonly Vector2Int SignPixels = new Vector2Int(4096, 1098);
+        internal static readonly Vector2Int TagPixels = new Vector2Int(2816, 3584);
 
         internal static readonly Color TagPaperColor = new Color(.98f, .975f, .95f);
         internal static readonly Color TagBadgeColor = new Color(.96f, .62f, .10f);

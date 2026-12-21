@@ -33,12 +33,12 @@ namespace FlyZone.EditorTools
         {
             new[] { "battery", "gimbalCamera", "lidar" },
             new[] { "motor", "esc", "flightController" },
-            new[] { "camera", "receiver", "gnss", "companionComputer" },
+            new[] { "powerBoard", "camera", "receiver", "gnss", "companionComputer" },
             new[] { "propeller" },
         };
 
         // Flat boards lean on a ledge, so their faces can be read.
-        static readonly string[] Leaning = { "esc", "flightController", "receiver", "companionComputer" };
+        static readonly string[] Leaning = { "esc", "powerBoard", "flightController", "receiver", "companionComputer" };
         const float LeanDegrees = 62, LedgeHeight = .085f, MatThick = .003f;
 
         static Material Wood => Patterned("Plywood", new Color(.8f, .66f, .48f), .25f, 1, 1024, GarageTextures.Planks, .004f);
@@ -496,6 +496,8 @@ namespace FlyZone.EditorTools
                 var line = Rows[row].SelectMany(s => items[s]).ToArray();
                 // The places share the board in proportion to what stands on them.
                 float stretch = ShelfWidth / line.Sum(i => i.Cell), x = ShelfLeft;
+                // A crowded board gets smaller tags, so neighbours never cover each other.
+                float tagScale = Mathf.Min(1, stretch);
                 foreach (var slot in Rows[row])
                 {
                     float from = x;
@@ -520,7 +522,7 @@ namespace FlyZone.EditorTools
                         float low = floor + (top ? .05f : MatThick);
                         if (top) Rod(root, "Peg", new Vector3(x + cell / 2, low + item.Size.y / 2, WallZ), new Vector3(x + cell / 2, low + item.Size.y / 2, behind), .006f, steel);
                         Settle(item, new Vector3(x + cell / 2, low, behind), new Vector3(cell, ceiling - floor, depth),
-                            paper, new Vector3(x + cell / 2, floor - Rail / 2, ShelfFrontZ - .0135f), leansAt: leans ? low : (float?)null);
+                            paper, new Vector3(x + cell / 2, floor - Rail / 2, ShelfFrontZ - .0135f), labelScale: tagScale, leansAt: leans ? low : (float?)null);
                         x += cell;
                         // A low lip between neighbours.
                         if (!top && item != items[slot].Last())

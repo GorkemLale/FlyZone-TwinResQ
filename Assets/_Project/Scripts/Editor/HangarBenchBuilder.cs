@@ -33,6 +33,7 @@ namespace FlyZone.EditorTools
         internal const float LidarDrop = 36;
         const float LidarZ = 82;
         const float StackZ = 46;
+        internal const float PowerBoardZ = -8;
 
         // Placed so that the largest catalog parts neither overlap nor enter a propeller disc (a test checks it):
         // the top deck carries the flight controller, receiver and GNSS mast; on the rails under the frame hang
@@ -55,6 +56,9 @@ namespace FlyZone.EditorTools
             yield return ("battery", MountLevel.Hang, Vector3.up * Zd550.hang, Quaternion.identity, Anchor.Hang);
             // The arrow on the flight controller points forward (-Z).
             yield return ("flightController", MountLevel.Top, new Vector3(0, Zd550.top, HangarPartModels.ControllerZ), Quaternion.Euler(0, 180, 0), Anchor.Sit);
+            // On the bottom plate between the plates, battery lead to the rear: the single ESCs' power wires reach it from
+            // the arms, and the flight controller's power plug from above (#199).
+            yield return ("powerBoard", MountLevel.Inner, new Vector3(0, Zd550.inner, PowerBoardZ), Quaternion.identity, Anchor.Sit);
             // Between the plates, lens out at the front.
             yield return ("camera", MountLevel.Inner, new Vector3(0, Zd550.inner, -62), Quaternion.identity, Anchor.Sit);
             yield return ("receiver", MountLevel.Top, new Vector3(56, Zd550.top, -42), Quaternion.Euler(0, -90, 0), Anchor.Sit);
@@ -92,6 +96,8 @@ namespace FlyZone.EditorTools
                 case "camera": return (new Vector3(0, SourceOneSpec.DeckTop, SourceOneSpec.CameraScrewZ), Quaternion.identity, false);
                 // Between the camera and the stack; behind the stack the battery plug would lie on it. Its antenna points to the side.
                 case "receiver": return (new Vector3(0, SourceOneSpec.DeckTop, -33), Quaternion.Euler(0, 90, 0), false);
+                // A 5-inch rarely needs one (its 4-in-1 shares the battery): behind the stack, under the battery's plate.
+                case "powerBoard": return (new Vector3(0, SourceOneSpec.DeckTop, 40), Quaternion.identity, false);
                 case "gnss": return (OnTop(0, 70), tilt, true);
                 case "lidar": return (new Vector3(0, 0, 48), Quaternion.identity, false);
                 case "gimbalCamera": return (new Vector3(0, 0, -45), Quaternion.identity, false);

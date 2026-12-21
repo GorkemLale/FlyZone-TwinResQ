@@ -56,7 +56,7 @@ namespace FlyZone.EditorTools
         internal static bool IsFpvFrame(string id) => id != null && SourceOneSpec.FrameIds.Contains(id);
 
         /// True when every catalog part of the slot has a model of its own at real size (no scaled stand-in).
-        internal static bool HasOwnModels(string slot) => slot == "flightController" || slot == "propeller" || slot == "battery";
+        internal static bool HasOwnModels(string slot) => slot == "flightController" || slot == "propeller" || slot == "battery" || slot == "powerBoard";
 
         static Action<Kit, Dimensions> ModelFor(PartDefinitionData part, bool clockwise) => part.slot switch
         {
@@ -70,6 +70,7 @@ namespace FlyZone.EditorTools
             "battery" => (kit, d) => Battery(kit, part),
             "camera" => (kit, d) => FpvCamera(kit, part),
             "receiver" => (kit, d) => Receiver(kit, part.id),
+            "powerBoard" => (kit, d) => PowerBoard(kit, part),
             "companionComputer" => (kit, d) => CompanionComputer(kit, part),
             "gnss" => (kit, d) => Gnss(kit, part),
             "gimbalCamera" => GimbalCamera,

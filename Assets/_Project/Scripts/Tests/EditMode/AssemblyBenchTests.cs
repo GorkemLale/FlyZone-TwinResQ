@@ -193,7 +193,7 @@ namespace FlyZone.Tests.EditMode
                 "Weight  2.84 kg", "Thrust ÷ weight  —", "Hover throttle  35%", "Flight time  —"
             }, lines);
             Assert.AreEqual(5, BenchPanelViewModel.Numbers(new Metrics { PayloadPowerW = 25 }).Count());
-            Assert.AreEqual(12, BenchPanelViewModel.Slots.Distinct().Count());
+            Assert.AreEqual(13, BenchPanelViewModel.Slots.Distinct().Count());
         }
 
         [Test]
@@ -330,7 +330,7 @@ namespace FlyZone.Tests.EditMode
         public void EverySlotHasAMountAndOnlyTheStartFrameIsShown()
         {
             var slots = bench.Mounts.GroupBy(m => m.slot).ToDictionary(g => g.Key, g => g.Count());
-            Assert.AreEqual(12, slots.Count);
+            Assert.AreEqual(13, slots.Count);
             Assert.AreEqual(4, slots["motor"]);
             Assert.AreEqual(4, slots["propeller"]);
             Assert.AreEqual(5, slots["esc"], "four on the arms and one 4-in-1 board in the stack");

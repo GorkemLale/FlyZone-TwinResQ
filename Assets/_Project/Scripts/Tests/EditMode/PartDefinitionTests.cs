@@ -24,9 +24,9 @@ namespace FlyZone.Tests.EditMode
         [Test]
         public void EverySlotHasOneCardWithAllItsChoices()
         {
-            Assert.AreEqual(12, cards.Length);
-            Assert.AreEqual(12, cards.Select(c => c.id).Distinct().Count());
-            Assert.AreEqual(12, cards.Select(c => c.slot).Distinct().Count());
+            Assert.AreEqual(13, cards.Length);
+            Assert.AreEqual(13, cards.Select(c => c.id).Distinct().Count());
+            Assert.AreEqual(13, cards.Select(c => c.slot).Distinct().Count());
             foreach (var card in cards)
             {
                 Assert.That(card.specs.Length, Is.InRange(3, 5), card.slot);

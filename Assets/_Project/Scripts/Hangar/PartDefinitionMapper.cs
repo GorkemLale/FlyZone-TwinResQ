@@ -92,6 +92,11 @@ namespace FlyZone.Hangar.Parts
                     Add("firmware", "Firmware");
                     Add("escProtocols", "ESC protocols");
                     return Create("Uses sensor readings to adjust motor speeds and stabilize flight.", .3f, 45);
+                case "powerBoard":
+                    Add("escOutputs", "ESC outputs");
+                    Add("continuousCurrentA", "Continuous current", "A");
+                    Add("maxCells", "Most cells");
+                    return Create("Shares the battery's current between the ESCs and powers the flight controller.", .25f, 45);
                 case "camera":
                     Add("type", "Video type");
                     Add("inputVoltageV", "Input voltage", "V");

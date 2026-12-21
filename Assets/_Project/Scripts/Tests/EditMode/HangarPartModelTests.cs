@@ -26,7 +26,7 @@ namespace FlyZone.Tests.EditMode
         [Test]
         public void EverySlotGetsAColouredMultiPartModel()
         {
-            Assert.AreEqual(12, parts.Length);
+            Assert.AreEqual(13, parts.Length);
             foreach (var part in parts)
             {
                 var model = HangarPartModels.BuildRaw(shelf.transform, part);
