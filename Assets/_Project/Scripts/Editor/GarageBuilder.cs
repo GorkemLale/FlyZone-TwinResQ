@@ -6,6 +6,7 @@ using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
 using FlyZone.Hangar.Parts;
 using FlyZone.Hangar.Stands;
+using UnityEditor;
 using UnityEngine;
 using static FlyZone.EditorTools.HangarLook;
 
@@ -19,13 +20,13 @@ namespace FlyZone.EditorTools
     internal static class GarageBuilder
     {
         internal static readonly Vector3 RoomSize = new Vector3(5.7f, 2.75f, 5.4f);
-        internal const float WallZ = .95f;
+        internal const float WallZ = .95f, BenchFrontZ = -.5f;
         const float Left = -2.85f, Right = 2.85f, FrontZ = WallZ - 5.4f;
 
         // The shelves stand clear of the largest propellers on the bench (a test checks it).
         internal const float ShelfFrontZ = .68f, ShelfLeft = -1.12f, ShelfWidth = 1.66f;
         internal static readonly float[] Boards = { 1.14f, 1.425f, 1.635f, 1.865f };
-        const float Board = .022f, Rail = .036f;
+        const float Board = .022f, Rail = .044f;
 
         // From the bottom up: heavy things low. The propellers hang on the pegboard, over the shelves.
         static readonly string[][] Rows =
@@ -188,7 +189,7 @@ namespace FlyZone.EditorTools
             var card = Surface("Cardboard", new Color(.68f, .5f, .32f), .1f);
             var blue = Surface("Tray", new Color(.1f, .45f, .7f), .4f);
 
-            const float thick = .05f, front = -.5f, back = WallZ;
+            const float thick = .05f, front = BenchFrontZ, back = WallZ;
             var root = Group(bench, "Workbench", Vector3.zero);
             Metric(Box(root, "TableTop", new Vector3(0, top - thick / 2, (front + back) / 2), new Vector3(2.5f, thick, back - front), wood));
             Metric(Box(root, "LowerShelf", new Vector3(0, .17f, .2f), new Vector3(2.36f, .025f, 1.1f), wood));
@@ -410,10 +411,10 @@ namespace FlyZone.EditorTools
 
             var tags = parts.SelectMany(p => p.data.choices.Select((c, i) => (i + 1, c.displayName))).ToArray();
             if (tags.Length > GarageTextures.TagColumns * GarageTextures.TagRows) throw new System.InvalidOperationException("More parts than the label sheet holds.");
-            var paper = Picture("ShelfTags", () => GarageTextures.Tags(tags));
+            var paper = CrispPicture("ShelfTagsV2", () => GarageTextures.Tags(tags), .22f);
             var slots = parts.Select(p => p.data.slot).ToArray();
-            var english = Picture("ShelfSignsEn", () => Painted(Language.English, slots));
-            var turkish = Picture("ShelfSignsTr", () => Painted(Language.Turkish, slots));
+            var english = CrispPicture("ShelfSignsEnV2", () => Painted(Language.English, slots));
+            var turkish = CrispPicture("ShelfSignsTrV2", () => Painted(Language.Turkish, slots));
 
             var arabic = GameTextBuilder.SignSheet(root, slots, GarageTextures.SignColumns, GarageTextures.SignRows);
 
@@ -432,7 +433,7 @@ namespace FlyZone.EditorTools
                 float front = lightsAll ? place.min.z : WallZ - .02f;
                 float signWidth = GarageTextures.SignMm.x / 1000, signHeight = GarageTextures.SignMm.y / 1000;
                 signs[i] = Sheet(stand.transform, "Sign", new Vector3(place.center.x, signTop - signHeight / 2, front - .004f), GarageTextures.SignMm,
-                    $"Garage sign {i}", GarageTextures.Uv(i, GarageTextures.SignColumns, GarageTextures.SignRows), english);
+                    $"Garage sign v2 {i}", GarageTextures.Uv(i, GarageTextures.SignColumns, GarageTextures.SignRows), english);
                 Box(stand.transform, "SignBack", new Vector3(place.center.x, signTop - signHeight / 2, front), new Vector3(signWidth, signHeight, .006f), steel);
                 var strip = NoShadow(Box(stand.transform, "Light", new Vector3(place.center.x, signTop + .003f, front + .004f), new Vector3(lightsAll ? place.size.x - .012f : signWidth, .005f, .012f), led));
                 var (eye, _, angle) = ViewOf(place);
@@ -538,7 +539,7 @@ namespace FlyZone.EditorTools
                 {
                     float cell = item.Cell * stretch, low = level + (tall - item.Size.y) / 2;
                     // Between the rear arms, or under a frame that is no larger than its label.
-                    float labelled = item.Size.y < .3f ? low - .035f : low + item.Size.y * .13f;
+                    float labelled = item.Size.y < .3f ? low - .04f : low + item.Size.y * .13f;
                     Settle(item, new Vector3(x + cell / 2, low, WallZ - .02f - item.Size.z / 2), new Vector3(cell, tall + .05f, Mathf.Max(.06f, item.Size.z + .02f)),
                         paper, new Vector3(x + cell / 2, labelled, WallZ - .024f - item.Size.z), level, 1.6f);
                     float peg = low + item.Size.y * .5f;
@@ -636,7 +637,7 @@ namespace FlyZone.EditorTools
             float low = from ?? at.y;
             hit.center = new Vector3(0, low + cell.y / 2 - at.y, 0);
             hit.size = new Vector3(cell.x - .004f, cell.y, Mathf.Min(cell.z, .2f));
-            Sheet(item.Part.transform, "Label", label - at, GarageTextures.TagMm * labelScale, $"Garage label {item.Tag} {labelScale}",
+            Sheet(item.Part.transform, "Label", label - at, GarageTextures.TagMm * labelScale, $"Garage label v2 {item.Tag} {labelScale}",
                 GarageTextures.Uv(item.Tag, GarageTextures.TagColumns, GarageTextures.TagRows), paper);
         }
 
@@ -696,6 +697,27 @@ namespace FlyZone.EditorTools
                 return b;
             });
             return Model(parent, name, mesh, material, at).GetComponent<Renderer>();
+        }
+
+        // Printed signs and labels need full resolution and high-quality compression so small lettering stays crisp.
+        static Material CrispPicture(string name, System.Func<PartCanvas> paint, float smoothness = .35f)
+        {
+            var material = Picture(name, paint, smoothness);
+            string path = AssetDatabase.GetAssetPath(material.GetTexture("_BaseMap"));
+            if (!string.IsNullOrEmpty(path) && AssetImporter.GetAtPath(path) is TextureImporter importer)
+            {
+                if (importer.maxTextureSize < 4096 || importer.textureCompression != TextureImporterCompression.CompressedHQ
+                    || importer.filterMode != FilterMode.Trilinear || importer.anisoLevel < 16)
+                {
+                    importer.maxTextureSize = 4096;
+                    importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                    importer.filterMode = FilterMode.Trilinear;
+                    importer.anisoLevel = 16;
+                    importer.SaveAndReimport();
+                    material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+                }
+            }
+            return material;
         }
     }
 }

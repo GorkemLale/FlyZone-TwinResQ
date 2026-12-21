@@ -161,9 +161,10 @@ namespace FlyZone.EditorTools
             return settings;
         }
 
-        static readonly Vector3 OverviewAt = new Vector3(0, 1.85f, -3.5f);
-        static readonly Quaternion OverviewTurn = Quaternion.Euler(8, 0, 0);
-        const float OverviewAngle = 48;
+        // Seated at the workbench (#176): eye height ~1.15 m above the floor, ~0.6 m behind the bench's front edge.
+        internal static readonly Vector3 OverviewAt = new Vector3(0, 1.15f, GarageBuilder.BenchFrontZ - .6f);
+        internal static readonly Quaternion OverviewTurn = Quaternion.identity;
+        internal const float OverviewAngle = 58;
 
         static CinemachineCamera View(string name, Vector3 position, Quaternion rotation, float fieldOfView)
         {
