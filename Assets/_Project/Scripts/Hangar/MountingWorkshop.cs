@@ -11,10 +11,11 @@ using UnityEngine.InputSystem;
 namespace FlyZone.Hangar.Cameras
 {
     /// <summary>
-    /// Puts the parts on by hand. Parts are chosen at the stands; when the learner comes to the bench, the new ones are
-    /// mounted one after another, in building order: the part comes to its place, is turned or picked the right way round,
-    /// and its screws go in while the learner holds the key. Shows what <see cref="MountingJob"/> decides. Looks and lesson
-    /// only: the build itself already holds the parts, so leaving early or skipping never loses one.
+    /// Puts the parts on by hand. A part chosen at its shelf flies to the bench and is mounted there and then: it comes to its
+    /// place, is turned or picked the right way round, and its screws go in while the learner holds the key. Parts that came
+    /// on some other way (or whose work was left half done) are mounted one after another, in building order, when the
+    /// learner next comes to the bench. Shows what <see cref="MountingJob"/> decides. Looks and lesson only: the build
+    /// itself already holds the parts, so leaving early or skipping never loses one.
     /// </summary>
     public sealed class MountingWorkshop : MonoBehaviour
     {
@@ -98,7 +99,7 @@ namespace FlyZone.Hangar.Cameras
             if (!controller) return;
             controller.ViewChanged += OnView;
             controller.PartPicked += Pick;
-            controller.Busy = () => Active || carrying;
+            controller.Busy = () => Active || Flying;
         }
 
         void OnDisable()
@@ -117,29 +118,49 @@ namespace FlyZone.Hangar.Cameras
             Stop();
         }
 
+        /// <summary>The chosen part is on its way to the bench: until it is there nothing else can be chosen.</summary>
+        bool Flying => carrying && carrying.Carried;
+
+        /// <summary>The part that was chosen and has not reached the bench yet, or null.</summary>
+        public ShelfPart Chosen => carrying;
+
         void OnView(Parts.PartDefinition _)
         {
-            if (!controller.AtBench) Stop();
+            if (!controller.AtBench)
+            {
+                // Going away from the bench gives the choice up: a part still held up or on its way goes back to its shelf.
+                GiveUp();
+                Stop();
+            }
             else if (!Active && !carrying) Begin(queue.Take());
         }
 
         /// <summary>
-        /// Takes a part off its shelf: it is carried to the bench, and there the work on it starts. A part that is not in
-        /// front of the eye yet (it was chosen with a number key) is shown first.
+        /// Takes a part off its shelf: it comes forward if it is not in front of the eye yet, flies to the bench, and there it
+        /// is mounted at once. Until it flies another choice replaces it (and choosing it again sends it on its way without
+        /// waiting); while it flies, or while a part is being mounted, choices are not taken.
         /// </summary>
         public void Pick(ShelfPart part)
         {
-            if (carrying || Active || !part || part.Taken || !bench.Build.CanMount(part.Slot)) return;
+            if (Active || Flying || !part || part.Taken || !bench.Build.CanMount(part.Slot)) return;
+            if (part == carrying)
+            {
+                showing = 0;
+                Present(0);
+                return;
+            }
             carrying = part;
-            showing = controller && part.Forward < 1 ? settings.showSeconds : 0;
-            if (showing > 0) controller.Present(part);
-            else Carry();
+            // Looked at already (under the pointer, or its row in the card): it goes as soon as it is in front.
+            showing = controller && !part.Held ? settings.showSeconds : 0;
+            if (controller) controller.Present(part);
+            Present(0);
         }
 
-        /// <summary>Waits until a part that was chosen without being looked at has been seen.</summary>
+        /// <summary>Holds the chosen part up until it is right in front and has been seen, then sends it to the bench.</summary>
         internal void Present(float dt)
         {
-            if (!carrying || showing <= 0 || carrying.Forward < 1) return;
+            if (!carrying || carrying.Carried) return;
+            if (controller && carrying.Forward < 1) return;
             showing -= dt;
             if (showing <= 0) Carry();
         }
@@ -155,12 +176,25 @@ namespace FlyZone.Hangar.Cameras
             carrying.Carry(bench.transform.TransformPoint(Vector3.up * (bench.RestHeight + CarryToM)), settings.carrySeconds, Arrived);
         }
 
+        void GiveUp()
+        {
+            if (!carrying) return;
+            var part = carrying;
+            carrying = null;
+            showing = 0;
+            if (controller) controller.Present(null);
+            if (part.Carried) part.Return(settings.carrySeconds);
+        }
+
         void Arrived()
         {
             var part = carrying;
             carrying = null;
             bench.Install(part.Slot, part.Id);
-            if ((!controller || controller.AtBench) && !Active) Begin(queue.Take());
+            if (controller && !controller.AtBench || Active) return; // it waits for the next visit to the bench
+            // What was chosen goes on now. Parts still waiting from before are on the drone already; M practises them again.
+            queue.Take();
+            Begin(new[] { part.Slot });
         }
 
         // A part changed while its old one was being mounted: the build decides, so start over.

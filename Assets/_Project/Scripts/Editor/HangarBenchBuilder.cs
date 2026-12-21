@@ -123,6 +123,7 @@ namespace FlyZone.EditorTools
             bench.Configure(drone, StartFrameId);
             _ = bench.Build; // parse once so the saved scene shows the start state
             var camera = view("Bench View", ViewAt, ViewTurn, ViewAngle);
+            camera.gameObject.AddComponent<FlyZone.Hangar.Cameras.BenchOrbitCamera>().Configure(camera, bench, ViewAt, ViewTurn);
             // The close-up that MountingWorkshop aims at the part being mounted.
             var focus = view("Bench Focus View", ViewAt, ViewTurn, ViewAngle);
             return (bench, camera, focus);

@@ -57,9 +57,11 @@ namespace FlyZone.UI.Hangar
             return Loc.F("No source gives these values, so the game estimates them: {0}.", names);
         }
 
-        public static string Controls(bool overview) => Loc.T(overview
+        public static string Controls(bool overview, bool atBench = false) => Loc.T(overview
             ? "B  Bench     Click a shelf or the bench"
-            : "B  Bench     Click a row to see that part") + "     " + Loc.SwitchHint;
+            : atBench
+                ? "Right-drag  Orbit     Wheel / + −  Zoom     Home  Reset\nClick a row to see that part"
+                : "B  Bench     Click a row to see that part") + "     " + Loc.SwitchHint;
 
         public static string ColourHint => Loc.T("The rear lights are always red, so you can see which way your drone looks.");
 

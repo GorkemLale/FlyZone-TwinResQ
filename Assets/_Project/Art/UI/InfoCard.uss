@@ -86,6 +86,13 @@
     background-color: #1f6b4a;
 }
 
+/* Chosen: it is about to fly to the bench and be mounted. */
+#choices Button.is-chosen {
+    background-color: #7a5212;
+    border-left-color: #ffc24a;
+    -unity-font-style: bold;
+}
+
 #info-card #controls {
     margin-top: 20px;
     color: #bbcedc;

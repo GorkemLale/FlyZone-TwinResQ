@@ -93,12 +93,12 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(-.2f, part.Model.localPosition.z, 1e-4f);
             Assert.Greater(Quaternion.Angle(Quaternion.identity, part.Model.localRotation), 10, "and turns");
             part.SetHeld(false);
-            for (int i = 0; i < 60; i++) part.Step(.02f);
+            for (int i = 0; i < 80; i++) part.Step(.02f);
             Assert.AreEqual(0, part.Model.localPosition.magnitude, 1e-4f);
             Assert.AreEqual(0, Quaternion.Angle(Quaternion.identity, part.Model.localRotation), .01f);
         }
 
-        // Issue #152: every part used to start turning from the front.
+        // Issue #152: every part used to start turning from the front. Issue #183: it now catches up softly instead of whipping round.
         [Test]
         public void TheNextPartGoesOnTurningWhereTheLastOneWas([Values(0, 170, 345)] float start)
         {
@@ -112,25 +112,25 @@ namespace FlyZone.Tests.EditMode
                     var before = (first.Model.localRotation, second.Model.localRotation);
                     first.Step(.02f);
                     second.Step(.02f);
-                    Assert.Less(Quaternion.Angle(before.Item1, first.Model.localRotation), 40, "no jump");
-                    Assert.Less(Quaternion.Angle(before.Item2, second.Model.localRotation), 40, "no jump");
+                    Assert.Less(Quaternion.Angle(before.Item1, first.Model.localRotation), 7, "no jump");
+                    Assert.Less(Quaternion.Angle(before.Item2, second.Model.localRotation), 7, "no jump");
                 }
             }
             first.SetHeld(true);
-            Both(50);
-            Assert.AreEqual(0, Mathf.DeltaAngle(start + 90, Seen(first)), .1f, "a second at 90 degrees a second");
+            Both(150);
+            Assert.AreEqual(0, Mathf.DeltaAngle(start + 270, Seen(first)), .5f, "it caught up with the common angle, 90 degrees a second");
             first.SetHeld(false);
-            Both(40);
+            Both(100);
             Assert.AreEqual(0, Mathf.DeltaAngle(0, Seen(first)), .1f, "it faces the front on its shelf");
-            Assert.AreEqual(0, Mathf.DeltaAngle(start + 90, ShelfPart.SharedTurn), .1f, "the angle waits while nothing is held");
+            Assert.AreEqual(0, Mathf.DeltaAngle(start + 270, ShelfPart.SharedTurn), .1f, "the angle waits while nothing is held");
             second.SetHeld(true);
-            Both(50);
-            Assert.AreEqual(0, Mathf.DeltaAngle(start + 180, Seen(second)), .1f);
+            Both(150);
+            Assert.AreEqual(0, Mathf.DeltaAngle(start + 540, Seen(second)), .5f);
             // From one straight to the other.
             second.SetHeld(false);
             first.SetHeld(true);
-            Both(25);
-            Assert.AreEqual(0, Mathf.DeltaAngle(start + 225, Seen(first)), .1f);
+            Both(150);
+            Assert.AreEqual(0, Mathf.DeltaAngle(start + 810, Seen(first)), .5f);
         }
 
         [Test]
@@ -154,7 +154,7 @@ namespace FlyZone.Tests.EditMode
             int picked = 0;
             selection.PartPicked += _ => picked++;
             selection.Process(source, default, true);
-            Assert.AreEqual(0, picked, "a click in the scene does not take what the card shows");
+            Assert.AreEqual(1, picked, "a click takes the part it lands on, whatever the card holds up");
 
             selection.Ask(null);
             selection.Process(source, default, false);

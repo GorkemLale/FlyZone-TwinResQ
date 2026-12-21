@@ -44,6 +44,7 @@ namespace FlyZone.Core.Text
             ["It will hover near {0:F0}% throttle."] = "Havada asılı kalmak için gereken gaz: yaklaşık %{0:F0}.",
             ["B  Bench     Click a shelf or the bench"] = "B  Tezgâh     Bir rafa ya da tezgâha tıkla",
             ["B  Bench     Click a row to see that part"] = "B  Tezgâh     Parçayı görmek için bir satıra tıkla",
+            ["Right-drag  Orbit     Wheel / + −  Zoom     Home  Reset\nClick a row to see that part"] = "Sağ sürükle  Döndür     Tekerlek / + −  Yakınlaştır     Home  Sıfırla\nParçayı görmek için bir satıra tıkla",
             ["! The {0} hangs {1} mm below the landing gear, so the drone would land on it."] = "! {0} iniş takımından {1} mm aşağı sarkıyor; dron yere onun üstüne iner.",
             ["Weight"] = "Ağırlık",
             ["Thrust ÷ weight"] = "İtki ÷ ağırlık",
@@ -325,7 +326,7 @@ namespace FlyZone.Core.Text
             ["Too heavy for these motors, as far as we can estimate. Choose a lighter battery or stronger motors."] = "Tahminimize göre bu motorlar için fazla ağır. Daha hafif bir batarya ya da daha güçlü motorlar seç.",
 
             // The garage (issue #143).
-            ["Click a part on the shelf: it goes to the bench."] = "Raftaki bir parçaya tıkla: tezgâha gelir.",
+            ["Click a part or press its number: it flies to the bench and goes on at once."] = "Bir parçaya tıkla ya da numarasına bas: tezgâha uçar ve hemen takılır.",
             // What the keys do.
             ["Space"] = "Boşluk",
             ["W / S"] = "W / S",
@@ -358,6 +359,9 @@ namespace FlyZone.Core.Text
             ["Del"] = "Del",
             ["← →"] = "← →",
             ["B"] = "B",
+            ["Right / Middle drag"] = "Sağ / Orta sürükle",
+            ["Wheel / + −"] = "Tekerlek / + −",
+            ["Home"] = "Home",
             ["P"] = "P",
             ["Z / X / C"] = "Z / X / C",
             ["N"] = "N",
@@ -366,6 +370,9 @@ namespace FlyZone.Core.Text
             ["take the part off"] = "parçayı çıkar",
             ["look at the next shelf"] = "sıradaki rafa bak",
             ["go to the bench"] = "tezgâha git",
+            ["orbit around the drone on the bench"] = "tezgâhta dronun etrafında dön",
+            ["zoom in and out on the bench"] = "tezgâhta yakınlaştır / uzaklaştır",
+            ["reset the bench view"] = "tezgâh görünümünü sıfırla",
             ["fetch the next part you need"] = "sıradaki gerekli parçaya git",
             ["hold it to tighten the screws"] = "basılı tut: vidaları sık",
             ["turn the part"] = "parçayı çevir",

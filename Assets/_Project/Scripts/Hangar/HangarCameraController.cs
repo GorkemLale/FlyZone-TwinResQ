@@ -23,7 +23,9 @@ namespace FlyZone.Hangar.Cameras
         /// <summary>Another part is looked at on the shelf, whether by the pointer or from a panel; null for none.</summary>
         public event Action<ShelfPart> HeldChanged;
         public ShelfPart HeldPart => selection ? selection.Held : null;
-        /// <summary>While true, clicks in the scene do nothing (a part is being mounted or carried).</summary>
+        /// <summary>The part that was chosen and is about to fly to the bench (held up until then), or null.</summary>
+        public ShelfPart ChosenPart => chosen;
+        /// <summary>While true, clicks in the scene do nothing (a part is being mounted or is flying to the bench).</summary>
         public Func<bool> Busy { get; set; }
         /// <summary>True where a panel covers the scene, for a screen position.</summary>
         public Func<Vector2, bool> Covered { get; set; }
@@ -34,6 +36,7 @@ namespace FlyZone.Hangar.Cameras
         HangarState state;
         StandSelection selection;
         CinemachineBrain brain;
+        ShelfPart chosen;
 
         public void Configure(HangarCameraSettings config, CinemachineCamera overviewCamera,
             PartStand[] parts, CinemachineCamera[] cameras, CinemachineCamera bench = null)
@@ -58,6 +61,7 @@ namespace FlyZone.Hangar.Cameras
             selection.StandSelected += OnSelected;
             selection.BenchClicked += OnBenchClicked;
             selection.Select(null);
+            if (benchView && benchView.TryGetComponent(out BenchOrbitCamera orbit)) orbit.Attach(this, brain);
             ApplyPriorities();
         }
 
@@ -86,12 +90,18 @@ namespace FlyZone.Hangar.Cameras
         /// <summary>Brings a part of the shelf the learner stands at close to the eye (the info card's choices); null lets go.</summary>
         public void LookAt(string id)
         {
-            if (Busy != null && Busy()) return;
+            // A chosen part stays in front of the eye until it flies: hovering the other rows does not put it back.
+            if (Busy != null && Busy() || chosen) return;
             selection.Ask(OnShelf(id));
         }
 
         /// <summary>Holds a part up until it is let go, whatever the pointer does (a part that is about to be carried).</summary>
-        internal void Present(ShelfPart part) => selection.Ask(part);
+        internal void Present(ShelfPart part)
+        {
+            chosen = part;
+            selection.Ask(part);
+            HeldChanged?.Invoke(selection.Held); // the card marks the chosen row, also when it was held already
+        }
 
         /// <summary>
         /// Takes a part of the shelf the learner stands at, as a click on it does. False when it is not there to be taken:

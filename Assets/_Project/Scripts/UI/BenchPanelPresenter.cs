@@ -160,7 +160,7 @@ namespace FlyZone.UI.Hangar
             bool overview = part == null && !controller.AtBench;
             panel.EnableInClassList("is-compact", overview);
             BindWork();
-            panel.Q<Label>("controls").text = BenchPanelViewModel.Controls(overview);
+            panel.Q<Label>("controls").text = BenchPanelViewModel.Controls(overview, controller.AtBench);
             var slot = part != null ? part.data.slot : null;
             foreach (var row in panel.Query<Button>(className: "slot-row").ToList())
                 row.EnableInClassList("is-current", (string)row.userData == slot);

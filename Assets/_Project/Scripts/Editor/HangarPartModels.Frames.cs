@@ -338,19 +338,16 @@ namespace FlyZone.EditorTools
                 var dir = ArmDirection(i);
                 var turn = Quaternion.LookRotation(dir);
                 var y = Vector3.up * s.ArmY;
-                Tube(k, "Arm", y + dir * 104, y + dir * (s.Reach - 15), TubeDiameter, M.CarbonWeave);
-                k.Solid("Hinge", "Iron Man joint", () =>
-                {
-                    var b = PartMeshes.Box(Mm(26, 24, 30), 5, 1.4f);
-                    b.Append(PartMeshes.Lathe(28, new Vector2(11.4f, 0), new Vector2(12, .8f), new Vector2(12, 15), new Vector2(10.8f, 16), new Vector2(10.8f, 22), new Vector2(9.4f, 23)), Mm(0, 12, 12), Quaternion.Euler(90, 0, 0));
-                    return b;
-                }, M.Aluminium, y + dir * 104 - Vector3.up * 12, turn);
+                Tube(k, "Arm", y + dir * 112, y + dir * (s.Reach - 13), TubeDiameter, M.CarbonWeave);
+                k.Solid("Hinge", "Iron Man joint v2", IronManHinge, M.Aluminium, y + dir * 104 - Vector3.up * 12, turn);
                 k.Solid("FoldKnob", "Iron Man knob", () => PartMeshes.Lathe(20, new Vector2(5.4f, 0), new Vector2(6, .8f), new Vector2(6, 6), new Vector2(5, 7)), M.AnodRed, y + dir * 104 + turn * Mm(13, 0, 0), turn * Quaternion.Euler(0, 0, -90), acc);
                 k.Solid("MotorMount", "Iron Man motor pad", Pad, M.CarbonWeave, dir * s.Reach + Vector3.up * (s.ArmY + MotorPadTop - 2), turn);
                 k.Solid("MountUnderside", "Iron Man motor pad", Pad, M.CarbonWeave, dir * s.Reach + Vector3.up * (s.ArmY - 12), turn);
                 MotorSeat(k, dir * s.Reach + Vector3.up * (s.ArmY - 12), turn);
+                k.Solid("MountClamp", "Iron Man clamp v2", IronManClamp, M.Aluminium, dir * (s.Reach - 18) + y, turn);
                 foreach (int side in new[] { -1, 1 })
-                    k.Solid("MountClamp", "Iron Man clamp", () => PartMeshes.Box(Mm(24, 19, 8), 2, .6f), M.Aluminium, dir * (s.Reach + side * 19) + Vector3.up * (s.ArmY - 10), turn);
+                    k.Solid("MountSpacer", "Iron Man mount spacer", () => PartMeshes.Plate(PartMeshes.Circle(7, 16), 19, .4f), M.Aluminium,
+                        dir * (s.Reach + 18) + turn * Mm(side * 10.5f, 0, 0) + Vector3.up * (s.ArmY - 10), turn);
             }
             foreach (int x in new[] { -1, 1 })
             {
@@ -364,8 +361,76 @@ namespace FlyZone.EditorTools
                 }
                 Skid(k, x * 132, 12, 300);
             }
-            PadScrews(k, s, acc, 16, 16);
+            PadScrews(k, s, acc, 10.5f, 18);
             CornerScrews(k, s, acc, 90);
+        }
+
+        // Folding hinge block on the frame side (z in [-15, 7]) with a hollow stepped collar (z in [7, 35], bore Ø16.5 mm)
+        // so the Ø16 mm arm tube starts cleanly inside the bore without intersecting the hinge.
+        static PartMeshBuilder IronManHinge()
+        {
+            const float boreDiameter = TubeDiameter + .5f;
+            var b = new PartMeshBuilder();
+            b.Append(PartMeshes.Box(Mm(26, 24, 22), 5, 1.4f), Mm(0, 0, -4));
+            var along = Quaternion.Euler(90, 0, 0);
+            b.Append(PartMeshes.Plate(PartMeshes.Circle(24, 28), 16, .5f, PartMeshes.Circle(boreDiameter, 28)), Mm(0, 12, 7), along);
+            b.Append(PartMeshes.Plate(PartMeshes.Circle(21.6f, 28), 12, .5f, PartMeshes.Circle(boreDiameter, 28)), Mm(0, 12, 23), along);
+            return b;
+        }
+
+        // Split two-half aluminium clamp closing around a Ø16.5 mm bore for the Ø16 mm arm tube, flush between
+        // MountUnderside (y = -10) and MotorMount (y = +9), with a 0.8 mm split gap between the two halves.
+        static PartMeshBuilder IronManClamp()
+        {
+            const float halfW = 13f, topY = 9f, bottomY = -10f, length = 8f, bevel = .2f;
+            const float boreR = (TubeDiameter + .5f) / 2f, halfGap = .4f, corner = 1.5f;
+            const int arcSteps = 24;
+            float alpha = Mathf.Asin(halfGap / boreR);
+
+            Vector2[] UpperHalf()
+            {
+                var pts = new List<Vector2>
+                {
+                    new Vector2(halfW, topY - corner),
+                    new Vector2(halfW - corner, topY),
+                    new Vector2(-halfW + corner, topY),
+                    new Vector2(-halfW, topY - corner),
+                    new Vector2(-halfW, halfGap),
+                };
+                for (int j = 0; j <= arcSteps; j++)
+                {
+                    float a = Mathf.Lerp(Mathf.PI - alpha, alpha, (float)j / arcSteps);
+                    pts.Add(new Vector2(Mathf.Cos(a) * boreR, Mathf.Sin(a) * boreR));
+                }
+                pts.Add(new Vector2(halfW, halfGap));
+                return pts.ToArray();
+            }
+
+            Vector2[] LowerHalf()
+            {
+                var pts = new List<Vector2>
+                {
+                    new Vector2(halfW, -halfGap),
+                };
+                for (int j = 0; j <= arcSteps; j++)
+                {
+                    float a = Mathf.Lerp(-alpha, -(Mathf.PI - alpha), (float)j / arcSteps);
+                    pts.Add(new Vector2(Mathf.Cos(a) * boreR, Mathf.Sin(a) * boreR));
+                }
+                pts.Add(new Vector2(-halfW, -halfGap));
+                pts.Add(new Vector2(-halfW, bottomY + corner));
+                pts.Add(new Vector2(-halfW + corner, bottomY));
+                pts.Add(new Vector2(halfW - corner, bottomY));
+                pts.Add(new Vector2(halfW, bottomY + corner));
+                return pts.ToArray();
+            }
+
+            var b = new PartMeshBuilder();
+            var at = Mm(0, 0, length / 2);
+            var orient = Quaternion.Euler(-90, 0, 0);
+            b.Append(PartMeshes.Plate(UpperHalf(), length, bevel), at, orient);
+            b.Append(PartMeshes.Plate(LowerHalf(), length, bevel), at, orient);
+            return b;
         }
     }
 }

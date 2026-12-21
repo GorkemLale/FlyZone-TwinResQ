@@ -119,14 +119,16 @@ namespace FlyZone.UI.Hangar
             if (change.newRect.height > specs.resolvedStyle.minHeight.value + .5f) specs.style.minHeight = change.newRect.height;
         }
 
-        // The part that is held up on the shelf, marked in the list.
+        // The part that is held up on the shelf, marked in the list; the chosen one, about to fly to the bench, stands out.
         void Mark(ShelfPart held)
         {
             Describe(held ? held.Id : null);
+            var chosen = controller.ChosenPart;
             foreach (var button in card.Q("choices").Query<Button>().ToList())
             {
                 bool here = held && (string)button.userData == held.Id;
                 button.EnableInClassList("is-held", here);
+                button.EnableInClassList("is-chosen", chosen && (string)button.userData == chosen.Id);
                 if (here) card.Q<ScrollView>().ScrollTo(button);
             }
         }
