@@ -23,13 +23,26 @@
           "holybro-pixhawk-6x",
           "holybro-pm07"
         ]
+      },
+      {
+        "ruleId": "power-board-lead",
+        "severity": "warning",
+        "message": "The battery lead and plug that come with the PM07 Power Module with PDB are rated 30 A, but the four AIR2216 II KV920 motors can draw 68 A. Fit thicker wire and a bigger plug.",
+        "slots": [
+          "powerBoard",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-pm07",
+          "tmotor-air2216-ii-kv920"
+        ]
       }
     ],
     "metrics": {
-      "allUpWeightG": 1497.9,
+      "allUpWeightG": 1502.2,
       "totalMaxThrustG": 5328,
-      "thrustToWeight": 3.557,
-      "hoverThrottle": 0.281,
+      "thrustToWeight": 3.547,
+      "hoverThrottle": 0.282,
       "flightTimeMin": 17.333,
       "payloadPowerW": 0
     }

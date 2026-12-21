@@ -73,7 +73,12 @@ function formatCellsRange(i18n: Translator, min: number | null, max: number | nu
 
 /** "fovDeg: 360x59" in English; the other languages name the spec. Free-text values stay as the catalog has them. */
 function formatSpecEntry(i18n: Translator, key: string, value: unknown): string {
-  return `${i18n.spec(key)}: ${i18n.isolate(typeof value === 'number' ? i18n.plain(value) : String(value))}`;
+  // Firmware versions and similar maps: "PX4 1.14, ArduPilot 4.3".
+  const text = typeof value === 'number' ? i18n.plain(value)
+    : typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? Object.entries(value).map(([name, version]) => `${name} ${String(version)}`).join(', ')
+      : String(value);
+  return `${i18n.spec(key)}: ${i18n.isolate(text)}`;
 }
 
 export function formatSpecs(i18n: Translator, part: Part): string[] {

@@ -126,10 +126,76 @@ describe('receivers and ports', () => {
   });
 
   it('reports a port count the catalog does not know only when a part depends on it', () => {
+    // The controller has an Ethernet port, so the computer's cable can use known ports at both ends.
     const catalog = edit('fixture-lidar-3d', part => { if (part.slot === 'lidar') part.specs.links = ['serial']; });
+    const fc = catalog.parts.find(part => part.id === 'fixture-fc-px4')!;
+    if (fc.slot === 'flightController') fc.specs.ethernetPorts = 1;
     expect(ids({ lidar: 'fixture-lidar-3d', companionComputer: 'fixture-computer-unknown-power' }, catalog))
       .toEqual(['info:unknown-ports', 'info:unknown-power']);
     expect(ids({ companionComputer: 'fixture-computer-unknown-power' }, catalog)).toEqual(['info:unknown-power']);
+  });
+
+  it('takes a port at both ends of the controller-to-computer cable', () => {
+    // Ethernet on both: the cable would take the computer's only Ethernet port, and the LiDAR needs it.
+    const catalog = edit('fixture-fc-px4', part => { if (part.slot === 'flightController') part.specs.ethernetPorts = 1; });
+    const noSerial = structuredClone(catalog);
+    const computer = noSerial.parts.find(part => part.id === 'fixture-computer-1eth')!;
+    if (computer.slot === 'companionComputer') computer.specs.serialPorts = 0;
+    const build: Build = { companionComputer: 'fixture-computer-1eth', lidar: 'fixture-lidar-3d' };
+    // With a serial port on the computer the cable moves to serial and the LiDAR keeps the Ethernet port.
+    expect(ids(build, catalog)).toEqual([]);
+    expect(ids(build, noSerial)).toEqual(['warning:companion-link']);
+  });
+});
+
+describe('frames with a built-in power distribution board', () => {
+  it('lets single ESCs use the frame\'s outputs and flags a board nobody needs', () => {
+    const catalog = edit('fixture-frame-550', part => { if (part.slot === 'frame') part.specs.escOutputs = 4; });
+    expect(ids({ powerBoard: 'fixture-pm-only' }, catalog)).toEqual([]);
+    // The PDB cannot feed this controller, and the frame feeds the ESCs: nothing needs it.
+    expect(ids({ powerBoard: 'fixture-pdb-6' }, catalog))
+      .toContain('warning:not-needed');
+    const unknown = edit('fixture-frame-550', part => { if (part.slot === 'frame') part.specs.escOutputs = null; });
+    expect(ids({ powerBoard: 'fixture-pm-only' }, unknown)).toEqual(['info:unknown-ports']);
+    expect(ids({ powerBoard: 'fixture-pm-only' })).toContain('error:power-distribution');
+  });
+});
+
+describe('scalar checks found in review', () => {
+  it('checks a known maximum cell count even when the minimum is unknown', () => {
+    const catalog = edit('fixture-pm-pdb', part => { if (part.slot === 'powerBoard') { part.specs.minCells = null; part.specs.maxCells = 3; } });
+    const { findings } = run({}, catalog);
+    expect(findings.find(f => f.ruleId === 'battery-cells-vs-powerBoard')).toMatchObject({ severity: 'error' });
+    expect(findings.find(f => f.ruleId === 'battery-cells-vs-powerBoard')?.message)
+      .toBe('The Fixture 4S 5000 mAh battery has 4 cells, but the Fixture power module with PDB supports at most 3 cells.');
+    const fine = edit('fixture-pm-pdb', part => { if (part.slot === 'powerBoard') { part.specs.minCells = null; part.specs.maxCells = 6; } });
+    expect(run({}, fine).findings.find(f => f.ruleId === 'battery-cells-vs-powerBoard')).toMatchObject({ severity: 'info' });
+  });
+
+  it('prints a LiHV pack voltage rounded the same way in both engines', () => {
+    const catalog = edit('fixture-gimbal', part => { (part.specs as Record<string, unknown>).inputVoltageV = '11-30'; });
+    const battery = catalog.parts.find(part => part.id === 'fixture-battery-6s')!;
+    if (battery.slot === 'battery') { battery.specs.cells = 7; battery.specs.chemistry = 'LiHV'; }
+    const over = run({ gimbalCamera: 'fixture-gimbal', battery: 'fixture-battery-6s' }, catalog).findings.find(f => f.ruleId === 'supply-voltage');
+    expect(over?.args?.[4]).toBe(30.5); // 7 × 4.35 = 30.45 V
+  });
+
+  it('warns when the board\'s own battery lead is rated below the motors\' draw', () => {
+    const catalog = edit('fixture-pm-pdb', part => { if (part.slot === 'powerBoard') part.specs.leadCurrentA = 30; });
+    const { findings } = run({}, catalog);
+    expect(findings.filter(f => f.ruleId === 'power-board-lead')).toMatchObject([{ severity: 'warning', partIds: ['fixture-pm-pdb', 'fixture-motor-4s'] }]);
+    const roomy = edit('fixture-pm-pdb', part => { if (part.slot === 'powerBoard') part.specs.leadCurrentA = 1000; });
+    expect(run({}, roomy).findings.filter(f => f.ruleId === 'power-board-lead')).toEqual([]);
+  });
+
+  it('flags a part that needs newer firmware than the controller can run', () => {
+    const catalog = edit('fixture-gnss-1w', part => { (part.specs as Record<string, unknown>).firmwareMin = { ArduPilot: '4.3', PX4: '1.14' }; });
+    expect(ids({ gnss: 'fixture-gnss-1w' }, catalog)).toEqual([]);
+    const fc = catalog.parts.find(part => part.id === 'fixture-fc-px4')!;
+    if (fc.slot === 'flightController') { fc.specs.firmware = ['ArduPilot']; fc.specs.firmwareMax = { ArduPilot: '3.2.1' }; }
+    const { findings } = run({ gnss: 'fixture-gnss-1w' }, catalog);
+    expect(findings.map(f => `${f.severity}:${f.ruleId}`)).toEqual(['error:firmware-version']);
+    expect(findings[0].message).toBe('The Fixture 1 W GNSS needs ArduPilot 4.3 or newer, but the Fixture PX4 flight controller can only run up to ArduPilot 3.2.1.');
   });
 });
 

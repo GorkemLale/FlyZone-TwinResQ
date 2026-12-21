@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -28,6 +29,8 @@ namespace FlyZone.Core.Rules
             public string Kind, Host;
             /// <summary>The port must accept one of these; null = any port of the kind.</summary>
             public string[] AnyTag;
+            /// <summary>A cable has two ends: the port it also takes on the other part (kind, host slot); null = none.</summary>
+            public string AlsoKind, AlsoHost;
         }
 
         public sealed class Need
@@ -74,6 +77,10 @@ namespace FlyZone.Core.Rules
             }
             switch (part.Slot)
             {
+                case "frame":
+                    // Some frames carry a power distribution board in their bottom plate. Missing = none.
+                    if (part.Specs.ContainsKey("escOutputs")) Add(EscPower, part.EscOutputs);
+                    break;
                 case PowerBoard:
                     Add(EscPower, part.EscOutputs);
                     if (part.FcPower?.Length > 0) Add(FcPowerKind, 1, part.FcPower);
@@ -121,14 +128,17 @@ namespace FlyZone.Core.Rules
                 case "esc":
                 {
                     if (part.Channels != 1) break;
+                    // The board's outputs, or the frame's built-in ones when there is no board.
                     build.TryGetValue(PowerBoard, out var board);
-                    var outputs = board?.EscOutputs ?? 0;
+                    build.TryGetValue("frame", out var frame);
+                    var host = board ?? frame;
+                    var outputs = host?.EscOutputs ?? 0;
                     var units = Motors / (int)part.Channels.Value;
-                    Add("power-distribution", "error", new[] { On(EscPower, PowerBoard) },
+                    Add("power-distribution", "error", new[] { On(EscPower, PowerBoard), On(EscPower, "frame") },
                         "Single ESCs like the {0} need a power distribution board to share the battery current. A 4-in-1 ESC does not.",
                         Finding.A(part.Name),
                         "The {1} has {2} ESC outputs, but four single ESCs like the {0} need {3}.",
-                        Finding.A(part.Name, board?.Name ?? "", outputs, units)).Units = units;
+                        Finding.A(part.Name, host?.Name ?? "", outputs, units)).Units = units;
                     break;
                 }
                 case FlightController:
@@ -157,7 +167,9 @@ namespace FlyZone.Core.Rules
                     break;
                 case Companion:
                     if (fc == null) break;
-                    Add("companion-link", "warning", new[] { On(Serial, FlightController), On(Ethernet, FlightController) },
+                    // The cable takes a port at both ends.
+                    Add("companion-link", "warning", new[] { Serial, Ethernet }
+                            .Select(kind => new Option { Kind = kind, Host = FlightController, AlsoKind = kind, AlsoHost = Companion }).ToArray(),
                         "The {1} has no free serial or Ethernet port left for the {0}.", Finding.A(part.Name, fc.Name));
                     break;
                 case "gimbalCamera":
@@ -194,7 +206,7 @@ namespace FlyZone.Core.Rules
         /// list keep their port once they have one; within a need, options are tried in order and ports of known
         /// capacity before unknown ones. Returns the unmet units per need and the unknown offers that were used.
         /// </summary>
-        public static (int[] Unmet, List<Offer> UsedUnknown) Solve(IReadOnlyList<Need> needs, IReadOnlyList<Offer> offers)
+        static (int[] Unmet, List<Offer> UsedUnknown) Match(IReadOnlyList<Need> needs, IReadOnlyList<Offer> offers)
         {
             var units = new List<int>();
             for (int n = 0; n < needs.Count; n++)
@@ -236,9 +248,77 @@ namespace FlyZone.Core.Rules
             return (unmet, used);
         }
 
-        /// <summary>Connection findings for the parts of a build, listed in slot order.</summary>
-        public static List<Finding> Check(IReadOnlyList<Part> parts)
+        /// <summary>
+        /// Like Match, but a need whose options take two ports (a cable with two ends) tries each option as a fixed
+        /// choice: both ends become needs of their own. The choice that leaves the fewest units unmet wins, then the
+        /// one that leans on fewest ports of unknown count, then the earlier option. Such needs are few.
+        /// </summary>
+        public static (int[] Unmet, List<Offer> UsedUnknown) Solve(IReadOnlyList<Need> needs, IReadOnlyList<Offer> offers)
         {
+            var paired = Enumerable.Range(0, needs.Count).Where(i => needs[i].Options.Any(o => o.AlsoKind != null)).ToArray();
+            int total = paired.Aggregate(1, (product, i) => product * needs[i].Options.Length);
+            (int[] Unmet, List<Offer> UsedUnknown)? best = null;
+            int bestMissed = int.MaxValue;
+            for (int mix = 0; mix < total; mix++)
+            {
+                var choice = new Dictionary<int, Option>();
+                int rest = mix;
+                foreach (var i in paired)
+                {
+                    choice[i] = needs[i].Options[rest % needs[i].Options.Length];
+                    rest /= needs[i].Options.Length;
+                }
+                var expanded = new List<Need>();
+                var owner = new List<int>();
+                for (int i = 0; i < needs.Count; i++)
+                {
+                    if (!choice.TryGetValue(i, out var chosen))
+                    {
+                        expanded.Add(needs[i]);
+                        owner.Add(i);
+                        continue;
+                    }
+                    expanded.Add(Copy(needs[i], On(chosen.Kind, chosen.Host, chosen.AnyTag)));
+                    owner.Add(i);
+                    if (chosen.AlsoKind != null)
+                    {
+                        expanded.Add(Copy(needs[i], On(chosen.AlsoKind, chosen.AlsoHost)));
+                        owner.Add(i);
+                    }
+                }
+                var result = Match(expanded, offers);
+                var unmet = new int[needs.Count];
+                for (int e = 0; e < expanded.Count; e++) unmet[owner[e]] = Math.Max(unmet[owner[e]], result.Unmet[e]);
+                int missed = unmet.Sum();
+                if (missed < bestMissed || missed == bestMissed && best != null && result.UsedUnknown.Count < best.Value.UsedUnknown.Count)
+                {
+                    bestMissed = missed;
+                    best = (unmet, result.UsedUnknown);
+                }
+            }
+            return best ?? (new int[needs.Count], new List<Offer>());
+        }
+
+        static Need Copy(Need need, Option only) => new Need
+        {
+            Part = need.Part, RuleId = need.RuleId, Severity = need.Severity, Units = need.Units, Options = new[] { only },
+            MissingTemplate = need.MissingTemplate, MissingArgs = need.MissingArgs, FullTemplate = need.FullTemplate, FullArgs = need.FullArgs
+        };
+
+        static int SlotOrder(string slot)
+        {
+            var index = System.Array.IndexOf(RulesEngine.Slots, slot);
+            return index < 0 ? int.MaxValue : index;
+        }
+
+        static bool FitsAny(Option option, Offer offer) =>
+            Fits(option, offer) || option.AlsoKind != null && Fits(On(option.AlsoKind, option.AlsoHost), offer);
+
+        /// <summary>Connection findings for the parts of a build, listed in slot order.</summary>
+        public static List<Finding> Check(IReadOnlyList<Part> input)
+        {
+            // Slot order, whatever order the parts came in.
+            var parts = input.OrderBy(p => SlotOrder(p.Slot)).ToList();
             var build = parts.ToDictionary(p => p.Slot);
             var needs = parts.SelectMany(p => Needs(p, build)).ToList();
             var all = parts.SelectMany(Offers).ToList();
@@ -253,7 +333,7 @@ namespace FlyZone.Core.Rules
             {
                 if (unmet[i] == 0) continue;
                 var need = needs[i];
-                var hosts = all.Where(offer => need.Options.Any(option => Fits(option, offer))).ToList();
+                var hosts = all.Where(offer => need.Options.Any(option => FitsAny(option, offer))).ToList();
                 var involved = new List<Part> { need.Part };
                 foreach (var host in hosts.Select(o => o.Part).Distinct())
                     if (!involved.Contains(host)) involved.Add(host);
@@ -268,8 +348,11 @@ namespace FlyZone.Core.Rules
                 if (Unknown.TryGetValue(offer.Kind, out var template))
                     findings.Add(new Finding("unknown-ports", "info", template, Finding.A(offer.Part.Name), offer.Part));
             var missed = unmet.Sum();
+            // While a flight controller's power input is unknown, a board that can feed it may well be needed.
+            var fcPowerUnknown = parts.Any(p => p.Slot == FlightController && p.PowerInputStated && p.PowerInput == null);
             foreach (var part in parts.Where(p => SupportSlots.Contains(p.Slot)))
-                if (Solve(needs, all.Where(offer => offer.Part != part).ToList()).Unmet.Sum() == missed)
+                if (fcPowerUnknown && Offers(part).Any(offer => offer.Kind == FcPowerKind)) continue;
+                else if (Solve(needs, all.Where(offer => offer.Part != part).ToList()).Unmet.Sum() == missed)
                     findings.Add(new Finding("not-needed", "warning",
                         "Nothing in this build needs the {0}. Leave it out to save weight.", Finding.A(part.Name), part));
             return findings;

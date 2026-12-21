@@ -80,6 +80,17 @@
         ]
       },
       {
+        "ruleId": "flight-controller-power",
+        "severity": "info",
+        "message": "We need to know how the APM 2.8 is powered to check its power supply.",
+        "slots": [
+          "flightController"
+        ],
+        "partIds": [
+          "ardupilot-apm-2-8"
+        ]
+      },
+      {
         "ruleId": "unknown-mass",
         "severity": "info",
         "message": "We need the mass of the APM 2.8 to calculate total weight.",

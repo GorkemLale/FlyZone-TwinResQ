@@ -63,7 +63,12 @@ export type Maybe<T> = T | null;
 export interface FrameSpecs {
   wheelbaseMm: Maybe<number>;
   maxPropIn: Maybe<number>;
+  /** ESC outputs of a power distribution board built into the frame; missing = none. */
+  escOutputs?: Maybe<number>;
 }
+
+/** Firmware versions such as "4.3" or "3.2.1", per firmware. */
+export type FirmwareVersions = Partial<Record<FirmwareName, string>>;
 
 export interface MotorSpecs {
   kv: Maybe<number>;
@@ -115,6 +120,8 @@ export interface FlightControllerSpecs {
   /** RC protocols the firmware reads on a serial port. */
   serialRc?: RcProtocol[];
   ethernetPorts?: Maybe<number>;
+  /** The newest version of each firmware that still runs on the board; missing = current releases. */
+  firmwareMax?: FirmwareVersions;
 }
 
 /** A power distribution board, a power module, or both on one board. */
@@ -128,6 +135,8 @@ export interface PowerBoardSpecs {
   maxCells: Maybe<number>;
   /** Power the board can give the flight controller. */
   fcPower: FcPower[];
+  /** Continuous rating of the battery lead and connector it comes with, when lower than the board's. */
+  leadCurrentA?: Maybe<number>;
 }
 
 export type OptionalSpecs = Record<string, unknown>;
@@ -140,6 +149,8 @@ export interface ReceiverSpecs extends OptionalSpecs {
 export interface MissionSpecs extends OptionalSpecs {
   /** Power drawn from the flight battery in watts (typical, or the stated maximum; see the part's notes). */
   powerW: Maybe<number>;
+  /** The oldest version of each firmware that supports the part; missing = any version. */
+  firmwareMin?: FirmwareVersions;
 }
 
 export interface CompanionSpecs extends MissionSpecs {

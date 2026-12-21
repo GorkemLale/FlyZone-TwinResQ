@@ -16,6 +16,17 @@
   "expected": {
     "findings": [
       {
+        "ruleId": "unknown-ports",
+        "severity": "info",
+        "message": "We need the number of free serial ports on the Raspberry Pi 5 to check that every part gets one.",
+        "slots": [
+          "companionComputer"
+        ],
+        "partIds": [
+          "raspberry-pi-5"
+        ]
+      },
+      {
         "ruleId": "unknown-mass",
         "severity": "info",
         "message": "We need the mass of the Raspberry Pi 5 to calculate total weight.",

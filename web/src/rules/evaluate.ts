@@ -1,7 +1,7 @@
 import { MISSION_SLOTS, QUAD_MOTOR_COUNT, REQUIRED_SLOTS, SLOTS } from '../domain/types';
 import type { BatteryPart, Evaluate, Finding, MissionPart, Part, Severity } from '../domain/types';
 import {
-  checkBoardCurrent, checkCells, checkCurrent, checkDiameter, checkProtocols, checkSupplyVoltage, checkThrust, finding,
+  checkBoardCurrent, checkBoardLead, checkCells, checkFirmware, checkCurrent, checkDiameter, checkProtocols, checkSupplyVoltage, checkThrust, finding,
 } from './checks';
 import { checkConnections } from './connections';
 import { NOMINAL_CELL_VOLTAGE, USABLE_CAPACITY } from './thresholds';
@@ -68,11 +68,13 @@ export const evaluate: Evaluate = (build, catalog) => {
   if (battery && esc) findings.push(...checkCells(battery, esc));
   if (battery && board) findings.push(...checkCells(battery, board));
   // A flight controller behind a power module has no cell range of its own: check only a stated one.
-  if (battery && controller && controller.specs.minCells != null && controller.specs.maxCells != null) {
+  if (battery && controller && (controller.specs.minCells != null || controller.specs.maxCells != null)) {
     findings.push(...checkCells(battery, controller));
   }
   if (esc && motor) findings.push(...checkCurrent(esc, motor));
   if (board && motor) findings.push(...checkBoardCurrent(board, motor));
+  if (board && motor) findings.push(...checkBoardLead(board, motor));
+  if (controller) for (const part of parts) findings.push(...checkFirmware(controller, part));
   if (prop && frame) findings.push(...checkDiameter(prop, frame));
   if (controller && esc) findings.push(...checkProtocols(controller, esc));
   if (battery) for (const part of parts) findings.push(...checkSupplyVoltage(battery, part));

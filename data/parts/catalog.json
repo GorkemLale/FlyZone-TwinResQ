@@ -41,10 +41,11 @@
       "gameBrand": "HaloWorks",
       "massG": null,
       "source": "https://holybro.com/collections/s500-v2-kits",
-      "notes": "TODO(human): Holybro lists 782 g for the S500 V2 kit including motors, ESCs and integrated PDB, not a bare frame-only weight; measure bare frame or confirm from datasheet. Kit ships with 1045 (10 in) propellers.",
+      "notes": "TODO(human): Holybro lists 782 g for the S500 V2 kit including motors, ESCs and integrated PDB, not a bare frame-only weight; measure bare frame or confirm from datasheet. Kit ships with 1045 (10 in) propellers. The frame's bottom plate carries the kit's integrated PDB, so single ESCs can be wired to it without a separate board. TODO(human): number of ESC outputs on the integrated PDB not confirmed from Holybro's page (escOutputs null).",
       "specs": {
         "wheelbaseMm": 480,
-        "maxPropIn": 10
+        "maxPropIn": 10,
+        "escOutputs": null
       }
     },
     {
@@ -545,17 +546,20 @@
       "gameBrand": "MakerPilot",
       "massG": null,
       "source": "https://ardupilot.org/copter/docs/common-apm25-wiring-quickstart.html",
-      "notes": "Legacy ATmega2560 autopilot (8 PWM outputs, no DShot). Powered via regulated 5 V supply. Included for PWM-only FC vs DShot-only ESC protocol mismatch testing. TODO(human): official ArduPilot wiring page does not state board mass (vendor listings report ~29–30 g bare); confirm from a specific vendor datasheet if needed. Powered by an analog 3DR-style power module (https://ardupilot.org/copter/docs/common-apm25-and-26-overview.html). RC input is PWM per channel or PPM with a jumper (https://ardupilot.org/copter/docs/common-connecting-the-radio-receiver-apm2.html); SBUS/CRSF are not listed. TODO(human): number of free serial ports (GPS and telemetry) not confirmed.",
+      "notes": "Legacy ATmega2560 autopilot (8 PWM outputs, no DShot). Powered via regulated 5 V supply. Included for PWM-only FC vs DShot-only ESC protocol mismatch testing. TODO(human): official ArduPilot wiring page does not state board mass (vendor listings report ~29–30 g bare); confirm from a specific vendor datasheet if needed. ArduPilot's archived page says Copter \"can power the APM from a power module or a UBEC or a BEC from one of the ESCs\" (https://ardupilot.org/copter/docs/common-powering-the-apm2.html); TODO(human): the catalog has no BEC data, so powerInput is null. \"ArduCopter v3.2.1 firmware for APM 2.x. This is the last build of ArduCopter that still fits on the APM 2.x boards\" (https://ardupilot.org/copter/docs/common-downloads_firmware.html): firmwareMax. RC input is PWM per channel or PPM with a jumper (https://ardupilot.org/copter/docs/common-connecting-the-radio-receiver-apm2.html); SBUS/CRSF are not listed. TODO(human): number of free serial ports (GPS and telemetry) not confirmed.",
       "specs": {
         "firmware": ["ArduPilot"],
         "escProtocols": ["PWM"],
         "minCells": null,
         "maxCells": null,
-        "powerInput": "analogPowerModule",
+        "powerInput": null,
         "serialPorts": null,
         "rcInputs": ["PWM", "PPM"],
         "serialRc": [],
-        "ethernetPorts": 0
+        "ethernetPorts": 0,
+        "firmwareMax": {
+          "ArduPilot": "3.2.1"
+        }
       }
     },
     {
@@ -565,23 +569,24 @@
       "manufacturer": "Holybro",
       "gameName": "HaloWorks PowerHub 8",
       "gameBrand": "HaloWorks",
-      "massG": 36,
+      "massG": 40.3,
       "source": "https://docs.holybro.com/power-module-and-pdb/power-module/pm07-quick-start-guide",
-      "notes": "Analog power module and ESC power/signal distribution board for Pixhawk-style flight controllers: \"integrated ESC power & signal distribution for up to 8 ESCs\". PCB continuous rating 90 A, burst 140 A (<60 s), current sensing to 120 A; 5 V/3 A BEC; 2–12S LiPo input (https://docs.px4.io/main/en/power_module/holybro_pm07_pixhawk4_power_module.html). The included XT60 and 12 AWG lead are rated 30 A continuous: a heavier lead is needed above that. 68 x 50 x 8 mm, 45 x 45 mm holes.",
+      "notes": "Analog power module and ESC power/signal distribution board for Pixhawk-style flight controllers: \"integrated ESC power & signal distribution for up to 8 ESCs\". Holybro's quick start guide gives 40.3 g, 68*50*10 mm, PCB continuous 90 A, burst 140 A (<60 s), 2~12S input. \"The XT60 plug and 12AWG wire that PM07 comes with is rated for 30A continuous current\" (60 A for <1 minute): leadCurrentA = 30. PX4's page (https://docs.px4.io/main/en/power_module/holybro_pm07_pixhawk4_power_module.html) lists 36 g and 8 mm for an earlier revision; the maker's figures are used. 45 x 45 mm holes.",
       "specs": {
         "escOutputs": 8,
         "continuousCurrentA": 90,
         "burstCurrentA": 140,
         "minCells": 2,
         "maxCells": 12,
-        "fcPower": ["analogPowerModule", "battery"]
+        "fcPower": ["analogPowerModule", "battery"],
+        "leadCurrentA": 30
       },
       "dimensionsMm": {
         "lengthMm": 68,
         "widthMm": 50,
-        "heightMm": 8
+        "heightMm": 10
       },
-      "dimensionsSource": "https://docs.px4.io/main/en/power_module/holybro_pm07_pixhawk4_power_module.html"
+      "dimensionsSource": "https://docs.holybro.com/power-module-and-pdb/power-module/pm07-quick-start-guide"
     },
     {
       "id": "holybro-pm02-v3",
@@ -838,13 +843,19 @@
       "gameBrand": "HaloWorks",
       "massG": 36.8,
       "source": "https://docs.holybro.com/gps-and-rtk-system/m8n-m9n-m10-gps/standard-m10-m9n-m8n-gps/overview",
-      "notes": "Candidate GNSS module. TODO(human): confirm which GNSS module the team uses. u-blox M10 receiver with IST8310 compass, up to 4 GNSS (GPS, Galileo, GLONASS, BeiDou, QZSS). V2 is φ51 × 18.5 mm and 36.8 g (V1: φ50 × 14.4 mm, 32 g). Draws \"less than 200mA @ 5V\"; powerW = 0.2 A × 5 V, an upper bound.",
+      "notes": "Candidate GNSS module. TODO(human): confirm which GNSS module the team uses. u-blox M10 receiver with IST8310 compass, up to 4 GNSS (GPS, Galileo, GLONASS, BeiDou, QZSS). V2 is φ51 × 18.5 mm and 36.8 g (V1: φ50 × 14.4 mm, 32 g). Draws \"less than 200mA @ 5V\"; powerW = 0.2 A × 5 V, an upper bound. \"Firmware Support for M10 GPS: PX4 1.14, ArduPilot 4.3, INAV 5.0.0, Betaflight 4.3.0 or newer is required.\"",
       "specs": {
         "powerW": 1,
         "receiver": "u-blox M10",
         "compass": "IST8310",
         "constellations": 4,
-        "inputVoltageV": "4.7-5.2"
+        "inputVoltageV": "4.7-5.2",
+        "firmwareMin": {
+          "PX4": "1.14",
+          "ArduPilot": "4.3",
+          "INAV": "5.0.0",
+          "Betaflight": "4.3.0"
+        }
       },
       "dimensionsMm": {
         "lengthMm": 51,
@@ -884,7 +895,7 @@
       "gameBrand": "HaloWorks",
       "massG": 16,
       "source": "https://docs.holybro.com/gps-and-rtk-system/m8n-m9n-m10-gps/micro-m10-m9n-gps/overview",
-      "notes": "Candidate GNSS module. TODO(human): confirm which GNSS module the team uses. Small u-blox M10 receiver with IST8310 compass, up to 4 GNSS, JST-GH 6-pin. 34 × 28 × 11 mm and 16 g with its case (32 × 26 × 9 mm and 14 g without). Draws \"Less than 200mA @ 5V\"; powerW = 0.2 A × 5 V, an upper bound.",
+      "notes": "Candidate GNSS module. TODO(human): confirm which GNSS module the team uses. Small u-blox M10 receiver with IST8310 compass, up to 4 GNSS, JST-GH 6-pin. 34 × 28 × 11 mm and 16 g with its case (32 × 26 × 9 mm and 14 g without). Draws \"Less than 200mA @ 5V\"; powerW = 0.2 A × 5 V, an upper bound. TODO(human): minimum firmware versions not stated on this page (the standard M10 page requires PX4 1.14 / ArduPilot 4.3 or newer).",
       "specs": {
         "powerW": 1,
         "receiver": "u-blox M10",

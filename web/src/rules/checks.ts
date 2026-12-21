@@ -30,14 +30,24 @@ export function checkCells(battery: BatteryPart, part: MotorPart | EscPart | Pow
   const { cells } = battery.specs;
   const minCells = part.specs.minCells ?? null;
   const maxCells = part.specs.maxCells ?? null;
-  if (cells === null || minCells === null || maxCells === null) {
-    return [cells === null
-      ? finding(id, 'info', 'We need the cell count for {0} to check whether these parts work together.', [battery.name], battery, part)
-      : finding(id, 'info', 'We need the cell range for {0} to check whether these parts work together.', [part.name], battery, part)];
+  if (cells === null) {
+    return [finding(id, 'info', 'We need the cell count for {0} to check whether these parts work together.', [battery.name], battery, part)];
   }
-  if (cells >= minCells && cells <= maxCells) return [];
-  return [finding(id, 'error', 'The {0} battery has {1} cells, but the {2} supports {3} cells.',
-    [battery.name, cells, part.name, cellRange(minCells, maxCells)], battery, part)];
+  // Each known limit counts on its own: an unknown minimum does not hide a known maximum.
+  if (minCells !== null && maxCells !== null) {
+    if (cells >= minCells && cells <= maxCells) return [];
+    return [finding(id, 'error', 'The {0} battery has {1} cells, but the {2} supports {3} cells.',
+      [battery.name, cells, part.name, cellRange(minCells, maxCells)], battery, part)];
+  }
+  if (maxCells !== null && cells > maxCells) {
+    return [finding(id, 'error', 'The {0} battery has {1} cells, but the {2} supports at most {3} cells.',
+      [battery.name, cells, part.name, maxCells], battery, part)];
+  }
+  if (minCells !== null && cells < minCells) {
+    return [finding(id, 'error', 'The {0} battery has {1} cells, but the {2} needs at least {3} cells.',
+      [battery.name, cells, part.name, minCells], battery, part)];
+  }
+  return [finding(id, 'info', 'We need the cell range for {0} to check whether these parts work together.', [part.name], battery, part)];
 }
 
 export function checkCurrent(esc: EscPart, motor: MotorPart): Finding[] {
@@ -106,6 +116,44 @@ export function checkBoardCurrent(board: PowerBoardPart, motor: MotorPart): Find
       [motor.name, total, board.name, rated, ESC_MARGIN * 100], board, motor)];
 }
 
+/** The battery lead a board comes with can be rated lower than the board itself. */
+export function checkBoardLead(board: PowerBoardPart, motor: MotorPart): Finding[] {
+  const lead = board.specs.leadCurrentA;
+  const each = motor.specs.maxCurrentA;
+  if (lead === undefined || lead === null || each === null) return [];
+  const total = each * QUAD_MOTOR_COUNT;
+  // A board too small for the motors is already an error: the lead adds nothing to that.
+  const rated = board.specs.continuousCurrentA;
+  if (lead >= total || (rated !== null && rated < total)) return [];
+  return [finding('power-board-lead', 'warning',
+    'The battery lead and plug that come with the {0} are rated {1} A, but the four {2} motors can draw {3} A. Fit thicker wire and a bigger plug.',
+    [board.name, lead, motor.name, total], board, motor)];
+}
+
+/** "4.3" < "4.3.1" < "4.10". */
+export function compareVersions(a: string, b: string): number {
+  const x = a.split('.').map(Number);
+  const y = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d) return Math.sign(d);
+  }
+  return 0;
+}
+
+/** A part that needs newer firmware than the flight controller can run. */
+export function checkFirmware(controller: FlightControllerPart, part: Part): Finding[] {
+  const needs = (part.specs as { firmwareMin?: Partial<Record<string, string>> }).firmwareMin;
+  const limits = controller.specs.firmwareMax;
+  if (!needs || !limits) return [];
+  // Fine as soon as one firmware the controller runs is new enough (or has no stated limit).
+  const blocked = controller.specs.firmware.map(name => ({ name, max: limits[name], min: needs[name] }));
+  if (!blocked.length || blocked.some(({ max, min }) => max === undefined || min === undefined || compareVersions(max, min) >= 0)) return [];
+  const { name, max, min } = blocked[0];
+  return [finding('firmware-version', 'error', 'The {0} needs {1} {2} or newer, but the {3} can only run up to {1} {4}.',
+    [part.name, name, min ?? '', controller.name, max ?? ''], part, controller)];
+}
+
 /** "11-25.2" or 5 as [min, max] volts; null when it is not a range. */
 export function voltageRange(value: unknown): [number, number] | null {
   if (typeof value === 'number') return [value, value];
@@ -124,13 +172,15 @@ export function checkSupplyVoltage(battery: BatteryPart, part: Part): Finding[] 
   // Rounded to millivolts, so 6 × 4.2 V is exactly 25.2 V and not 25.200000000000003.
   const full = Math.round(cells * FULL_CELL_VOLTAGE[chemistry] * 1000) / 1000;
   const nominal = Math.round(cells * NOMINAL_CELL_VOLTAGE[chemistry] * 1000) / 1000;
+  // Shown to a tenth of a volt, rounded from whole millivolts so both engines print the same digits.
+  const tenths = (volts: number) => Math.round(Math.round(volts * 1000) / 100) / 10;
   if (full > max) {
     return [finding('supply-voltage', 'error', 'The {0} works on {1}–{2} V, but the {3} battery reaches {4:F1} V when full.',
-      [part.name, min, max, battery.name, full], battery, part)];
+      [part.name, min, max, battery.name, tenths(full)], battery, part)];
   }
   if (nominal < min) {
     return [finding('supply-voltage', 'error', 'The {0} works on {1}–{2} V, but the {3} battery gives only {4:F1} V.',
-      [part.name, min, max, battery.name, nominal], battery, part)];
+      [part.name, min, max, battery.name, tenths(nominal)], battery, part)];
   }
   return [];
 }

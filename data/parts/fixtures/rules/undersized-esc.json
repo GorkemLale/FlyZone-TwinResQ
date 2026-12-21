@@ -57,9 +57,9 @@
       }
     ],
     "metrics": {
-      "allUpWeightG": 1905.3,
+      "allUpWeightG": 1909.6,
       "totalMaxThrustG": 12080,
-      "thrustToWeight": 6.34,
+      "thrustToWeight": 6.326,
       "hoverThrottle": 0.158,
       "flightTimeMin": 9.75,
       "payloadPowerW": 0

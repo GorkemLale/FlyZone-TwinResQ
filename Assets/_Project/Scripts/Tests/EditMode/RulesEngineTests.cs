@@ -96,6 +96,99 @@ namespace FlyZone.Tests.EditMode
             StringAssert.Contains($"thrust is {expected} times", result.Findings.Single(f => f.RuleId == "thrust-to-weight").Message);
         }
 
+        // ---- the connection solver (#199) ----
+
+        private static Catalog Real => Catalog.Parse(File.ReadAllText(Path.Combine(Parts, "catalog.json")));
+
+        private static IEnumerable<Dictionary<string, string>> Builds()
+        {
+            yield return new Dictionary<string, string>
+            {
+                ["frame"] = "readytosky-zd550", ["motor"] = "tmotor-mn3508-kv380", ["esc"] = "tmotor-air-40a",
+                ["propeller"] = "apc-12x4-5-mr", ["battery"] = "tattu-10000mah-6s-25c", ["flightController"] = "holybro-pixhawk-6x",
+                ["powerBoard"] = "holybro-pm07", ["receiver"] = "radiomaster-rp1-v2", ["companionComputer"] = "raspberry-pi-5",
+                ["gnss"] = "holybro-m10-gps-v2", ["gimbalCamera"] = "siyi-a8-mini", ["lidar"] = "livox-mid-360",
+            };
+            yield return new Dictionary<string, string>
+            {
+                ["frame"] = "holybro-s500-v2", ["esc"] = "tmotor-air-40a", ["flightController"] = "ardupilot-apm-2-8",
+                ["receiver"] = "radiomaster-rp1-v2", ["gnss"] = "holybro-m10-gps-v2", ["powerBoard"] = "matek-pdb-hex",
+            };
+        }
+
+        [Test]
+        public void ConnectionsIgnoreTheOrderOfTheParts()
+        {
+            var catalog = Real;
+            foreach (var build in Builds())
+            {
+                var parts = build.Values.Select(id => catalog.Parts.FirstOrDefault(p => p.Id == id)).Where(p => p != null).ToList();
+                Assert.AreEqual(build.Count, parts.Count, "every id of the test build is in the catalog");
+                string Text(IEnumerable<Part> order) => string.Join("\n", Connections.Check(order.ToList()).Select(f => $"{f.Severity}:{f.RuleId}:{f.Message}"));
+                var expected = Text(parts);
+                for (int shift = 1; shift < parts.Count; shift++)
+                    Assert.AreEqual(expected, Text(parts.Skip(shift).Concat(parts.Take(shift))), $"rotated by {shift}");
+                Assert.AreEqual(expected, Text(Enumerable.Reverse(parts)), "reversed");
+            }
+        }
+
+        [Test]
+        public void TheComputerCableTakesAPortAtBothEnds()
+        {
+            var fc = new Part { Slot = "flightController", Id = "fc", Name = "FC", SerialPorts = 3, EthernetPorts = 1 };
+            var lidar = new Part { Slot = "lidar", Id = "l", Name = "LiDAR", Links = new[] { "ethernet" }, Host = "companionComputer" };
+            Part Computer(double serial) => new Part { Slot = "companionComputer", Id = "c", Name = "PC", EthernetPorts = 1, SerialPorts = serial };
+            Assert.IsEmpty(Connections.Check(new List<Part> { fc, Computer(1), lidar }), "the cable moves to serial");
+            Assert.AreEqual(new[] { "companion-link" }, Connections.Check(new List<Part> { fc, Computer(0), lidar }).Select(f => f.RuleId).ToArray());
+        }
+
+        [Test]
+        public void AFrameWithABuiltInBoardFeedsSingleEscs()
+        {
+            var esc = new Part { Slot = "esc", Id = "e", Name = "ESC", Channels = 1 };
+            Part Frame(object outputs) => new Part
+            {
+                Slot = "frame", Id = "f", Name = "Frame", EscOutputs = outputs as double?,
+                Specs = outputs == null ? new Dictionary<string, object>() : new Dictionary<string, object> { ["escOutputs"] = outputs }
+            };
+            Assert.IsEmpty(Connections.Check(new List<Part> { Frame(4.0), esc }));
+            Assert.AreEqual(new[] { "power-distribution" }, Connections.Check(new List<Part> { Frame(null), esc }).Select(f => f.RuleId).ToArray());
+        }
+
+        [Test]
+        public void ACatalogKeyOfAnotherTypeDoesNotBreakParsing()
+        {
+            const string json = "{\"version\":1,\"parts\":[{\"id\":\"cam\",\"slot\":\"camera\",\"name\":\"Cam\",\"manufacturer\":\"X\",\"massG\":5," +
+                                "\"source\":\"https://example.com\",\"specs\":{\"outputs\":\"CVBS\",\"serialPorts\":\"two\"}}],\"referenceBuilds\":[]}";
+            var part = Catalog.Parse(json).Parts.Single();
+            Assert.IsNull(part.Outputs);
+            Assert.IsNull(part.SerialPorts);
+        }
+
+        [Test]
+        public void PrintsALiHvPackVoltageLikeJavaScript()
+        {
+            var result = Evaluate(
+                new Part { Slot = "battery", Id = "b", Name = "Pack", Cells = 7, Chemistry = "LiHV" },
+                new Part { Slot = "gimbalCamera", Id = "g", Name = "Gimbal", Specs = new Dictionary<string, object> { ["inputVoltageV"] = "11-30" } });
+            StringAssert.Contains("reaches 30.5 V", result.Findings.Single(f => f.RuleId == "supply-voltage").Message);
+        }
+
+        [Test]
+        public void AKnownMaximumCountsWhenTheMinimumIsUnknown()
+        {
+            var result = Evaluate(
+                new Part { Slot = "battery", Id = "b", Name = "Pack", Cells = 7 },
+                new Part { Slot = "powerBoard", Id = "p", Name = "Board", MaxCells = 6 });
+            Assert.AreEqual("error", result.Findings.Single(f => f.RuleId == "battery-cells-vs-powerBoard").Severity);
+        }
+
+        [TestCase("4.3", "4.3", 0)]
+        [TestCase("3.2.1", "4.3", -1)]
+        [TestCase("4.10", "4.9", 1)]
+        public void ComparesFirmwareVersions(string a, string b, int expected) =>
+            Assert.AreEqual(expected, RulesEngine.CompareVersions(a, b));
+
         [TestCase(0, "error")]
         [TestCase(150, "warning")]
         [TestCase(200, null)]

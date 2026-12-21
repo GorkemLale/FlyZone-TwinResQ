@@ -142,7 +142,7 @@ it('adds a mission part\'s mass and power draw without new compatibility finding
 
 it('reports unknown mission power and leaves flight time unknown', () => {
   const { findings, metrics } = run({ companionComputer: 'fixture-computer-unknown-power' });
-  expect(findings).toMatchObject([
+  expect(findings.filter(f => f.ruleId === 'unknown-power')).toMatchObject([
     { ruleId: 'unknown-power', severity: 'info', partIds: ['fixture-computer-unknown-power'] },
   ]);
   expect(metrics.payloadPowerW).toBeNull();

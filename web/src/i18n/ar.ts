@@ -136,6 +136,10 @@ export const ar: Readonly<Record<Key, string>> = {
   "We need the cell count for {0} to check whether these parts work together.": "نحتاج إلى عدد خلايا هذه البطارية لنعرف هل تعمل القطع معًا: {0}.",
   "We need the cell range for {0} to check whether these parts work together.": "نحتاج إلى عدد الخلايا الذي تدعمه هذه القطعة لنعرف هل تعمل القطع معًا: {0}.",
   "The {0} battery has {1} cells, but the {2} supports {3} cells.": "في البطارية {0} عدد {1} خلايا، لكن {2} يدعم {3} خلايا.",
+  "The {0} battery has {1} cells, but the {2} supports at most {3} cells.": "في البطارية {0} عدد {1} خلايا، لكن {2} يدعم {3} خلايا على الأكثر.",
+  "The {0} battery has {1} cells, but the {2} needs at least {3} cells.": "في البطارية {0} عدد {1} خلايا، لكن {2} يحتاج إلى {3} خلايا على الأقل.",
+  "The battery lead and plug that come with the {0} are rated {1} A, but the four {2} motors can draw {3} A. Fit thicker wire and a bigger plug.": "سلك البطارية وقابسها المرفقان مع {0} مصنّفان لـ {1} أمبير، لكن المحركات الأربعة {2} قد تسحب {3} أمبير. ركّب سلكًا أسمك وقابسًا أكبر.",
+  "The {0} needs {1} {2} or newer, but the {3} can only run up to {1} {4}.": "يحتاج {0} إلى {1} {2} أو أحدث، لكن {3} لا يشغّل إلا حتى {1} {4}.",
   "We need both current ratings to compare the {0} and the {1}.": "نحتاج إلى قيمة التيار للقطعتين لنقارن بينهما: {0} و{1}.",
   "The {0} can draw {1} A. The {2} can supply {3} A continuously. That is too little.": "قد يسحب {0} حتى {1} أمبير، ويعطي {2} باستمرار {3} أمبير. هذا لا يكفي.",
   "The {0} can draw {1} A. The {2} can supply {3} A continuously. That leaves less than {4}% extra capacity.": "قد يسحب {0} حتى {1} أمبير، ويعطي {2} باستمرار {3} أمبير. هذا أقل من هامش أمان قدره {4}%.",
@@ -201,4 +205,5 @@ export const arSpecs: Readonly<Record<string, string>> = {
   serialPorts: "المنافذ التسلسلية",
   links: "الوصلات",
   host: "القطعة المضيفة",
+  firmwareMin: "أقدم برنامج ثابت",
 };

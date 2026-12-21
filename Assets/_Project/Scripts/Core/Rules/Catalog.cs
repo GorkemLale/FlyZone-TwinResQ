@@ -59,14 +59,24 @@ namespace FlyZone.Core.Rules
                 PowerInput = specs.TryGetValue("powerInput", out var power) ? power as string : null,
                 FcPower = List(specs, "fcPower"), RcInputs = List(specs, "rcInputs"), SerialRc = List(specs, "serialRc"),
                 Outputs = List(specs, "outputs"), Links = List(specs, "links"),
-                Host = specs.TryGetValue("host", out var host) ? host as string : null
+                Host = specs.TryGetValue("host", out var host) ? host as string : null,
+                LeadCurrentA = specs.TryGetValue("leadCurrentA", out var lead) ? lead as double? : null,
+                FirmwareMin = Versions(specs, "firmwareMin"), FirmwareMax = Versions(specs, "firmwareMax")
             };
         }
 
+        // Read only values of the right type: a slot the solver does not model may use the same key for
+        // something else (a camera's "outputs": "CVBS"), and that must not break the catalog.
         static double? Ports(JsonObject specs, string key) =>
-            specs.ContainsKey(key) ? specs.Number(key) : double.PositiveInfinity;
+            !specs.TryGetValue(key, out var value) ? double.PositiveInfinity : value as double?;
 
-        static string[] List(JsonObject specs, string key) => specs.ContainsKey(key) ? specs.Strings(key) : null;
+        static string[] List(JsonObject specs, string key) =>
+            specs.TryGetValue(key, out var value) && value is List<object> items ? items.OfType<string>().ToArray() : null;
+
+        static IReadOnlyDictionary<string, string> Versions(JsonObject specs, string key) =>
+            specs.TryGetValue(key, out var value) && value is JsonObject map
+                ? map.Where(pair => pair.Value is string).ToDictionary(pair => pair.Key, pair => (string)pair.Value)
+                : null;
     }
 
     public sealed class Part
@@ -92,5 +102,9 @@ namespace FlyZone.Core.Rules
         public string[] FcPower, RcInputs, SerialRc, Outputs, Links;
         /// <summary>A LiDAR's reader: flightController or companionComputer.</summary>
         public string Host;
+        /// <summary>Rating of the battery lead a power board comes with, when lower than the board's.</summary>
+        public double? LeadCurrentA;
+        /// <summary>Oldest firmware versions a part needs, and newest a flight controller runs; null = no limit.</summary>
+        public IReadOnlyDictionary<string, string> FirmwareMin, FirmwareMax;
     }
 }

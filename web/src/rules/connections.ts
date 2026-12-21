@@ -10,7 +10,7 @@
 // that is missing altogether (test fixtures) means "not modelled" and never blocks anything.
 // Keep in step with Assets/_Project/Scripts/Core/Rules/Connections.cs.
 
-import { QUAD_MOTOR_COUNT } from '../domain/types';
+import { QUAD_MOTOR_COUNT, SLOTS } from '../domain/types';
 import type { FcPower, Finding, Link, Part, Severity, Slot } from '../domain/types';
 import { finding } from './checks';
 import type { TemplateArg } from './template';
@@ -34,6 +34,8 @@ export interface Option {
   host: Slot;
   /** The port must accept one of these; omitted = any port of the kind. */
   anyTag?: readonly string[];
+  /** A cable has two ends: the port it also takes on the other part (a companion computer's own Ethernet). */
+  also?: { kind: PortKind; host: Slot };
 }
 
 interface Message {
@@ -70,8 +72,12 @@ export function offers(part: Part): Offer[] {
     if (count !== 0) list.push({ part, kind, tags, count });
   };
   switch (part.slot) {
+    case 'frame':
+      // Some frames carry a power distribution board in their bottom plate. Missing = none.
+      if (part.specs.escOutputs !== undefined) add('escPower', part.specs.escOutputs);
+      break;
     case 'powerBoard':
-      add('escPower', part.specs.escOutputs);
+      add('escPower', capacity(part.specs.escOutputs));
       if (part.specs.fcPower.length) add('fcPower', 1, part.specs.fcPower);
       break;
     case 'esc':
@@ -114,14 +120,17 @@ export function needs(part: Part, build: ReadonlyMap<Slot, Part>): Need[] {
   switch (part.slot) {
     case 'esc': {
       if (part.specs.channels !== 1) return [];
+      // The board's outputs, or the frame's built-in ones when there is no board.
       const board = build.get('powerBoard');
-      const outputs = board?.slot === 'powerBoard' ? board.specs.escOutputs ?? 0 : 0;
+      const frame = build.get('frame');
+      const host = board?.slot === 'powerBoard' ? board : frame?.slot === 'frame' ? frame : undefined;
+      const outputs = host?.specs.escOutputs ?? 0;
       const units = QUAD_MOTOR_COUNT / part.specs.channels;
       return need({
         ruleId: 'power-distribution', severity: 'error', units,
-        options: [{ kind: 'escPower', host: 'powerBoard' }],
+        options: [{ kind: 'escPower', host: 'powerBoard' }, { kind: 'escPower', host: 'frame' }],
         missing: message('Single ESCs like the {0} need a power distribution board to share the battery current. A 4-in-1 ESC does not.', part.name),
-        full: message('The {1} has {2} ESC outputs, but four single ESCs like the {0} need {3}.', part.name, board?.name ?? '', outputs, units),
+        full: message('The {1} has {2} ESC outputs, but four single ESCs like the {0} need {3}.', part.name, host?.name ?? '', outputs, units),
       });
     }
     case 'flightController': {
@@ -161,7 +170,8 @@ export function needs(part: Part, build: ReadonlyMap<Slot, Part>): Need[] {
       const text = message('The {1} has no free serial or Ethernet port left for the {0}.', part.name, fc.name);
       return need({
         ruleId: 'companion-link', severity: 'warning', units: 1,
-        options: [{ kind: 'serial', host: 'flightController' }, { kind: 'ethernet', host: 'flightController' }],
+        // The cable takes a port at both ends.
+        options: (['serial', 'ethernet'] as const).map(kind => ({ kind, host: 'flightController', also: { kind, host: 'companionComputer' } })),
         missing: text, full: text,
       });
     }
@@ -212,7 +222,7 @@ export interface Solution {
  * the list keep their port once they have one, so list the ones that matter most first; within a
  * need, options are tried in order and ports of known capacity before unknown ones.
  */
-export function solve(list: Need[], available: Offer[]): Solution {
+function match(list: Need[], available: Offer[]): Solution {
   const units = list.flatMap((need, index) => Array.from({ length: need.units }, () => index));
   const ports: { offer: Offer; known: boolean }[] = [];
   for (const offer of available) {
@@ -249,6 +259,56 @@ export function solve(list: Need[], available: Offer[]): Solution {
   return { unmet, usedUnknown };
 }
 
+/**
+ * Like match, but a need whose options take two ports (a cable with two ends) tries each option as a
+ * fixed choice: both ends become needs of their own, and the choice that leaves the fewest units unmet
+ * wins (then the one that leans on fewest ports of unknown count, then the earlier option). There are few such needs, so trying every mix stays cheap.
+ */
+export function solve(list: Need[], available: Offer[]): Solution {
+  const paired = list.map((need, index) => ({ need, index })).filter(({ need }) => need.options.some(option => option.also));
+  let best: Solution | undefined;
+  let bestMissed = Number.POSITIVE_INFINITY;
+  const total = paired.reduce((product, { need }) => product * need.options.length, 1);
+  for (let mix = 0; mix < total; mix++) {
+    const choice = new Map<number, Option>();
+    let rest = mix;
+    for (const { need, index } of paired) {
+      choice.set(index, need.options[rest % need.options.length]);
+      rest = Math.floor(rest / need.options.length);
+    }
+    const expanded: Need[] = [];
+    const owner: number[] = [];
+    list.forEach((need, index) => {
+      const chosen = choice.get(index);
+      if (!chosen) {
+        expanded.push(need);
+        owner.push(index);
+        return;
+      }
+      expanded.push({ ...need, options: [{ kind: chosen.kind, host: chosen.host, anyTag: chosen.anyTag }] });
+      owner.push(index);
+      if (chosen.also) {
+        expanded.push({ ...need, options: [{ kind: chosen.also.kind, host: chosen.also.host }] });
+        owner.push(index);
+      }
+    });
+    const result = match(expanded, available);
+    const unmet = list.map(() => 0);
+    result.unmet.forEach((n, i) => { unmet[owner[i]] = Math.max(unmet[owner[i]], n); });
+    const missed = unmet.reduce((sum, n) => sum + n, 0);
+    // Fewest units left out, then fewest ports of unknown count, then the earlier option.
+    if (missed < bestMissed || (missed === bestMissed && best && result.usedUnknown.length < best.usedUnknown.length)) {
+      bestMissed = missed;
+      best = { unmet, usedUnknown: result.usedUnknown };
+    }
+  }
+  return best ?? { unmet: [], usedUnknown: [] };
+}
+
+function fitsAny(option: Option, offer: Offer): boolean {
+  return fits(option, offer) || (option.also !== undefined && fits({ kind: option.also.kind, host: option.also.host }, offer));
+}
+
 const UNKNOWN: Partial<Record<PortKind, string>> = {
   escPower: 'We need the number of ESC outputs on the {0} to check that every ESC gets one.',
   serial: 'We need the number of free serial ports on the {0} to check that every part gets one.',
@@ -259,7 +319,9 @@ const UNKNOWN: Partial<Record<PortKind, string>> = {
 const SUPPORT_SLOTS: readonly Slot[] = ['powerBoard'];
 
 /** Connection findings for the parts of a build, listed in slot order. */
-export function checkConnections(parts: Part[]): Finding[] {
+export function checkConnections(input: Part[]): Finding[] {
+  // Slot order, whatever order the parts came in.
+  const parts = [...input].sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
   const build = new Map(parts.map(part => [part.slot, part] as const));
   const list = parts.flatMap(part => needs(part, build));
   const all = parts.flatMap(offers);
@@ -272,7 +334,7 @@ export function checkConnections(parts: Part[]): Finding[] {
   }
   list.forEach((need, index) => {
     if (!unmet[index]) return;
-    const hosts = all.filter(offer => need.options.some(option => fits(option, offer)));
+    const hosts = all.filter(offer => need.options.some(option => fitsAny(option, offer)));
     const { template, args } = hosts.length ? need.full : need.missing;
     const involved = [need.part, ...new Set(hosts.map(offer => offer.part))];
     const board = build.get('powerBoard');
@@ -286,8 +348,11 @@ export function checkConnections(parts: Part[]): Finding[] {
     if (template) findings.push(finding('unknown-ports', 'info', template, [offer.part.name], offer.part));
   }
   const missed = unmet.reduce((sum, n) => sum + n, 0);
+  // While a flight controller's power input is unknown, a board that can feed it may well be needed.
+  const fcPowerUnknown = parts.some(part => part.slot === 'flightController' && part.specs.powerInput === null);
   for (const part of parts) {
     if (!SUPPORT_SLOTS.includes(part.slot)) continue;
+    if (fcPowerUnknown && offers(part).some(offer => offer.kind === 'fcPower')) continue;
     const without = solve(list, all.filter(offer => offer.part !== part));
     if (without.unmet.reduce((sum, n) => sum + n, 0) === missed) {
       findings.push(finding('not-needed', 'warning', 'Nothing in this build needs the {0}. Leave it out to save weight.', [part.name], part));

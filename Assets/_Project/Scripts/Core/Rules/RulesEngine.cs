@@ -41,7 +41,7 @@ namespace FlyZone.Core.Rules
         private const double ThrustError = 1.5, ThrustWarning = 2;
         private static readonly string[] Required = { "frame", "motor", "esc", "propeller", "battery", "flightController" };
         private static readonly string[] Mission = { "companionComputer", "gnss", "gimbalCamera", "lidar" };
-        private static readonly string[] Slots = Required.Concat(new[] { "powerBoard", "camera", "receiver" }).Concat(Mission).ToArray();
+        internal static readonly string[] Slots = Required.Concat(new[] { "powerBoard", "camera", "receiver" }).Concat(Mission).ToArray();
 
         public static (Finding[] Findings, Metrics Metrics) Evaluate(
             IReadOnlyDictionary<string, string> build, Catalog catalog)
@@ -73,10 +73,12 @@ namespace FlyZone.Core.Rules
             if (battery != null && esc != null) CheckCells(findings, battery, esc);
             if (battery != null && board != null) CheckCells(findings, battery, board);
             // A flight controller behind a power module has no cell range of its own: check only a stated one.
-            if (battery != null && controller?.MinCells != null && controller.MaxCells != null)
+            if (battery != null && (controller?.MinCells != null || controller?.MaxCells != null))
                 CheckCells(findings, battery, controller);
             if (esc != null && motor != null) CheckCurrent(findings, esc, motor);
             if (board != null && motor != null) CheckBoardCurrent(findings, board, motor);
+            if (board != null && motor != null) CheckBoardLead(findings, board, motor);
+            if (controller != null) foreach (var part in parts) CheckFirmware(findings, controller, part);
             if (prop != null && frame != null) CheckDiameter(findings, prop, frame);
             if (controller != null && esc != null) CheckProtocols(findings, controller, esc);
             if (battery != null) foreach (var part in parts) CheckSupplyVoltage(findings, battery, part);
@@ -166,20 +168,28 @@ namespace FlyZone.Core.Rules
             var cells = battery.Cells;
             var min = part.MinCells;
             var max = part.MaxCells;
-            if (cells == null || min == null || max == null)
+            if (cells == null)
+                findings.Add(new Finding(id, "info", "We need the cell count for {0} to check whether these parts work together.",
+                    Finding.A(battery.Name), battery, part));
+            // Each known limit counts on its own: an unknown minimum does not hide a known maximum.
+            else if (min != null && max != null)
             {
-                findings.Add(cells == null
-                    ? new Finding(id, "info", "We need the cell count for {0} to check whether these parts work together.",
-                        Finding.A(battery.Name), battery, part)
-                    : new Finding(id, "info", "We need the cell range for {0} to check whether these parts work together.",
-                        Finding.A(part.Name), battery, part));
+                if (cells < min || cells > max)
+                {
+                    var range = min == max ? Invariant($"{min}") : Invariant($"{min}–{max}");
+                    findings.Add(new Finding(id, "error", "The {0} battery has {1} cells, but the {2} supports {3} cells.",
+                        Finding.A(battery.Name, cells, part.Name, range), battery, part));
+                }
             }
-            else if (cells < min || cells > max)
-            {
-                var range = min == max ? Invariant($"{min}") : Invariant($"{min}–{max}");
-                findings.Add(new Finding(id, "error", "The {0} battery has {1} cells, but the {2} supports {3} cells.",
-                    Finding.A(battery.Name, cells, part.Name, range), battery, part));
-            }
+            else if (max != null && cells > max)
+                findings.Add(new Finding(id, "error", "The {0} battery has {1} cells, but the {2} supports at most {3} cells.",
+                    Finding.A(battery.Name, cells, part.Name, max), battery, part));
+            else if (min != null && cells < min)
+                findings.Add(new Finding(id, "error", "The {0} battery has {1} cells, but the {2} needs at least {3} cells.",
+                    Finding.A(battery.Name, cells, part.Name, min), battery, part));
+            else
+                findings.Add(new Finding(id, "info", "We need the cell range for {0} to check whether these parts work together.",
+                    Finding.A(part.Name), battery, part));
         }
 
         private static void CheckCurrent(List<Finding> findings, Part esc, Part motor)
@@ -217,6 +227,49 @@ namespace FlyZone.Core.Rules
             }
         }
 
+        /// <summary>The battery lead a board comes with can be rated lower than the board itself.</summary>
+        private static void CheckBoardLead(List<Finding> findings, Part board, Part motor)
+        {
+            var lead = board.LeadCurrentA;
+            var total = motor.MaxCurrentA * Motors;
+            // A board too small for the motors is already an error: the lead adds nothing to that.
+            if (lead == null || total == null || lead >= total || board.ContinuousCurrentA < total) return;
+            findings.Add(new Finding("power-board-lead", "warning",
+                "The battery lead and plug that come with the {0} are rated {1} A, but the four {2} motors can draw {3} A. Fit thicker wire and a bigger plug.",
+                Finding.A(board.Name, lead, motor.Name, total), board, motor));
+        }
+
+        /// <summary>"4.3" &lt; "4.3.1" &lt; "4.10".</summary>
+        internal static int CompareVersions(string a, string b)
+        {
+            var x = a.Split('.').Select(s => int.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+            var y = b.Split('.').Select(s => int.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+            for (int i = 0; i < Math.Max(x.Length, y.Length); i++)
+            {
+                var d = (i < x.Length ? x[i] : 0) - (i < y.Length ? y[i] : 0);
+                if (d != 0) return Math.Sign(d);
+            }
+            return 0;
+        }
+
+        /// <summary>A part that needs newer firmware than the flight controller can run.</summary>
+        private static void CheckFirmware(List<Finding> findings, Part controller, Part part)
+        {
+            var needs = part.FirmwareMin;
+            var limits = controller.FirmwareMax;
+            var firmware = controller.Specs.TryGetValue("firmware", out var list) && list is List<object> items
+                ? items.OfType<string>().ToArray() : new string[0];
+            if (needs == null || limits == null || firmware.Length == 0) return;
+            string Get(IReadOnlyDictionary<string, string> map, string key) => map.TryGetValue(key, out var v) ? v : null;
+            // Fine as soon as one firmware the controller runs is new enough (or has no stated limit).
+            if (firmware.Any(name => Get(limits, name) == null || Get(needs, name) == null ||
+                                     CompareVersions(Get(limits, name), Get(needs, name)) >= 0)) return;
+            var first = firmware[0];
+            findings.Add(new Finding("firmware-version", "error",
+                "The {0} needs {1} {2} or newer, but the {3} can only run up to {1} {4}.",
+                Finding.A(part.Name, first, Get(needs, first), controller.Name, Get(limits, first)), part, controller));
+        }
+
         // A part whose input range starts above the 5 V rail takes battery voltage.
         private const double RegulatedRailV = 5.5;
         private static readonly System.Text.RegularExpressions.Regex Range =
@@ -246,14 +299,16 @@ namespace FlyZone.Core.Rules
             var (min, max) = range.Value;
             var full = Volts(fullCell.Value);
             var nominal = Volts(nominalCell.Value);
+            // Shown to a tenth of a volt, rounded from whole millivolts so both engines print the same digits.
+            double Tenths(double volts) => Math.Round(Math.Round(volts * 1000, MidpointRounding.AwayFromZero) / 100, MidpointRounding.AwayFromZero) / 10;
             if (full > max)
                 findings.Add(new Finding("supply-voltage", "error",
                     "The {0} works on {1}–{2} V, but the {3} battery reaches {4:F1} V when full.",
-                    Finding.A(part.Name, min, max, battery.Name, full), battery, part));
+                    Finding.A(part.Name, min, max, battery.Name, Tenths(full)), battery, part));
             else if (nominal < min)
                 findings.Add(new Finding("supply-voltage", "error",
                     "The {0} works on {1}–{2} V, but the {3} battery gives only {4:F1} V.",
-                    Finding.A(part.Name, min, max, battery.Name, nominal), battery, part));
+                    Finding.A(part.Name, min, max, battery.Name, Tenths(nominal)), battery, part));
         }
 
         private static void CheckDiameter(List<Finding> findings, Part prop, Part frame)

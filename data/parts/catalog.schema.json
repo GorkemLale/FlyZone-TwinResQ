@@ -20,6 +20,9 @@
     "fcPowerList": { "type": "array", "items": { "$ref": "#/$defs/fcPower" }, "uniqueItems": true },
     "rcProtocol": { "enum": ["PWM", "PPM", "SBUS", "DSM", "CRSF"] },
     "link": { "enum": ["serial", "ethernet", "i2c"] },
+    "firmwareVersions": { "type": "object", "additionalProperties": false,
+      "properties": { "PX4": { "$ref": "#/$defs/version" }, "ArduPilot": { "$ref": "#/$defs/version" }, "Betaflight": { "$ref": "#/$defs/version" }, "INAV": { "$ref": "#/$defs/version" } } },
+    "version": { "type": "string", "pattern": "^\\d+(\\.\\d+)*$" },
     "partBase": {
       "type": "object",
       "required": ["id", "slot", "name", "manufacturer", "massG", "source", "specs"],
@@ -49,14 +52,16 @@
     "missionSpecs": {
       "type": "object",
       "required": ["powerW"],
-      "properties": { "powerW": { "$ref": "#/$defs/powerW" } }
+      "properties": { "powerW": { "$ref": "#/$defs/powerW" },
+        "firmwareMin": { "$ref": "#/$defs/firmwareVersions", "description": "The oldest version of each firmware that supports the part; leave out for any version." } }
     },
     "part": {
       "allOf": [{ "$ref": "#/$defs/partBase" }],
       "oneOf": [
         { "properties": { "slot": { "const": "frame" }, "specs": { "type": "object", "additionalProperties": false,
           "required": ["wheelbaseMm", "maxPropIn"],
-          "properties": { "wheelbaseMm": { "$ref": "#/$defs/nullableNumber" }, "maxPropIn": { "$ref": "#/$defs/nullableNumber" } } } } },
+          "properties": { "wheelbaseMm": { "$ref": "#/$defs/nullableNumber" }, "maxPropIn": { "$ref": "#/$defs/nullableNumber" },
+            "escOutputs": { "$ref": "#/$defs/nullableInteger", "description": "ESC outputs of a power distribution board built into the frame; leave out when it has none." } } } } },
         { "properties": { "slot": { "const": "motor" }, "specs": { "type": "object", "additionalProperties": false,
           "required": ["kv", "minCells", "maxCells", "maxCurrentA", "maxThrustG"],
           "properties": { "kv": { "$ref": "#/$defs/nullableNumber" }, "minCells": { "$ref": "#/$defs/nullableInteger" }, "maxCells": { "$ref": "#/$defs/nullableInteger" },
@@ -82,13 +87,15 @@
             "serialPorts": { "$ref": "#/$defs/nullableInteger", "description": "Serial ports (UARTs) free for peripherals: receiver, GNSS, companion computer, gimbal, rangefinder." },
             "rcInputs": { "type": "array", "items": { "$ref": "#/$defs/rcProtocol" }, "description": "Protocols the dedicated RC input reads." },
             "serialRc": { "type": "array", "items": { "$ref": "#/$defs/rcProtocol" }, "description": "RC protocols the firmware reads on a serial port." },
-            "ethernetPorts": { "$ref": "#/$defs/nullableInteger" } } } } },
+            "ethernetPorts": { "$ref": "#/$defs/nullableInteger" },
+            "firmwareMax": { "$ref": "#/$defs/firmwareVersions", "description": "The newest version of each firmware that still runs on the board; leave out for current releases." } } } } },
         { "properties": { "slot": { "const": "powerBoard" }, "specs": { "type": "object", "additionalProperties": false,
           "required": ["escOutputs", "continuousCurrentA", "minCells", "maxCells", "fcPower"],
           "properties": { "escOutputs": { "$ref": "#/$defs/nullableInteger", "description": "ESC power outputs (pads or connectors); 0 for a power module that only passes the battery on to one ESC input." },
             "continuousCurrentA": { "$ref": "#/$defs/nullableNumber", "description": "Total continuous current the board carries." }, "burstCurrentA": { "$ref": "#/$defs/nullableNumber" },
             "minCells": { "$ref": "#/$defs/nullableInteger" }, "maxCells": { "$ref": "#/$defs/nullableInteger" },
-            "fcPower": { "$ref": "#/$defs/fcPowerList", "description": "Power the board can give the flight controller." } } } } },
+            "fcPower": { "$ref": "#/$defs/fcPowerList", "description": "Power the board can give the flight controller." },
+            "leadCurrentA": { "$ref": "#/$defs/nullableNumber", "description": "Continuous rating of the battery lead and plug it comes with, when lower than the board's." } } } } },
         { "properties": { "slot": { "const": "camera" }, "specs": { "type": "object" } } },
         { "properties": { "slot": { "const": "receiver" }, "specs": { "type": "object", "required": ["outputs"],
           "properties": { "outputs": { "type": "array", "items": { "$ref": "#/$defs/rcProtocol" }, "description": "Signals the receiver can send to the flight controller." } } } } },

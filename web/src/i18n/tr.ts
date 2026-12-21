@@ -134,6 +134,10 @@ export const tr = {
   "We need the cell count for {0} to check whether these parts work together.": "Bu parçaların birlikte çalışıp çalışmadığını görmek için şu bataryanın hücre sayısı gerekli: {0}.",
   "We need the cell range for {0} to check whether these parts work together.": "Bu parçaların birlikte çalışıp çalışmadığını görmek için şu parçanın desteklediği hücre aralığı gerekli: {0}.",
   "The {0} battery has {1} cells, but the {2} supports {3} cells.": "Batarya ({0}) {1} hücreli, ama {2} yalnızca {3} hücreyle çalışır.",
+  "The {0} battery has {1} cells, but the {2} supports at most {3} cells.": "Batarya ({0}) {1} hücreli, ama {2} en fazla {3} hücreyle çalışır.",
+  "The {0} battery has {1} cells, but the {2} needs at least {3} cells.": "Batarya ({0}) {1} hücreli, ama {2} en az {3} hücre ister.",
+  "The battery lead and plug that come with the {0} are rated {1} A, but the four {2} motors can draw {3} A. Fit thicker wire and a bigger plug.": "{0} ile gelen batarya kablosu ve fişi {1} A için yapılmış, ama dört {2} motoru {3} A çekebilir. Daha kalın kablo ve daha büyük fiş takın.",
+  "The {0} needs {1} {2} or newer, but the {3} can only run up to {1} {4}.": "{0} için {1} {2} ya da daha yenisi gerekir, ama {3} en fazla {1} {4} çalıştırabilir.",
   "We need both current ratings to compare the {0} and the {1}.": "Karşılaştırmak için iki parçanın da akım değeri gerekli: {0} ve {1}.",
   "The {0} can draw {1} A. The {2} can supply {3} A continuously. That is too little.": "{0} en fazla {1} A çekebilir. {2} sürekli olarak {3} A verebilir. Bu yetersiz.",
   "The {0} can draw {1} A. The {2} can supply {3} A continuously. That leaves less than {4}% extra capacity.": "{0} en fazla {1} A çekebilir. {2} sürekli olarak {3} A verebilir. Bu, %{4} güvenlik payından az.",
@@ -202,4 +206,5 @@ export const trSpecs: Readonly<Record<string, string>> = {
   serialPorts: "Seri portlar",
   links: "Bağlantılar",
   host: "Bağlandığı parça",
+  firmwareMin: "En eski yazılım",
 };

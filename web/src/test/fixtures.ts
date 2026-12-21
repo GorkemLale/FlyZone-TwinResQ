@@ -30,7 +30,7 @@ export const fixtureCatalog: Catalog = {
     { id: 'fixture-lidar-10w', slot: 'lidar', name: 'Fixture 10 W LiDAR', manufacturer: 'Fixture', massG: 200, source: src('lidar-10w'), specs: { powerW: 10, links: ['serial'], host: 'flightController' }, dimensionsMm: { lengthMm: 70, widthMm: 70, heightMm: 60 } },
     { id: 'fixture-gnss-1w', slot: 'gnss', name: 'Fixture 1 W GNSS', manufacturer: 'Fixture', massG: 30, source: src('gnss-1w'), specs: { powerW: 1 } },
     { id: 'fixture-computer-unknown-power', slot: 'companionComputer', name: 'Fixture computer with unknown power', manufacturer: 'Fixture', massG: 50, source: src('computer'), specs: { powerW: null, ethernetPorts: 1, serialPorts: null } },
-    { id: 'fixture-computer-1eth', slot: 'companionComputer', name: 'Fixture computer with one Ethernet port', manufacturer: 'Fixture', massG: 40, source: src('computer-1eth'), specs: { powerW: 5, ethernetPorts: 1, serialPorts: 0 } },
+    { id: 'fixture-computer-1eth', slot: 'companionComputer', name: 'Fixture computer with one Ethernet port', manufacturer: 'Fixture', massG: 40, source: src('computer-1eth'), specs: { powerW: 5, ethernetPorts: 1, serialPorts: 1 } },
     { id: 'fixture-gimbal', slot: 'gimbalCamera', name: 'Fixture gimbal', manufacturer: 'Fixture', massG: 100, source: src('gimbal'), specs: { powerW: 5, links: ['serial', 'ethernet'], inputVoltageV: '11-25.2' } },
     { id: 'fixture-lidar-3d', slot: 'lidar', name: 'Fixture 3D LiDAR', manufacturer: 'Fixture', massG: 250, source: src('lidar-3d'), specs: { powerW: 6, links: ['ethernet'], host: 'companionComputer' } },
   ],
