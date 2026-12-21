@@ -341,10 +341,17 @@ namespace FlyZone.EditorTools
 
         // ---- LiDAR ----
 
+        /// True for a 360° scanning LiDAR (mounted upside down below the body), false for a single-point rangefinder.
+        internal static bool Is360Lidar(Dimensions d) => Dim(d.height, 65) >= 40;
+
+        /// How a LiDAR turns on its under-body bracket: 360° domes upside down (cable rearward), rangefinders looking down.
+        internal static Quaternion LidarTurn(Dimensions d) =>
+            Is360Lidar(d) ? Quaternion.Euler(0, 0, 180) : Quaternion.Euler(-90, 0, 0);
+
         static void Lidar(Kit k, Dimensions d)
         {
             float w = Dim(d.width, 75), h = Dim(d.height, 65);
-            if (h < 40) { Rangefinder(k, d); return; }
+            if (!Is360Lidar(d)) { Rangefinder(k, d); return; }
             // Unitree 4D LiDAR L2: 75 × 75 × 65 mm; Livox Mid-360: 65 × 65 × 60 mm (catalog). TODO(human): the split
             // between housing and dome, and the colours, are by eye.
             bool livox = w < 70;
@@ -396,7 +403,7 @@ namespace FlyZone.EditorTools
             }
             var acc = k.Group(AccessoriesName);
             k.Solid("Socket", "FPV camera socket", () => PartMeshes.Box(Mm(7, 3, 3), .3f, .2f), M.Connector, Mm(0, h / 2 - 1.5f, w / 2 + 1), parent: acc);
-            k.Solid("Cable", "Rangefinder cable", () => PartMeshes.Wire(3, Mm(0, h / 2, w / 2 + 2), Mm(0, h / 2, w / 2 + 10), Mm(0, 3, w / 2 + 30)), M.WireBlack, parent: acc);
+            k.Solid("Cable", "Rangefinder cable side", () => PartMeshes.Wire(3, Mm(0, h / 2, w / 2 + 2), Mm(0, h / 2, w / 2 + 6), Mm(8, h / 2, w / 2 + 6), Mm(24, 3, w / 2 + 4)), M.WireBlack, parent: acc);
         }
 
         /// Everything that only holds a part up over the drone; a part on the shelf goes without it.
@@ -429,18 +436,56 @@ namespace FlyZone.EditorTools
             }
         }
 
-        /// Four standoffs and a carbon plate that lift a LiDAR clear of the flight controller (mm, under parent).
-        internal static void Riser(Transform parent, float height)
+        /// An under-body carbon bracket clamped to the rear ends of the payload rails, dropping a LiDAR clear of the
+        /// companion bay and battery (mm, under parent, whose y = 0 is the underside of the rails).
+        internal static void LidarBracket(Transform parent, Transform model, Dimensions d, float drop)
         {
+            const float plateT = 3, railX = 30, railY = 5, armZ = 43, armDepth = 6;
+            model.localPosition += Quaternion.Inverse(parent.localRotation) * (Vector3.down * drop);
             var k = new Kit(parent);
-            var riser = k.Group(RiserName);
-            k.Solid("RiserPlate", "LiDAR riser plate", () => PartMeshes.Plate(PartMeshes.RoundedRect(80, 80, 8), 3, .3f, new[] { 0, 1, 2, 3 }.Select(i => PartMeshes.Move(PartMeshes.RoundedRect(26, 12, 4), Quarter(i, 24), i * 90 + 90)).ToArray()),
-                M.CarbonWeave, Mm(0, -3, 0), parent: riser);
-            foreach (var c in Corners(34, 34))
+            // Undo the sensor's upside-down / downward rotation so the bracket aligns with the frame rails.
+            var bracket = k.Group(RiserName, Quaternion.Inverse(parent.localRotation));
+            bool dome = Is360Lidar(d);
+            float rearZ = armZ + armDepth / 2;
+            if (dome)
             {
-                k.Solid("Standoff", $"Riser standoff {height}", () => PartMeshes.Plate(PartMeshes.Circle(6, 6), height - 3, .4f), M.Aluminium, Mm(c.x, -height, c.y), parent: riser);
-                Screws(k, 5, 0, riser, c);
+                float frontZ = -39, plateL = rearZ - frontZ, plateZ = (frontZ + rearZ) / 2;
+                k.Solid("BracketPlate", "LiDAR under bracket plate 80x85", () => PartMeshes.Plate(
+                        PartMeshes.RoundedRect(80, plateL, 8), plateT, .3f,
+                        PartMeshes.Move(PartMeshes.RoundedRect(28, 14, 5), new Vector2(0, -18)),
+                        PartMeshes.Move(PartMeshes.RoundedRect(28, 14, 5), new Vector2(0, 18))),
+                    M.CarbonWeave, Mm(0, -drop, plateZ), parent: bracket);
+                float hole = Dim(d.width, 75) * .38f;
+                Screws(k, 5, -drop + plateT, bracket, Corners(hole, hole));
             }
+            else
+            {
+                float frontZ = -12, plateL = rearZ - frontZ, plateZ = (frontZ + rearZ) / 2;
+                k.Solid("BracketPlate", "LiDAR under bracket plate 74x58", () => PartMeshes.Plate(
+                        PartMeshes.RoundedRect(74, plateL, 6), plateT, .3f,
+                        PartMeshes.Move(PartMeshes.RoundedRect(28, 18, 5), new Vector2(0, 8))),
+                    M.CarbonWeave, Mm(0, -drop, plateZ), parent: bracket);
+                // Vertical carbon flange behind the rangefinder's mounting tabs, holding its lenses straight down.
+                var tabsBox = WorldBounds(model.Find("Tabs"));
+                var tabMin = bracket.InverseTransformPoint(tabsBox.min);
+                var tabMax = bracket.InverseTransformPoint(tabsBox.max);
+                float tabH = Mathf.Round((-drop - tabMin.y) * 10) / 10;
+                k.Solid("RangefinderTab", $"LiDAR rangefinder tab {tabH}", () => PartMeshes.Box(Mm(44, tabH, 2.5f), 1, .2f),
+                    M.CarbonWeave, Mm(0, -drop - tabH, tabMax.z + 1.25f), parent: bracket);
+                float screwY = (tabMin.y + tabMax.y) / 2, screwX = Dim(d.length, 42) / 2 - 2.6f;
+                foreach (int s in new[] { -1, 1 })
+                    k.Solid("Screw", "Screw 3.2", () => Screw(3.2f), M.Steel, Mm(s * screwX, screwY, tabMin.z), Forward, bracket);
+            }
+            foreach (int side in new[] { -1, 1 })
+            {
+                k.Solid("RailClamp", "LiDAR rail clamp 10", () => PartMeshes.Plate(PartMeshes.RoundedRect(16, 12.6f, 2.5f), armDepth, .2f, PartMeshes.Circle(10, 20)),
+                    M.AnodBlack, Mm(side * railX, railY, armZ - armDepth / 2), Quaternion.Euler(90, 0, 0), bracket);
+                k.Solid("BracketArm", $"LiDAR bracket arm {drop - plateT}", () => PartMeshes.Box(Mm(12, drop - plateT, armDepth), 1.5f, .3f),
+                    M.AnodBlack, Mm(side * railX, -drop + plateT, armZ), parent: bracket);
+                k.Solid("Screw", "Screw 5", () => Screw(5), M.Steel, Mm(side * railX, -drop, armZ), Quaternion.Euler(180, 0, 0), bracket);
+            }
+            k.Solid("BracketBrace", "LiDAR bracket brace", () => PartMeshes.Box(Mm(2 * railX, 6, 4), 1, .2f),
+                M.AnodBlack, Mm(0, -16, armZ + 1), parent: bracket);
         }
     }
 }
