@@ -1,0 +1,275 @@
+#settings-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(4, 12, 20, 0.62);
+}
+
+#settings {
+    width: 1180px;
+    padding: 28px 34px 28px;
+    background-color: rgba(12, 29, 43, 0.97);
+    border-radius: 18px;
+    border-top-width: 6px;
+    border-top-color: #f5a524;
+}
+
+#settings-title {
+    color: #f5c66b;
+    font-size: 30px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
+}
+
+#settings-paused {
+    color: #9fb6c6;
+    font-size: 18px;
+    margin: 4px 0 0;
+    padding: 0;
+}
+
+/* Fixed height, so the window does not jump between the groups. */
+#settings-body {
+    flex-direction: row;
+    height: 500px;
+    margin-top: 22px;
+}
+
+#settings-groups {
+    width: 250px;
+    flex-shrink: 0;
+    margin-right: 34px;
+}
+
+.settings-group {
+    margin: 0 0 8px;
+    padding: 13px 16px;
+    border-width: 0;
+    border-radius: 10px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    color: #c9d6df;
+    font-size: 21px;
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+
+.settings-group:hover {
+    background-color: #17303f;
+}
+
+.settings-group.is-selected {
+    background-color: #28506a;
+    color: #ffffff;
+    -unity-font-style: bold;
+}
+
+.settings-page {
+    display: none;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.settings-page.is-shown {
+    display: flex;
+}
+
+.settings-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 84px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    margin-bottom: 6px;
+}
+
+/* The row that the arrow keys change. */
+.settings-row.is-current, .settings-language.is-current {
+    border-color: #f5c66b;
+}
+
+.settings-text {
+    flex-shrink: 1;
+    flex-grow: 1;
+    margin-right: 24px;
+}
+
+.settings-label {
+    color: #f2f8fc;
+    font-size: 22px;
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.settings-note {
+    color: #9fb6c6;
+    font-size: 17px;
+    margin: 3px 0 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.settings-toggle {
+    margin: 0;
+}
+
+.settings-toggle .unity-toggle__checkmark {
+    width: 32px;
+    height: 32px;
+}
+
+.settings-slider {
+    width: 330px;
+    margin: 10px 0 0;
+}
+
+.settings-choices {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.settings-choice {
+    margin: 0 0 0 8px;
+    padding: 9px 18px;
+    font-size: 19px;
+    border-radius: 10px;
+    color: #c9d6df;
+    background-color: #17303f;
+    background-image: none;
+    border-width: 0;
+}
+
+.settings-choice:hover, .settings-language:hover {
+    background-color: #28506a;
+}
+
+.settings-choice.is-selected, .settings-language.is-selected {
+    color: #0c1d2b;
+    background-color: #f5c66b;
+    -unity-font-style: bold;
+}
+
+.settings-language {
+    margin: 0 0 12px;
+    height: 84px;
+    border-radius: 12px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    background-color: #17303f;
+    background-image: none;
+    color: #f2f8fc;
+    font-size: 28px;
+}
+
+#page-keys {
+    flex-direction: row;
+}
+
+.settings-keys {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin-right: 26px;
+}
+
+.settings-keys Label {
+    margin: 0;
+    padding: 0;
+    font-size: 17px;
+    color: #f2f8fc;
+    white-space: normal;
+}
+
+.settings-keys .keys-title {
+    color: #f5c66b;
+    font-size: 19px;
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+
+.keys-row {
+    flex-direction: row;
+    margin-bottom: 7px;
+}
+
+.keys-row #key {
+    width: 86px;
+    flex-shrink: 0;
+    color: #f5c66b;
+}
+
+.keys-row #meaning {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+#settings-hint {
+    color: #9fb6c6;
+    font-size: 17px;
+    margin: 14px 0 0;
+    padding: 0;
+}
+
+#settings-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+
+.settings-action {
+    margin: 0 0 0 10px;
+    padding: 11px 22px;
+    font-size: 20px;
+    border-radius: 10px;
+    color: #f2f8fc;
+    background-color: #28506a;
+    background-image: none;
+    border-width: 0;
+}
+
+.settings-action:hover {
+    background-color: #33647f;
+}
+
+.settings-primary {
+    color: #0c1d2b;
+    background-color: #54e18a;
+    -unity-font-style: bold;
+}
+
+.settings-primary:hover {
+    background-color: #7ceba6;
+}
+
+#settings #set-quit, #settings.is-in-garage #set-defaults {
+    margin-left: 0;
+}
+
+.settings-gap {
+    flex-grow: 1;
+}
+
+#settings.is-in-garage #set-quit, #settings.is-in-garage #set-hangar {
+    display: none;
+}
+
+#set-quit.is-asking {
+    background-color: #8a2f2a;
+    color: #ffffff;
+}
+
+/* Joins the letters of "العربية" in every language. */
+#lang-ar {
+    -unity-text-generator: advanced;
+}

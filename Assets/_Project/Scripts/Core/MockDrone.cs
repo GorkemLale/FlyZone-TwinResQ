@@ -11,6 +11,8 @@ namespace FlyZone.Core
         Vector3[] _waypoints = Array.Empty<Vector3>();
         [SerializeField, Min(0f), Tooltip("Speed in metres per second.")]
         float _speed = 1f;
+        [SerializeField, Tooltip("Optional seconds to wait at each waypoint, by index (for example to hover).")]
+        float[] _pauses = Array.Empty<float>();
 
         WaypointPath _path;
         bool _finished;
@@ -22,11 +24,21 @@ namespace FlyZone.Core
         public event Action Crashed;
         public event Action Landed;
 
-        void Awake() => StartPath(_waypoints, _speed);
+        void Awake() => StartPath(_waypoints, _speed, _pauses);
 
-        internal void StartPath(Vector3[] waypoints, float speed)
+        /// <summary>Fly the configured path again from its first waypoint.</summary>
+        public void Restart() => StartPath(_waypoints, _speed, _pauses);
+
+        public void Configure(Vector3[] waypoints, float speed, float[] pauses)
         {
-            _path = new WaypointPath(waypoints, Position);
+            _waypoints = waypoints ?? Array.Empty<Vector3>();
+            _speed = Mathf.Max(0f, speed);
+            _pauses = pauses ?? Array.Empty<float>();
+        }
+
+        internal void StartPath(Vector3[] waypoints, float speed, float[] pauses = null)
+        {
+            _path = new WaypointPath(waypoints, Position, pauses);
             _speed = speed;
             _finished = false;
             transform.position = _path.Position;

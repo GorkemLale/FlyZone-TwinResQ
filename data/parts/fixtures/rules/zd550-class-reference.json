@@ -1,0 +1,27 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn3508-kv380",
+    "esc": "tmotor-air-40a",
+    "propeller": "tmotor-p14x4-8-cf",
+    "battery": "tattu-10000mah-6s-25c",
+    "flightController": "holybro-pixhawk-6c",
+    "camera": null,
+    "receiver": null,
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [],
+    "metrics": {
+      "allUpWeightG": 2757.6,
+      "totalMaxThrustG": 6920,
+      "thrustToWeight": 2.509,
+      "hoverThrottle": 0.398,
+      "flightTimeMin": 41.379,
+      "payloadPowerW": 0
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn3508-kv700",
+    "esc": "holybro-blheli-s-20a",
+    "propeller": "tmotor-p14x4-8-cf",
+    "battery": "tattu-10000mah-6s-25c",
+    "flightController": "holybro-pixhawk-6c",
+    "camera": null,
+    "receiver": null,
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "battery-cells-vs-motor",
+        "severity": "error",
+        "message": "The Plus 10000mAh 22.2V 25C 6S1P LiPo battery has 6 cells, but the MN3508 KV700 supports 3–4 cells.",
+        "slots": [
+          "battery",
+          "motor"
+        ],
+        "partIds": [
+          "tattu-10000mah-6s-25c",
+          "tmotor-mn3508-kv700"
+        ]
+      },
+      {
+        "ruleId": "battery-cells-vs-esc",
+        "severity": "error",
+        "message": "The Plus 10000mAh 22.2V 25C 6S1P LiPo battery has 6 cells, but the BLHeli-S 20A Single ESC supports 2–4 cells.",
+        "slots": [
+          "battery",
+          "esc"
+        ],
+        "partIds": [
+          "tattu-10000mah-6s-25c",
+          "holybro-blheli-s-20a"
+        ]
+      },
+      {
+        "ruleId": "esc-current",
+        "severity": "error",
+        "message": "The MN3508 KV700 can draw 23 A. The BLHeli-S 20A Single ESC can supply 20 A continuously. That is too little.",
+        "slots": [
+          "esc",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-blheli-s-20a",
+          "tmotor-mn3508-kv700"
+        ]
+      },
+      {
+        "ruleId": "unknown-mass",
+        "severity": "info",
+        "message": "We need the mass of the BLHeli-S 20A Single ESC to calculate total weight.",
+        "slots": [
+          "esc"
+        ],
+        "partIds": [
+          "holybro-blheli-s-20a"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": null,
+      "totalMaxThrustG": 5440,
+      "thrustToWeight": null,
+      "hoverThrottle": null,
+      "flightTimeMin": 31.579,
+      "payloadPowerW": 0
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn3508-kv380",
+    "esc": "tmotor-air-40a",
+    "propeller": "tmotor-p16x5-4-cf",
+    "battery": "tattu-10000mah-6s-25c",
+    "flightController": "speedybee-f7-v3",
+    "camera": null,
+    "receiver": null,
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "propeller-diameter",
+        "severity": "error",
+        "message": "The P16x5.4 CF Propeller is 16 inches across, but the ZD550 550mm Carbon Fiber Frame fits up to 15 inches.",
+        "slots": [
+          "propeller",
+          "frame"
+        ],
+        "partIds": [
+          "tmotor-p16x5-4-cf",
+          "readytosky-zd550"
+        ]
+      },
+      {
+        "ruleId": "esc-protocol",
+        "severity": "error",
+        "message": "The F7 V3 Flight Controller uses DShot300, DShot600. The AIR 40A ESC uses PWM. They share no protocol.",
+        "slots": [
+          "flightController",
+          "esc"
+        ],
+        "partIds": [
+          "speedybee-f7-v3",
+          "tmotor-air-40a"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": 2773.7,
+      "totalMaxThrustG": 6920,
+      "thrustToWeight": 2.495,
+      "hoverThrottle": 0.401,
+      "flightTimeMin": 41.379,
+      "payloadPowerW": 0
+    }
+  }
+}

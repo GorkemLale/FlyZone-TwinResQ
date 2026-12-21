@@ -1,0 +1,27 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="BenchPanel.uss" />
+    <ui:VisualElement name="bench-panel" picking-mode="Ignore">
+        <ui:Label name="title" text="YOUR DRONE" class="caption" />
+        <ui:Label name="status" />
+        <ui:Button name="next" />
+        <ui:Button name="mission" text="Mission: Training flight   (N)" />
+        <ui:Label name="mission-hint" />
+        <ui:Button name="fly" text="Fly this drone   (F)" />
+        <ui:Label name="fly-reason" />
+        <ui:Button name="rebuild" />
+        <ui:ScrollView>
+            <ui:VisualElement name="numbers" />
+            <ui:VisualElement name="findings" />
+            <ui:Label name="colours-title" text="COLOURS" class="caption" />
+            <ui:VisualElement name="colours" />
+            <ui:Label name="colour-hint" />
+            <ui:Label name="parts-title" text="PARTS" class="caption" />
+            <ui:VisualElement name="slots" />
+        </ui:ScrollView>
+        <ui:Label name="controls" />
+        <ui:VisualElement name="menus">
+            <ui:Button name="settings-open" />
+            <ui:Button name="start-open" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

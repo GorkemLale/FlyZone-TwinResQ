@@ -1,0 +1,214 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FlyZone.Core.Rules;
+using UnityEngine;
+
+namespace FlyZone.Core
+{
+    /// <summary>One place on the drone where a slot's part shows (four for motors, ESCs and propellers).</summary>
+    [Serializable]
+    public sealed class PartMount
+    {
+        public string slot;
+        public Transform mount;   // moves with the frame size
+        public GameObject visual; // the reference model, scaled per variant that has no model of its own
+        public Vector3 basePosition;
+        public MountLevel level;  // which of the frame's heights the position goes with
+        public string referenceId;
+        public PartVariant[] variants = Array.Empty<PartVariant>(); // the other parts of the slot, each with its own model
+        public float topMm;       // top of the reference model's body above the mount, before scaling
+        public int restsOn = -1;  // index of the mount this one sits on top of (a propeller on its motor)
+        public bool stack;        // shown only for a multi-channel board (a 4-in-1 ESC in the stack)
+
+        // On an FPV frame (flat plates, real size; see PartVariant.fpvLayout) the part is held here instead.
+        public bool hasFpvPosition;
+        public Vector3 fpvPosition;
+        public Quaternion fpvRotation = Quaternion.identity;
+        public bool fpvSitsOn;    // lifted so its lowest point rests on fpvPosition (on the sloped top plate)
+        public GameObject[] hiddenOnFpv = Array.Empty<GameObject>(); // brackets the FPV frame brings itself
+
+        /// <summary>True when a model shows on this mount.</summary>
+        public bool Shows => mount != null && mount.gameObject.activeSelf && mount.GetComponentsInChildren<Renderer>(false).Length > 0;
+    }
+
+    /// <summary>A part's own model, built at its real size from the catalog dimensions.</summary>
+    [Serializable]
+    public sealed class PartVariant
+    {
+        public string partId;
+        public GameObject visual;
+        public float topMm;       // top of this model's body above the mount
+        public bool fpvLayout;    // a frame variant built at real size whose parts take their FPV positions
+        public FrameLevels levels; // a frame variant only: where it holds the parts
+    }
+
+    /// <summary>What a mount hangs on or stands on.</summary>
+    public enum MountLevel { Arm, Top, Inner, Hang }
+
+    /// <summary>Heights of a frame above its own zero (the skids, or the arms' underside), in millimetres.</summary>
+    [Serializable]
+    public sealed class FrameLevels
+    {
+        public float arm;      // centre of the arms
+        public float top;      // top plate's upper face
+        public float inner;    // bottom plate's upper face
+        public float hang;     // where the battery, the gimbal and the companion computer hang
+        public float deck = 1; // how far the parts on the plates spread, against the reference frame
+
+        public float At(MountLevel level) =>
+            level == MountLevel.Arm ? arm : level == MountLevel.Top ? top : level == MountLevel.Inner ? inner : hang;
+    }
+
+    /// <summary>
+    /// The drone as a learner built it: shows the parts of a build on their mounts. One prefab made by the editor serves
+    /// both the assembly bench in the Hangar and the drone in the air (#118), so they always look the same. Laid out in
+    /// millimetres under a 0.001 scale, front at -Z, zero at the bottom of the landing gear. Looks only: how the drone
+    /// flies comes from <see cref="DroneLoadout"/>.
+    /// </summary>
+    public sealed class DroneBuildView : MonoBehaviour
+    {
+        [SerializeField] TextAsset catalogJson;
+        [SerializeField] PartMount[] mounts = Array.Empty<PartMount>();
+        [SerializeField, Tooltip("Heights of the reference frame, whose mounts hold the base positions.")]
+        FrameLevels reference = new FrameLevels();
+
+        // What takes the learner's colours (DroneLook).
+        [SerializeField] Renderer[] framePaint = Array.Empty<Renderer>();
+        [SerializeField] Renderer[] propellerPaint = Array.Empty<Renderer>();
+        [SerializeField] Renderer[] frontLights = Array.Empty<Renderer>();
+
+        Catalog catalog;
+
+        public void ConfigureLook(Renderer[] frame, Renderer[] propellers, Renderer[] lights) =>
+            (framePaint, propellerPaint, frontLights) = (frame, propellers, lights);
+
+        /// <summary>The pieces of the drone that take a colour. Some are gone after <see cref="Prune"/>.</summary>
+        public IEnumerable<Renderer> Painted(LookPart part) =>
+            (part == LookPart.Frame ? framePaint : part == LookPart.Propellers ? propellerPaint : frontLights).Where(r => r != null);
+
+        void OnEnable()
+        {
+            GameSettings.Changed += ApplyLook;
+            ApplyLook();
+        }
+
+        void OnDisable() => GameSettings.Changed -= ApplyLook;
+
+        /// <summary>Puts the learner's colours on.</summary>
+        public void ApplyLook()
+        {
+            foreach (var part in DroneLook.Parts)
+                foreach (var r in Painted(part)) DroneLook.Paint(r, part);
+        }
+
+        public void Configure(TextAsset catalogSource, PartMount[] partMounts, FrameLevels referenceLevels)
+        {
+            catalogJson = catalogSource;
+            mounts = partMounts;
+            reference = referenceLevels;
+            catalog = null;
+        }
+
+        // The game shows playful part names; the rules and data stay the real catalog.
+        public Catalog Catalog => catalog ??= Catalog.Parse(catalogJson.text, gameNames: true);
+        public PartMount[] Mounts => mounts;
+
+        /// <summary>True when the shown frame is drawn as an FPV frame and its parts take their FPV positions.</summary>
+        public bool FpvLayout { get; private set; }
+
+        /// <summary>The arm plane (the drone's centre in flight) above the view's zero, in millimetres.</summary>
+        public float CentreMm { get; private set; }
+
+        public void Show(IReadOnlyDictionary<string, string> build) =>
+            Show(slot => build.TryGetValue(slot, out string id) ? Find(slot, id) : null);
+
+        /// <summary>Shows the part each slot holds (null for an empty slot) and seats them on one another.</summary>
+        public void Show(Func<string, Part> partOf)
+        {
+            var frame = partOf("frame");
+            var frameMount = mounts.FirstOrDefault(m => m.slot == "frame");
+            float size = frame == null ? 1 : PartScale.Frame(frame, Find("frame", frameMount?.referenceId));
+            var ownFrame = frame == null ? null : frameMount?.variants?.FirstOrDefault(v => v.partId == frame.Id);
+            bool fpv = FpvLayout = ownFrame != null && ownFrame.fpvLayout;
+            CentreMm = ownFrame != null ? ownFrame.levels.arm : reference.arm * size;
+            var tops = new float[mounts.Length];
+            for (int i = 0; i < mounts.Length; i++)
+            {
+                var m = mounts[i];
+                var part = partOf(m.slot);
+                // A flight preset can reach the view without passing through the bench.
+                if (part != null && m.slot == "propeller" && partOf("motor") == null) part = null;
+                // A 4-in-1 ESC is one board in the stack; single ESCs sit on the arms.
+                if (part != null && m.slot == "esc" && m.stack != PartScale.IsStackBoard(part)) part = null;
+                PartVariant own = null;
+                foreach (var v in m.variants ?? Array.Empty<PartVariant>())
+                    if (part != null && v.partId == part.Id) own = v;
+                foreach (var v in m.variants ?? Array.Empty<PartVariant>())
+                    v.visual.SetActive(v == own);
+                m.visual.SetActive(part != null && own == null);
+                bool atFpv = fpv && m.hasFpvPosition;
+                if (m.slot != "frame") m.mount.localPosition = atFpv ? m.fpvPosition : Held(m, ownFrame?.levels, size);
+                m.mount.localRotation = atFpv ? m.fpvRotation : Quaternion.identity;
+                foreach (var extra in m.hiddenOnFpv ?? Array.Empty<GameObject>()) extra.SetActive(!atFpv);
+                var scale = Vector3.one;
+                if (part != null && own == null)
+                    m.visual.transform.localScale = scale = PartScale.Of(part, Find(m.slot, m.referenceId));
+                tops[i] = own != null ? own.topMm : m.topMm * scale.y;
+                if (atFpv && m.fpvSitsOn) m.mount.localPosition -= m.mount.localRotation * (Vector3.up * LocalBottom(m.mount));
+            }
+            // Seat a part on the one below it (a propeller on its motor's bell), whatever their sizes.
+            foreach (var m in mounts)
+                if (m.restsOn >= 0 && m.restsOn < mounts.Length)
+                {
+                    var below = mounts[m.restsOn].mount.localPosition;
+                    m.mount.localPosition = new Vector3(m.mount.localPosition.x, below.y + tops[m.restsOn], m.mount.localPosition.z);
+                }
+        }
+
+        // Where a frame holds a part: arms as long as its wheelbase says, heights and plates as the frame has them. A frame
+        // without a model of its own is the reference frame at another size.
+        Vector3 Held(PartMount m, FrameLevels own, float size)
+        {
+            var at = m.basePosition;
+            if (own == null || own.arm <= 0) return at * size;
+            float spread = m.level == MountLevel.Arm ? size : m.level == MountLevel.Hang ? 1 : own.deck;
+            return new Vector3(at.x * spread, own.At(m.level) + at.y - reference.At(m.level), at.z * spread);
+        }
+
+        /// <summary>Lowest point of a slot's shown model in the view's millimetres; infinity when nothing shows.</summary>
+        public float Bottom(PartMount m) => m.mount.GetComponentsInChildren<Renderer>()
+            .Select(r => transform.InverseTransformPoint(new Vector3(transform.position.x, r.bounds.min.y, transform.position.z)).y)
+            .DefaultIfEmpty(float.PositiveInfinity).Min();
+
+        /// <summary>Destroys every model that does not show, for a drone whose build no longer changes.</summary>
+        public void Prune()
+        {
+            foreach (var m in mounts)
+            {
+                foreach (var model in m.variants.Select(v => v.visual).Append(m.visual).Where(v => v != null && !v.activeSelf))
+                    if (Application.isPlaying) Destroy(model);
+                    else DestroyImmediate(model);
+                m.variants = m.variants.Where(v => v.visual != null && v.visual.activeSelf).ToArray();
+            }
+        }
+
+        // Lowest point of a mount's shown models in its own frame (millimetres), from their meshes' local boxes.
+        static float LocalBottom(Transform mount)
+        {
+            float lowest = float.PositiveInfinity;
+            foreach (var r in mount.GetComponentsInChildren<Renderer>())
+            {
+                var b = r.localBounds;
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = b.center + Vector3.Scale(b.extents, new Vector3((c & 1) * 2 - 1, (c & 2) - 1, (c & 4) / 2 - 1));
+                    lowest = Mathf.Min(lowest, mount.InverseTransformPoint(r.transform.TransformPoint(corner)).y);
+                }
+            }
+            return float.IsPositiveInfinity(lowest) ? 0 : lowest;
+        }
+
+        Part Find(string slot, string id) => Catalog.Parts.FirstOrDefault(p => p.Slot == slot && p.Id == id);
+    }
+}

@@ -2,7 +2,10 @@
     "name": "FlyZone.UI",
     "rootNamespace": "FlyZone.UI",
     "references": [
-        "FlyZone.Core"
+        "FlyZone.Core",
+        "FlyZone.Hangar",
+        "FlyZone.Missions",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

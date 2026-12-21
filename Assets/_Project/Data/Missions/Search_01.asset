@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d128e4e6e681256edb74fa9f966f97e7, type: 3}
+  m_Name: Search_01
+  m_EditorClassIdentifier: FlyZone.Missions::FlyZone.Missions.MissionDefinition
+  displayName: Search and rescue
+  objectives:
+  - Kind: 0
+    Altitude: 2
+    Seconds: 0
+    GateIndex: 0
+    Count: 0
+  - Kind: 4
+    Altitude: 0
+    Seconds: 0
+    GateIndex: 0
+    Count: 3
+  - Kind: 3
+    Altitude: 0
+    Seconds: 0
+    GateIndex: 0
+    Count: 0
+  timeLimitSeconds: 420
+  parTimeSeconds: 180
+  weights:
+    Time: 0.35
+    Gates: 0
+    Landing: 0.25
+    Safety: 0.4
+  landingZoneCenter: {x: 0, y: 0, z: 0}
+  landingZoneRadius: 1
+  liftoffHeight: 0.6
+  hoverMaxSpeed: 0.6
+  landedHeight: 0.35
+  landedMaxSpeed: 0.3
+  landedSettleSeconds: 0.5

@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="StartScreen.uss" />
+    <ui:VisualElement name="start-root">
+        <ui:VisualElement name="start-shade" picking-mode="Ignore" />
+        <ui:VisualElement name="start-languages">
+            <ui:Button name="start-tr" class="start-language" text="Türkçe" />
+            <ui:Button name="start-en" class="start-language" text="English" />
+            <ui:Button name="start-ar" class="start-language" text="العربية" />
+        </ui:VisualElement>
+        <ui:VisualElement name="start-menu">
+            <ui:Label name="start-name" text="FlyZone" />
+            <ui:Label name="start-name-2" text="TwinResQ" />
+            <ui:Label name="start-tagline" />
+            <ui:VisualElement name="start-items" />
+            <ui:Label name="start-hint" />
+        </ui:VisualElement>
+        <ui:VisualElement name="start-curtain" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

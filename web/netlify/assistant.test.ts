@@ -10,7 +10,7 @@ const input: AssistantRequest = {
   findings: [{ ruleId: 'missing', severity: 'warning', message: 'Choose a motor.',
     slots: ['motor'], partIds: [] }],
   metrics: { allUpWeightG: 100, totalMaxThrustG: null, thrustToWeight: null,
-    hoverThrottle: null, flightTimeMin: null },
+    hoverThrottle: null, flightTimeMin: null, payloadPowerW: null },
 };
 const suggestions = [{ partId: 'frame-a', reason: 'Example' }, { partId: 'unknown', reason: 'Ignore' }];
 const reply = JSON.stringify({ answer: 'Try this', suggestions });
@@ -30,6 +30,17 @@ it('validates the domain shape and question limit', () => {
     { findings: [{ ...input.findings[0], severity: 'ok' }] },
     { findings: [{ ...input.findings[0], slots: ['invalid'] }] },
   ]) expect(validRequest({ ...input, ...change })).toBe(false);
+});
+
+it('accepts an English, Turkish or Arabic answer language and asks for the chosen one', () => {
+  expect(validRequest({ ...input, language: 'tr' })).toBe(true);
+  expect(validRequest({ ...input, language: 'en' })).toBe(true);
+  expect(validRequest({ ...input, language: 'ar' })).toBe(true);
+  expect(buildPrompt({ ...input, language: 'ar' }, parts).system).toContain('in Arabic (العربية)');
+  expect(validRequest({ ...input, language: 'de' })).toBe(false);
+  expect(buildPrompt({ ...input, language: 'tr' }, parts).system).toContain('in Turkish (Türkçe)');
+  expect(buildPrompt(input, parts).system).toContain('in plain English');
+  expect(buildPrompt(input, parts).system).not.toMatch(/Turkish|Arabic/);
 });
 
 it('includes findings verbatim and the allowed ids and names', () => {

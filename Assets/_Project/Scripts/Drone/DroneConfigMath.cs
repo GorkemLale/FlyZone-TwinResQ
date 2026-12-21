@@ -37,6 +37,30 @@ namespace FlyZone.Drone
             return motorMaxThrustN * motorCount;
         }
 
+        /// <summary>Smallest and largest rate-gain factor, so a nonsense build cannot zero or explode the loop.</summary>
+        public const float MinRateGainScale = 0.01f, MaxRateGainScale = 100f;
+
+        /// <summary>
+        /// How much to scale the rate loop's output so this drone turns like the reference the gains were tuned on.
+        /// A unit command gives an angular acceleration proportional to T_max / (m * L^p): p = 1 for roll and pitch
+        /// (torque ~ T L, inertia ~ m L²), p = 2 for yaw (torque ~ T, inertia ~ m L²). The factor is the reference's
+        /// over this drone's, clamped to [<see cref="MinRateGainScale"/>, <see cref="MaxRateGainScale"/>];
+        /// 1 if any input is non-positive or NaN.
+        /// </summary>
+        public static float RateGainScale(float massKg, float armLengthM, float motorMaxThrustN,
+            float referenceMassKg, float referenceArmLengthM, float referenceMotorMaxThrustN, int armPower)
+        {
+            if (IsInvalidPositive(massKg) || IsInvalidPositive(armLengthM) || IsInvalidPositive(motorMaxThrustN) ||
+                IsInvalidPositive(referenceMassKg) || IsInvalidPositive(referenceArmLengthM) || IsInvalidPositive(referenceMotorMaxThrustN))
+            {
+                return 1f;
+            }
+
+            double Authority(double m, double l, double t) => t / (m * System.Math.Pow(l, armPower));
+            double scale = Authority(referenceMassKg, referenceArmLengthM, referenceMotorMaxThrustN) / Authority(massKg, armLengthM, motorMaxThrustN);
+            return (float)System.Math.Min(MaxRateGainScale, System.Math.Max(MinRateGainScale, scale));
+        }
+
         /// <summary>
         /// Hover throttle fraction m * g / (N * T_max). May exceed 1 if the aircraft cannot hover.
         /// Returns 0 if any input is non-positive or NaN.

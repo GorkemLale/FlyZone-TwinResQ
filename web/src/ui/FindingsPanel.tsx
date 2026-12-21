@@ -1,4 +1,5 @@
 import type { Finding, Severity } from '../domain/types';
+import { useI18n } from '../i18n';
 import { SEVERITY_LABELS, SLOT_LABELS, findingKey, uniqueSlots } from './format';
 
 interface FindingsPanelProps {
@@ -33,6 +34,8 @@ function SeverityIcon({ severity }: { severity: Severity }) {
 }
 
 export function FindingsPanel({ findings, selectedFindingKey, onToggleFinding }: FindingsPanelProps) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const errorCount = findings.filter((item) => item.severity === 'error').length;
   const warningCount = findings.filter((item) => item.severity === 'warning').length;
   const infoCount = findings.filter((item) => item.severity === 'info').length;
@@ -40,30 +43,30 @@ export function FindingsPanel({ findings, selectedFindingKey, onToggleFinding }:
   return (
     <section className="panel findings-panel" aria-labelledby="findings-heading">
       <div className="panel-header">
-        <h2 id="findings-heading">Compatibility</h2>
-        <div className="findings-summary" aria-label="Findings summary">
+        <h2 id="findings-heading">{t('Compatibility')}</h2>
+        <div className="findings-summary" aria-label={t('Findings summary')}>
           {errorCount > 0 && (
             <span className="summary-pill pill-error">
-              {errorCount} {errorCount === 1 ? 'error' : 'errors'}
+              {t(errorCount === 1 ? '{0} error' : '{0} errors', errorCount)}
             </span>
           )}
           {warningCount > 0 && (
             <span className="summary-pill pill-warning">
-              {warningCount} {warningCount === 1 ? 'warning' : 'warnings'}
+              {t(warningCount === 1 ? '{0} warning' : '{0} warnings', warningCount)}
             </span>
           )}
-          {infoCount > 0 && <span className="summary-pill pill-info">{infoCount} info</span>}
-          {findings.length === 0 && <span className="summary-pill pill-ok">Compatible</span>}
+          {infoCount > 0 && <span className="summary-pill pill-info">{t('{0} info', infoCount)}</span>}
+          {findings.length === 0 && <span className="summary-pill pill-ok">{t('Compatible')}</span>}
         </div>
       </div>
 
       <div className="findings-live" aria-live="polite" aria-atomic="false">
         {findings.length === 0 ? (
           <p className="findings-ok">
-            All compatibility checks passed. Every chosen part works together.
+            {t('All compatibility checks passed. Every chosen part works together.')}
           </p>
         ) : (
-          <ul className="findings-list" aria-label="Compatibility findings">
+          <ul className="findings-list" aria-label={t('Compatibility findings')}>
             {findings.map((finding, index) => {
               const key = findingKey(finding, index);
               const isSelected = selectedFindingKey === key;
@@ -79,14 +82,14 @@ export function FindingsPanel({ findings, selectedFindingKey, onToggleFinding }:
                   >
                     <span className="finding-badge">
                       <SeverityIcon severity={finding.severity} />
-                      <span>{SEVERITY_LABELS[finding.severity]}</span>
+                      <span>{t(SEVERITY_LABELS[finding.severity])}</span>
                     </span>
-                    <span className="finding-message">{finding.message}</span>
+                    <span className="finding-message">{i18n.data(finding.template, finding.args)}</span>
                     {slots.length > 0 && (
                       <span className="finding-slots">
                         {slots.map((slot) => (
                           <span key={slot} className="finding-slot-chip">
-                            {SLOT_LABELS[slot]}
+                            {t(SLOT_LABELS[slot])}
                           </span>
                         ))}
                       </span>

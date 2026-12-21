@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AssistantPanel } from '../assistant/AssistantPanel';
 import { findPart } from '../domain/catalog';
+import { LanguageSwitch, useI18n } from '../i18n';
 import type { Catalog, Slot } from '../domain/types';
 import { BuildPanel } from './BuildPanel';
 import { CatalogPanel } from './CatalogPanel';
@@ -17,6 +18,8 @@ interface DroneBuilderProps {
 
 export function DroneBuilder({ catalog }: DroneBuilderProps) {
   const { build, evaluation, add, replace, remove, reset, loadReference } = useBuild(catalog);
+  const i18n = useI18n();
+  const { t } = i18n;
   const [activeFilter, setActiveFilter] = useState<CatalogFilter>('all');
   const [draggingSlot, setDraggingSlot] = useState<Slot | null>(null);
   const [selectedFindingKey, setSelectedFindingKey] = useState<string | null>(null);
@@ -63,16 +66,16 @@ export function DroneBuilder({ catalog }: DroneBuilderProps) {
     <div className="builder-shell">
       <header className="builder-header">
         <div className="builder-brand">
-          <h1>FlyZone Drone Builder</h1>
+          <h1>{t('FlyZone Drone Builder')}</h1>
           <p className="builder-subtitle">
-            Pick or drag drone parts into each slot to check compatibility and flight estimates live.
+            {t('Pick or drag drone parts into each slot to check compatibility and flight estimates live.')}
           </p>
         </div>
 
         <div className="builder-actions">
           <div className="reference-picker">
             <label className="sr-only" htmlFor="reference-build-select">
-              Load reference build
+              {t('Load reference build')}
             </label>
             <select
               id="reference-build-select"
@@ -81,10 +84,10 @@ export function DroneBuilder({ catalog }: DroneBuilderProps) {
               disabled={!hasReferences}
               onChange={(event) => handleLoadReference(event.target.value)}
             >
-              <option value="">Load reference build</option>
+              <option value="">{t('Load reference build')}</option>
               {catalog.referenceBuilds.map((ref) => (
                 <option key={ref.id} value={ref.id}>
-                  {ref.name}
+                  {i18n.data(ref.name)}
                 </option>
               ))}
             </select>
@@ -95,8 +98,9 @@ export function DroneBuilder({ catalog }: DroneBuilderProps) {
             disabled={!hasAnyPart}
             onClick={handleReset}
           >
-            Reset
+            {t('Reset')}
           </button>
+          <LanguageSwitch />
         </div>
       </header>
 
@@ -130,7 +134,7 @@ export function DroneBuilder({ catalog }: DroneBuilderProps) {
             selectedFindingKey={selectedFindingKey}
             onToggleFinding={handleToggleFinding}
           />
-          <section className="assistant-slot" aria-label="Assistant">
+          <section className="assistant-slot" aria-label={t('Assistant')}>
             <AssistantPanel
               build={build}
               evaluation={evaluation}

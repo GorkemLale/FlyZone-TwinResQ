@@ -1,0 +1,110 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fdd281defc4a54ae901b78c5e9e19f8, type: 3}
+  m_Name: receiver
+  m_EditorClassIdentifier: FlyZone.Hangar::FlyZone.Hangar.Parts.PartDefinition
+  data:
+    slot: receiver
+    id: radiomaster-rp1-v2
+    displayName: RadioWizard Nano 2.4GHz Receiver
+    description: Passes radio commands from the pilot to the flight controller.
+    specs:
+    - label: Mass
+      value: 2.2
+      unit: g
+    - label: Radio protocol
+      value: ExpressLRS
+      unit: 
+    - label: Bus
+      value: CRSF
+      unit: 
+    - label: Frequency
+      value: 2.4 GHz
+      unit: 
+    dimensionsMm:
+      length:
+        known: 0
+        value: 0
+      width:
+        known: 0
+        value: 0
+      height:
+        known: 0
+        value: 0
+    socketName: Receiver
+    cameraDistanceM: 0.15
+    cameraAngleDeg: 40
+    choices:
+    - id: radiomaster-rp1-v2
+      displayName: RadioWizard Nano 2.4GHz Receiver
+      massDeltaKg:
+        known: 1
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
+      specs:
+      - label: Mass
+        value: 2.2
+        unit: g
+      - label: Radio protocol
+        value: ExpressLRS
+        unit: 
+      - label: Bus
+        value: CRSF
+        unit: 
+      - label: Frequency
+        value: 2.4 GHz
+        unit: 
+    - id: frsky-r-xsr
+      displayName: FrostSky Mini XS Receiver
+      massDeltaKg:
+        known: 1
+        value: -0.0007000000000000002
+      thrustDeltaN:
+        known: 1
+        value: 0
+      specs:
+      - label: Mass
+        value: 1.5
+        unit: g
+      - label: Radio protocol
+        value: TODO(human)
+        unit: 
+      - label: Bus
+        value: SBUS/CPPM
+        unit: 
+      - label: Frequency
+        value: 2.4 GHz
+        unit: 
+    - id: tbs-crossfire-nano-rx
+      displayName: WhiteGoat Wildfire Nano Receiver
+      massDeltaKg:
+        known: 1
+        value: -0.0017000000000000001
+      thrustDeltaN:
+        known: 1
+        value: 0
+      specs:
+      - label: Mass
+        value: 0.5
+        unit: g
+      - label: Radio protocol
+        value: Crossfire
+        unit: 
+      - label: Bus
+        value: TODO(human)
+        unit: 
+      - label: Frequency
+        value: 868/915 MHz
+        unit: 
+  prefab: {fileID: 0}

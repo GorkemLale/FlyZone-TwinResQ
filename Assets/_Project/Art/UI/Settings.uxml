@@ -1,0 +1,91 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Settings.uss" />
+    <ui:VisualElement name="settings-root">
+        <ui:VisualElement name="settings">
+            <ui:Label name="settings-title" text="SETTINGS" />
+            <ui:Label name="settings-paused" text="Paused" />
+            <ui:VisualElement name="settings-body">
+                <ui:VisualElement name="settings-groups">
+                    <ui:Button name="group-flight" class="settings-group" />
+                    <ui:Button name="group-picture" class="settings-group" />
+                    <ui:Button name="group-language" class="settings-group" />
+                    <ui:Button name="group-keys" class="settings-group" />
+                </ui:VisualElement>
+                <ui:VisualElement name="page-flight" class="settings-page">
+                    <ui:VisualElement name="row-althold" class="settings-row">
+                        <ui:VisualElement class="settings-text">
+                            <ui:Label name="label-althold" class="settings-label" />
+                            <ui:Label name="note-althold" class="settings-note" />
+                        </ui:VisualElement>
+                        <ui:Toggle name="set-althold" class="settings-toggle" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="row-acro" class="settings-row">
+                        <ui:VisualElement class="settings-text">
+                            <ui:Label name="label-acro" class="settings-label" />
+                            <ui:Label name="note-acro" class="settings-note" />
+                        </ui:VisualElement>
+                        <ui:Toggle name="set-acro" class="settings-toggle" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="row-wind" class="settings-row">
+                        <ui:VisualElement class="settings-text">
+                            <ui:Label name="label-wind" class="settings-label" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="settings-choices">
+                            <ui:Button name="wind-off" class="settings-choice" />
+                            <ui:Button name="wind-light" class="settings-choice" />
+                            <ui:Button name="wind-strong" class="settings-choice" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="row-sensitivity" class="settings-row">
+                        <ui:VisualElement class="settings-text">
+                            <ui:Label name="label-sensitivity" class="settings-label" />
+                        </ui:VisualElement>
+                        <ui:Slider name="set-sensitivity" class="settings-slider" low-value="0" high-value="1" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="page-picture" class="settings-page">
+                    <ui:VisualElement name="row-volume" class="settings-row">
+                        <ui:VisualElement class="settings-text">
+                            <ui:Label name="label-volume" class="settings-label" />
+                        </ui:VisualElement>
+                        <ui:Slider name="set-volume" class="settings-slider" low-value="0" high-value="1" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="row-fullscreen" class="settings-row">
+                        <ui:VisualElement class="settings-text">
+                            <ui:Label name="label-fullscreen" class="settings-label" />
+                        </ui:VisualElement>
+                        <ui:Toggle name="set-fullscreen" class="settings-toggle" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="row-quality" class="settings-row">
+                        <ui:VisualElement class="settings-text">
+                            <ui:Label name="label-quality" class="settings-label" />
+                            <ui:Label name="note-quality" class="settings-note" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="settings-choices">
+                            <ui:Button name="quality-fast" class="settings-choice" />
+                            <ui:Button name="quality-balanced" class="settings-choice" />
+                            <ui:Button name="quality-beautiful" class="settings-choice" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="page-language" class="settings-page">
+                    <ui:Button name="lang-tr" class="settings-language" text="Türkçe" />
+                    <ui:Button name="lang-en" class="settings-language" text="English" />
+                    <ui:Button name="lang-ar" class="settings-language" text="العربية" />
+                </ui:VisualElement>
+                <ui:VisualElement name="page-keys" class="settings-page">
+                    <ui:VisualElement name="keys-flight" class="settings-keys" />
+                    <ui:VisualElement name="keys-workshop" class="settings-keys" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="settings-hint" />
+            <ui:VisualElement name="settings-actions">
+                <ui:Button name="set-quit" class="settings-action" />
+                <ui:Button name="set-defaults" class="settings-action" />
+                <ui:VisualElement class="settings-gap" />
+                <ui:Button name="set-hangar" class="settings-action" />
+                <ui:Button name="set-resume" class="settings-action settings-primary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

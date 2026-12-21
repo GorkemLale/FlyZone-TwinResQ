@@ -98,7 +98,8 @@
 
 .reference-select {
   height: 36px;
-  padding: 0 32px 0 12px;
+  padding-block: 0;
+  padding-inline: 12px 32px;
   font: inherit;
   font-size: 0.875rem;
   font-weight: 500;
@@ -178,6 +179,42 @@
   background: var(--error-bg);
   color: var(--error-fg);
   border-color: var(--error-border);
+}
+
+/* Language choice: one button per language */
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.lang-option {
+  height: 34px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 1px);
+  cursor: pointer;
+}
+
+.lang-option:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.lang-option[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Arabic letters join up: spacing them out would break the words apart. */
+.builder-shell:lang(ar) * {
+  letter-spacing: 0;
 }
 
 /* Main responsive layout */
@@ -285,7 +322,7 @@
 .catalog-list-wrap {
   overflow-y: auto;
   min-height: 120px;
-  padding-right: 2px;
+  padding-inline-end: 2px;
 }
 
 .catalog-list {
@@ -431,15 +468,15 @@
 }
 
 .slot-card.is-filled.has-error {
-  border-left: 4px solid var(--error-icon);
+  border-inline-start: 4px solid var(--error-icon);
 }
 
 .slot-card.is-filled.has-warning {
-  border-left: 4px solid var(--warning-icon);
+  border-inline-start: 4px solid var(--warning-icon);
 }
 
 .slot-card.is-filled.has-info {
-  border-left: 4px solid var(--info-icon);
+  border-inline-start: 4px solid var(--info-icon);
 }
 
 .slot-card.is-drop-ready {
@@ -654,11 +691,11 @@
   align-items: flex-start;
   gap: 5px;
   padding: 10px 11px;
-  text-align: left;
+  text-align: start;
   font: inherit;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
-  border-left-width: 4px;
+  border-inline-start-width: 4px;
   cursor: pointer;
   transition: box-shadow 0.12s ease, transform 0.08s ease;
 }
@@ -674,21 +711,21 @@
 .finding-card.severity-error {
   background: var(--error-bg);
   border-color: var(--error-border);
-  border-left-color: var(--error-icon);
+  border-inline-start-color: var(--error-icon);
   color: var(--error-fg);
 }
 
 .finding-card.severity-warning {
   background: var(--warning-bg);
   border-color: var(--warning-border);
-  border-left-color: var(--warning-icon);
+  border-inline-start-color: var(--warning-icon);
   color: var(--warning-fg);
 }
 
 .finding-card.severity-info {
   background: var(--info-bg);
   border-color: var(--info-border);
-  border-left-color: var(--info-icon);
+  border-inline-start-color: var(--info-icon);
   color: var(--info-fg);
 }
 
@@ -875,5 +912,5 @@
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   padding: 0.2rem 0.55rem;
-  margin-right: 0.35rem;
+  margin-inline-end: 0.35rem;
 }

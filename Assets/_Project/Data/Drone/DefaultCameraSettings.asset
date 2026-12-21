@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f11fc5726c6e3c29bb7774c25f9858eb, type: 3}
+  m_Name: DefaultCameraSettings
+  m_EditorClassIdentifier: FlyZone.Drone::FlyZone.Drone.CameraSettings
+  fpvUptilt: 15
+  fpvFov: 90
+  fpvOffset: {x: 0, y: 0.05, z: 0.2}
+  chaseDistance: 3.5
+  chaseHeight: 1.2
+  chaseDamping: 0.25
+  chaseFov: 60
+  chaseMinHeightAboveGround: 0.5
+  blendTime: 0.25

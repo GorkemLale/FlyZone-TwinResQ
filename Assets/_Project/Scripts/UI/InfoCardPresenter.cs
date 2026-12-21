@@ -1,0 +1,134 @@
+using FlyZone.Core.Text;
+using FlyZone.Hangar.Bench;
+using FlyZone.Hangar.Cameras;
+using FlyZone.Hangar.Parts;
+using FlyZone.Hangar.Stands;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace FlyZone.UI.Hangar
+{
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class InfoCardPresenter : MonoBehaviour
+    {
+        [SerializeField] HangarCameraController controller;
+        [SerializeField] AssemblyBench bench;
+        VisualElement card;
+        PartDefinition shown;
+        string described;
+
+        public void Configure(HangarCameraController source, AssemblyBench target = null)
+        {
+            controller = source;
+            bench = target;
+        }
+
+        void OnEnable()
+        {
+            card = GetComponent<UIDocument>().rootVisualElement.Q("info-card");
+            card.Q("specs").RegisterCallback<GeometryChangedEvent>(KeepHeight);
+            controller.ViewChanged += Bind;
+            controller.HeldChanged += Mark;
+            // On the list, not on its rows: they are made anew whenever the build changes.
+            card.Q("choices").RegisterCallback<PointerLeaveEvent>(LetGo);
+            if (bench) bench.Changed += Rebind;
+            Loc.Changed += Rebind;
+            Bind(controller.CurrentPart);
+        }
+
+        void OnDisable()
+        {
+            controller.ViewChanged -= Bind;
+            controller.HeldChanged -= Mark;
+            card.Q("choices").UnregisterCallback<PointerLeaveEvent>(LetGo);
+            card.Q("specs").UnregisterCallback<GeometryChangedEvent>(KeepHeight);
+            if (bench) bench.Changed -= Rebind;
+            Loc.Changed -= Rebind;
+        }
+
+        void LetGo(PointerLeaveEvent _) => controller.LookAt(null);
+
+        void Rebind() => Bind(controller.CurrentPart);
+
+        void Bind(PartDefinition part)
+        {
+            card.EnableInClassList("is-visible", part != null);
+            card.Q<Label>("title").text = InfoCardViewModel.Title;
+            card.Q<Label>("controls").text = InfoCardViewModel.Controls;
+            if (!part) return; // Keep the content during slide-out.
+
+            var data = part.data;
+            // Keep the scroll position when the same card refreshes after an install.
+            if (part != shown) card.Q<ScrollView>().scrollOffset = Vector2.zero;
+            shown = part;
+            card.Q<Label>("description").text = InfoCardViewModel.Description(data);
+            card.Q("specs").style.minHeight = StyleKeyword.Null;
+            described = null;
+
+            var choices = card.Q("choices");
+            choices.Clear();
+            if (data.choices == null || data.choices.Length == 0)
+            {
+                Describe(null);
+                return;
+            }
+
+            bool blocked = bench && !bench.Build.CanMount(data.slot);
+            if (blocked) card.Q<Label>("controls").text = Loc.T("Mount the motors first");
+            choices.Add(new Label(InfoCardViewModel.ChoicesTitle(bench)) { name = "choices-title" });
+            for (int i = 0; i < data.choices.Length; i++)
+            {
+                var choice = data.choices[i];
+                bool installed = bench && bench.Build[data.slot] == choice.id;
+                var button = new Button(() => BenchInput.Choose(controller, bench, data.slot, choice.id))
+                {
+                    text = InfoCardViewModel.ChoiceLabel(i, choice.displayName, installed), userData = choice.id
+                };
+                // The card and the shelf go together: the choice under the pointer (or with the keyboard focus) is held up.
+                button.RegisterCallback<PointerEnterEvent>(_ => controller.LookAt(choice.id));
+                button.RegisterCallback<FocusInEvent>(_ => controller.LookAt(choice.id));
+                button.RegisterCallback<FocusOutEvent>(_ => controller.LookAt(null));
+                button.EnableInClassList("is-installed", installed);
+                button.SetEnabled(bench && !blocked);
+                choices.Add(button);
+                var effect = InfoCardViewModel.FlightEffect(choice);
+                if (effect.Length > 0)
+                    choices.Add(new Label(effect) { name = "effect" });
+            }
+            Mark(controller.HeldPart);
+        }
+
+        // The name and the values of the part that is held up, as the shelf shows it.
+        void Describe(string held)
+        {
+            if (!shown) return;
+            var part = InfoCardViewModel.Shown(shown.data, held, bench ? bench.Build[shown.data.slot] : null);
+            if (part.id == described) return;
+            described = part.id;
+            card.Q<Label>("part-name").text = part.displayName;
+            var specs = card.Q("specs");
+            specs.Clear();
+            foreach (var spec in part.specs)
+                specs.Add(new Label(InfoCardViewModel.Spec(spec)));
+        }
+
+        // A part with shorter values must not pull the list away from under the pointer.
+        void KeepHeight(GeometryChangedEvent change)
+        {
+            var specs = (VisualElement)change.target;
+            if (change.newRect.height > specs.resolvedStyle.minHeight.value + .5f) specs.style.minHeight = change.newRect.height;
+        }
+
+        // The part that is held up on the shelf, marked in the list.
+        void Mark(ShelfPart held)
+        {
+            Describe(held ? held.Id : null);
+            foreach (var button in card.Q("choices").Query<Button>().ToList())
+            {
+                bool here = held && (string)button.userData == held.Id;
+                button.EnableInClassList("is-held", here);
+                if (here) card.Q<ScrollView>().ScrollTo(button);
+            }
+        }
+    }
+}

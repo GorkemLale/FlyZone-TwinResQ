@@ -1,0 +1,191 @@
+/* The menu is written like the price tags of the garage: a yellow number, the key to press, and a paper label. */
+#start-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+#start-shade, #start-curtain {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+#start-curtain {
+    background-color: #0a1620;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 260ms;
+}
+
+#start-root.is-leaving #start-curtain {
+    opacity: 1;
+}
+
+#start-menu {
+    position: absolute;
+    left: 110px;
+    top: 0;
+    bottom: 0;
+    width: 620px;
+    justify-content: center;
+}
+
+#start-menu Label {
+    margin: 0;
+    padding: 0;
+}
+
+#start-name {
+    color: #ffffff;
+    font-size: 132px;
+    -unity-font-style: bold;
+    letter-spacing: -4px;
+}
+
+#start-name-2 {
+    color: #f5c66b;
+    font-size: 46px;
+    -unity-font-style: bold;
+}
+
+#start-menu #start-name-2 {
+    margin-top: -4px;
+}
+
+#start-tagline {
+    color: #dbe7ef;
+    font-size: 24px;
+    white-space: normal;
+}
+
+#start-menu #start-tagline {
+    margin: 14px 0 44px;
+}
+
+.start-item {
+    flex-direction: row;
+    align-items: stretch;
+    width: 480px;
+    height: 88px;
+    margin: 0 0 14px;
+    padding: 0;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: #f4f1e8;
+    background-image: none;
+    transition-property: translate;
+    transition-duration: 120ms;
+}
+
+.start-item.is-small {
+    width: 430px;
+    height: 60px;
+}
+
+.start-item.is-current {
+    translate: 18px 0;
+    background-color: #ffffff;
+}
+
+.start-item #number {
+    width: 64px;
+    flex-shrink: 0;
+    background-color: #f5b400;
+    color: #14202a;
+    font-size: 40px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    border-top-left-radius: 6px;
+    border-bottom-left-radius: 6px;
+}
+
+.start-item.is-small #number {
+    font-size: 28px;
+}
+
+.start-item #words {
+    flex-grow: 1;
+    flex-shrink: 1;
+    justify-content: center;
+}
+
+#start-menu .start-item #words {
+    margin: 0 20px;
+}
+
+.start-item #words Label {
+    -unity-text-align: middle-left;
+}
+
+.start-item #label {
+    color: #14202a;
+    font-size: 30px;
+    -unity-font-style: bold;
+}
+
+.start-item.is-small #label {
+    font-size: 23px;
+}
+
+.start-item #note {
+    color: #4a5a66;
+    font-size: 19px;
+}
+
+.start-item.is-asking {
+    background-color: #f7c9c2;
+}
+
+#start-hint {
+    color: #c3d3de;
+    font-size: 18px;
+    /* It names the next language in its own script. */
+    -unity-text-generator: advanced;
+    white-space: pre-wrap;
+}
+
+#start-menu #start-hint {
+    margin-top: 20px;
+}
+
+/* The settings open over the start screen. */
+#start-root.is-behind #start-menu, #start-root.is-behind #start-languages {
+    visibility: hidden;
+}
+
+#start-languages {
+    position: absolute;
+    top: 48px;
+    right: 56px;
+    flex-direction: row;
+}
+
+.start-language {
+    margin: 0 0 0 10px;
+    padding: 10px 20px;
+    border-width: 0;
+    border-radius: 10px;
+    background-color: rgba(12, 29, 43, 0.82);
+    background-image: none;
+    color: #f2f8fc;
+    font-size: 21px;
+}
+
+.start-language:hover {
+    background-color: #28506a;
+}
+
+.start-language.is-selected {
+    background-color: #f5c66b;
+    color: #0c1d2b;
+    -unity-font-style: bold;
+}
+
+#start-ar {
+    -unity-text-generator: advanced;
+}

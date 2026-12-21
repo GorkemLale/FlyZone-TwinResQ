@@ -1,0 +1,110 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fdd281defc4a54ae901b78c5e9e19f8, type: 3}
+  m_Name: companionComputer
+  m_EditorClassIdentifier: FlyZone.Hangar::FlyZone.Hangar.Parts.PartDefinition
+  data:
+    slot: companionComputer
+    id: raspberry-pi-5
+    displayName: Blueberry Pi 5
+    description: Processes sensor data for tasks such as mapping.
+    specs:
+    - label: Mass
+      value: TODO(human)
+      unit: g
+    - label: Processor
+      value: Broadcom BCM2712 2.4 GHz quad-core Cortex-A76
+      unit: 
+    - label: Memory
+      value: 1, 2, 4, 8 or 16
+      unit: GB
+    - label: Power
+      value: 25
+      unit: W
+    dimensionsMm:
+      length:
+        known: 0
+        value: 0
+      width:
+        known: 0
+        value: 0
+      height:
+        known: 0
+        value: 0
+    socketName: CompanionComputer
+    cameraDistanceM: 0.3
+    cameraAngleDeg: 45
+    choices:
+    - id: raspberry-pi-5
+      displayName: Blueberry Pi 5
+      massDeltaKg:
+        known: 0
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
+      specs:
+      - label: Mass
+        value: TODO(human)
+        unit: g
+      - label: Processor
+        value: Broadcom BCM2712 2.4 GHz quad-core Cortex-A76
+        unit: 
+      - label: Memory
+        value: 1, 2, 4, 8 or 16
+        unit: GB
+      - label: Power
+        value: 25
+        unit: W
+    - id: nvidia-jetson-orin-nano-super
+      displayName: GreenCore Jetstream Nano Super
+      massDeltaKg:
+        known: 0
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
+      specs:
+      - label: Mass
+        value: TODO(human)
+        unit: g
+      - label: Processor
+        value: TODO(human)
+        unit: 
+      - label: Memory
+        value: TODO(human)
+        unit: GB
+      - label: Power
+        value: 25
+        unit: W
+    - id: modalai-voxl-2
+      displayName: ModeMind VoxBrain 2
+      massDeltaKg:
+        known: 0
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
+      specs:
+      - label: Mass
+        value: 16
+        unit: g
+      - label: Processor
+        value: Qualcomm QRB5165, 8 cores up to 3.091 GHz
+        unit: 
+      - label: Memory
+        value: 8
+        unit: GB
+      - label: Power
+        value: 7
+        unit: W
+  prefab: {fileID: 0}

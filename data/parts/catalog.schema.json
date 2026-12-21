@@ -21,14 +21,31 @@
       "required": ["id", "slot", "name", "manufacturer", "massG", "source", "specs"],
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-        "slot": { "enum": ["frame", "motor", "esc", "propeller", "battery", "flightController", "camera", "receiver"] },
+        "slot": { "enum": ["frame", "motor", "esc", "propeller", "battery", "flightController", "camera", "receiver", "companionComputer", "gnss", "gimbalCamera", "lidar"] },
         "name": { "type": "string", "minLength": 1 },
         "manufacturer": { "type": "string", "minLength": 1 },
+        "gameName": { "type": "string", "minLength": 1, "description": "Playful, original name the game shows instead of the real one. The web builder keeps the real name." },
+        "gameBrand": { "type": "string", "minLength": 1, "description": "Made-up brand of gameName. Never a real trademark with a letter changed." },
         "massG": { "$ref": "#/$defs/nullableNumber", "description": "Mass of one unit in grams." },
         "source": { "type": "string", "format": "uri", "description": "Datasheet or shop page the specs come from." },
         "notes": { "type": "string" },
-        "specs": { "type": "object" }
+        "specs": { "type": "object" },
+        "dimensionsMm": { "$ref": "#/$defs/dimensions" },
+        "dimensionsSource": { "type": "string", "format": "uri", "description": "Page the dimensions come from, when it is not the part's source." }
       }
+    },
+    "dimensions": {
+      "type": "object",
+      "description": "Outer size of one unit in millimetres, used by the 3D model. A round part (motor, GNSS puck) gives its diameter as length and width.",
+      "required": ["lengthMm", "widthMm", "heightMm"],
+      "additionalProperties": false,
+      "properties": { "lengthMm": { "$ref": "#/$defs/nullableNumber" }, "widthMm": { "$ref": "#/$defs/nullableNumber" }, "heightMm": { "$ref": "#/$defs/nullableNumber" } }
+    },
+    "powerW": { "$ref": "#/$defs/nullableNumber", "description": "Power drawn from the flight battery in watts, used for the flight-time estimate: the datasheet's typical or average value, otherwise its stated maximum (notes say which)." },
+    "missionSpecs": {
+      "type": "object",
+      "required": ["powerW"],
+      "properties": { "powerW": { "$ref": "#/$defs/powerW" } }
     },
     "part": {
       "allOf": [{ "$ref": "#/$defs/partBase" }],
@@ -57,7 +74,11 @@
           "properties": { "firmware": { "type": "array", "items": { "enum": ["PX4", "ArduPilot", "Betaflight", "INAV"] } },
             "escProtocols": { "type": "array", "items": { "$ref": "#/$defs/protocol" } }, "minCells": { "$ref": "#/$defs/nullableInteger" }, "maxCells": { "$ref": "#/$defs/nullableInteger" } } } } },
         { "properties": { "slot": { "const": "camera" }, "specs": { "type": "object" } } },
-        { "properties": { "slot": { "const": "receiver" }, "specs": { "type": "object" } } }
+        { "properties": { "slot": { "const": "receiver" }, "specs": { "type": "object" } } },
+        { "properties": { "slot": { "const": "companionComputer" }, "specs": { "$ref": "#/$defs/missionSpecs" } } },
+        { "properties": { "slot": { "const": "gnss" }, "specs": { "$ref": "#/$defs/missionSpecs" } } },
+        { "properties": { "slot": { "const": "gimbalCamera" }, "specs": { "$ref": "#/$defs/missionSpecs" } } },
+        { "properties": { "slot": { "const": "lidar" }, "specs": { "$ref": "#/$defs/missionSpecs" } } }
       ]
     },
     "referenceBuild": {
@@ -77,7 +98,9 @@
       "properties": {
         "frame": { "type": ["string", "null"] }, "motor": { "type": ["string", "null"] }, "esc": { "type": ["string", "null"] },
         "propeller": { "type": ["string", "null"] }, "battery": { "type": ["string", "null"] }, "flightController": { "type": ["string", "null"] },
-        "camera": { "type": ["string", "null"] }, "receiver": { "type": ["string", "null"] }
+        "camera": { "type": ["string", "null"] }, "receiver": { "type": ["string", "null"] },
+        "companionComputer": { "type": ["string", "null"] }, "gnss": { "type": ["string", "null"] },
+        "gimbalCamera": { "type": ["string", "null"] }, "lidar": { "type": ["string", "null"] }
       }
     }
   }

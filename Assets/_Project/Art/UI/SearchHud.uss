@@ -1,0 +1,94 @@
+#search-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+#search-hud {
+    position: absolute;
+    left: 28px;
+    bottom: 28px;
+    width: 640px;
+    padding: 12px;
+    background-color: rgba(12, 29, 43, 0.88);
+    border-radius: 14px;
+    border-top-width: 5px;
+    border-top-color: #4cc3ff;
+}
+
+#search-hud.is-large {
+    left: 440px;
+    bottom: 262px;
+    width: 1040px;
+}
+
+#search-hud.is-warning {
+    border-top-color: #ff7a6b;
+}
+
+#search-hud Label {
+    color: #b9cbd8;
+    font-size: 17px;
+    white-space: normal;
+    margin: 4px 4px 0 4px;
+}
+
+#search-hud #guide {
+    color: #ffffff;
+    font-size: 21px;
+    -unity-font-style: bold;
+    margin: 0 4px 8px 4px;
+    min-height: 28px;
+}
+
+#search-hud.is-warning #guide {
+    color: #ff9c90;
+}
+
+#picture {
+    width: 616px;
+    height: 385px;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #05090d;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+#search-hud.is-large #picture {
+    width: 1016px;
+    height: 635px;
+}
+
+#cross-h, #cross-v {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    background-color: rgba(255, 255, 255, 0.6);
+    translate: -50% -50%;
+}
+
+#cross-h {
+    width: 26px;
+    height: 2px;
+}
+
+#cross-v {
+    width: 2px;
+    height: 26px;
+}
+
+.person-box {
+    position: absolute;
+    min-width: 26px;
+    min-height: 26px;
+    border-width: 2px;
+    border-color: #ffd27a;
+    border-radius: 4px;
+}
+
+.person-box.is-seen {
+    border-width: 4px;
+    border-color: #54e18a;
+}

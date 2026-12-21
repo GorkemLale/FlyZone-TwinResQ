@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="SearchHud.uss" />
+    <ui:VisualElement name="search-root" picking-mode="Ignore">
+        <ui:VisualElement name="search-hud" picking-mode="Ignore">
+            <ui:Label name="guide" picking-mode="Ignore" />
+            <ui:VisualElement name="picture" picking-mode="Ignore">
+                <ui:VisualElement name="cross-h" picking-mode="Ignore" />
+                <ui:VisualElement name="cross-v" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="camera" picking-mode="Ignore" />
+            <ui:Label name="keys" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

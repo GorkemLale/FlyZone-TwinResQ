@@ -1,0 +1,199 @@
+/* Arabic: PanelLanguage adds this sheet and the class "rtl" to a whole panel. Text starts at the right and rows run from
+   right to left. Panels keep their place, and what shows the real left and right (sticks, diagrams) is not mirrored. */
+
+.rtl, .rtl * {
+    -unity-text-generator: advanced;
+}
+
+.rtl #bench-panel Label,
+.rtl #info-card Label,
+.rtl #mounting Label,
+.rtl #mission-hud Label,
+.rtl #preflight-text Label,
+.rtl #search-hud Label,
+.rtl #settings Label,
+.rtl #start-menu Label,
+.rtl #flight-help Label {
+    -unity-text-align: upper-right;
+    white-space: pre-wrap;
+}
+
+.rtl #bench-panel .slot-row {
+    align-items: flex-end;
+}
+
+.rtl #bench-panel .slot-row #part {
+    -unity-text-align: middle-right;
+}
+
+.rtl #bench-panel .swatches,
+.rtl #mounting #lesson,
+.rtl #mounting #buttons,
+.rtl #preflight-head,
+.rtl #preflight-steps,
+.rtl #preflight-main,
+.rtl #preflight-legend,
+.rtl .settings-row,
+.rtl .settings-choices,
+.rtl #settings-actions,
+.rtl #settings-body,
+.rtl #page-keys,
+.rtl .keys-row,
+.rtl .start-item,
+.rtl #start-languages,
+.rtl #flight-help .help-row {
+    flex-direction: row-reverse;
+}
+
+.rtl #bench-panel .swatch {
+    margin: 0 0 0 4px;
+}
+
+.rtl #bench-panel #menus {
+    align-items: flex-end;
+}
+
+.rtl #info-card #choices Button {
+    -unity-text-align: middle-right;
+}
+
+.rtl #mounting #bar {
+    align-items: flex-end;
+}
+
+.rtl #mounting .column {
+    margin-right: 0;
+    margin-left: 12px;
+}
+
+.rtl #mounting .column.is-mistake {
+    margin-left: 0;
+}
+
+.rtl #mounting Button {
+    margin: 0 0 0 10px;
+}
+
+.rtl .preflight-step {
+    margin-left: 0;
+    margin-right: 10px;
+}
+
+.rtl #preflight-diagram-slot {
+    margin-right: 0;
+    margin-left: 28px;
+}
+
+.rtl #preflight-legend .swatch {
+    margin-right: 0;
+    margin-left: 8px;
+}
+
+.rtl #preflight-legend Label {
+    margin-right: 0;
+    margin-left: 22px;
+}
+
+.rtl #preflight-text #preflight-action {
+    align-self: flex-end;
+}
+
+.rtl .settings-choice {
+    margin: 0 8px 0 0;
+}
+
+.rtl #settings-groups {
+    margin-right: 0;
+    margin-left: 34px;
+}
+
+.rtl .settings-group {
+    -unity-text-align: middle-right;
+}
+
+.rtl .settings-text {
+    margin-right: 0;
+    margin-left: 24px;
+}
+
+.rtl .settings-keys {
+    margin-right: 0;
+    margin-left: 26px;
+}
+
+.rtl .keys-row {
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.rtl #start-menu {
+    left: auto;
+    right: 110px;
+    align-items: flex-end;
+}
+
+.rtl #start-menu #start-tagline {
+    margin: 14px 0 30px;
+}
+
+.rtl .start-item.is-current {
+    translate: -18px 0;
+}
+
+.rtl #start-menu .start-item #number {
+    -unity-text-align: middle-center;
+    border-radius: 0 6px 6px 0;
+}
+
+.rtl #start-menu .start-item #words Label {
+    -unity-text-align: middle-right;
+}
+
+/* Two lines of Arabic in a tag: closer together. */
+.rtl .start-item #label {
+    font-size: 27px;
+}
+
+.rtl .start-item.is-small #label {
+    font-size: 22px;
+}
+
+.rtl #start-menu .start-item #words #note {
+    margin-top: -9px;
+}
+
+.rtl #start-languages {
+    right: auto;
+    left: 56px;
+}
+
+.rtl .start-language {
+    margin: 0 10px 0 0;
+}
+
+.rtl #settings .settings-action {
+    margin: 0 10px 0 0;
+}
+
+.rtl #settings #set-quit, .rtl #settings.is-in-garage #set-defaults {
+    margin-right: 0;
+}
+
+/* The Arabic font has taller lines. */
+.rtl #preflight-main {
+    height: 396px;
+}
+
+.rtl #flight-help #help-status {
+    font-size: 15px;
+    padding: 0;
+}
+
+.rtl #flight-help .help-row {
+    height: 23px;
+    align-items: center;
+}
+
+.rtl #flight-help .help-row.is-long {
+    height: auto;
+}

@@ -35,14 +35,14 @@ MonoBehaviour:
     kd: 0
     maxIntegral: 0
   rateRollPid:
-    kp: 0.15
-    ki: 0.05
-    kd: 0.003
+    kp: 0.004
+    ki: 0.001
+    kd: 0.00005
     maxIntegral: 0.3
   ratePitchPid:
-    kp: 0.15
-    ki: 0.05
-    kd: 0.003
+    kp: 0.004
+    ki: 0.001
+    kd: 0.00005
     maxIntegral: 0.3
   rateYawPid:
     kp: 0.2

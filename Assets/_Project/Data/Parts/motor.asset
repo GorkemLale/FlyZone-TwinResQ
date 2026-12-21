@@ -1,0 +1,152 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fdd281defc4a54ae901b78c5e9e19f8, type: 3}
+  m_Name: motor
+  m_EditorClassIdentifier: FlyZone.Hangar::FlyZone.Hangar.Parts.PartDefinition
+  data:
+    slot: motor
+    id: tmotor-mn3508-kv380
+    displayName: Torqon Cruiser 3508 KV380
+    description: Spins a propeller to produce thrust.
+    specs:
+    - label: Mass
+      value: 103
+      unit: g
+    - label: Speed constant
+      value: 380
+      unit: rpm/V
+    - label: Peak current
+      value: 14
+      unit: A
+    - label: Peak thrust
+      value: 1730
+      unit: gf
+    dimensionsMm:
+      length:
+        known: 1
+        value: 41.8
+      width:
+        known: 1
+        value: 41.8
+      height:
+        known: 1
+        value: 26.5
+    socketName: 
+    cameraDistanceM: 0.2
+    cameraAngleDeg: 25
+    choices:
+    - id: tmotor-mn3508-kv380
+      displayName: Torqon Cruiser 3508 KV380
+      massDeltaKg:
+        known: 1
+        value: 0
+      thrustDeltaN:
+        known: 1
+        value: 0
+      specs:
+      - label: Mass
+        value: 103
+        unit: g
+      - label: Speed constant
+        value: 380
+        unit: rpm/V
+      - label: Peak current
+        value: 14
+        unit: A
+      - label: Peak thrust
+        value: 1730
+        unit: gf
+    - id: tmotor-mn3508-kv700
+      displayName: Torqon Cruiser 3508 KV700
+      massDeltaKg:
+        known: 1
+        value: 0.001
+      thrustDeltaN:
+        known: 1
+        value: -3.6284605
+      specs:
+      - label: Mass
+        value: 104
+        unit: g
+      - label: Speed constant
+        value: 700
+        unit: rpm/V
+      - label: Peak current
+        value: 23
+        unit: A
+      - label: Peak thrust
+        value: 1360
+        unit: gf
+    - id: tmotor-air2216-ii-kv920
+      displayName: Torqon Breeze 2216 KV920
+      massDeltaKg:
+        known: 1
+        value: -0.039
+      thrustDeltaN:
+        known: 1
+        value: -3.9030467
+      specs:
+      - label: Mass
+        value: 64
+        unit: g
+      - label: Speed constant
+        value: 920
+        unit: rpm/V
+      - label: Peak current
+        value: 17
+        unit: A
+      - label: Peak thrust
+        value: 1332
+        unit: gf
+    - id: tmotor-mn4014-kv400
+      displayName: Torqon Cruiser 4014 KV400
+      massDeltaKg:
+        known: 1
+        value: 0.068
+      thrustDeltaN:
+        known: 1
+        value: 12.6505785
+      specs:
+      - label: Mass
+        value: 171
+        unit: g
+      - label: Speed constant
+        value: 400
+        unit: rpm/V
+      - label: Peak current
+        value: 30
+        unit: A
+      - label: Peak thrust
+        value: 3020
+        unit: gf
+    - id: tmotor-velox-v2207-v3-kv1950
+      displayName: Torqon Rapido 2207 KV1950
+      massDeltaKg:
+        known: 1
+        value: -0.0659
+      thrustDeltaN:
+        known: 0
+        value: 0
+      specs:
+      - label: Mass
+        value: 37.1
+        unit: g
+      - label: Speed constant
+        value: 1950
+        unit: rpm/V
+      - label: Peak current
+        value: 45
+        unit: A
+      - label: Peak thrust
+        value: TODO(human)
+        unit: gf
+  prefab: {fileID: 0}

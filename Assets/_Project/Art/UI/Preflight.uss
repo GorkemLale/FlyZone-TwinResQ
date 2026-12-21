@@ -1,0 +1,177 @@
+#preflight-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+#preflight {
+    position: absolute;
+    bottom: 36px;
+    left: 50%;
+    translate: -50% 0;
+    width: 1040px;
+    padding: 22px 28px 26px;
+    background-color: rgba(12, 29, 43, 0.92);
+    border-radius: 18px;
+    border-top-width: 6px;
+    border-top-color: #f5a524;
+}
+
+#preflight-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+#preflight-title {
+    color: #f5c66b;
+    font-size: 22px;
+    -unity-font-style: bold;
+}
+
+#preflight-steps {
+    flex-direction: row;
+}
+
+.preflight-step {
+    margin-left: 10px;
+    padding: 5px 14px;
+    border-radius: 14px;
+    font-size: 19px;
+    color: #8fa6b6;
+    background-color: #17303f;
+}
+
+.preflight-step.is-current {
+    color: #ffffff;
+    background-color: #28506a;
+    -unity-font-style: bold;
+}
+
+.preflight-step.is-done {
+    color: #0c1d2b;
+    background-color: #54e18a;
+}
+
+/* Fixed height, so the panel does not jump between steps. */
+#preflight-main {
+    flex-direction: row;
+    align-items: center;
+    height: 300px;
+}
+
+#preflight-diagram-slot {
+    width: 240px;
+    height: 240px;
+    flex-shrink: 0;
+    margin-right: 28px;
+    border-radius: 14px;
+    background-color: #10283a;
+}
+
+.preflight-diagram {
+    flex-grow: 1;
+}
+
+.diagram-front {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    right: 0;
+    -unity-text-align: upper-center;
+    font-size: 15px;
+    color: #f2f8fc;
+    -unity-font-style: bold;
+}
+
+.diagram-tag {
+    position: absolute;
+    bottom: 34px;
+    left: 0;
+    right: 0;
+    -unity-text-align: middle-center;
+    font-size: 26px;
+    color: #f2f8fc;
+    -unity-font-style: bold;
+}
+
+#preflight-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+#preflight-text Label {
+    white-space: normal;
+    color: #f2f8fc;
+}
+
+#preflight-heading {
+    font-size: 30px;
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+
+#preflight-body-text {
+    font-size: 22px;
+    color: #c9d8e3;
+}
+
+#preflight-legend {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 12px;
+}
+
+#preflight-legend Label {
+    font-size: 20px;
+    margin-right: 22px;
+}
+
+.swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    margin-right: 8px;
+}
+
+.swatch-cw {
+    background-color: #f5a524;
+}
+
+.swatch-ccw {
+    background-color: #4fb3ff;
+}
+
+#preflight-hint {
+    margin-top: 10px;
+    font-size: 21px;
+    color: #ff7a6b;
+}
+
+#preflight-action {
+    align-self: flex-start;
+    margin: 18px 0 0;
+    padding: 12px 26px;
+    border-radius: 10px;
+    border-width: 0;
+    background-color: #2f6a87;
+    background-image: none;
+    color: #ffffff;
+    font-size: 24px;
+    -unity-font-style: bold;
+}
+
+#preflight-action:hover {
+    background-color: #3b84a8;
+}
+
+#preflight-action.is-arm {
+    background-color: #1f8a55;
+}
+
+#preflight-action.is-arm:hover {
+    background-color: #27a867;
+}

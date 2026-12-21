@@ -8,7 +8,8 @@ source "$(dirname "$0")/_unity.sh"
 LOG="$ROOT/Logs/compile.log"
 "$UNITY" -batchmode -nographics -quit -projectPath "$ROOT" -logFile "$LOG"
 if is_locked "$LOG"; then echo "Project is open in the Unity editor: read ~/.config/unity3d/Editor.log instead."; exit 4; fi
-errors=$(grep -E "error CS[0-9]+" "$LOG" | sort -u)
+# C# errors, plus asmdef problems and the batch-mode summary line that Unity prints without "error CS".
+errors=$(grep -E "error CS[0-9]+|Assembly has duplicate references|Scripts have compiler errors" "$LOG" | sort -u)
 if [[ -n "$errors" ]]; then echo "$errors"; echo "--- $(echo "$errors" | wc -l) compiler error(s). Full log: $LOG"; exit 1; fi
 warn=$(grep -cE "warning CS[0-9]+" "$LOG" || true)
 echo "Compile clean ($warn warning lines). Log: $LOG"

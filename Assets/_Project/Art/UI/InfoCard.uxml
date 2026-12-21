@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="InfoCard.uss" />
+    <ui:VisualElement name="info-card">
+        <ui:Label name="title" text="PART DETAILS" class="caption" />
+        <ui:Label name="part-name" />
+        <ui:ScrollView>
+            <ui:Label name="description" />
+            <ui:VisualElement name="specs" />
+            <ui:VisualElement name="choices" />
+        </ui:ScrollView>
+        <ui:Label text="1–9  Choose     Del  Remove&#10;← →  Browse     B  Bench     Esc  Back" name="controls" />
+    </ui:VisualElement>
+</ui:UXML>

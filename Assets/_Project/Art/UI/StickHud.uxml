@@ -1,0 +1,35 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="StickHud.uss" />
+    <ui:VisualElement name="stick-root" picking-mode="Ignore">
+        <ui:VisualElement name="stick-hud" picking-mode="Ignore">
+            <ui:Label name="stick-tag" picking-mode="Ignore" />
+            <ui:VisualElement class="stick-row" picking-mode="Ignore">
+                <ui:VisualElement class="stick" picking-mode="Ignore">
+                    <ui:VisualElement name="left-box" class="stick-box" picking-mode="Ignore">
+                        <ui:VisualElement class="cross-h" picking-mode="Ignore" />
+                        <ui:VisualElement class="cross-v" picking-mode="Ignore" />
+                        <ui:VisualElement name="left-dot" class="stick-dot" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="left-label" class="stick-label" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="throttle" picking-mode="Ignore">
+                    <ui:VisualElement name="throttle-bar" picking-mode="Ignore">
+                        <ui:VisualElement name="throttle-fill" picking-mode="Ignore" />
+                        <ui:VisualElement name="hover-line" picking-mode="Ignore">
+                            <ui:Label name="hover-label" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label name="throttle-text" class="stick-label" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="stick" picking-mode="Ignore">
+                    <ui:VisualElement name="right-box" class="stick-box" picking-mode="Ignore">
+                        <ui:VisualElement class="cross-h" picking-mode="Ignore" />
+                        <ui:VisualElement class="cross-v" picking-mode="Ignore" />
+                        <ui:VisualElement name="right-dot" class="stick-dot" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="right-label" class="stick-label" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

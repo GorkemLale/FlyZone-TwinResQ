@@ -4,12 +4,17 @@
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
+        "Unity.Cinemachine",
         "FlyZone.Core",
         "FlyZone.Drone",
         "FlyZone.Hangar",
         "FlyZone.Missions",
         "FlyZone.UI",
-        "FlyZone.EditorTools"
+        "FlyZone.EditorTools",
+        "Unity.InputSystem",
+        "Unity.ProBuilder",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [
         "Editor"
