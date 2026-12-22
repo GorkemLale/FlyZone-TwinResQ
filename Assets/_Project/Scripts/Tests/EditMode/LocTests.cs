@@ -191,6 +191,7 @@ namespace FlyZone.Tests.EditMode
                 shown.Add(SearchHudViewModel.Guide(false, 3, null, 2, false, place.Name, 0, 10));
             shown.Add(SearchHudViewModel.Guide(true, 3, null, 2, false, null, 0, 10));
             shown.Add(SearchHudViewModel.Guide(false, 3, 1, 2, false, null, 0, 10));
+            shown.Add(SearchHudViewModel.Guide(false, 3, null, 2, false, null, 0, 10));
             shown.Add(SearchHudViewModel.Guide(false, 3, null, 2, true, null, 0, 10));
             shown.AddRange(SearchTexts());
             shown.Add(Loc.T("COLOURS"));

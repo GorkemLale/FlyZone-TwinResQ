@@ -61,7 +61,7 @@ namespace FlyZone.UI.Missions
             picture.style.backgroundImage = Background.FromRenderTexture(film.Texture);
             cameraLine.text = SearchHudViewModel.CameraLine(film.Kit, film.Zoom, film.Range);
             keys.text = SearchHudViewModel.Keys(film.Kit);
-            Guide(search, runner);
+            Guide(search);
             panel.EnableInClassList("is-warning", search.TooClose);
 
             while (boxes.Count < search.People.Length)
@@ -75,10 +75,9 @@ namespace FlyZone.UI.Missions
                 Place(boxes[i], i < search.People.Length ? search.People[i] : null, search.Camera.Lens);
         }
 
-        void Guide(SearchArea search, MissionRunner runner)
+        void Guide(SearchArea search)
         {
-            bool searching = runner.Current is ObjectiveDefinition o && o.Kind == ObjectiveKind.FindPeople;
-            int place = searching ? search.NearestOpenPlace(search.Camera.transform.position) : -1;
+            int place = search.NearestOpenPlace(search.Camera.transform.position);
             Vector3 from = search.Camera.transform.position, to = place >= 0 ? search.Places[place].Centre : from;
             guide.text = SearchHudViewModel.Guide(search.TooClose, search.SafeDistanceM, search.Seen != null ? search.Seen.Held : (float?)null,
                 search.HoldSeconds, search.Hint != null, place >= 0 ? search.Places[place].Name : null,

@@ -160,6 +160,7 @@ namespace FlyZone.Core.Text
             ["Too close! Stay at least {0:0.#} m away from people."] = "Çok yakın! İnsanlardan en az {0:0.#} m uzak dur.",
             ["Keep them in the picture… {0:0.0} / {1:0.#} s"] = "Görüntüde tut… {0:0.0} / {1:0.#} sn",
             ["The computer has noticed something. Get closer or zoom in."] = "Bilgisayar bir şey fark etti. Yaklaş ya da yakınlaştır.",
+            ["Everybody is found. Fly back and land."] = "Herkes bulundu. Geri dön ve in.",
             ["Somebody is missing here: {0}   {1} {2:0} m"] = "Burada biri kayıp: {0}   {1} {2:0} m",
             ["Village"] = "Köy",
             ["Container yard"] = "Konteyner sahası",

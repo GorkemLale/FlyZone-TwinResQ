@@ -380,6 +380,7 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual("Keep them in the picture… 1.2 / 2 s", Guide(false, 1.2f, true));
             Assert.AreEqual("The computer has noticed something. Get closer or zoom in.", Guide(false, null, true));
             Assert.AreEqual("Somebody is missing here: Village   ↗ 32 m", Guide(false, null, false));
+            Assert.AreEqual("Everybody is found. Fly back and land.", SearchHudViewModel.Guide(false, 3, null, 2, false, null, 0, 0));
             Assert.AreEqual("←", SearchHudViewModel.Arrow(-90));
             Assert.AreEqual("↓", SearchHudViewModel.Arrow(180));
             Assert.AreEqual("↑", SearchHudViewModel.Arrow(-10));
