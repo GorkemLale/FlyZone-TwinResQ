@@ -26,8 +26,11 @@ namespace FlyZone.Core
 
         internal static void Apply(PictureQuality quality)
         {
-            // In the editor this would rewrite the project's render pipeline asset.
-            if (Application.isEditor || !(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline)) return;
+            // In the editor this would rewrite the project's quality settings and render pipeline asset.
+            if (Application.isEditor) return;
+            // One picture for every picture of the screen: more would only heat a laptop and drain its battery.
+            QualitySettings.vSyncCount = 1;
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline)) return;
             (pipeline.renderScale, pipeline.shadowDistance) = Of(quality);
         }
 
