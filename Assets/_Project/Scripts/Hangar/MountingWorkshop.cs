@@ -840,7 +840,8 @@ namespace FlyZone.Hangar.Cameras
             var keys = Keyboard.current;
             if (!Active)
             {
-                if (keys == null || !controller.AtBench) return;
+                if (keys == null) return;
+                // The bench panel offers the next part in every view, so its key works in every view too.
                 if (keys.pKey.wasPressedThisFrame) ShowNextPart();
                 else if (keys.mKey.wasPressedThisFrame) Rebuild();
                 return;
