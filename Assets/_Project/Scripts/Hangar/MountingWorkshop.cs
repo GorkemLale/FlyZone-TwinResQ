@@ -158,7 +158,7 @@ namespace FlyZone.Hangar.Cameras
         /// </summary>
         public void Pick(ShelfPart part)
         {
-            if (Active || Flying || !part || part.Taken || !bench.Build.CanMount(part.Slot)) return;
+            if (Active || Flying || !part || part.Taken || !bench.Build.CanMount(part.Slot, part.Id)) return;
             if (part == carrying)
             {
                 showing = 0;
@@ -292,8 +292,10 @@ namespace FlyZone.Hangar.Cameras
             OnJob();
         }
 
-        // Small boards stand on the stack's bolts: a 4-in-1 ESC and a flight controller that has the holes for them.
-        bool OnBolts(string slot) => slot == "esc" ? places.Any(m => m.stack) : slot == "flightController" && places.Any(m => Holes(m.mount).Any(h => !InDamper(h)));
+        // Small boards stand on the stack's bolts: a 4-in-1 ESC and a flight controller that has the holes for them. A power
+        // board with holes is screwed onto spacers; a power module without them is pressed onto its pad of tape.
+        bool OnBolts(string slot) => slot == "esc" ? places.Any(m => m.stack)
+            : (slot == "flightController" || slot == "powerBoard") && places.Any(m => Holes(m.mount).Any(h => !InDamper(h)));
 
         // Seen from above, the front-left and rear-right motors turn clockwise (front is -Z, so left is +X).
         internal static bool TurnsClockwise(PartMount m) => m.basePosition.x * m.basePosition.z < 0;
@@ -443,6 +445,9 @@ namespace FlyZone.Hangar.Cameras
 
         Transform roll, scissors;
         float tapeHalf, tapeWide, tapeTop; // the strip's mesh: half its length (x), its width (z) and its top
+        float tapeThick; // the strip's thickness, in drone millimetres
+        // The scissors against the roll's width, and how far the pivot stays off the strip's near edge (scissor mm).
+        const float ScissorSize = 1.3f, ScissorClear = 6;
         Vector3 tapeSide;                  // from the strip's place on the plate to where it is pulled and cut, beside the drone (drone mm)
         Bounds tapeSideBox, tapePlateBox;  // for the camera, in drone millimetres: the strip and roll beside the drone; the plate
 
@@ -458,6 +463,7 @@ namespace FlyZone.Hangar.Cameras
                 tapeSideBox = tapePlateBox = new Bounds(Here.mount.localPosition, Vector3.one * 60);
                 return;
             }
+            tapeThick = drone.InverseTransformVector(damper.TransformVector(new Vector3(0, size.y, 0))).magnitude;
             // Along the strip's length, out past the frame's plates: the learner pulls and cuts it there, clear of the drone.
             var rest = drone.InverseTransformPoint(damper.parent.TransformPoint(damperLocal.at));
             var turn = Quaternion.Inverse(drone.rotation) * damper.parent.rotation * damperLocal.turn;
@@ -540,15 +546,16 @@ namespace FlyZone.Hangar.Cameras
             }
             if (scissors)
             {
-                // Across the tail, just past the strip; they open, then close as the learner holds.
+                // Across the strip where it is cut off the tail: the pivot just off its near edge, the blades past its far edge,
+                // the tape in the gap between them. They open, then close as the learner holds; the rings spread as they open.
                 scissors.gameObject.SetActive(cutting);
-                float size = wide / WorkshopTools.TapeRollWidth;
+                float size = ScissorSize * wide / WorkshopTools.TapeRollWidth;
                 scissors.localScale = Vector3.one * size;
-                scissors.localPosition = end + turn * new Vector3(-tail * .7f, 3, -wide / 2 - 8 * size);
+                scissors.localPosition = end + turn * new Vector3(-tail, -WorkshopTools.ScissorGap * size - tapeThick / 2, -wide / 2 - ScissorClear * size);
                 scissors.localRotation = turn;
                 float open = cutting ? Mathf.Lerp(22, 0, Job.Progress) : 22;
-                if (scissors.Find("BladeA") is Transform a) a.localRotation = Quaternion.Euler(0, open, 0);
-                if (scissors.Find("BladeB") is Transform b) b.localRotation = Quaternion.Euler(0, -open, 0);
+                if (scissors.Find("BladeA") is Transform a) a.localRotation = Quaternion.Euler(0, -open, 0);
+                if (scissors.Find("BladeB") is Transform b) b.localRotation = Quaternion.Euler(0, open, 0);
             }
         }
 

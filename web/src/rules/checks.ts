@@ -116,6 +116,19 @@ export function checkBoardCurrent(board: PowerBoardPart, motor: MotorPart): Find
       [motor.name, total, board.name, rated, ESC_MARGIN * 100], board, motor)];
 }
 
+/** A board with ESC outputs shares the battery among single ESCs; an unknown count still means it has some. */
+export function distributes(board: PowerBoardPart): boolean {
+  return board.specs.escOutputs !== 0;
+}
+
+/** A 4-in-1 ESC shares the battery itself: a distribution board would do the same job in the same place. */
+export function checkEscBoard(esc: EscPart, board: PowerBoardPart): Finding[] {
+  if (esc.specs.channels === 1 || !distributes(board)) return [];
+  return [finding('esc-board-clash', 'error',
+    'The {0} shares the battery among the four motors itself, so it cannot be fitted with the {1}, a distribution board for single ESCs. Leave the board out, or use a power module without ESC outputs.',
+    [esc.name, board.name], esc, board)];
+}
+
 /** The battery lead a board comes with can be rated lower than the board itself. */
 export function checkBoardLead(board: PowerBoardPart, motor: MotorPart): Finding[] {
   const lead = board.specs.leadCurrentA;

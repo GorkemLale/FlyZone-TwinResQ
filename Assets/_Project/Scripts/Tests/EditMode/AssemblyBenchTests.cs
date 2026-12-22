@@ -29,6 +29,51 @@ namespace FlyZone.Tests.EditMode
             return build;
         }
 
+        // A 4-in-1 ESC shares the battery itself: the bench never fits it beside a power distribution board, and says why.
+        [Test]
+        public void AFourInOneEscAndADistributionBoardNeverGoOnTogether()
+        {
+            const string fourInOne = "speedybee-bls-50a-4in1", single = "tmotor-air-40a", plain = "holybro-pm02-v3";
+            var boards = new[] { "holybro-pm07", "matek-pdb-hex", "holybro-pm03d" }; // PM03D: outputs not counted, but it has them
+            var build = new DroneBuild(catalog);
+            Assert.IsTrue(build.Install("esc", fourInOne));
+            foreach (var board in boards)
+            {
+                Assert.AreEqual(DroneBuild.EscFirst, build.Blocker("powerBoard", board), board);
+                Assert.IsFalse(build.CanMount("powerBoard", board) || build.Install("powerBoard", board), board);
+            }
+            Assert.IsTrue(build.CanMount("powerBoard"), "the slot stays open");
+            Assert.IsTrue(build.Install("powerBoard", plain), "a power module without ESC outputs goes on");
+            Assert.IsFalse(build.Findings.Any(f => f.RuleId == "esc-board-clash"));
+
+            Assert.IsTrue(build.Remove("powerBoard") && build.Remove("esc"));
+            Assert.IsTrue(build.Install("powerBoard", boards[0]));
+            Assert.IsTrue(build.Install("esc", single), "single ESCs share the board");
+            Assert.AreEqual(DroneBuild.BoardFirst, build.Blocker("esc", fourInOne));
+            Assert.IsFalse(build.Install("esc", fourInOne));
+            Assert.AreEqual(single, build["esc"]);
+
+            // A build that has both (saved before this rule) is an error, and either part can still be taken off.
+            var both = new DroneBuild(catalog, new Dictionary<string, string> { ["esc"] = fourInOne, ["powerBoard"] = boards[1] });
+            Assert.IsTrue(both.Findings.Any(f => f.RuleId == "esc-board-clash" && f.Severity == "error"));
+            Assert.IsFalse(both.Findings.Any(f => f.RuleId == "not-needed"), "not also \"not needed\"");
+            Assert.IsNull(both.Blocker("esc", fourInOne), "what is on can come off");
+            Assert.IsTrue(both.Remove("powerBoard"));
+
+            foreach (var reference in catalog.ReferenceBuilds)
+            {
+                var parts = reference.Value.Where(p => p.Value != null).ToDictionary(p => p.Key, p => p.Value);
+                Assert.IsFalse(new DroneBuild(catalog, parts).Findings.Any(f => f.RuleId == "esc-board-clash"), reference.Key);
+            }
+            foreach (var language in new[] { FlyZone.Core.Text.Language.Turkish, FlyZone.Core.Text.Language.Arabic })
+            {
+                FlyZone.Core.Text.Loc.Set(language);
+                foreach (var why in new[] { DroneBuild.EscFirst, DroneBuild.BoardFirst })
+                    Assert.AreNotEqual(why, FlyZone.Core.Text.Loc.T(why), language + ": " + why);
+            }
+            FlyZone.Core.Text.Loc.Set(FlyZone.Core.Text.Language.English);
+        }
+
         [Test]
         public void MatchesTheRulesEngineForTheSameParts()
         {

@@ -57,8 +57,13 @@ namespace FlyZone.Hangar.Cameras
 
         void OnPartPicked(ShelfPart part)
         {
-            if (!part || part.Taken || (workshop && workshop.Active) || (bench && !bench.Build.CanMount(part.Slot)))
+            if (!part || part.Taken || (workshop && workshop.Active)) return;
+            // A part that cannot go on now (propellers before motors, a 4-in-1 ESC beside a distribution board) says so.
+            if (bench && !bench.Build.CanMount(part.Slot, part.Id))
+            {
+                PlayWrong();
                 return;
+            }
             Play(SoundFx.PartPick);
         }
 

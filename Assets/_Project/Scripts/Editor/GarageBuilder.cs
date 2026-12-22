@@ -602,8 +602,11 @@ namespace FlyZone.EditorTools
             copy.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             copy.gameObject.SetActive(true);
             foreach (var glow in copy.GetComponentsInChildren<LightGlow>(true)) Object.DestroyImmediate(glow);
-            foreach (var riser in copy.GetComponentsInChildren<Transform>(true).Where(t => t.name == HangarPartModels.RiserName).ToArray())
-                if (riser) Object.DestroyImmediate(riser.gameObject);
+            // A part on the shelf is as it comes from the shop: the insulating tape under a power board and the damper under a
+            // flight controller are fitted on the bench (#199, #194), so the shelf (and the quiz, which copies it) shows neither.
+            var bare = new[] { HangarPartModels.RiserName, DroneBuildView.InsulationName, DroneBuildView.DamperName };
+            foreach (var extra in copy.GetComponentsInChildren<Transform>(true).Where(t => bare.Contains(t.name)).ToArray())
+                if (extra) Object.DestroyImmediate(extra.gameObject);
             // Wires between a motor and its ESC belong to the drone: they follow both parts and make no sense alone.
             foreach (var lead in copy.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(s => s.gameObject)
                 .Concat(copy.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Hole" && t.Find("Bullet")).Select(t => t.gameObject))

@@ -82,7 +82,10 @@ namespace FlyZone.Core.Rules
             if (prop != null && frame != null) CheckDiameter(findings, prop, frame);
             if (controller != null && esc != null) CheckProtocols(findings, controller, esc);
             if (battery != null) foreach (var part in parts) CheckSupplyVoltage(findings, battery, part);
-            findings.AddRange(Connections.Check(parts));
+            bool clash = Clash(esc, board);
+            if (clash) CheckEscBoard(findings, esc, board);
+            // A board that cannot be fitted at all is not also "not needed".
+            findings.AddRange(Connections.Check(parts).Where(f => !(clash && f.RuleId == "not-needed" && f.Slots.Contains("powerBoard"))));
 
             var metrics = new Metrics();
             double? weight = parts.Count == 0 ? (double?)null : 0;
@@ -237,6 +240,20 @@ namespace FlyZone.Core.Rules
             findings.Add(new Finding("power-board-lead", "warning",
                 "The battery lead and plug that come with the {0} are rated {1} A, but the four {2} motors can draw {3} A. Fit thicker wire and a bigger plug.",
                 Finding.A(board.Name, lead, motor.Name, total), board, motor));
+        }
+
+        /// <summary>A board with ESC outputs shares the battery among single ESCs; an unknown count still means it has some.</summary>
+        public static bool Distributes(Part board) => board.EscOutputs != 0;
+
+        /// <summary>A 4-in-1 ESC shares the battery itself: a distribution board would do the same job in the same place.</summary>
+        public static bool Clash(Part esc, Part board) => esc != null && board != null && esc.Channels != 1 && Distributes(board);
+
+        private static void CheckEscBoard(List<Finding> findings, Part esc, Part board)
+        {
+            if (!Clash(esc, board)) return;
+            findings.Add(new Finding("esc-board-clash", "error",
+                "The {0} shares the battery among the four motors itself, so it cannot be fitted with the {1}, a distribution board for single ESCs. Leave the board out, or use a power module without ESC outputs.",
+                Finding.A(esc.Name, board.Name), esc, board));
         }
 
         /// <summary>"4.3" &lt; "4.3.1" &lt; "4.10".</summary>

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { cellRange } from './checks';
 import { REQUIRED_SLOTS } from '../domain/types';
 import type { Build } from '../domain/types';
@@ -22,9 +22,39 @@ it('accepts the compatible build and calculates all metrics', () => {
 });
 
 it('replaces four 25 g ESCs with one 15 g board', () => {
-  const result = run({ esc: 'fixture-esc-4in1-45a' });
+  // The board shares the battery itself: a plain 15 g power module replaces the 20 g one with a PDB.
+  const result = run({ esc: 'fixture-esc-4in1-45a', powerBoard: 'fixture-pm-only' });
   expect(result.findings).toEqual([]);
-  expect(result.metrics.allUpWeightG).toBeCloseTo(1635);
+  expect(result.metrics.allUpWeightG).toBeCloseTo(1630);
+});
+
+describe('a 4-in-1 ESC and a distribution board', () => {
+  const clash = (build: Build, catalog = fixtureCatalog) =>
+    run(build, catalog).findings.filter(f => f.ruleId === 'esc-board-clash');
+
+  it('cannot be fitted together', () => {
+    for (const board of ['fixture-pm-pdb', 'fixture-pdb-6']) {
+      const findings = run({ esc: 'fixture-esc-4in1-45a', powerBoard: board }).findings;
+      expect(findings[0]).toMatchObject({
+        ruleId: 'esc-board-clash', severity: 'error', slots: ['esc', 'powerBoard'], partIds: ['fixture-esc-4in1-45a', board],
+      });
+      expect(findings.some(f => f.ruleId === 'not-needed'), 'a board that cannot go on is not also "not needed"').toBe(false);
+    }
+  });
+
+  it('leaves single ESCs on a distribution board and a 4-in-1 behind a plain power module alone', () => {
+    expect(clash({})).toEqual([]);
+    expect(clash({ esc: 'fixture-esc-4in1-45a', powerBoard: 'fixture-pm-only' })).toEqual([]);
+    expect(clash({ esc: 'fixture-esc-4in1-45a', powerBoard: null })).toEqual([]);
+  });
+
+  it('counts a board whose number of outputs is unknown as one that has some', () => {
+    const catalog = structuredClone(fixtureCatalog);
+    const board = catalog.parts.find(p => p.id === 'fixture-pm-pdb');
+    if (board?.slot !== 'powerBoard') throw new Error('Expected the fixture board');
+    board.specs.escOutputs = null;
+    expect(clash({ esc: 'fixture-esc-4in1-45a', powerBoard: 'fixture-pm-pdb' }, catalog)).toHaveLength(1);
+  });
 });
 
 it('reports only required slots in order for an empty build', () => {

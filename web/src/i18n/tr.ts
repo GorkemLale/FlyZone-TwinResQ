@@ -168,6 +168,7 @@ export const tr = {
   "We need the number of free serial ports on the {0} to check that every part gets one.": "Her parçanın bir port bulduğunu kontrol etmek için şu parçanın boş seri port sayısı gerekli: {0}.",
   "We need the number of Ethernet ports on the {0} to check that every part gets one.": "Her parçanın bir port bulduğunu kontrol etmek için şu parçanın Ethernet portu sayısı gerekli: {0}.",
   "Nothing in this build needs the {0}. Leave it out to save weight.": "Bu dronda {0} parçasına ihtiyaç duyan bir şey yok. Ağırlıktan kazanmak için onu çıkar.",
+  "The {0} shares the battery among the four motors itself, so it cannot be fitted with the {1}, a distribution board for single ESCs. Leave the board out, or use a power module without ESC outputs.": "{0} bataryayı dört motora kendisi paylaştırır; bu yüzden tekli ESC'ler için bir dağıtım kartı olan {1} ile birlikte takılamaz. Kartı çıkar ya da ESC çıkışı olmayan bir güç modülü kullan.",
   "The four {0} motors can draw {1} A together. The {2} can carry {3} A continuously. That is too little.": "Dört {0} motoru birlikte {1} A çekebilir. {2} sürekli olarak {3} A taşıyabilir. Bu yetersiz.",
   "The four {0} motors can draw {1} A together. The {2} can carry {3} A continuously. That leaves less than {4}% extra capacity.": "Dört {0} motoru birlikte {1} A çekebilir. {2} sürekli olarak {3} A taşıyabilir. Bu, %{4} güvenlik payından az.",
   "The {0} works on {1}–{2} V, but the {3} battery reaches {4:F1} V when full.": "{0} {1}–{2} V arasında çalışır, ama {3} bataryası doluyken {4:F1} V'a çıkar.",

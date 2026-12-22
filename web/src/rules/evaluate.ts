@@ -1,7 +1,7 @@
 import { MISSION_SLOTS, QUAD_MOTOR_COUNT, REQUIRED_SLOTS, SLOTS } from '../domain/types';
 import type { BatteryPart, Evaluate, Finding, MissionPart, Part, Severity } from '../domain/types';
 import {
-  checkBoardCurrent, checkBoardLead, checkCells, checkFirmware, checkCurrent, checkDiameter, checkProtocols, checkSupplyVoltage, checkThrust, finding,
+  checkBoardCurrent, checkBoardLead, checkCells, checkEscBoard, checkFirmware, checkCurrent, checkDiameter, checkProtocols, checkSupplyVoltage, checkThrust, finding,
 } from './checks';
 import { checkConnections } from './connections';
 import { NOMINAL_CELL_VOLTAGE, USABLE_CAPACITY } from './thresholds';
@@ -78,7 +78,10 @@ export const evaluate: Evaluate = (build, catalog) => {
   if (prop && frame) findings.push(...checkDiameter(prop, frame));
   if (controller && esc) findings.push(...checkProtocols(controller, esc));
   if (battery) for (const part of parts) findings.push(...checkSupplyVoltage(battery, part));
-  findings.push(...checkConnections(parts));
+  const clash = esc && board ? checkEscBoard(esc, board) : [];
+  findings.push(...clash);
+  // A board that cannot be fitted at all is not also "not needed".
+  findings.push(...checkConnections(parts).filter(f => !(clash.length && f.ruleId === 'not-needed' && f.slots.includes('powerBoard'))));
 
   for (const part of parts) {
     if (part.massG === null) {

@@ -6,7 +6,7 @@
     "propeller": "hqprop-ethix-s5-5x4x3",
     "battery": "tattu-rline-v3-1300mah-6s-120c",
     "flightController": "speedybee-f7-v3",
-    "powerBoard": "matek-pdb-hex",
+    "powerBoard": "holybro-pm02-v3",
     "receiver": "tbs-crossfire-nano-rx"
   },
   "expected": {
@@ -14,13 +14,13 @@
       {
         "ruleId": "power-board-current",
         "severity": "error",
-        "message": "The four Velox V2207 V3 1950KV motors can draw 180 A together. The PDB-HEX 12S Power Distribution Board can carry 140 A continuously. That is too little.",
+        "message": "The four Velox V2207 V3 1950KV motors can draw 180 A together. The PM02 V3 12S Power Module can carry 60 A continuously. That is too little.",
         "slots": [
           "powerBoard",
           "motor"
         ],
         "partIds": [
-          "matek-pdb-hex",
+          "holybro-pm02-v3",
           "tmotor-velox-v2207-v3-kv1950"
         ]
       },
@@ -40,12 +40,25 @@
       {
         "ruleId": "not-needed",
         "severity": "warning",
-        "message": "Nothing in this build needs the PDB-HEX 12S Power Distribution Board. Leave it out to save weight.",
+        "message": "Nothing in this build needs the PM02 V3 12S Power Module. Leave it out to save weight.",
         "slots": [
           "powerBoard"
         ],
         "partIds": [
-          "matek-pdb-hex"
+          "holybro-pm02-v3"
+        ]
+      },
+      {
+        "ruleId": "battery-cells-vs-powerBoard",
+        "severity": "info",
+        "message": "We need the cell range for PM02 V3 12S Power Module to check whether these parts work together.",
+        "slots": [
+          "battery",
+          "powerBoard"
+        ],
+        "partIds": [
+          "tattu-rline-v3-1300mah-6s-120c",
+          "holybro-pm02-v3"
         ]
       },
       {
@@ -72,7 +85,7 @@
       }
     ],
     "metrics": {
-      "allUpWeightG": 531.7,
+      "allUpWeightG": 539.7,
       "totalMaxThrustG": null,
       "thrustToWeight": null,
       "hoverThrottle": null,

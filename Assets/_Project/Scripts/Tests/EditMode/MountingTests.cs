@@ -424,6 +424,23 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(7, checkedParts, "motors, ESCs, the power board, the damper, camera, companion computer and propellers");
         }
 
+        // The meshes under root, as a box in space's own coordinates.
+        static Bounds Box(Transform root, Transform space)
+        {
+            Bounds? box = null;
+            foreach (var f in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var b = f.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = b.center + Vector3.Scale(b.extents, new Vector3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * 2 - Vector3.one);
+                    var p = space.InverseTransformPoint(f.transform.TransformPoint(corner));
+                    if (box is Bounds known) { known.Encapsulate(p); box = known; } else box = new Bounds(p, Vector3.zero);
+                }
+            }
+            return box ?? default;
+        }
+
         // Issue #199: the learner lays the insulating tape under the power board: pulled off its roll and cut with scissors
         // beside the drone, then laid on the plate.
         [Test]
@@ -446,6 +463,7 @@ namespace FlyZone.Tests.EditMode
             var order = new List<string>();
             float lastPulled = 0, lastAway = 1;
             bool pulled = false, cut = false, laid = false, sawRoll = false;
+            float ringsOpen = 0, ringsClosed = 0, closest = -1;
             float Off() => (drone.InverseTransformPoint(tape.parent.TransformPoint(tapeAt)) - drone.InverseTransformPoint(tape.position)).magnitude;
             Work(workshop, w =>
             {
@@ -475,6 +493,27 @@ namespace FlyZone.Tests.EditMode
                     Assert.AreEqual(1, w.TapeAway, "cut beside the drone");
                     Assert.Greater(Off(), 60, "clear of the plate");
                     StringAssert.Contains("cut", MountingViewModel.HoldButton(Fixing.Tape, 1));
+                    var scissors = Tool("Scissors");
+                    var (ringA, ringB) = (scissors.Find("BladeA/Ring"), scissors.Find("BladeB/Ring"));
+                    float rings = Vector3.Distance(ringA.position, ringB.position);
+                    if (job.Progress < .1f) ringsOpen = rings;
+                    // The work moves on as the cut ends: check the scissors at the most closed moment seen.
+                    if (job.Progress >= closest)
+                    {
+                        closest = job.Progress;
+                        ringsClosed = rings;
+                        // In the strip's own frame: x along it, z across it, y up.
+                        var strip = Box(tape, tape);
+                        var lower = Box(scissors.Find("BladeA/Blade"), tape);
+                        var upper = Box(scissors.Find("BladeB/Blade"), tape);
+                        Assert.LessOrEqual(Mathf.Min(lower.min.z, upper.min.z), strip.min.z, "from its near edge");
+                        Assert.GreaterOrEqual(Mathf.Max(lower.max.z, upper.max.z), strip.max.z, "past its far edge");
+                        Assert.LessOrEqual(lower.max.y, strip.max.y + .01f, "one blade under the tape");
+                        Assert.GreaterOrEqual(upper.min.y, strip.min.y - .01f, "the other over it");
+                        // The pivot is on the line where the strip as long as the board ends; the rest is the tail.
+                        float kept = (tape.InverseTransformPoint(scissors.position).x - strip.min.x) / strip.size.x;
+                        Assert.AreEqual(tapeScale.x / tape.localScale.x, kept, .02f, "cut where the strip the board needs ends");
+                    }
                     cut = true;
                 }
                 if (job.Stage == MountStage.Fasten && job.Fastener == 2)
@@ -497,6 +536,8 @@ namespace FlyZone.Tests.EditMode
             });
             CollectionAssert.AreEqual(new[] { AssemblyGuide.Insulation, "powerBoard" }, order);
             Assert.IsTrue(sawRoll && pulled && cut && laid);
+            Assert.Greater(closest, .7f, "the scissors were seen nearly closed");
+            Assert.Greater(ringsOpen, ringsClosed * 1.3f, "the finger rings spread as the blades open, and come together as they close");
             Assert.AreEqual(tapeAt, tape.localPosition, "back as the bench shows it");
             Assert.AreEqual(tapeScale, tape.localScale);
             Assert.AreEqual(children, drone.childCount, "the roll and scissors are gone");

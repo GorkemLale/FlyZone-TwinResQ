@@ -63,7 +63,7 @@ namespace FlyZone.Hangar.Bench
         /// </summary>
         public static void Choose(HangarCameraController controller, AssemblyBench bench, string slot, string id)
         {
-            if (!bench.Build.CanMount(slot)) return;
+            if (!bench.Build.CanMount(slot, id)) return;
             if (controller && controller.Busy != null && controller.Busy()) return;
             if (!controller || !controller.Pick(id)) bench.Toggle(slot, id);
         }
