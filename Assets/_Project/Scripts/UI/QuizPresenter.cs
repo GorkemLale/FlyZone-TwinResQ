@@ -206,7 +206,7 @@ namespace FlyZone.UI.Hangar
         public static string Score(int score, int count) => Loc.F("You got {0} of {1} right.", score, count);
         public static string NextButton(bool finished, bool last) => Loc.T(finished ? "Again   (Enter)" : last ? "See the score   (Enter)" : "Next question   (Enter)");
         public static string Back => Loc.T("Back   (Esc)");
-        public static string Hint(bool answered, bool finished = false) => Loc.T(
+        public static string Hint(bool answered, bool finished = false) => Loc.Keys(
             finished ? "Enter  Next     Esc  Back" : answered ? "Enter  Next     H  Helper     Esc  Back" : "1–4  Answer     Esc  Back");
 
         public static string PartName(Core.Rules.Catalog catalog, string id)

@@ -42,7 +42,7 @@ namespace FlyZone.UI.Hangar
 
         public static string ChoicesTitle(bool bench) => Loc.T(bench ? "CHOOSE FOR YOUR DRONE" : "CHOICES");
 
-        public static string Controls => Loc.T("Click a part or press its number: it flies to the bench and goes on at once.") + "\n" + Loc.T("1–9  Choose     Del  Remove\n← →  Browse     B  Bench     Esc  Back") + "     " + Loc.SwitchHint;
+        public static string Controls => Loc.T("Click a part or press its number: it flies to the bench and goes on at once.") + "\n" + Loc.Keys("1–9  Choose     Del  Remove\n← →  Browse     B  Bench     Esc  Back") + "     " + Loc.SwitchHint;
 
         public static string MountBlocker(DroneBuild build, string slot, string id = null) =>
             Loc.T(build.Blocker(slot, id));

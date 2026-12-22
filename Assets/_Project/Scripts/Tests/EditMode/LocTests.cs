@@ -48,6 +48,15 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual("TRAINING FLIGHT 1", Loc.Upper("Training flight 1"));
         }
 
+        // Found by playing: in Arabic "Home" ended one line of the bench's hints and what it does began the next.
+        [Test]
+        public void AKeyAndWhatItDoesStayOnOneLine()
+        {
+            Assert.AreEqual("B\u00A0\u00A0Bench     Esc\u00A0\u00A0Back", Loc.Keys("B  Bench     Esc  Back"));
+            StringAssert.Contains("Home\u00A0\u00A0Reset\n", BenchPanelViewModel.Controls(overview: false, atBench: true));
+            StringAssert.DoesNotContain("Esc  ", InfoCardViewModel.Controls);
+        }
+
         [Test]
         public void SwitchingLanguageTellsThePanelsAndTheHintTheHintNamesTheNextLanguage()
         {

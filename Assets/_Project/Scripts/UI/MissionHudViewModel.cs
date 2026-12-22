@@ -15,7 +15,7 @@ namespace FlyZone.UI.Missions
     /// <summary>Pure text for the mission HUD, so the wording is covered by EditMode tests.</summary>
     public static class MissionHudViewModel
     {
-        public static string RetryHint => Loc.T("R  Fly again        H  Back to the workshop") + "        " + Loc.SwitchHint;
+        public static string RetryHint => Loc.Keys("R  Fly again        H  Back to the workshop") + "        " + Loc.SwitchHint;
 
         public static string Title(MissionDefinition definition) => Loc.Upper(Loc.T(definition.DisplayName));
 

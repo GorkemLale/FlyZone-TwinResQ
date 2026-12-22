@@ -70,7 +70,7 @@ namespace FlyZone.UI.Hangar
             return Loc.F("No source gives these values, so the game estimates them from similar parts: {0}.", names);
         }
 
-        public static string Controls(bool overview, bool atBench = false) => Loc.T(overview
+        public static string Controls(bool overview, bool atBench = false) => Loc.Keys(overview
             ? "B  Bench     Click a shelf or the bench"
             : atBench
                 ? "Right-drag  Orbit     Wheel / + −  Zoom     Home  Reset\nClick a row to see that part"

@@ -460,7 +460,7 @@ namespace FlyZone.Tests.EditMode
             Assert.IsEmpty(Loc.Missing, "untranslated: " + string.Join(" | ", Loc.Missing));
             Assert.IsTrue(shown.All(s => s.Length > 0));
             Loc.Set(Language.English);
-            StringAssert.Contains("H  Helper", QuizText.Hint(true));
+            StringAssert.Contains("H\u00A0\u00A0Helper", QuizText.Hint(true));
             StringAssert.DoesNotContain("Helper", QuizText.Hint(true, finished: true), "nothing to ask on the score screen");
         }
     }

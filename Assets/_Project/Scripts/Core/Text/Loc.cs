@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace FlyZone.Core.Text
@@ -61,6 +62,12 @@ namespace FlyZone.Core.Text
             Missing.Add(english);
             return english;
         }
+
+        /// <summary>
+        /// A line of key hints ("Home  Reset     Esc  Back"): a key and what it does stay on one line. They are two spaces
+        /// apart, the pairs more.
+        /// </summary>
+        public static string Keys(string english) => Regex.Replace(T(english), "(?<! )  (?! )", "\u00A0\u00A0");
 
         /// <summary>A format string in the current language, filled with numbers in the current culture.</summary>
         public static string F(string englishFormat, params object[] args) => string.Format(RightToLeft ? Isolating : Culture, T(englishFormat), args);
