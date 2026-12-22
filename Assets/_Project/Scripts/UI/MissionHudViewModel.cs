@@ -132,7 +132,8 @@ namespace FlyZone.UI.Missions
         public static string ResultDetail(MissionRunner runner)
         {
             int people = runner.Definition.PeopleCount;
-            if (people == 0) return ResultDetail(runner.Result, runner.Definition.GateCount);
+            if (people == 0) return runner.Result is MissionResult result ? ResultDetail(result, runner.Definition.GateCount)
+                : Loc.F("Objectives done: {0} of {1}. Finish them all to get a score.", runner.CurrentIndex, runner.Definition.Objectives.Length);
             string found = Loc.F("People found {0}/{1}", runner.PeopleFound, people);
             string close = runner.CloseCalls == 0 ? Loc.T("Always at a safe distance") : Loc.F("Too close to people: {0} times", runner.CloseCalls);
             return (runner.Result.HasValue ? Loc.F("Time {0}", Clock(runner.ElapsedSeconds)) + "   ·   " : "") + found + "   ·   " + close;
@@ -147,10 +148,8 @@ namespace FlyZone.UI.Missions
             return string.Join("   ·   ", names.Zip(points, (name, p) => p.most > 0 ? Loc.F(name, p.points, p.most) : null).Where(s => s != null));
         }
 
-        public static string ResultDetail(MissionResult? result, int gatesTotal)
+        public static string ResultDetail(MissionResult r, int gatesTotal)
         {
-            if (!result.HasValue) return Loc.T("Try again: every objective counts.");
-            MissionResult r = result.Value;
             return Loc.F("Time {0}   ·   Gates {1}/{2}   ·   Landed {3:0.00} m from the centre",
                 Clock(r.ElapsedSeconds), Mathf.RoundToInt(r.Score.Gates * gatesTotal), gatesTotal, r.LandingDistance);
         }

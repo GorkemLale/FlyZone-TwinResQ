@@ -73,6 +73,16 @@ namespace FlyZone.Tests.EditMode
             Object.DestroyImmediate(mission);
         }
 
+        [Test]
+        public void AFailedMissionSaysHowFarItGot()
+        {
+            drone.At(new Vector3(0f, 1.5f, 0f));
+            runner.Tick(.02f);
+            drone.Crash();
+            Assert.That(MissionHudViewModel.ResultScore(runner.Result), Is.EqualTo("No score this time"));
+            Assert.That(MissionHudViewModel.ResultDetail(runner), Does.StartWith($"Objectives done: 1 of {mission.Objectives.Length}."));
+        }
+
         void Run(float seconds)
         {
             for (float t = 0f; t < seconds - 1e-4f; t += Dt) runner.Tick(Dt);

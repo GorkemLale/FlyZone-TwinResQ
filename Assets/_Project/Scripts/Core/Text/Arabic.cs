@@ -188,7 +188,7 @@ namespace FlyZone.Core.Text
             ["TIME IS UP"] = "انتهى الوقت",
             ["Score  {0} / 100"] = "النتيجة  \u2066{0} / 100\u2069",
             ["No score this time"] = "لا نتيجة هذه المرة",
-            ["Try again: every objective counts."] = "حاول مرة أخرى: كل هدف له نقاط.",
+            ["Objectives done: {0} of {1}. Finish them all to get a score."] = "الأهداف المنجزة: {0} من {1}. أكملها كلها لتحصل على نقاط.",
             ["Time {0}/{1}"] = "الوقت \u2066{0}/{1}\u2069",
             ["Gates {0}/{1}"] = "البوابات \u2066{0}/{1}\u2069",
             ["Landing {0}/{1}"] = "الهبوط \u2066{0}/{1}\u2069",

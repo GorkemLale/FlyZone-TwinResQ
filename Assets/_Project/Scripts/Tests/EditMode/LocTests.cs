@@ -358,7 +358,7 @@ namespace FlyZone.Tests.EditMode
                     yield return MissionHudViewModel.Status(runner);           // crashed
                     yield return MissionHudViewModel.ResultTitle(runner.State, runner.FailReason);
                     yield return MissionHudViewModel.ResultScore(runner.Result);
-                    yield return MissionHudViewModel.ResultDetail(runner.Result, 1);
+                    yield return MissionHudViewModel.ResultDetail(runner);
                 }
                 foreach (var state in new[] { MissionState.Completed, MissionState.Failed })
                     yield return MissionHudViewModel.ResultTitle(state, MissionFailReason.TimedOut);

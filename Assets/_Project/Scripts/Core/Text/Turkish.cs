@@ -189,7 +189,7 @@ namespace FlyZone.Core.Text
             ["TIME IS UP"] = "SÜRE DOLDU",
             ["Score  {0} / 100"] = "Puan  {0} / 100",
             ["No score this time"] = "Bu sefer puan yok",
-            ["Try again: every objective counts."] = "Tekrar dene: her hedef puan getirir.",
+            ["Objectives done: {0} of {1}. Finish them all to get a score."] = "Biten hedef: {0} / {1}. Puan almak için hepsini bitir.",
             ["Time {0}/{1}"] = "Süre {0}/{1}",
             ["Gates {0}/{1}"] = "Kapılar {0}/{1}",
             ["Landing {0}/{1}"] = "İniş {0}/{1}",
