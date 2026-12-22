@@ -12,29 +12,53 @@ namespace FlyZone.Core.Assistant
 
         public void Post(string url, string json, Action<long, string> done)
         {
-            var request = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST)
+            UnityWebRequest request = null;
+            bool completed = false;
+            void Finish(bool received)
             {
-                uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json)) { contentType = "application/json" },
-                downloadHandler = new DownloadHandlerBuffer(),
-                timeout = TimeoutSeconds,
-            };
-            request.SetRequestHeader("Content-Type", "application/json");
+                if (completed) return;
+                completed = true;
+                long status = 0;
+                string body = null;
+                try
+                {
+                    using (request)
+                    {
+                        if (received && request.result != UnityWebRequest.Result.ConnectionError)
+                        {
+                            status = request.responseCode;
+                            body = request.downloadHandler?.text;
+                        }
+                    }
+                }
+                catch (Exception)
+                {
+                    // Reading the response can fail too. Report the same failure as a failed send.
+                    status = 0;
+                    body = null;
+                }
+                done(status, body);
+            }
+
             try
             {
-                request.SendWebRequest().completed += _ =>
-                {
-                    long status = request.result == UnityWebRequest.Result.ConnectionError ? 0 : request.responseCode;
-                    string body = request.downloadHandler?.text;
-                    request.Dispose();
-                    done(status, body);
-                };
+                request = new UnityWebRequest();
+                Configure(request, url, json);
+                request.SendWebRequest().completed += _ => Finish(true);
             }
-            catch (InvalidOperationException)
-            {
-                // The player refuses the address (plain HTTP): the same as no connection.
-                request.Dispose();
-                done(0, null);
-            }
+            catch (Exception) { Finish(false); }
+        }
+
+        internal static void Configure(UnityWebRequest request, string url, string json)
+        {
+            request.method = UnityWebRequest.kHttpVerbPOST;
+            request.url = url;
+            request.redirectLimit = 0;
+            request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+            request.uploadHandler.contentType = "application/json";
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.timeout = TimeoutSeconds;
+            request.SetRequestHeader("Content-Type", "application/json");
         }
     }
 }

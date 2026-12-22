@@ -71,7 +71,7 @@ namespace FlyZone.UI.Hangar
         string Request()
         {
             var question = session?.Current;
-            return question == null || session.Picked == null ? null : AssistantRequest.Question(question.Id, session.Picked, Loc.Current);
+            return question == null ? null : AssistantRequest.Question(question.Id, session.Picked, question.Options.Length, Loc.Current);
         }
 
         public void Open()

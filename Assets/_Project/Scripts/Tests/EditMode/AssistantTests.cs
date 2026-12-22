@@ -11,6 +11,7 @@ using FlyZone.UI.Learning;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
@@ -31,7 +32,7 @@ namespace FlyZone.Tests.EditMode
         {
             public long Status = 200;
             public string Body = "{\"answer\":\"Short answer.\",\"suggestions\":[]}";
-            public bool Hold;
+            public bool Hold, ThrowAfterPost;
             public readonly List<string> Sent = new List<string>();
             public readonly List<Action<long, string>> Waiting = new List<Action<long, string>>();
 
@@ -40,6 +41,7 @@ namespace FlyZone.Tests.EditMode
                 Sent.Add(json);
                 if (Hold) Waiting.Add(done);
                 else done(Status, Body);
+                if (ThrowAfterPost) throw new InvalidOperationException();
             }
         }
 
@@ -76,11 +78,12 @@ namespace FlyZone.Tests.EditMode
             CollectionAssert.AreEquivalent(new[] { "ask", "part", "language" }, part.Keys);
             Assert.AreEqual(("part", "unitree-l2", "ar"), (part.Text("ask"), part.Text("part"), part.Text("language")));
 
-            var quiz = JsonObject.Parse(AssistantRequest.Question("battery-c", 2, Language.English));
+            var quiz = JsonObject.Parse(AssistantRequest.Question("battery-c", 2, 4, Language.English));
             CollectionAssert.AreEquivalent(new[] { "ask", "quiz", "language" }, quiz.Keys);
             CollectionAssert.AreEquivalent(new[] { "id", "picked" }, quiz.Object("quiz").Keys);
             Assert.AreEqual(("battery-c", 2.0), (quiz.Object("quiz").Text("id"), quiz.Object("quiz").Number("picked").Value));
-            Assert.IsNull(JsonObject.Parse(AssistantRequest.Question("battery-c", null, Language.English)).Object("quiz")["picked"]);
+            foreach (int? invalid in new int?[] { null, -1, 4, 5 })
+                Assert.IsNull(AssistantRequest.Question("battery-c", invalid, 4, Language.English));
         }
 
         [Test]
@@ -99,9 +102,18 @@ namespace FlyZone.Tests.EditMode
             var reply = AssistantReply.Parse("{\"answer\":\" Use a bigger battery. \",\"suggestions\":[{\"partId\":\"p\",\"reason\":\"r\"},{\"partId\":3}]}");
             Assert.AreEqual("Use a bigger battery.", reply.Answer);
             Assert.AreEqual(new[] { ("p", "r") }, reply.Suggestions);
-            foreach (var bad in new[] { null, "", "{", "[]", "null", "{\"answer\":\"\"}", "{\"answer\":4}", "{\"error\":\"x\"}" })
+            foreach (var bad in new[] { null, "", "{", "[]", "null", "{\"answer\":\"\"}", "{\"answer\":4}", "{\"error\":\"x\"}",
+                         "{\"suggestions\":[]}", "{\"answer\":\"  \",\"suggestions\":[]}", "{\"answer\":\"ok\"}",
+                         "{\"answer\":\"ok\",\"suggestions\":null}", "{\"answer\":\"ok\",\"suggestions\":{}}",
+                         "{\"answer\":\"ok\",\"suggestions\":\"[]\"}" })
                 Assert.IsNull(AssistantReply.Parse(bad), bad ?? "(null)");
             Assert.DoesNotThrow(() => AssistantReply.Parse("{\"answer\":\"x\",\"n\":1e999}"), "a number too big for a double");
+
+            var longReply = AssistantReply.Parse("{\"answer\":\"" + new string('a', 2001) +
+                "\",\"suggestions\":[{\"partId\":\"p\",\"reason\":\"" + new string('r', 501) +
+                "\"},{\"partId\":\" \",\"reason\":\"x\"},{\"partId\":\"p\",\"reason\":\" \"}]}");
+            Assert.AreEqual(2000, longReply.Answer.Length);
+            Assert.AreEqual(500, longReply.Suggestions.Single().Reason.Length);
         }
 
         [Test]
@@ -150,6 +162,111 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
+        public void ThrowingTransportCompletesOnceAndAllowsTheSameQuestionAgain()
+        {
+            Loc.Set(Language.Turkish);
+            var request = AssistantRequest.Part("unitree-l2", Language.Turkish);
+            var transport = new FakeTransport { Hold = true, ThrowAfterPost = true };
+            var service = new AssistantService("https://example.org/a", transport);
+            var box = new AssistantBox(service, _ => null, true, false, (() => AssistantText.Part, () => request));
+            box.Press(0);
+            Assert.IsFalse(box.Busy);
+            Assert.AreEqual(AssistantText.Problem(AssistantProblem.Offline), box.Shown);
+
+            transport.ThrowAfterPost = false;
+            box.Press(0);
+            var results = new List<AssistantProblem>();
+            service.Ask(request, (_, problem) => results.Add(problem));
+            Assert.AreEqual(2, transport.Sent.Count, "a retry and its second listener share a new request");
+            transport.Waiting[0](503, null);
+            Assert.IsTrue(box.Busy, "the failed send's late callback cannot finish the retry");
+            transport.Waiting[1](200, "{\"answer\":\"Mesafeyi ölçer.\",\"suggestions\":[]}");
+            transport.Waiting[1](0, null);
+            Assert.AreEqual("Mesafeyi ölçer.", box.Shown);
+            CollectionAssert.AreEqual(new[] { AssistantProblem.None }, results);
+
+            transport.Hold = false;
+            transport.ThrowAfterPost = true;
+            service.Ask("{}", (_, problem) => results.Add(problem));
+            CollectionAssert.AreEqual(new[] { AssistantProblem.None, AssistantProblem.None }, results,
+                "throwing after a synchronous success cannot complete it twice");
+        }
+
+        [Test]
+        public void WrongLanguageIsUnavailableAndTheNextPressTriesAgain()
+        {
+            Loc.Set(Language.Turkish);
+            var transport = new FakeTransport();
+            var service = new AssistantService("https://example.org/a", transport);
+            var box = new AssistantBox(service, _ => null, true, false,
+                (() => AssistantText.Part, () => AssistantRequest.Part("unitree-l2", Loc.Current)));
+            box.Press(0); // "Short answer." is English.
+            Assert.AreEqual(AssistantText.Problem(AssistantProblem.Unavailable), box.Shown);
+            Assert.IsFalse(box.Busy);
+            transport.Body = "{\"answer\":\"Bu parça mesafeyi ölçer.\",\"suggestions\":[]}";
+            box.Press(0);
+            Assert.AreEqual("Bu parça mesafeyi ölçer.", box.Shown);
+            box.Press(0);
+            Assert.AreEqual(2, transport.Sent.Count, "only the correct answer is cached");
+        }
+
+        [TestCase(Language.Arabic, "The battery powers the motors.", false)]
+        [TestCase(Language.Arabic, "THE BATTERY POWERS THE MOTORS.", false)]
+        [TestCase(Language.Arabic, "Bu pil motorlara güç verir.", false)]
+        [TestCase(Language.English, "تغذي البطارية المحركات.", false)]
+        [TestCase(Language.Turkish, "تغذي البطارية المحركات.", false)]
+        [TestCase(Language.Turkish, "The battery powers the motors.", false)]
+        [TestCase(Language.English, "Bu pil motorlara güç verir.", false)]
+        [TestCase(Language.Arabic, "نعم، ESC 40 A و6S و5200 mAh.", true)]
+        [TestCase(Language.Arabic, "KV380, 6S, 22.2 V", true)]
+        [TestCase(Language.Arabic, "نعم، 2.4 GHz، 5200 mAh، 11 Wh.", true)]
+        [TestCase(Language.Arabic, "استخدم FunWing Rotor 40A أو HaloWorks Tekko.", true)]
+        [TestCase(Language.Arabic, "It measures distance.", false)]
+        [TestCase(Language.English, "Use a 6S LiPo.", true)]
+        [TestCase(Language.Turkish, "6S için 40 A ESC.", true)]
+        [TestCase(Language.Turkish, "KV380, 22.2 V", true)]
+        [TestCase(Language.Turkish, "20 A < 40 A", true)]
+        [TestCase(Language.English, "Motor KV380.", true)]
+        public void OnlyClearLanguageMismatchesAreRejected(Language language, string answer, bool accepted)
+        {
+            var request = AssistantRequest.Part("unitree-l2", language);
+            var json = "{\"answer\":" + AssistantRequest.Quote(answer) + ",\"suggestions\":[]}";
+            Assert.AreEqual(accepted, AssistantReply.Parse(json, request) != null);
+        }
+
+        [Test]
+        public void AnUnmistakablyWrongLanguageInAReasonAlsoAllowsRetry()
+        {
+            var (build, _, _) = Reference(GameCatalog());
+            var request = AssistantRequest.Bench(AssistantRequest.Fix, build, Language.English);
+            var transport = new FakeTransport
+            {
+                Body = "{\"answer\":\"Choose a motor.\",\"suggestions\":[{\"partId\":\"tmotor-mn3508-kv380\",\"reason\":\"Bu motor uygundur.\"}]}"
+            };
+            var service = new AssistantService("https://example.org/a", transport);
+            var results = new List<AssistantProblem>();
+            service.Ask(request, (_, problem) => results.Add(problem));
+            transport.Body = "{\"answer\":\"Choose a motor.\",\"suggestions\":[]}";
+            service.Ask(request, (_, problem) => results.Add(problem));
+            CollectionAssert.AreEqual(new[] { AssistantProblem.Unavailable, AssistantProblem.None }, results);
+        }
+
+        [Test]
+        public void WebTransportNeverFollowsRedirectsAndCompletesIfSetupFails()
+        {
+            const string url = "https://example.org/api/assistant";
+            using (var request = new UnityWebRequest())
+            {
+                UnityWebTransport.Configure(request, url, "{}");
+                Assert.AreEqual(0, request.redirectLimit);
+            }
+            var results = new List<(long, string)>();
+            // A null upload throws during setup, before SendWebRequest.
+            new UnityWebTransport().Post(url, null, (status, body) => results.Add((status, body)));
+            Assert.AreEqual((0L, (string)null), results.Single());
+        }
+
+        [Test]
         public void TheAddressComesFromTheCommandLineOrTheEnvironmentAndMustBeSafe()
         {
             const string site = "https://example.org/api/assistant";
@@ -178,7 +295,7 @@ namespace FlyZone.Tests.EditMode
                 AssistantRequest.Bench(AssistantRequest.Why, build, Language.English),
                 AssistantRequest.Bench(AssistantRequest.Fix, build, Language.Turkish),
                 AssistantRequest.Part(catalog.Parts.First(p => p.Slot == "lidar").Id, Language.Arabic),
-                AssistantRequest.Question(quiz.Id, (quiz.Answer + 1) % quiz.Options.Length, Language.Turkish),
+                AssistantRequest.Question(quiz.Id, (quiz.Answer + 1) % quiz.Options.Length, quiz.Options.Length, Language.Turkish),
             };
             var files = new[] { (Fixture, "[\n" + string.Join(",\n", requests) + "\n]\n"), (Bank, QuizBank.Export(catalog)) };
             foreach (var (path, text) in files)
@@ -241,6 +358,34 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
+        public void EachChoiceHasItsOwnAdjacentHelperImmediatelyBeforeItInTabOrder()
+        {
+            var transport = new FakeTransport();
+            var service = new AssistantService("https://example.org/a", transport);
+            string preview = "tmotor-air-40a";
+            var card = new AssistantBox(service, _ => null, true, false,
+                (() => AssistantText.Part, () => AssistantRequest.Part(preview, Loc.Current)));
+            var choices = new VisualElement();
+            var first = new Button();
+            var second = new Button();
+            var a = card.ForChoice(first, preview, id => preview = id);
+            var b = card.ForChoice(second, "holybro-tekko32-f4-45a", id => preview = id);
+            choices.Add(a.Root);
+            choices.Add(b.Root);
+
+            var buttons = choices.Query<Button>().ToList();
+            CollectionAssert.AreEqual(new[] { a.Root.Q<Button>(), first, b.Root.Q<Button>(), second }, buttons);
+            Assert.IsTrue(buttons[2].focusable);
+            Assert.AreSame(second.parent, buttons[2].parent, "the pointer need not cross another choice");
+            Assert.AreEqual(AssistantText.Part, buttons[2].text);
+            b.Press(0);
+            Assert.AreEqual("holybro-tekko32-f4-45a", JsonObject.Parse(transport.Sent.Single()).Text("part"),
+                "the second helper asks about its own part even if the preview changed");
+            Assert.IsEmpty(a.Shown);
+            Assert.AreEqual("Short answer.", b.Shown);
+        }
+
+        [Test]
         public void TheBenchAsksOnlyAboutErrorsAndWarnings()
         {
             var catalog = GameCatalog();
@@ -260,7 +405,7 @@ namespace FlyZone.Tests.EditMode
             quiz.Configure(bench, null);
             var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/_Project/Art/UI/Quiz.uxml").Instantiate();
             quiz.Bind(tree);
-            var transport = new FakeTransport();
+            var transport = new FakeTransport { Body = "{\"answer\":\"Kısa cevap.\",\"suggestions\":[]}" };
             quiz.AddAssistant(new AssistantService("https://example.org/a", transport));
             Loc.Set(Language.Turkish);
             quiz.Open();
@@ -270,6 +415,9 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(DisplayStyle.None, box.style.display.value, "not before an answer");
             quiz.Assistant.Press(0);
             Assert.IsEmpty(transport.Sent, "nothing to ask before an answer");
+            quiz.Pick(question.Options.Length);
+            quiz.Assistant.Press(0);
+            Assert.IsEmpty(transport.Sent, "a choice outside the question cannot be sent");
 
             int wrong = (question.Answer + 1) % question.Options.Length;
             quiz.Pick(wrong);
@@ -280,7 +428,7 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(question.Id, sent.Text("id"), "the server reads the question and its lesson from the bank");
             Assert.AreEqual((double)wrong, sent.Number("picked"));
             Assert.AreEqual("tr", JsonObject.Parse(transport.Sent.Single()).Text("language"));
-            Assert.AreEqual("Short answer.", quiz.Assistant.Shown);
+            Assert.AreEqual("Kısa cevap.", quiz.Assistant.Shown);
 
             quiz.Next();
             Assert.AreEqual("", quiz.Assistant.Shown, "a new question: the old answer goes");

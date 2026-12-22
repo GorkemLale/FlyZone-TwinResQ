@@ -82,6 +82,23 @@ namespace FlyZone.UI.Learning
         public string Shown => answer.text;
         public bool Busy { get; private set; }
 
+        // Put the helper immediately before its choice in tab order, beside it on screen.
+        // Both controls preview the same shelf part. The question never depends on the last hover.
+        internal AssistantBox ForChoice(Button choice, string id, Action<string> lookAt)
+        {
+            var box = new AssistantBox(service, _ => null, true, false,
+                (() => AssistantText.Part, () => AssistantRequest.Part(id, Loc.Current)));
+            var row = box.Root.Q("assistant-buttons");
+            row.Add(choice);
+            row.RegisterCallback<PointerEnterEvent>(_ => lookAt(id));
+            row.RegisterCallback<FocusInEvent>(_ => lookAt(id));
+            row.RegisterCallback<FocusOutEvent>(e =>
+            {
+                if (!(e.relatedTarget is VisualElement next && row.Contains(next))) lookAt(null);
+            });
+            return box;
+        }
+
         /// <summary>What the answers are about, in the player's language: a new key takes the old answer away.</summary>
         public void About(string key)
         {

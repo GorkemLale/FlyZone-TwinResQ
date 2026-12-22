@@ -36,6 +36,8 @@ The game opens with a start screen in front of the garage (build, fly now, setti
 
 Hangar parts: frame, motor, ESC, flight controller, propeller, battery, camera/VTX, receiver, plus four mission parts: companion computer, GNSS/GPS module, gimbal camera and LiDAR (Unitree L2). Each card shows the part's name, what it does, 3–5 key specs, and its effect on flight (if any). The mission parts are optional slots: in the game they add mass and power draw.
 
+The optional in-game helper uses buttons only and needs internet.
+
 **Drone model.** The drone is built by an editor script at the real dimensions of the reference parts. Each dimension cites its datasheet, or is marked `TODO(human)` until it is measured. The model has a socket for every part the bench can mount. Team CAD exports replace the code-built parts when they exist.
 
 ## 3. Architecture
