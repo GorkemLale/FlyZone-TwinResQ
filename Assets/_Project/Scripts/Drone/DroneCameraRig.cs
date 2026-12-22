@@ -1,4 +1,5 @@
 using System;
+using FlyZone.Core;
 using Unity.Cinemachine;
 using Unity.Cinemachine.TargetTracking;
 using UnityEngine;
@@ -238,7 +239,8 @@ namespace FlyZone.Drone
             follow.TrackerSettings.AngularDampingMode = AngularDampingMode.Euler;
             follow.TrackerSettings.RotationDamping = new Vector3(0f, settings.ChaseDamping, 0f);
             follow.TrackerSettings.QuaternionDamping = settings.ChaseDamping;
-            follow.FollowOffset = new Vector3(0f, settings.ChaseHeight, -settings.ChaseDistance);
+            follow.FollowOffset = new Vector3(0f, settings.ChaseHeight, -settings.ChaseDistance) *
+                CameraSettings.ChaseScale(LoadoutSession.Current?.ArmLengthM ?? 0f);
 
             var composer = GetOrAddComponent<CinemachineRotationComposer>(chaseCamera.gameObject);
             composer.Damping = Vector2.one * settings.ChaseDamping;
