@@ -1,3 +1,4 @@
+using System;
 using FlyZone.Core;
 using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
@@ -53,7 +54,7 @@ namespace FlyZone.UI.Hangar
         public void Open()
         {
             if (IsOpen) return;
-            session = new QuizSession(QuizBank.Build(bench.Catalog));
+            session = NewRound();
             IsOpen = true;
             Menus.Open(this);
             // Nothing behind the quiz keeps the keyboard focus (a garage button would take Enter).
@@ -61,6 +62,11 @@ namespace FlyZone.UI.Hangar
             root.style.display = DisplayStyle.Flex;
             Show();
         }
+
+        // Ten questions from the whole bank, a different draw each time.
+        QuizSession NewRound() => new QuizSession(QuizBank.Draw(QuizBank.Build(bench.Catalog), QuizBank.RoundSize, Environment.TickCount + rounds++));
+
+        int rounds;
 
         public void Close()
         {
@@ -81,7 +87,7 @@ namespace FlyZone.UI.Hangar
         internal void Next()
         {
             if (session == null) return;
-            if (session.Finished) session.Restart();
+            if (session.Finished) session = NewRound();
             else if (!session.Next()) return;
             Show();
         }

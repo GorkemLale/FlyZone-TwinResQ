@@ -54,7 +54,7 @@ namespace FlyZone.Tests.EditMode
         {
             var catalog = GameCatalog();
             var questions = QuizBank.Build(catalog);
-            Assert.GreaterOrEqual(questions.Length, 8);
+            Assert.GreaterOrEqual(questions.Length, 25);
             CollectionAssert.AllItemsAreUnique(questions.Select(q => q.Id));
             Assert.GreaterOrEqual(questions.Count(q => q.Visual), 4, "some are visual");
             Assert.GreaterOrEqual(questions.Count(q => q.Lesson.StartsWith("battery")), 4, "the battery's topics");
@@ -70,7 +70,34 @@ namespace FlyZone.Tests.EditMode
                 if (q.Visual) Assert.IsTrue(catalog.Parts.Any(p => p.Id == q.PartId && p.Slot == q.Slot), q.Id);
             }
             // The right answer is not always in the same place.
-            Assert.Greater(questions.Select(q => q.Answer).Distinct().Count(), 2);
+            Assert.AreEqual(4, questions.Select(q => q.Answer).Distinct().Count());
+            // Every shelf of the garage teaches something, and the quiz asks about it.
+            foreach (var slot in catalog.Parts.Select(p => p.Slot).Distinct())
+            {
+                Assert.IsNotEmpty(Lessons.For(slot), slot);
+                Assert.IsTrue(questions.Any(q => q.Slot == slot), slot);
+            }
+            foreach (var lesson in Lessons.All)
+                Assert.IsTrue(questions.Any(q => q.Lesson == lesson.Id), "every lesson is asked about: " + lesson.Id);
+        }
+
+        [Test]
+        public void ARoundIsTenQuestionsSpreadOverTheShelves()
+        {
+            var all = QuizBank.Build(GameCatalog());
+            int shelves = all.Select(q => q.Slot).Distinct().Count();
+            Assert.AreEqual(10, QuizBank.RoundSize);
+            var rounds = Enumerable.Range(0, 20).Select(seed => QuizBank.Draw(all, QuizBank.RoundSize, seed)).ToArray();
+            foreach (var round in rounds)
+            {
+                Assert.AreEqual(QuizBank.RoundSize, round.Length);
+                CollectionAssert.AllItemsAreUnique(round.Select(q => q.Id));
+                Assert.AreEqual(Mathf.Min(QuizBank.RoundSize, shelves), round.Select(q => q.Slot).Distinct().Count(), "one from each shelf before a second");
+            }
+            CollectionAssert.AreEqual(rounds[3].Select(q => q.Id), QuizBank.Draw(all, QuizBank.RoundSize, 3).Select(q => q.Id), "the same seed, the same round");
+            Assert.Greater(rounds.Select(r => string.Join(",", r.Select(q => q.Id).OrderBy(id => id))).Distinct().Count(), 10, "rounds differ");
+            Assert.AreEqual(all.Length, rounds.SelectMany(r => r).Select(q => q.Id).Distinct().Count(), "every question comes up in some round");
+            Assert.AreEqual(all.Length, QuizBank.Draw(all, 1000, 1).Length, "a round cannot ask more than the bank holds");
         }
 
         [Test]
@@ -91,7 +118,31 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual("8,400 rpm", Right(Question("motor-kv")));
             Assert.AreEqual("33 A", Right(Question("esc-headroom")));
             StringAssert.Contains("12", Question("frame-propeller").Shown, "the smallest catalog propeller too big for it");
+            Assert.AreEqual("14.8 V", Right(Question("battery-nominal")));
+            Assert.AreEqual("3.5 V", Right(Question("battery-land")));
+            Assert.AreEqual("A 4S pack", Right(Question("motor-cells")));
+            StringAssert.Contains("3S to 4S", Question("motor-cells").Shown);
+            Assert.AreEqual("2.4 times its weight", Right(Question("motor-thrust")), "4 × 3020 g ÷ 5000 g");
+            Assert.AreEqual("A small one, such as 5 inches", Right(Question("motor-propeller")));
+            StringAssert.Contains("KV1950", Question("motor-propeller").Shown);
+            StringAssert.Contains("40 A continuous and 60 A burst", Question("esc-burst").Shown);
+            StringAssert.StartsWith("This propeller is a 5x4x3.", Question("propeller-blades").Shown);
+            StringAssert.Contains("550 mm", Question("frame-wheelbase").Shown);
+            Assert.AreEqual("The height above the ground, up to 12 m", Right(Question("lidar-height")));
+            StringAssert.Contains("3-axis", Question("gimbalCamera-gimbal").Shown);
+            StringAssert.Contains("165°", Question("camera-fpv").Shown);
+            // The flight time is the bench's own: 80% of the pack over four motors' hover current.
+            var time = Question("battery-flight-time");
+            var (_, metrics) = RulesEngine.Evaluate(new Dictionary<string, string>
+            {
+                ["battery"] = time.PartId, ["motor"] = "tmotor-mn3508-kv380",
+            }, catalog);
+            Assert.AreEqual($"About {System.Math.Round(metrics.FlightTimeMin.Value)} minutes", Right(time));
+            Assert.AreEqual("About 41 minutes", Right(time));
             Loc.Set(Language.Turkish);
+            Assert.AreEqual("Yaklaşık 41 dakika", Right(Question("battery-flight-time")));
+            Assert.AreEqual("Ağırlığının 2,4 katı", Right(Question("motor-thrust")));
+            Assert.AreEqual("4S batarya", Right(Question("motor-cells")));
             Assert.AreEqual("25,2 V", Right(Question("battery-full")));
             Assert.AreEqual("8.400 dev/dk", Right(Question("motor-kv")));
             StringAssert.Contains("14x4,8", Question("propeller-pitch").Shown);
@@ -100,6 +151,9 @@ namespace FlyZone.Tests.EditMode
             StringAssert.Contains("35C", Question("battery-c").Shown);
             StringAssert.Contains("KV380", Question("motor-kv").Shown);
             StringAssert.Contains("14x4.8", Question("propeller-pitch").Shown);
+            StringAssert.Contains("5x4x3", Question("propeller-blades").Shown);
+            StringAssert.Contains("4S", Right(Question("motor-cells")));
+            StringAssert.Contains("3S", Question("motor-cells").Shown);
             // A number and its unit too: 182 A, not A 182.
             StringAssert.StartsWith("\u2066", Right(Question("battery-c")));
             StringAssert.Contains("182 A", Right(Question("battery-c")).Replace("\u2068", "").Replace("\u2069", ""));
@@ -250,6 +304,7 @@ namespace FlyZone.Tests.EditMode
             quiz.Open();
             Assert.IsTrue(quiz.IsOpen);
             Assert.IsTrue(Menus.AnyOpen, "the garage and the start screen leave the keys to it");
+            Assert.AreEqual(Mathf.Min(QuizBank.RoundSize, QuizBank.Build(bench.Catalog).Length), quiz.Session.Count, "a round, not the whole bank");
             var question = quiz.Session.Current;
             var buttons = tree.Query<Button>(className: "quiz-option").ToList();
             Assert.AreEqual(question.Options.Length, buttons.Count);
@@ -272,7 +327,7 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(QuizText.Score(quiz.Session.Count - 1, quiz.Session.Count), tree.Q<Label>("quiz-prompt").text);
             Assert.IsTrue(root.ClassListContains("is-finished"));
             quiz.Next();
-            Assert.AreEqual((0, 0), (quiz.Session.Index, quiz.Session.Score), "again from the start");
+            Assert.AreEqual((0, 0), (quiz.Session.Index, quiz.Session.Score), "again, with a new round");
             quiz.Close();
             Assert.IsFalse(quiz.IsOpen);
             Assert.IsFalse(Menus.AnyOpen);

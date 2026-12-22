@@ -37,8 +37,9 @@ namespace FlyZone.Core.Rules
     public static class RulesEngine
     {
         private const int Motors = 4;
-        private const double EscMargin = 0.2, UsableCapacity = 0.8;
-        private const double ThrustError = 1.5, ThrustWarning = 2;
+        // Public so the quiz teaches the same numbers the bench checks (#201).
+        public const double EscMargin = 0.2, UsableCapacity = 0.8;
+        public const double ThrustError = 1.5, ThrustWarning = 2;
         private static readonly string[] Required = { "frame", "motor", "esc", "propeller", "battery", "flightController" };
         private static readonly string[] Mission = { "companionComputer", "gnss", "gimbalCamera", "lidar" };
         internal static readonly string[] Slots = Required.Concat(new[] { "powerBoard", "camera", "receiver" }).Concat(Mission).ToArray();
