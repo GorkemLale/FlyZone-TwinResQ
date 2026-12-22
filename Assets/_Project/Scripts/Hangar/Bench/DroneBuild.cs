@@ -49,6 +49,19 @@ namespace FlyZone.Hangar.Bench
 
         public IEnumerable<Part> Choices(string slot) => catalog.Parts.Where(p => p.Slot == slot);
 
+        /// <summary>
+        /// The rules ask for a power board that is not there and could go on: single ESCs share the battery through one, and
+        /// some flight controllers get their power from one (beside a 4-in-1 ESC from a small power module).
+        /// </summary>
+        public bool NeedsPowerBoard => this["powerBoard"] == null && CanMount("powerBoard") &&
+            Findings.Any(f => f.Severity == "error" && AsksForPowerBoard(f));
+
+        static bool AsksForPowerBoard(Finding f) => f.RuleId == "power-distribution" || f.RuleId == "flight-controller-power";
+
+        /// <summary>The only thing wrong is that the drone is not finished: every error goes away with a part that is still missing.</summary>
+        public bool OnlyMissesParts => HasErrors && Findings.Where(f => f.Severity == "error")
+            .All(f => f.RuleId == "missing-slot" || NeedsPowerBoard && AsksForPowerBoard(f));
+
         /// <summary>How many of this part a drone carries: four motors and propellers, one 4-in-1 ESC or four single ones.</summary>
         public static double? Pieces(Part part) => part.Slot == "esc" ? Motors / part.Channels : part.Slot == "motor" || part.Slot == "propeller" ? Motors : 1;
 

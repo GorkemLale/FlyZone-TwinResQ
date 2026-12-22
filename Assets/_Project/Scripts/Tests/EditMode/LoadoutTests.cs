@@ -47,7 +47,7 @@ namespace FlyZone.Tests.EditMode
         public void ABuildWithErrorsCannotFlyButAnUnknownMassIsEstimated()
         {
             var empty = new DroneBuild(catalog);
-            Assert.AreEqual("Fix the errors first.", LoadoutFromBuild.Create(empty).reason);
+            Assert.AreEqual("Fit the missing parts first.", LoadoutFromBuild.Create(empty).reason);
 
             var build = Starter();
             build.Install("companionComputer", "raspberry-pi-5"); // mass is TODO(human) in the catalog

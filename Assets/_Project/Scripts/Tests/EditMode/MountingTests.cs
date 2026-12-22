@@ -207,6 +207,44 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual("battery", AssemblyGuide.Order.Last(), "power comes last");
         }
 
+        // Found by playing: with single ESCs the guide ended while the drone still had no power board and could not fly.
+        [Test]
+        public void TheGuideAsksForAPowerBoardWhenTheDroneNeedsOne()
+        {
+            var build = new DroneBuild(Catalog.Parse(File.ReadAllText("data/parts/catalog.json")));
+            string Next() => AssemblyGuide.Next(s => build[s] != null, build.NeedsPowerBoard);
+            void Put(string slot, string id) => Assert.IsTrue(build.Install(slot, id), id);
+            Put("frame", "readytosky-zd550");
+            Put("motor", "tmotor-mn3508-kv380");
+            Assert.AreEqual("esc", Next());
+            Put("esc", "tmotor-air-40a");
+            Assert.AreEqual("powerBoard", Next(), "four single ESCs share the battery through a board");
+
+            // Following the guide to its end gives a drone without errors.
+            foreach (var part in new Dictionary<string, string>
+            {
+                ["powerBoard"] = "holybro-pm07", ["flightController"] = "holybro-pixhawk-6c", ["receiver"] = "radiomaster-rp1-v2",
+                ["camera"] = "caddx-ratel-2", ["propeller"] = "tmotor-p14x4-8-cf", ["battery"] = "tattu-10000mah-6s-25c",
+            })
+            {
+                Assert.AreEqual(part.Key, Next());
+                Assert.IsTrue(build.OnlyMissesParts);
+                Put(part.Key, part.Value);
+            }
+            Assert.IsNull(Next());
+            Assert.IsFalse(build.HasErrors, string.Join("\n", build.Findings.Select(f => f.Message)));
+
+            // A 4-in-1 shares the battery itself; this controller still wants a power module, and one fits beside the ESC.
+            build.Remove("powerBoard");
+            Put("esc", "speedybee-bls-50a-4in1");
+            Assert.AreEqual("powerBoard", Next());
+            Put("powerBoard", "holybro-pm02-v3");
+            Assert.IsNull(Next());
+            build.Remove("powerBoard");
+            Put("flightController", "speedybee-f7-v3");
+            Assert.IsNull(Next(), "this one runs from the 4-in-1");
+        }
+
         static IEnumerable<MountingStep> Steps() =>
             AssemblyGuide.Order.SelectMany(s => new[] { AssemblyGuide.Step(s, false), AssemblyGuide.Step(s, true) }).Where(s => s != null);
 

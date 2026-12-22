@@ -57,6 +57,7 @@ namespace FlyZone.Core.Text
             ["{0:F0}%"] = "{0:F0}%",
             ["{0:F0} min"] = "{0:F0} دقيقة",
             ["{0:F0} W"] = "{0:F0} واط",
+            ["Fit the missing parts first."] = "ركّب القطع الناقصة أولًا.",
             ["Fix the errors first."] = "أصلح الأخطاء أولًا.",
             ["Some part masses are unknown, so the weight is unknown."] = "كتلة بعض القطع غير معروفة، لذلك الوزن غير معروف.",
             ["The motor's thrust is unknown."] = "دفع المحرك غير معروف.",

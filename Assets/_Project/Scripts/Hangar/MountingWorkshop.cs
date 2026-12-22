@@ -860,7 +860,7 @@ namespace FlyZone.Hangar.Cameras
         }
 
         /// <summary>The slot to fill next, in building order, or null when nothing needed is missing (P goes there).</summary>
-        public string NextSlot => AssemblyGuide.Next(s => bench.Build.Part(s) != null);
+        public string NextSlot => AssemblyGuide.Next(s => bench.Build.Part(s) != null, bench.Build.NeedsPowerBoard);
 
         public void ShowNextPart()
         {

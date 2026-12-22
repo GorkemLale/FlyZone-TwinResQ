@@ -161,7 +161,7 @@ namespace FlyZone.Tests.EditMode
             shown.Add(BenchPanelViewModel.Status(false, new Metrics()).text);
             shown.Add(BenchPanelViewModel.Status(false, new Metrics { HoverThrottle = .5 }).text);
             shown.Add(BenchPanelViewModel.FlyHint(null, new Metrics { HoverThrottle = .5 }));
-            foreach (var reason in new[] { "Fix the errors first.", "Some part masses are unknown, so the weight is unknown.",
+            foreach (var reason in new[] { "Fix the errors first.", "Fit the missing parts first.", "Some part masses are unknown, so the weight is unknown.",
                          "The motor's thrust is unknown.", "The frame's size is unknown.",
                          "Too heavy for these motors, as far as we can estimate. Choose a lighter battery or stronger motors." })
                 shown.Add(BenchPanelViewModel.FlyHint(reason, new Metrics()));
