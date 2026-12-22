@@ -35,3 +35,12 @@ If the game fails to start, its log is in `%USERPROFILE%\AppData\LocalLow\FlyZon
    - `LLM_API_KEY`: the provider key (never commit it)
    - `LLM_MODEL`: the model id
 5. Put the production URL in `README.md` (replace `TODO(human): live demo URL`).
+
+## In-game helper (#203)
+
+The game's helper (bench panel, part card, quiz) asks the same function, `https://<site>/api/assistant`. The game holds no key; it only needs the address:
+
+- for everyone: put it in `AssistantSettings.DefaultEndpoint` (`Assets/_Project/Scripts/Core/Assistant/AssistantService.cs`), then build the player;
+- for one run: `FlyZone-TwinResQ.exe -assistant-url https://<site>/api/assistant`, or the environment variable `FLYZONE_ASSISTANT_URL`.
+
+Only `https://` addresses are used (plain `http://` only to this computer, for testing). Without an address, or offline, the helper says so and everything else works.
