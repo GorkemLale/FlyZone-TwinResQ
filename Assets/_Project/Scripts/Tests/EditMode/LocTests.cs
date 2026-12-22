@@ -218,7 +218,8 @@ namespace FlyZone.Tests.EditMode
             shown.Add(InfoCardViewModel.Spec(new PartSpec { label = "Mass", value = "TODO(human)", unit = "g" }));
             shown.Add(InfoCardViewModel.FlightEffect((null, null)));
             shown.Add(InfoCardViewModel.FlightEffect((.12, -4)));
-            shown.Add(InfoCardViewModel.EffectHint);
+            shown.Add(InfoCardViewModel.EffectHint("motor"));
+            shown.AddRange(InfoCardViewModel.EffectHint("propeller").Split('\n'));
             shown.Add(InfoCardViewModel.Title);
             shown.Add(InfoCardViewModel.ChoicesTitle(true));
             shown.Add(InfoCardViewModel.ChoicesTitle(false));

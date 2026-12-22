@@ -54,7 +54,12 @@ namespace FlyZone.UI.Hangar
             (index < 9 ? $"{index + 1}   " : "") + name + (installed ? "   " + Loc.T("✓ on your drone") : "");
 
         /// <summary>Over the choices: what the numbers under them compare with.</summary>
-        public static string EffectHint => Loc.T("Below each: how it changes your drone, all its pieces together.");
+        public static string EffectHint(string slot)
+        {
+            string text = Loc.T("Below each: how it changes your drone, all its pieces together.");
+            // The catalog has one thrust per motor, so another propeller changes only the weight in the game.
+            return slot == "propeller" ? text + "\n" + Loc.T("The thrust stays the same: its maker measured the motor with a propeller of their choice.") : text;
+        }
 
         /// <summary>What a choice does to the drone (DroneBuild.Effect). Empty when it needs no row.</summary>
         public static string FlightEffect((double? massKg, double? thrustN) effect)

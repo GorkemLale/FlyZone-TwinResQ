@@ -97,7 +97,7 @@ namespace FlyZone.UI.Hangar
             // Some choices can still fit. Explain the blocked ones once, where the keys are.
             string why = null;
             choices.Add(new Label(InfoCardViewModel.ChoicesTitle(bench)) { name = "choices-title" });
-            var effectHint = new Label(InfoCardViewModel.EffectHint) { name = "effect-hint" };
+            var effectHint = new Label(InfoCardViewModel.EffectHint(data.slot)) { name = "effect-hint" };
             effectHint.style.display = DisplayStyle.None; // until a choice changes something
             choices.Add(effectHint);
             for (int i = 0; i < data.choices.Length; i++)

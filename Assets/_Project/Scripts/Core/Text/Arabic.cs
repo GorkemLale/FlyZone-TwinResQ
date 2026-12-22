@@ -72,6 +72,7 @@ namespace FlyZone.Core.Text
             ["It has no holes: tape holds it. The battery plugs into it, and its own lead goes on to the 4-in-1 ESC, which shares the current out to the motors."] = "ليس فيها ثقوب: يثبّتها الشريط. تُوصَل البطارية بها، ويمضي سلكها إلى منظّم السرعة 4 في 1 الذي يوزّع التيار على المحركات.",
             ["The flight controller needs steady power and the battery readings: the module measures the voltage and the current on the way through."] = "يحتاج متحكّم الطيران إلى تغذية ثابتة وقراءات البطارية: تقيس الوحدة الجهد والتيار أثناء مرورهما بها.",
             ["The module straight on the carbon: solder joints that touch it can be joined through it, a short circuit. Red is plus, black is minus."] = "وضع الوحدة على الكربون مباشرة: نقاط اللحام التي تلمسه قد تتصل ببعضها عبره، فيحدث قصر كهربائي. الأحمر موجب والأسود سالب.",
+            ["The thrust stays the same: its maker measured the motor with a propeller of their choice."] = "تبقى قوة الدفع كما هي: قاس الصانع المحرك بمروحة اختارها.",
             ["Below each: how it changes your drone, all its pieces together."] = "تحت كل خيار: كيف يغيّر درونك، بجميع قطعه معًا.",
             ["CHOOSE FOR YOUR DRONE"] = "اختر لدرونك",
             ["CHOICES"] = "الخيارات",

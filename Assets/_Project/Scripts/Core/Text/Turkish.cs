@@ -72,6 +72,7 @@ namespace FlyZone.Core.Text
             ["It has no holes: tape holds it. The battery plugs into it, and its own lead goes on to the 4-in-1 ESC, which shares the current out to the motors."] = "Vida deliği yoktur: onu bant tutar. Batarya ona takılır; kendi kablosu da akımı motorlara paylaştıran 4'ü 1 arada ESC'ye gider.",
             ["The flight controller needs steady power and the battery readings: the module measures the voltage and the current on the way through."] = "Uçuş kontrolcüsü düzgün bir beslemeye ve batarya ölçümüne ihtiyaç duyar: modül, içinden geçen akımın gerilimini ve şiddetini ölçer.",
             ["The module straight on the carbon: solder joints that touch it can be joined through it, a short circuit. Red is plus, black is minus."] = "Modülü doğrudan karbona koymak: ona değen lehim noktaları karbon üzerinden birleşip kısa devre yapabilir. Kırmızı artı, siyah eksidir.",
+            ["The thrust stays the same: its maker measured the motor with a propeller of their choice."] = "İtki aynı kalır: üreticisi motoru kendi seçtiği pervaneyle ölçmüştür.",
             ["Below each: how it changes your drone, all its pieces together."] = "Altındaki sayı: dronunu nasıl değiştirdiği, tüm adetleriyle birlikte.",
             ["CHOOSE FOR YOUR DRONE"] = "DRONUN İÇİN SEÇ",
             ["CHOICES"] = "SEÇENEKLER",
