@@ -16,6 +16,7 @@ namespace FlyZone.Tests.EditMode
         public Vector3 Velocity { get; set; }
         public Quaternion Attitude { get; set; } = Quaternion.identity;
         public float AltitudeAgl { get; set; }
+        public bool OnGround { get; set; }
         public event Action Crashed;
         public event Action Landed;
         public void Crash() => Crashed?.Invoke();
@@ -26,6 +27,14 @@ namespace FlyZone.Tests.EditMode
             Position = position;
             Velocity = velocity;
             AltitudeAgl = position.y;
+            OnGround = false;
+        }
+
+        /// <summary>Standing on the ground, its centre 0.23 m up on the legs.</summary>
+        public void StandAt(float x, float z)
+        {
+            At(new Vector3(x, 0.23f, z));
+            OnGround = true;
         }
     }
 
@@ -50,7 +59,7 @@ namespace FlyZone.Tests.EditMode
                 ObjectiveDefinition.Land(),
             }, 60f, 20f, new ScoreWeights(1f, 1f, 1f), Vector3.zero, 1f);
             drone = new FakeTelemetry();
-            drone.At(new Vector3(0f, 0.23f, 0f));
+            drone.StandAt(0f, 0f);
             runner = new MissionRunner(mission, drone);
             completed.Clear();
             runner.ObjectiveCompleted += completed.Add;
@@ -66,6 +75,14 @@ namespace FlyZone.Tests.EditMode
         void Run(float seconds)
         {
             for (float t = 0f; t < seconds - 1e-4f; t += Dt) runner.Tick(Dt);
+        }
+
+        void ToLanding()
+        {
+            ToGates();
+            runner.GatePassed(0, GateDirection.Forward);
+            runner.GatePassed(1, GateDirection.Forward);
+            Assert.That(runner.Current.Value.Kind, Is.EqualTo(ObjectiveKind.Land));
         }
 
         void ToGates()
@@ -97,7 +114,7 @@ namespace FlyZone.Tests.EditMode
             ToGates();
             Assert.That(runner.GatePassed(0, GateDirection.Forward), Is.True);
             Assert.That(runner.GatePassed(1, GateDirection.Forward), Is.True);
-            drone.At(new Vector3(0.5f, 0.23f, 0f));
+            drone.StandAt(0.5f, 0f);
             Run(0.6f);
 
             Assert.That(completed, Is.EqualTo(new[] { 0, 1, 2, 3, 4 }));
@@ -184,7 +201,7 @@ namespace FlyZone.Tests.EditMode
             ToGates();
             runner.GatePassed(0, GateDirection.Forward);
             runner.GatePassed(1, GateDirection.Forward);
-            drone.At(new Vector3(3f, 0.23f, 0f));
+            drone.StandAt(3f, 0f);
             Run(1f);
             Assert.That(runner.State, Is.EqualTo(MissionState.Running));
             Assert.That(runner.LandedOutsideZone, Is.True);
@@ -192,6 +209,100 @@ namespace FlyZone.Tests.EditMode
             drone.At(new Vector3(0f, 0.23f, 0.2f));
             drone.Land();
             Assert.That(runner.State, Is.EqualTo(MissionState.Completed), "the drone's own Landed event counts in the zone");
+        }
+
+        // The QA plan's GV-01: standing still in the air at 0.34 m, the drone was given the landing.
+        [Test]
+        public void ALowHoverOverThePad_IsNotALanding()
+        {
+            ToLanding();
+            foreach (float height in new[] { 0.34f, 0.24f, 0.23f })
+            {
+                drone.At(new Vector3(0f, height, 0f));
+                Run(5f);
+                Assert.That(runner.State, Is.EqualTo(MissionState.Running), $"hovering at {height} m");
+                Assert.That(runner.LandedOutsideZone, Is.False);
+            }
+
+            drone.StandAt(0f, 0f);
+            Run(0.6f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Completed), "touching down completes it");
+        }
+
+        [Test]
+        public void ABounce_StartsTheWaitAgain()
+        {
+            ToLanding();
+            for (int i = 0; i < 5; i++)
+            {
+                drone.StandAt(0f, 0f);
+                Run(0.4f);
+                drone.OnGround = false;
+                Run(0.1f);
+            }
+            Assert.That(runner.State, Is.EqualTo(MissionState.Running));
+            drone.OnGround = true;
+            Run(0.4f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Running), "0.5 s in one go");
+            Run(0.2f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Completed));
+        }
+
+        // The crash detector needs a second to call this a crash; the landing must not be quicker.
+        [Test]
+        public void LyingOnItsSide_IsNotALanding()
+        {
+            ToLanding();
+            drone.StandAt(0f, 0f);
+            drone.Attitude = Quaternion.Euler(0f, 30f, 88f);
+            Run(0.9f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Running));
+            drone.Crash();
+            Assert.That(runner.State, Is.EqualTo(MissionState.Failed));
+        }
+
+        [Test]
+        public void SlidingOrTouchingSomethingHighUp_IsNotALanding()
+        {
+            ToLanding();
+            drone.StandAt(0f, 0f);
+            drone.Velocity = new Vector3(0.5f, 0f, 0f);
+            Run(1f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Running), "still sliding");
+
+            drone.At(new Vector3(0f, 2f, 0f));
+            drone.OnGround = true; // against a gate's post
+            Run(1f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Running));
+        }
+
+        [Test]
+        public void OneTouchdown_GivesOneResult()
+        {
+            int results = 0;
+            runner.MissionCompleted += _ => results++;
+            ToLanding();
+            drone.StandAt(0f, 0f);
+            Run(0.6f);
+            int score = runner.Result.Value.Score.Total;
+            drone.Land();
+            drone.StandAt(0.9f, 0f);
+            Run(2f);
+            drone.Land();
+            Assert.That(results, Is.EqualTo(1));
+            Assert.That(runner.Result.Value.Score.Total, Is.EqualTo(score));
+        }
+
+        // A drone that cannot sense contact never says OnGround; its Landed event is then the only way to land.
+        [Test]
+        public void WithoutContactSensing_OnlyTheLandedEventCounts()
+        {
+            ToLanding();
+            drone.At(new Vector3(0f, 0.23f, 0f));
+            Run(5f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Running));
+            drone.Land();
+            Assert.That(runner.State, Is.EqualTo(MissionState.Completed));
         }
 
         [Test]

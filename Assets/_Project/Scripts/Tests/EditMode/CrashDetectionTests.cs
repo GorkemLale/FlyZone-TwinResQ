@@ -168,6 +168,16 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(2, crashes);
         }
 
+        // Physics stops reporting contacts for a drone that rests with its motors off; seen in Play mode on the pad.
+        [Test]
+        public void ADroneAsleepOnTheGroundStillTouchesIt()
+        {
+            Assert.IsTrue(QuadBody.StillTouching(reported: true, asleep: false, before: false));
+            Assert.IsTrue(QuadBody.StillTouching(reported: false, asleep: true, before: true));
+            Assert.IsFalse(QuadBody.StillTouching(reported: false, asleep: false, before: true), "lifted off");
+            Assert.IsFalse(QuadBody.StillTouching(reported: false, asleep: true, before: false));
+        }
+
         [Test]
         public void AQuadBodyCrashFailsTheMission()
         {

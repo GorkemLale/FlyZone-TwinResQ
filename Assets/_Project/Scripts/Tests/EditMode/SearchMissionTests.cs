@@ -99,7 +99,7 @@ namespace FlyZone.Tests.EditMode
                 Assert.AreEqual(i + 1, runner.PeopleFound);
             }
             Assert.AreEqual(ObjectiveKind.Land, runner.Current.Value.Kind);
-            telemetry.At(new Vector3(0, .23f, 0));
+            telemetry.StandAt(0, 0);
             for (int i = 0; i < 40; i++) runner.Tick(Dt);
             Assert.AreEqual(MissionState.Completed, runner.State);
             Assert.AreEqual(100, runner.Result.Value.Score.Total);
