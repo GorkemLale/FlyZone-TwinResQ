@@ -1,5 +1,5 @@
 import catalog from '../../../data/parts/catalog.json';
-import { buildPrompt, parseReply, validRequest } from './lib/contract';
+import { buildPrompt, isGame, knownPart, parseReply, validRequest } from './lib/contract';
 import { createLimiter, readBody } from './lib/limits';
 import { generate } from './lib/provider';
 
@@ -28,10 +28,10 @@ export default async function assistant(req: Request, context?: { ip: string }):
   } catch {
     return error(400, 'Expected JSON.');
   }
-  if (!validRequest(input)) return error(400, 'Invalid build, evaluation or question.');
+  if (!validRequest(input) || !knownPart(input, catalog.parts)) return error(400, 'Invalid build, evaluation or question.');
   try {
     const raw = await generate({ provider, key, model }, buildPrompt(input, catalog.parts));
-    return Response.json(parseReply(raw, catalog.parts));
+    return Response.json(parseReply(raw, catalog.parts, isGame(input)));
   } catch {
     return error(502, 'The assistant could not answer right now.');
   }
