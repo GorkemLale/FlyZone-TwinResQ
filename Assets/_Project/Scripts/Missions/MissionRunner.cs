@@ -180,8 +180,7 @@ namespace FlyZone.Missions
 
         bool EvaluateLanding(float dt)
         {
-            bool down = drone.AltitudeAgl <= definition.LandedHeight && drone.Velocity.magnitude <= definition.LandedMaxSpeed;
-            landedFor = down ? landedFor + dt : 0f;
+            landedFor = StandsStill() ? landedFor + dt : 0f;
             if (!landedEvent && landedFor < definition.LandedSettleSeconds)
             {
                 LandedOutsideZone = false;
@@ -193,6 +192,13 @@ namespace FlyZone.Missions
             LandedOutsideZone = !inside;
             return inside;
         }
+
+        // Low and slow alone is a low hover: the drone has to touch the ground and stand on its legs.
+        bool StandsStill() =>
+            drone.OnGround &&
+            drone.AltitudeAgl <= definition.LandedHeight &&
+            drone.Velocity.magnitude <= definition.LandedMaxSpeed &&
+            Vector3.Angle(drone.Attitude * Vector3.up, Vector3.up) <= definition.LandedMaxTilt;
 
         float HorizontalDistance()
         {
