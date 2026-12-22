@@ -33,7 +33,7 @@ namespace FlyZone.UI.Missions
         public static string FullScreen => Loc.T("Full screen");
         public static string Quality => Loc.T("Picture quality");
         public static string QualityNote => Loc.T("Choose Fast if the game stutters.");
-        public static string Hint => Loc.T("Arrow keys  choose and change     Tab  next group     Esc  back");
+        public static string Hint => Loc.T("Arrow keys  choose and change     Enter  press     Tab  next group     Esc  back");
         public static string KeysInFlight => Loc.T("In flight");
         public static string KeysInWorkshop => Loc.T("In the workshop");
 
