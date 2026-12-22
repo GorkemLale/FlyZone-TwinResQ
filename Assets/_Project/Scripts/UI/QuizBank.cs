@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using FlyZone.Core.Assistant;
 using FlyZone.Core.Rules;
 using FlyZone.Core.Text;
 
@@ -46,6 +48,23 @@ namespace FlyZone.UI.Learning
         public const double ThrustExampleG = 5000;
         /// <summary>How many questions one go at the quiz asks, drawn from the whole bank.</summary>
         public const int RoundSize = 10;
+
+        /// <summary>
+        /// The bank as the helper's server reads it (data/quiz/bank.json, #203): every question in English, its answers,
+        /// the right one and its lesson. The game asks about a question by its id only, so no text of its own is sent.
+        /// </summary>
+        public static string Export(Catalog catalog)
+        {
+            string English(string format, object[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
+            var rows = Build(catalog).Select(q => "    {" + string.Join(", ",
+                "\"id\": " + AssistantRequest.Quote(q.Id),
+                "\"question\": " + AssistantRequest.Quote(English(q.Prompt, q.Args)),
+                "\"choices\": [" + string.Join(", ", q.Options.Select(o => AssistantRequest.Quote(English(o.Text, o.Args)))) + "]",
+                "\"answer\": " + q.Answer.ToString(CultureInfo.InvariantCulture),
+                "\"lesson\": " + AssistantRequest.Quote(Lessons.Get(q.Lesson).Text)) + "}");
+            return "{\n  \"note\": \"Written by the game's EditMode test AssistantTests with UPDATE_ASSISTANT=1, from QuizBank.Build: do not edit by hand.\",\n" +
+                "  \"questions\": [\n" + string.Join(",\n", rows) + "\n  ]\n}\n";
+        }
 
         public static QuizQuestion[] Build(Catalog catalog)
         {

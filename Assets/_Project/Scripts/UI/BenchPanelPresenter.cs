@@ -82,8 +82,8 @@ namespace FlyZone.UI.Hangar
             findings.parent.Insert(findings.parent.IndexOf(findings) + 1, assistant.Root);
         }
 
-        string Request(string ask) =>
-            AssistantRequest.Bench(ask, bench.Build.Slots, bench.Build.Findings, bench.Build.Metrics, Loc.Current);
+        // The build only: the server runs the same rules on it.
+        string Request(string ask) => AssistantRequest.Bench(ask, bench.Build.Slots, Loc.Current);
 
         void Fly() => bench.Fly();
         void ShowNext() => workshop.ShowNextPart();

@@ -21,6 +21,7 @@ namespace FlyZone.Tests.EditMode
     public sealed class AssistantTests
     {
         const string Fixture = "data/parts/fixtures/assistant/game-requests.json";
+        const string Bank = "data/quiz/bank.json";
         readonly List<Object> created = new List<Object>();
 
         static Catalog GameCatalog() => Catalog.Parse(File.ReadAllText("data/parts/catalog.json"), gameNames: true);
@@ -60,43 +61,26 @@ namespace FlyZone.Tests.EditMode
             return (build, findings, metrics);
         }
 
+        // The game sends ids only: the server runs the rules, and reads the part and the quiz question itself.
         [Test]
-        public void ABenchRequestCarriesTheBuildTheFindingsAndTheNumbersAndNoQuestion()
+        public void RequestsCarryOnlyIdsNeverText()
         {
-            var catalog = GameCatalog();
-            var (build, findings, metrics) = Reference(catalog);
-            metrics.ThrustToWeight = double.PositiveInfinity;
-            var json = JsonObject.Parse(AssistantRequest.Bench(AssistantRequest.Fix, build, findings, metrics, Language.Turkish));
-            CollectionAssert.AreEquivalent(new[] { "ask", "build", "findings", "metrics", "language" }, json.Keys);
-            Assert.AreEqual(("fix", "tr"), (json.Text("ask"), json.Text("language")));
-            CollectionAssert.AreEquivalent(build.Where(p => p.Value != null).Select(p => p.Key), json.Object("build").Keys, "the slots that hold a part");
-            var sent = json.Objects("findings").ToArray();
-            Assert.AreEqual(findings.Length, sent.Length);
-            Assert.IsTrue(findings.Any(f => f.Severity == "error"));
-            foreach (var f in sent)
-                CollectionAssert.AreEquivalent(new[] { "ruleId", "severity", "message", "slots", "partIds" }, f.Keys);
-            Assert.AreEqual(findings[0].Message, sent[0].Text("message"), "the English message, with the game's part names");
-            var numbers = json.Object("metrics");
-            Assert.AreEqual(6, numbers.Count);
-            Assert.IsNull(numbers["thrustToWeight"], "JSON has no infinity: unknown");
-            Assert.AreEqual(metrics.AllUpWeightG, numbers.Number("allUpWeightG"));
-        }
+            var (build, _, _) = Reference(GameCatalog());
+            var bench = JsonObject.Parse(AssistantRequest.Bench(AssistantRequest.Fix, build, Language.Turkish));
+            CollectionAssert.AreEquivalent(new[] { "ask", "build", "language" }, bench.Keys);
+            Assert.AreEqual(("fix", "tr"), (bench.Text("ask"), bench.Text("language")));
+            CollectionAssert.AreEquivalent(build.Where(p => p.Value != null).Select(p => p.Key), bench.Object("build").Keys, "the slots that hold a part");
+            Assert.AreEqual(build["frame"], bench.Object("build").Text("frame"));
 
-        [Test]
-        public void APartRequestCarriesOnlyItsIdAndAQuizRequestKeepsToTheServerLimits()
-        {
             var part = JsonObject.Parse(AssistantRequest.Part("unitree-l2", Language.Arabic));
             CollectionAssert.AreEquivalent(new[] { "ask", "part", "language" }, part.Keys);
             Assert.AreEqual(("part", "unitree-l2", "ar"), (part.Text("ask"), part.Text("part"), part.Text("language")));
 
-            var quiz = JsonObject.Parse(AssistantRequest.Question(new string('q', 400), new[] { "A", new string('b', 200) }, 1, null, null, Language.English));
+            var quiz = JsonObject.Parse(AssistantRequest.Question("battery-c", 2, Language.English));
             CollectionAssert.AreEquivalent(new[] { "ask", "quiz", "language" }, quiz.Keys);
-            var body = quiz.Object("quiz");
-            CollectionAssert.AreEquivalent(new[] { "question", "choices", "answer", "picked" }, body.Keys, "no lesson: left out");
-            Assert.AreEqual(AssistantRequest.QuestionLimit, body.Text("question").Length);
-            Assert.AreEqual(AssistantRequest.ChoiceLimit, body.Strings("choices")[1].Length);
-            Assert.AreEqual(1, body.Number("answer"));
-            Assert.IsNull(body["picked"]);
+            CollectionAssert.AreEquivalent(new[] { "id", "picked" }, quiz.Object("quiz").Keys);
+            Assert.AreEqual(("battery-c", 2.0), (quiz.Object("quiz").Text("id"), quiz.Object("quiz").Number("picked").Value));
+            Assert.IsNull(JsonObject.Parse(AssistantRequest.Question("battery-c", null, Language.English)).Object("quiz")["picked"]);
         }
 
         [Test]
@@ -115,8 +99,9 @@ namespace FlyZone.Tests.EditMode
             var reply = AssistantReply.Parse("{\"answer\":\" Use a bigger battery. \",\"suggestions\":[{\"partId\":\"p\",\"reason\":\"r\"},{\"partId\":3}]}");
             Assert.AreEqual("Use a bigger battery.", reply.Answer);
             Assert.AreEqual(new[] { ("p", "r") }, reply.Suggestions);
-            foreach (var bad in new[] { null, "", "{", "[]", "{\"answer\":\"\"}", "{\"answer\":4}", "{\"error\":\"x\"}" })
-                Assert.IsNull(AssistantReply.Parse(bad), bad ?? "null");
+            foreach (var bad in new[] { null, "", "{", "[]", "null", "{\"answer\":\"\"}", "{\"answer\":4}", "{\"error\":\"x\"}" })
+                Assert.IsNull(AssistantReply.Parse(bad), bad ?? "(null)");
+            Assert.DoesNotThrow(() => AssistantReply.Parse("{\"answer\":\"x\",\"n\":1e999}"), "a number too big for a double");
         }
 
         [Test]
@@ -148,6 +133,15 @@ namespace FlyZone.Tests.EditMode
             Ask("{\"b\":0}");
             Assert.AreEqual(sent + 1, transport.Sent.Count, "a failure is not remembered: the next press tries again");
 
+            var held = new FakeTransport { Hold = true };
+            var waiting = new AssistantService("https://example.org/api/assistant", held);
+            var answers = new List<string>();
+            waiting.Ask("{\"c\":1}", (r, p) => answers.Add(r?.Answer));
+            waiting.Ask("{\"c\":1}", (r, p) => answers.Add(r?.Answer));
+            Assert.AreEqual(1, held.Sent.Count, "asked again while waiting: no second request");
+            held.Waiting[0](200, "{\"answer\":\"Once.\",\"suggestions\":[]}");
+            CollectionAssert.AreEqual(new[] { "Once.", "Once." }, answers, "both presses get the one answer");
+
             var none = new FakeTransport();
             new AssistantService("", none).Ask("{}", (r, p) => (got, problem) = (r, p));
             Assert.IsNull(got);
@@ -170,32 +164,36 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual("", AssistantSettings.DefaultEndpoint, "no address is made up: the team gives it");
         }
 
-        // The web function checks the same requests (web/netlify/assistant.test.ts reads this file): a change on one side
-        // that the other does not accept fails here or there. UPDATE_ASSISTANT=1 writes the file anew.
+        // The web function checks the same requests (web/netlify/assistant.test.ts reads this file), and asks about a quiz
+        // question from the bank the game writes: a change on one side that the other does not know fails here or there.
+        // UPDATE_ASSISTANT=1 writes both files anew.
         [Test]
-        public void TheRequestsAreTheOnesTheServerTestsCheck()
+        public void TheRequestsAndTheQuizBankAreTheOnesTheServerKnows()
         {
             var catalog = GameCatalog();
-            var (build, findings, metrics) = Reference(catalog);
+            var (build, _, _) = Reference(catalog);
             var quiz = QuizBank.Build(catalog).First();
             var requests = new[]
             {
-                AssistantRequest.Bench(AssistantRequest.Why, build, findings, metrics, Language.English),
-                AssistantRequest.Bench(AssistantRequest.Fix, build, findings, metrics, Language.Turkish),
+                AssistantRequest.Bench(AssistantRequest.Why, build, Language.English),
+                AssistantRequest.Bench(AssistantRequest.Fix, build, Language.Turkish),
                 AssistantRequest.Part(catalog.Parts.First(p => p.Slot == "lidar").Id, Language.Arabic),
-                AssistantRequest.Question(string.Format(System.Globalization.CultureInfo.InvariantCulture, quiz.Prompt, quiz.Args),
-                    quiz.Options.Select(o => string.Format(System.Globalization.CultureInfo.InvariantCulture, o.Text, o.Args)).ToArray(),
-                    quiz.Answer, (quiz.Answer + 1) % quiz.Options.Length, Lessons.Get(quiz.Lesson).Text, Language.Turkish),
+                AssistantRequest.Question(quiz.Id, (quiz.Answer + 1) % quiz.Options.Length, Language.Turkish),
             };
-            var text = "[\n" + string.Join(",\n", requests) + "\n]\n";
-            if (Environment.GetEnvironmentVariable("UPDATE_ASSISTANT") == "1")
+            var files = new[] { (Fixture, "[\n" + string.Join(",\n", requests) + "\n]\n"), (Bank, QuizBank.Export(catalog)) };
+            foreach (var (path, text) in files)
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(Fixture));
-                File.WriteAllText(Fixture, text);
+                if (Environment.GetEnvironmentVariable("UPDATE_ASSISTANT") == "1")
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(path));
+                    File.WriteAllText(path, text);
+                }
+                Assert.IsTrue(File.Exists(path), "run the tests once with UPDATE_ASSISTANT=1: " + path);
+                Assert.AreEqual(File.ReadAllText(path).Replace("\r\n", "\n"), text, path + " changed: run with UPDATE_ASSISTANT=1, then the web tests");
             }
-            Assert.IsTrue(File.Exists(Fixture), "run the tests once with UPDATE_ASSISTANT=1");
-            Assert.AreEqual(File.ReadAllText(Fixture).Replace("\r\n", "\n"), text,
-                "the requests changed: run with UPDATE_ASSISTANT=1, then the web tests");
+            var bank = JsonObject.Parse(File.ReadAllText(Bank)).Objects("questions").ToArray();
+            Assert.AreEqual(QuizBank.Build(catalog).Length, bank.Length);
+            CollectionAssert.AllItemsAreUnique(bank.Select(q => q.Text("id")), "a question is asked about by its id");
         }
 
         [Test]
@@ -219,6 +217,8 @@ namespace FlyZone.Tests.EditMode
             var lines = box.Root.Q("assistant-suggestions").Query<Label>().ToList();
             Assert.AreEqual(new[] { "Game Part — strong" }, lines.Select(l => l.text), "a suggestion under its game name; an unknown part is left out");
             Assert.AreEqual(DisplayStyle.Flex, box.Root.Q("assistant-note").style.display.value, "an AI answer says so");
+            Assert.IsTrue(box.Root.Query<Label>().ToList().Where(l => l.name == "assistant-answer" || l.parent?.name == "assistant-suggestions")
+                .All(l => !l.enableRichText), "the model's words are plain text: no links, no hidden names");
 
             box.About("build 1");
             Assert.AreEqual("Fit the motors.", box.Shown, "the same build keeps its answer");
@@ -251,7 +251,7 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
-        public void TheQuizAsksAboutTheAnsweredQuestionInEnglishWithItsLesson()
+        public void TheQuizAsksAboutTheAnsweredQuestionByItsId()
         {
             var bench = BenchFixture.Create(created);
             var go = new GameObject("Quiz");
@@ -277,10 +277,8 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(DisplayStyle.Flex, tree.Q("quiz-side").style.display.value, "shown even when the question has no picture");
             quiz.Assistant.Press(0);
             var sent = JsonObject.Parse(transport.Sent.Single()).Object("quiz");
-            Assert.AreEqual(string.Format(System.Globalization.CultureInfo.InvariantCulture, question.Prompt, question.Args), sent.Text("question"));
-            Assert.AreEqual((double)question.Answer, sent.Number("answer"));
+            Assert.AreEqual(question.Id, sent.Text("id"), "the server reads the question and its lesson from the bank");
             Assert.AreEqual((double)wrong, sent.Number("picked"));
-            Assert.AreEqual(Lessons.Get(question.Lesson).Text, sent.Text("lesson"), "the lesson grounds the answer");
             Assert.AreEqual("tr", JsonObject.Parse(transport.Sent.Single()).Text("language"));
             Assert.AreEqual("Short answer.", quiz.Assistant.Shown);
 
@@ -296,11 +294,14 @@ namespace FlyZone.Tests.EditMode
             var shown = new List<string>
             {
                 AssistantText.Heading, AssistantText.Why, AssistantText.Fix, AssistantText.Part, AssistantText.Quiz,
-                AssistantText.Thinking, AssistantText.Note, QuizText.Hint(true),
+                AssistantText.Thinking, AssistantText.Note, QuizText.Hint(true), QuizText.Hint(true, finished: true),
             };
             shown.AddRange(((AssistantProblem[])Enum.GetValues(typeof(AssistantProblem))).Select(AssistantText.Problem));
             Assert.IsEmpty(Loc.Missing, "untranslated: " + string.Join(" | ", Loc.Missing));
             Assert.IsTrue(shown.All(s => s.Length > 0));
+            Loc.Set(Language.English);
+            StringAssert.Contains("H  Helper", QuizText.Hint(true));
+            StringAssert.DoesNotContain("Helper", QuizText.Hint(true, finished: true), "nothing to ask on the score screen");
         }
     }
 }

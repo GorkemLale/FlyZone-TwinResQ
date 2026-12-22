@@ -1,6 +1,4 @@
 using System;
-using System.Globalization;
-using System.Linq;
 using FlyZone.Core;
 using FlyZone.Core.Assistant;
 using FlyZone.Core.Text;
@@ -69,17 +67,12 @@ namespace FlyZone.UI.Hangar
             root.Q("quiz-side").Add(assistant.Root);
         }
 
-        // The question as the helper reads it: in English, with the lesson that teaches it.
+        // The question by its id: the server reads it, its answers and its lesson from the bank the game wrote.
         string Request()
         {
             var question = session?.Current;
-            if (question == null || session.Picked == null) return null;
-            return AssistantRequest.Question(English(question.Prompt, question.Args),
-                question.Options.Select(o => English(o.Text, o.Args)).ToArray(), question.Answer, session.Picked,
-                Lessons.Get(question.Lesson)?.Text, Loc.Current);
+            return question == null || session.Picked == null ? null : AssistantRequest.Question(question.Id, session.Picked, Loc.Current);
         }
-
-        static string English(string format, object[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
 
         public void Open()
         {
@@ -184,7 +177,7 @@ namespace FlyZone.UI.Hangar
             next.style.display = answered || finished ? DisplayStyle.Flex : DisplayStyle.None;
             next.text = QuizText.NextButton(finished, session.Index + 1 >= session.Count);
             root.Q<Button>("quiz-back").text = QuizText.Back;
-            root.Q<Label>("quiz-hint").text = QuizText.Hint(answered || finished) + "     " + Loc.SwitchHint;
+            root.Q<Label>("quiz-hint").text = QuizText.Hint(answered, finished) + "     " + Loc.SwitchHint;
             if (question != null && question.Visual && stage && stage.ShownId == question.PartId)
                 root.Q<Label>("quiz-part").text = QuizText.PartName(bench.Catalog, question.PartId);
         }
@@ -213,7 +206,8 @@ namespace FlyZone.UI.Hangar
         public static string Score(int score, int count) => Loc.F("You got {0} of {1} right.", score, count);
         public static string NextButton(bool finished, bool last) => Loc.T(finished ? "Again   (Enter)" : last ? "See the score   (Enter)" : "Next question   (Enter)");
         public static string Back => Loc.T("Back   (Esc)");
-        public static string Hint(bool answered) => Loc.T(answered ? "Enter  Next     H  Helper     Esc  Back" : "1–4  Answer     Esc  Back");
+        public static string Hint(bool answered, bool finished = false) => Loc.T(
+            finished ? "Enter  Next     Esc  Back" : answered ? "Enter  Next     H  Helper     Esc  Back" : "1–4  Answer     Esc  Back");
 
         public static string PartName(Core.Rules.Catalog catalog, string id)
         {

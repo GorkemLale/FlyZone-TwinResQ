@@ -70,9 +70,10 @@ namespace FlyZone.UI.Learning
             Root.Add(row);
             VisualElement words = Root;
             if (scroll) Root.Add(words = new ScrollView(ScrollViewMode.Vertical) { name = "assistant-scroll" });
-            words.Add(answer = new Label { name = "assistant-answer" });
+            // The model's words are shown as they are: no rich text, so no link and no hidden name.
+            words.Add(answer = new Label { name = "assistant-answer", enableRichText = false });
             words.Add(suggestions = new VisualElement { name = "assistant-suggestions" });
-            words.Add(note = new Label { name = "assistant-note" });
+            words.Add(note = new Label { name = "assistant-note", enableRichText = false });
             Relabel();
             Clear();
         }
@@ -130,7 +131,7 @@ namespace FlyZone.UI.Learning
                 foreach (var (id, reason) in reply.Suggestions)
                 {
                     var name = partName(id);
-                    if (!string.IsNullOrEmpty(name)) suggestions.Add(new Label(AssistantText.Suggestion(name, reason)));
+                    if (!string.IsNullOrEmpty(name)) suggestions.Add(new Label(AssistantText.Suggestion(name, reason)) { enableRichText = false });
                 }
                 note.style.display = DisplayStyle.Flex;
                 Reveal();

@@ -36,8 +36,9 @@ namespace FlyZone.UI.Hangar
             card.Q("specs").RegisterCallback<GeometryChangedEvent>(KeepHeight);
             controller.ViewChanged += Bind;
             controller.HeldChanged += Mark;
-            // On the list, not on its rows: they are made anew whenever the build changes.
-            card.Q("choices").RegisterCallback<PointerLeaveEvent>(LetGo);
+            // On the card, not on its rows (they are made anew whenever the build changes), nor on the list: the pointer
+            // goes from a held part up to the helper's button, which asks about that part (#203).
+            card.RegisterCallback<PointerLeaveEvent>(LetGo);
             if (bench) bench.Changed += Rebind;
             Loc.Changed += Rebind;
             AddAssistant(AssistantService.Shared);
@@ -58,13 +59,16 @@ namespace FlyZone.UI.Hangar
         {
             controller.ViewChanged -= Bind;
             controller.HeldChanged -= Mark;
-            card.Q("choices").UnregisterCallback<PointerLeaveEvent>(LetGo);
+            card.UnregisterCallback<PointerLeaveEvent>(LetGo);
             card.Q("specs").UnregisterCallback<GeometryChangedEvent>(KeepHeight);
             if (bench) bench.Changed -= Rebind;
             Loc.Changed -= Rebind;
         }
 
         void LetGo(PointerLeaveEvent _) => controller.LookAt(null);
+
+        // The keyboard going from a held part to the helper keeps the part held, as the pointer does.
+        bool ToHelper(IEventHandler next) => assistant != null && next is VisualElement element && assistant.Root.Contains(element);
 
         void Rebind() => Bind(controller.CurrentPart);
 
@@ -110,7 +114,7 @@ namespace FlyZone.UI.Hangar
                 // The card and the shelf go together: the choice under the pointer (or with the keyboard focus) is held up.
                 button.RegisterCallback<PointerEnterEvent>(_ => controller.LookAt(choice.id));
                 button.RegisterCallback<FocusInEvent>(_ => controller.LookAt(choice.id));
-                button.RegisterCallback<FocusOutEvent>(_ => controller.LookAt(null));
+                button.RegisterCallback<FocusOutEvent>(e => { if (!ToHelper(e.relatedTarget)) controller.LookAt(null); });
                 button.EnableInClassList("is-installed", installed);
                 button.SetEnabled(bench && !blocked && bench.Build.CanMount(data.slot, choice.id));
                 choices.Add(button);

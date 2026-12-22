@@ -638,6 +638,7 @@ namespace FlyZone.Core.Text
             ["See the score   (Enter)"] = "Sonucu gör   (Enter)",
             ["Next question   (Enter)"] = "Sonraki soru   (Enter)",
             ["Back   (Esc)"] = "Geri   (Esc)",
+            ["Enter  Next     Esc  Back"] = "Enter  Sonraki     Esc  Geri",
             ["Enter  Next     H  Helper     Esc  Back"] = "Enter  Sonraki     H  Yardımcı     Esc  Geri",
             ["1–4  Answer     Esc  Back"] = "1–4  Cevapla     Esc  Geri",
             // The helper (#203).

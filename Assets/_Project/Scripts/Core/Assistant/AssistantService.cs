@@ -17,7 +17,7 @@ namespace FlyZone.Core.Assistant
             try
             {
                 var root = JsonObject.Parse(json ?? "");
-                if (!(root.TryGetValue("answer", out var answer) && answer is string text) || text.Trim().Length == 0) return null;
+                if (root == null || !(root.TryGetValue("answer", out var answer) && answer is string text) || text.Trim().Length == 0) return null;
                 var suggestions = root.TryGetValue("suggestions", out var list) && list is List<object> items
                     ? items.OfType<JsonObject>()
                         .Where(s => s.TryGetValue("partId", out var id) && id is string && s.TryGetValue("reason", out var why) && why is string)
@@ -25,8 +25,9 @@ namespace FlyZone.Core.Assistant
                     : Array.Empty<(string, string)>();
                 return new AssistantReply { Answer = text.Trim(), Suggestions = suggestions };
             }
-            catch (Exception e) when (e is FormatException || e is InvalidCastException || e is ArgumentException)
+            catch (Exception)
             {
+                // Whatever came back (JSON null, a number too big for a double on Mono): it is not an answer.
                 return null;
             }
         }
@@ -54,7 +55,8 @@ namespace FlyZone.Core.Assistant
 
     /// <summary>
     /// Asks the helper through our serverless function: the game holds no API key and never calls an AI provider itself.
-    /// The same request is answered once; a failure is not remembered, so the next press tries again.
+    /// The same request is answered once, and asked once while it waits; a failure is not remembered, so the next press
+    /// tries again.
     /// </summary>
     public sealed class AssistantService
     {
@@ -62,6 +64,8 @@ namespace FlyZone.Core.Assistant
         readonly string endpoint;
         readonly IAssistantTransport transport;
         readonly Dictionary<string, AssistantReply> answers = new Dictionary<string, AssistantReply>();
+        readonly Dictionary<string, List<Action<AssistantReply, AssistantProblem>>> waiting =
+            new Dictionary<string, List<Action<AssistantReply, AssistantProblem>>>();
 
         public AssistantService(string endpoint, IAssistantTransport transport) => (this.endpoint, this.transport) = (endpoint, transport);
 
@@ -79,6 +83,13 @@ namespace FlyZone.Core.Assistant
                 done(known, AssistantProblem.None);
                 return;
             }
+            // The same question asked again before the answer came: it waits for that answer, not a second one.
+            if (waiting.TryGetValue(request, out var others))
+            {
+                others.Add(done);
+                return;
+            }
+            waiting[request] = new List<Action<AssistantReply, AssistantProblem>> { done };
             transport.Post(endpoint, request, (status, body) =>
             {
                 var problem = Problem(status);
@@ -89,7 +100,9 @@ namespace FlyZone.Core.Assistant
                     if (answers.Count >= Remembered) answers.Clear();
                     answers[request] = reply;
                 }
-                done(reply, problem);
+                var callbacks = waiting[request];
+                waiting.Remove(request);
+                foreach (var callback in callbacks) callback(reply, problem);
             });
         }
 
