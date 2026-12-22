@@ -84,7 +84,8 @@ namespace FlyZone.Drone.Input
                 ThrottleActive = false;
             }
 
-            _lastPad = raw;
+            // While the keyboard has the throttle, the stick is measured from where it was left: a slow move adds up.
+            if (!ThrottleActive || !_hasLastPad) _lastPad = raw;
             _hasLastPad = true;
         }
 

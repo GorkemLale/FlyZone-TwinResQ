@@ -75,6 +75,19 @@ namespace FlyZone.Tests.EditMode
             Assert.That(keys.UsesKeyboardThrottle, Is.False, "Moving the stick hands the throttle back.");
         }
 
+        // The QA plan's UC-07: a stick moved slowly never gave the pad its throttle back.
+        [Test]
+        public void ThrottleSource_ASlowStickTakesOverToo()
+        {
+            var keys = new KeyboardFlightKeys();
+            keys.ObservePadThrottle(0.3f, present: true);
+            keys.Step(1f, 0f, 0f, 0f, 0.1f, in Tuning);
+            for (int i = 0; i < 200; i++) keys.ObservePadThrottle(0.3f + 0.02f * (i % 2), present: true);
+            Assert.That(keys.UsesKeyboardThrottle, Is.True, "a trembling stick is not a move");
+            for (int i = 1; i <= 10; i++) keys.ObservePadThrottle(0.3f + 0.01f * i, present: true);
+            Assert.That(keys.UsesKeyboardThrottle, Is.False, "ten small steps are one move");
+        }
+
         [TestCase(0.2f, 0.5f, 0.5f)]
         [TestCase(-0.7f, 0.5f, -0.7f)]
         [TestCase(0f, -0.3f, -0.3f)]
