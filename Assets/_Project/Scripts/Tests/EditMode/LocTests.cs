@@ -334,6 +334,12 @@ namespace FlyZone.Tests.EditMode
                     yield return MissionHudViewModel.Status(runner);           // hovering
                     for (int i = 0; i < 120; i++) runner.Tick(.02f);
                     yield return MissionHudViewModel.Status(runner);           // gates
+                    yield return MissionHudViewModel.Status(runner, true);
+                    yield return MissionHudViewModel.PointerDistance(12);
+                    runner.GatePassed(0, GateDirection.Backward);
+                    yield return MissionHudViewModel.Status(runner);
+                    runner.GatePassed(2, GateDirection.Forward);
+                    yield return MissionHudViewModel.Status(runner);
                     drone.Crash();
                     yield return MissionHudViewModel.Status(runner);           // crashed
                     yield return MissionHudViewModel.ResultTitle(runner.State, runner.FailReason);

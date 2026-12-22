@@ -148,6 +148,26 @@ namespace FlyZone.Missions
             UpdateMarkers();
         }
 
+        /// <summary>Where the pilot has to go now: the next gate or the pad. Null when the step has no place, and before take-off.</summary>
+        public Vector3? Target
+        {
+            get
+            {
+                if (runner == null || runner.State != MissionState.Running || !(runner.Current is ObjectiveDefinition step)) return null;
+                if (step.Kind == ObjectiveKind.Land) return definition.LandingZoneCenter;
+                return NextGate != null ? NextGate.Middle : (Vector3?)null;
+            }
+        }
+
+        /// <summary>From the drone to <see cref="Target"/>, in metres.</summary>
+        public float TargetDistance => Target is Vector3 target ? Vector3.Distance(target, telemetry.Position) : 0f;
+
+        /// <summary>True while the drone is on the far side of the next gate: it has to go round first.</summary>
+        public bool PastNextGate => NextGate != null && NextGate.IsPast(telemetry.Position);
+
+        GateTrigger NextGate => runner != null && !runner.Finished && runner.Current is ObjectiveDefinition step && step.Kind == ObjectiveKind.PassGate
+            ? Array.Find(gates, g => g != null && g.Index == step.GateIndex) : null;
+
         void UpdateMarkers()
         {
             int next = !runner.Finished && runner.Current is ObjectiveDefinition o && o.Kind == ObjectiveKind.PassGate ? o.GateIndex : -1;

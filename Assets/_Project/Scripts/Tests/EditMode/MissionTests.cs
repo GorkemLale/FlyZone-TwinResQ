@@ -212,6 +212,27 @@ namespace FlyZone.Tests.EditMode
             Assert.That(runner.State, Is.EqualTo(MissionState.Completed), "the drone's own Landed event counts in the zone");
         }
 
+        // The QA plan's GV-06: a gate flown the wrong way or too early did nothing and said nothing.
+        [Test]
+        public void AGateThatDoesNotCountIsExplained()
+        {
+            ToGates();
+            string Says(bool past = false) => FlyZone.UI.Missions.MissionHudViewModel.Status(runner, past);
+            Assert.That(Says(), Is.EqualTo("Follow the yellow marker."));
+            Assert.That(Says(true), Does.Contain("gate 1").And.Contain("go round"));
+
+            Assert.That(runner.GatePassed(0, GateDirection.Backward), Is.False);
+            Assert.That(Says(), Does.StartWith("That was the wrong way."));
+            Assert.That(runner.GatePassed(1, GateDirection.Forward), Is.False);
+            Assert.That(Says(), Is.EqualTo("That was gate 2. Gate 1 is next."));
+            Run(5f);
+            Assert.That(Says(), Is.EqualTo("Follow the yellow marker."), "the message goes away again");
+
+            runner.GatePassed(1, GateDirection.Forward);
+            Assert.That(runner.GatePassed(0, GateDirection.Forward), Is.True);
+            Assert.That(runner.WrongGate, Is.Null, "a gate that counts clears it");
+        }
+
         // The QA plan's GV-02: the pad is a painted square, and its corners counted as "not on the pad".
         [TestCase(0.8f, 0.8f, true)]
         [TestCase(-0.95f, 0.95f, true)]
@@ -530,6 +551,40 @@ namespace FlyZone.Tests.EditMode
 
     public class MissionHudTextTests
     {
+        // The QA plan's GV-06: from behind or from the side, nothing showed where the next gate was.
+        [Test]
+        public void ThePointerStandsOverThePlaceOrShowsTheWay()
+        {
+            var screen = new Vector2(1920, 1080);
+            var seen = MissionHudViewModel.Pointer(new Vector3(.5f, .4f, 20), new Vector3(.5f, .6f, 20), screen);
+            Assert.That(seen.inView, Is.True);
+            Assert.That(seen.at.x, Is.EqualTo(960).Within(.1f));
+            Assert.That(seen.at.y, Is.EqualTo(432).Within(.1f), "over the gate, not in its opening");
+            Assert.That(seen.tipDeg, Is.EqualTo(90f), "tip down");
+
+            var close = MissionHudViewModel.Pointer(new Vector3(.5f, .5f, 2), new Vector3(.5f, 1.8f, 2), screen);
+            Assert.That(close.inView, Is.True);
+            Assert.That(close.at.y, Is.InRange(66f, 200f), "in front of the gate the pointer stays at the top of the screen");
+
+            var right = MissionHudViewModel.Pointer(new Vector3(1.6f, .5f, 5), new Vector3(1.6f, .7f, 5), screen);
+            Assert.That(right.inView, Is.False);
+            Assert.That(right.tipDeg, Is.EqualTo(0f).Within(.1f));
+            Assert.That(right.at.x, Is.InRange(1200f, 1500f), "clear of the objectives");
+
+            var covered = MissionHudViewModel.Pointer(new Vector3(.9f, .8f, 20), new Vector3(.9f, .85f, 20), screen, new Rect(1480, 32, 400, 460));
+            Assert.That(covered.inView, Is.False, "under the objectives nobody sees it");
+            Assert.That(covered.tipDeg, Is.InRange(-60f, -10f), "up and to the right");
+            Assert.That(new Rect(1480, 32, 400, 460).Contains(covered.at), Is.False);
+
+            // Behind the camera the viewport is mirrored: this place is on the left.
+            var behind = MissionHudViewModel.Pointer(new Vector3(1.6f, .5f, -5), new Vector3(1.6f, .7f, -5), screen);
+            Assert.That(Mathf.Abs(behind.tipDeg), Is.EqualTo(180f).Within(.1f));
+            var straightBehind = MissionHudViewModel.Pointer(new Vector3(.5f, .5f, -5), new Vector3(.5f, .5f, -5), screen);
+            Assert.That(straightBehind.tipDeg, Is.EqualTo(90f).Within(.1f), "down the screen: turn round");
+            Assert.That(MissionHudViewModel.PointerText(ObjectiveDefinition.Gate(1)), Is.EqualTo("2"));
+            Assert.That(MissionHudViewModel.PointerText(ObjectiveDefinition.Land()), Is.EqualTo("H"));
+        }
+
         [Test]
         public void ObjectiveRowsAndTimer()
         {

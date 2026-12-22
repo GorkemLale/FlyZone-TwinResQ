@@ -55,8 +55,38 @@ namespace FlyZone.UI.Missions
             return $"{whole / 60}:{whole % 60:00}";
         }
 
+        /// <summary>The pointer's badge: the next gate's number, or the H of the pad.</summary>
+        public static string PointerText(ObjectiveDefinition step) => step.Kind == ObjectiveKind.PassGate ? (step.GateIndex + 1).ToString() : "H";
+
+        public static string PointerDistance(float metres) => Loc.F("{0:0} m", metres);
+
+        /// <summary>
+        /// Where the pointer stands on the screen and which way its tip shows (degrees clockwise from right). A place in
+        /// view gets the pointer above it, tip down; for any other the pointer stays near the middle and shows the way.
+        /// </summary>
+        /// <param name="viewport">The place as Camera.WorldToViewportPoint gives it.</param>
+        /// <param name="above">The point over it where the tip stands; close to a gate it is higher than the screen.</param>
+        /// <param name="panels">Panels that cover the picture: a place under one of them is not in view.</param>
+        public static (Vector2 at, float tipDeg, bool inView) Pointer(Vector3 viewport, Vector3 above, Vector2 screen, params Rect[] panels)
+        {
+            const float edge = .03f, top = .89f, across = .27f, down = .24f; // of the screen: clear of the panels at the sides
+            if (viewport.z > 0f && viewport.x > edge && viewport.x < 1f - edge && viewport.y > edge && viewport.y < 1f - edge)
+            {
+                if (above.z <= 0f) above = new Vector3(viewport.x, top);
+                var at = new Vector2(Mathf.Clamp(above.x, edge, 1f - edge) * screen.x, (1f - Mathf.Min(above.y, top)) * screen.y);
+                if (!panels.Any(p => p.Contains(at))) return (at, 90f, true);
+            }
+
+            // Behind the camera the picture is mirrored.
+            var way = new Vector2((viewport.x - .5f) * screen.x, (.5f - viewport.y) * screen.y) * (viewport.z > 0f ? 1f : -1f);
+            if (way.sqrMagnitude < 1f) way = Vector2.up; // right behind: down on the screen, "turn round"
+            float reach = 1f / new Vector2(way.x / (across * screen.x), way.y / (down * screen.y)).magnitude;
+            return (screen * .5f + way * reach, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, false);
+        }
+
         /// <summary>One line under the objectives telling the pilot what to do right now.</summary>
-        public static string Status(MissionRunner runner)
+        /// <param name="pastGate">The drone is on the far side of the next gate.</param>
+        public static string Status(MissionRunner runner, bool pastGate = false)
         {
             switch (runner.State)
             {
@@ -76,7 +106,10 @@ namespace FlyZone.UI.Missions
                         ? Loc.F("Hold still… {0:0.0} / {1:0.#} s", runner.HoverHeldSeconds, objective.Seconds)
                         : Loc.F("Stay above {0:0.#} m and hold still.", objective.Altitude);
                 case ObjectiveKind.PassGate:
-                    return Loc.T("Follow the yellow marker.");
+                    if (runner.WrongGate is int gate && gate != objective.GateIndex)
+                        return Loc.F("That was gate {0}. Gate {1} is next.", gate + 1, objective.GateIndex + 1);
+                    if (runner.WrongGate.HasValue) return Loc.T("That was the wrong way. Go round and come through from the other side.");
+                    return pastGate ? Loc.F("The way into gate {0} is on its other side: go round it.", objective.GateIndex + 1) : Loc.T("Follow the yellow marker.");
                 case ObjectiveKind.FindPeople:
                     return Loc.T("Look for them in the camera picture.");
                 case ObjectiveKind.Land:

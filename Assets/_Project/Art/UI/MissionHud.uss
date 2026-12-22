@@ -6,6 +6,59 @@
     bottom: 0;
 }
 
+/* The next gate or the pad: a pin with its number, tip towards the place. Its own point is the end of the tip. */
+#pointer {
+    position: absolute;
+    left: -27px;
+    top: -66px;
+    width: 54px;
+    height: 54px;
+}
+
+#pointer-pin {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 54px;
+    height: 54px;
+    background-color: #ffd23c;
+    border-width: 3px;
+    border-color: rgba(12, 29, 43, 0.9);
+    border-radius: 27px;
+    border-bottom-right-radius: 0;
+}
+
+#pointer.is-wrong #pointer-pin {
+    background-color: #ff9d5c;
+}
+
+#pointer Label {
+    position: absolute;
+    left: 0;
+    width: 54px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+#pointer #pointer-text {
+    top: 0;
+    height: 54px;
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: #0c1d2b;
+}
+
+#pointer #pointer-distance {
+    left: -30px;
+    top: -32px;
+    width: 114px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
 #mission-hud {
     position: absolute;
     top: 32px;
@@ -59,6 +112,10 @@
 #mission-hud #status {
     margin-top: 10px;
     color: #f5c66b;
+}
+
+#mission-hud #status.is-wrong {
+    color: #ff9d5c;
 }
 
 #mission-result {
