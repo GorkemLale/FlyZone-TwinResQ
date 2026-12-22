@@ -176,6 +176,9 @@ namespace FlyZone.Core
             bool fpv = FpvLayout = ownFrame != null && ownFrame.fpvLayout;
             CentreMm = ownFrame != null ? ownFrame.levels.arm : reference.arm * size;
             var tops = new float[mounts.Length];
+            // The FPV place of the flight controller is on top of a 4-in-1 ESC; without one it stands on the deck itself.
+            var stack = mounts.FirstOrDefault(m => m.stack && m.hasFpvPosition);
+            bool onDeck = stack != null && !(partOf("esc") is Part esc && PartScale.IsStackBoard(esc));
             for (int i = 0; i < mounts.Length; i++)
             {
                 var m = mounts[i];
@@ -194,6 +197,8 @@ namespace FlyZone.Core
                 foreach (var v in m.variants ?? Array.Empty<PartVariant>())
                     v.visual.transform.localPosition = atFpv ? Vector3.zero : v.shift;
                 if (m.slot != "frame") m.mount.localPosition = atFpv ? m.fpvPosition : Held(m, ownFrame?.levels, size);
+                if (atFpv && onDeck && m.slot == "flightController")
+                    m.mount.localPosition = new Vector3(m.fpvPosition.x, stack.fpvPosition.y, m.fpvPosition.z);
                 m.mount.localRotation = atFpv ? m.fpvRotation : Quaternion.identity;
                 m.mount.localScale = MountScale(m);
                 foreach (var extra in m.hiddenOnFpv ?? Array.Empty<GameObject>()) extra.SetActive(!atFpv);
