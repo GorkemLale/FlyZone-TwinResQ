@@ -195,6 +195,9 @@ namespace FlyZone.UI.Hangar
             panel.Q<Button>("start-open").text = Loc.T("Start screen   (Esc)");
             BindSettings();
             var build = bench.Build;
+            var returned = panel.Q<Label>("returned");
+            returned.text = BenchPanelViewModel.ReturnedParts(build) ?? "";
+            returned.style.display = returned.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
             var slots = panel.Q("slots");
             slots.Clear();
             foreach (var slot in BenchPanelViewModel.Slots)

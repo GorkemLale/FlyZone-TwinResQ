@@ -1,5 +1,6 @@
 using System.Globalization;
 using FlyZone.Core.Text;
+using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Parts;
 
 namespace FlyZone.UI.Hangar
@@ -43,7 +44,12 @@ namespace FlyZone.UI.Hangar
 
         public static string Controls => Loc.T("Click a part or press its number: it flies to the bench and goes on at once.") + "\n" + Loc.T("1–9  Choose     Del  Remove\n← →  Browse     B  Bench     Esc  Back") + "     " + Loc.SwitchHint;
 
-        /// <summary>Button text: the digit key that toggles it, the name, and whether it is on the bench.</summary>
+        public static string MountBlocker(DroneBuild build, string slot, string id = null) =>
+            Loc.T(build.Blocker(slot, id));
+
+        public static string RemoveLabel(string name) => Loc.F("Remove {0}", name);
+
+        /// <summary>Button text: the digit key that picks it, the name, and whether it is on the bench.</summary>
         public static string ChoiceLabel(int index, string name, bool installed) =>
             (index < 9 ? $"{index + 1}   " : "") + name + (installed ? "   " + Loc.T("✓ on your drone") : "");
 

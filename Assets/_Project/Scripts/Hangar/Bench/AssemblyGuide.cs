@@ -33,9 +33,14 @@ namespace FlyZone.Hangar.Bench
             "gimbalCamera", "propeller", "battery",
         };
 
+        /// <summary>Frames with the Source One centre stack. The model builder uses the same list for its seats.</summary>
+        public static IReadOnlyCollection<string> SourceOneFrames { get; } = new[] { "tbs-source-one-v5" };
+
         /// <summary>The parts every drone needs; the others depend on its mission.</summary>
         static readonly HashSet<string> Needed = new HashSet<string>
             { "frame", "motor", "esc", "flightController", "receiver", "camera", "propeller", "battery" };
+
+        internal static bool IsNeeded(string slot) => Needed.Contains(slot);
 
         public static IEnumerable<string> InOrder(IEnumerable<string> slots) => slots.OrderBy(s => Array.IndexOf(Order, s));
 
@@ -58,7 +63,7 @@ namespace FlyZone.Hangar.Bench
         public static readonly double? DamperMassG = null;
 
         /// <summary>The next part a drone still needs, in building order; null when it has them all.</summary>
-        public static string Next(Func<string, bool> has) => Order.FirstOrDefault(s => Needed.Contains(s) && !has(s));
+        public static string Next(Func<string, bool> has) => Order.FirstOrDefault(s => IsNeeded(s) && !has(s));
 
         /// <summary>What to do for a slot, or null for the frame, which everything else goes onto.</summary>
         /// <param name="stack">The part is a board on the stack's bolts (a 4-in-1 ESC, a small flight controller).</param>

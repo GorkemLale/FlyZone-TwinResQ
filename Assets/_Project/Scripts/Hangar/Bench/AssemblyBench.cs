@@ -19,12 +19,14 @@ namespace FlyZone.Hangar.Bench
         [SerializeField, Tooltip("Local height of the bench drone when it stands on its skids.")]
         float restHeight;
 
+        // Let the workshop restore any mounts it moved before the view seats the new build.
+        internal event Action BeforeApply;
         public event Action Changed;
 
         /// <summary>Raised with the slot after a part was installed (not when one was removed).</summary>
         public event Action<string> Installed;
 
-        /// <summary>Raised with the slot after a part was removed.</summary>
+        /// <summary>Raised once for an explicit removal. Build.LastRemoved includes all parts that came off.</summary>
         public event Action<string> Removed;
 
         DroneBuild build;
@@ -53,11 +55,15 @@ namespace FlyZone.Hangar.Bench
         void Ensure()
         {
             if (build != null) return;
-            // Back from a flight: show the drone the learner flew, not an empty frame.
-            var flown = setAside ?? LoadoutSession.Current?.Build;
-            setAside = null;
-            build = new DroneBuild(view.Catalog, flown);
-            if (flown == null && !string.IsNullOrEmpty(startFrameId)) build.Install("frame", startFrameId);
+            // Take the propeller pattern from the same drone as the parts.
+            var flown = LoadoutSession.Current;
+            var saved = setAside.slots ?? flown?.Build;
+            build = new DroneBuild(view.Catalog, saved)
+            {
+                PropsOut = setAside.slots != null ? setAside.propsOut : flown?.PropsOut ?? false
+            };
+            setAside = default;
+            if (saved == null && !string.IsNullOrEmpty(startFrameId)) build.Install("frame", startFrameId);
             Apply();
         }
 
@@ -65,17 +71,11 @@ namespace FlyZone.Hangar.Bench
 
         public bool Install(string slot, string id)
         {
-            // New propellers start from the usual pattern; the first one put on decides.
-            bool was = propsOut;
-            if (slot == "propeller") propsOut = false;
-            if (!Changes(Build.Install(slot, id)))
-            {
-                propsOut = was;
-                return false;
-            }
+            if (!Changes(Build.Install(slot, id))) return false;
             Installed?.Invoke(slot);
             return true;
         }
+
         public bool Remove(string slot)
         {
             if (!Changes(Build.Remove(slot))) return false;
@@ -83,30 +83,14 @@ namespace FlyZone.Hangar.Bench
             return true;
         }
 
-        /// <summary>Installs the part, or removes it when it is already installed.</summary>
-        public bool Toggle(string slot, string id) => Build[slot] == id ? Remove(slot) : Install(slot, id);
-
         /// <summary>Null when the build can fly; otherwise why not, in words for the learner.</summary>
         public string FlyBlocker => LoadoutFromBuild.Create(Build).reason;
 
         /// <summary>The unknown values the flight would estimate, and the loadout it would fly (null when it cannot).</summary>
         public (Estimate[] estimates, DroneLoadout loadout) Plan => (LoadoutFromBuild.Estimates(Build), LoadoutFromBuild.Create(Build).loadout);
 
-        /// <summary>Hands the build to the flight (as a loadout in Core) and loads the training field.</summary>
-        public bool Fly()
-        {
-            var (loadout, _) = LoadoutFromBuild.Create(Build);
-            if (loadout == null) return false;
-            LoadoutSession.Set(loadout.WithPropsOut(PropsOut));
-            SceneManager.LoadScene(CompanionScenes.BootstrapSceneName);
-            return true;
-        }
-
         // A build that is not finished, kept while the ready-made drone flies.
-        static IReadOnlyDictionary<string, string> setAside;
-
-        // Kept with the build, through a flight and back.
-        static bool propsOut;
+        static (IReadOnlyDictionary<string, string> slots, bool propsOut) setAside;
 
         /// <summary>
         /// True when the learner put the propellers on "props out" (#193): the first one may go either way, and the motors
@@ -114,10 +98,10 @@ namespace FlyZone.Hangar.Bench
         /// </summary>
         public bool PropsOut
         {
-            get => propsOut && !string.IsNullOrEmpty(Build["propeller"]);
+            get => Build.PropsOut;
             set
             {
-                propsOut = value;
+                Build.PropsOut = value;
                 if (shown == null) view.PropsOut = PropsOut;
             }
         }
@@ -130,18 +114,40 @@ namespace FlyZone.Hangar.Bench
             return Vector3.one;
         }
 
-        /// <summary>True while the build is only the frame the garage starts with: nothing of the learner's own yet.</summary>
-        public bool Untouched => Build.Slots.All(p => p.Key == "frame" || string.IsNullOrEmpty(p.Value));
+        bool LearnerChoice(KeyValuePair<string, string> slot) =>
+            !string.IsNullOrEmpty(slot.Value) && (slot.Key != "frame" || slot.Value != startFrameId);
+
+        /// <summary>Optional slots don't change the start screen. A replacement frame does.</summary>
+        public bool Untouched => !Build.Slots.Any(p => AssemblyGuide.IsNeeded(p.Key) && LearnerChoice(p));
+
+        /// <summary>Flies the learner's build only when it is ready.</summary>
+        public bool Fly() => Launch(allowReadyDrone: false);
 
         /// <summary>Flies at once: the learner's drone when it can fly, else the ready-made one (their build waits in the garage).</summary>
-        public bool FlyNow()
+        public bool FlyNow() => Launch(allowReadyDrone: true);
+
+        bool Launch(bool allowReadyDrone)
         {
-            if (Fly()) return true;
-            var (loadout, _) = LoadoutFromBuild.Create(ReadyDrone.Build(Catalog));
-            if (loadout == null) return false;
-            if (!Untouched) setAside = Build.Slots.Where(p => !string.IsNullOrEmpty(p.Value)).ToDictionary(p => p.Key, p => p.Value);
-            LoadoutSession.Set(loadout);
+            if (!PrepareFlight(allowReadyDrone)) return false;
             SceneManager.LoadScene(CompanionScenes.BootstrapSceneName);
+            return true;
+        }
+
+        internal bool PrepareFlight(bool allowReadyDrone)
+        {
+            var (loadout, _) = LoadoutFromBuild.Create(Build);
+            bool useReady = loadout == null;
+            if (useReady)
+            {
+                if (!allowReadyDrone) return false;
+                loadout = LoadoutFromBuild.Create(ReadyDrone.Build(Catalog)).loadout;
+                if (loadout == null) return false;
+            }
+            // Even a choice in an optional slot should still be there after the flight.
+            setAside = useReady && Build.Slots.Any(LearnerChoice)
+                ? (Build.Slots.ToDictionary(p => p.Key, p => p.Value), PropsOut)
+                : default;
+            LoadoutSession.Set(loadout);
             return true;
         }
 
@@ -158,6 +164,7 @@ namespace FlyZone.Hangar.Bench
         bool Changes(bool changed)
         {
             if (!changed) return false;
+            BeforeApply?.Invoke();
             Apply();
             Changed?.Invoke();
             return true;
@@ -165,10 +172,10 @@ namespace FlyZone.Hangar.Bench
 
         internal void Apply()
         {
-            if (string.IsNullOrEmpty(build["propeller"])) propsOut = false;
-            view.PropsOut = shown == null && propsOut;
-            view.Show((shown ?? build).Part);
-            RestOnLowestPart(shown ?? build);
+            var visible = shown ?? build;
+            view.PropsOut = visible.PropsOut;
+            view.Show(visible.Part);
+            RestOnLowestPart(visible);
         }
 
         /// <summary>True when the installed frame is drawn as an FPV frame and its parts take their FPV positions.</summary>

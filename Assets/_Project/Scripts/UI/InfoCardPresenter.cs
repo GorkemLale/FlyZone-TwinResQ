@@ -1,4 +1,3 @@
-using System.Linq;
 using FlyZone.Core;
 using FlyZone.Core.Assistant;
 using FlyZone.Core.Text;
@@ -97,17 +96,17 @@ namespace FlyZone.UI.Hangar
                 return;
             }
 
-            bool blocked = bench && !bench.Build.CanMount(data.slot);
-            // Why the slot, or some of its choices, cannot go on now: said once, where the keys are.
-            var why = bench ? data.choices.Select(c => bench.Build.Blocker(data.slot, c.id)).FirstOrDefault(b => b != null) : null;
-            if (why != null) card.Q<Label>("controls").text = Loc.T(why);
+            // Some choices can still fit. Explain the blocked ones once, where the keys are.
+            string why = null;
             choices.Add(new Label(InfoCardViewModel.ChoicesTitle(bench)) { name = "choices-title" });
             for (int i = 0; i < data.choices.Length; i++)
             {
                 var choice = data.choices[i];
                 bool installed = bench && bench.Build[data.slot] == choice.id;
+                var blocker = bench ? InfoCardViewModel.MountBlocker(bench.Build, data.slot, choice.id) : null;
+                why ??= blocker;
                 // A button keeps the keyboard focus under a menu: Enter there must not change the build (#201).
-                var button = new Button(() => { if (!Menus.AnyOpen) BenchInput.Choose(controller, bench, data.slot, choice.id); })
+                var button = new Button(() => { if (Menus.GameHasInput) BenchInput.Choose(controller, bench, data.slot, choice.id); })
                 {
                     text = InfoCardViewModel.ChoiceLabel(i, choice.displayName, installed), userData = choice.id
                 };
@@ -116,12 +115,16 @@ namespace FlyZone.UI.Hangar
                 button.RegisterCallback<FocusInEvent>(_ => controller.LookAt(choice.id));
                 button.RegisterCallback<FocusOutEvent>(e => { if (!ToHelper(e.relatedTarget)) controller.LookAt(null); });
                 button.EnableInClassList("is-installed", installed);
-                button.SetEnabled(bench && !blocked && bench.Build.CanMount(data.slot, choice.id));
+                button.SetEnabled(bench && blocker == null);
                 choices.Add(button);
                 var effect = InfoCardViewModel.FlightEffect(choice);
                 if (effect.Length > 0)
                     choices.Add(new Label(effect) { name = "effect" });
+                if (installed)
+                    choices.Add(new Button(() => { if (Menus.GameHasInput) bench.Remove(data.slot); })
+                        { name = "remove", text = InfoCardViewModel.RemoveLabel(choice.displayName) });
             }
+            if (why != null) card.Q<Label>("controls").text = why;
             Mark(controller.HeldPart);
         }
 

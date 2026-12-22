@@ -106,6 +106,7 @@ namespace FlyZone.Tests.EditMode
         public void AnUnknownThrustIsEstimatedFromTheMotorsMass()
         {
             var build = new DroneBuild(catalog);
+            build.Install("frame", "readytosky-zd550");
             build.Install("motor", "tmotor-velox-v2207-v3-kv1950");
             var estimate = LoadoutFromBuild.Estimates(build).Single();
             Assert.IsTrue(estimate.Thrust);

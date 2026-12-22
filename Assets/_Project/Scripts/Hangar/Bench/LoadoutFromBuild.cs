@@ -80,7 +80,7 @@ namespace FlyZone.Hangar.Bench
             return (new DroneLoadout((float)(weightG.Value / 1000), thrustN, (float)(mm / 2000),
                 build.Slots.ToDictionary(p => p.Key, p => p.Value),
                 battery?.Cells is double cells ? (int)System.Math.Round(cells) : (int?)null,
-                battery?.CapacityMah is double mah ? (float)mah : (float?)null), null);
+                battery?.CapacityMah is double mah ? (float)mah : (float?)null, build.PropsOut), null);
         }
 
         // As the rules engine adds it up, with the estimates in the gaps.

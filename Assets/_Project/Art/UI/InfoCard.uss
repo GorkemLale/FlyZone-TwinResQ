@@ -76,6 +76,13 @@
     border-color: #54e18a;
 }
 
+#choices #remove {
+    margin-top: 4px;
+    font-size: 19px;
+    color: #ffd27a;
+    border-left-width: 0;
+}
+
 /* Held up on the shelf now, by the pointer over it or over this row. */
 #choices Button.is-held {
     background-color: #2f6a87;

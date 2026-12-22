@@ -110,7 +110,7 @@ namespace FlyZone.Hangar.Cameras
             if (bench)
             {
                 bench.Installed += queue.Add;
-                bench.Changed += OnBuildChanged;
+                bench.BeforeApply += OnBuildChanged;
             }
             if (!controller) return;
             controller.ViewChanged += OnView;
@@ -123,7 +123,7 @@ namespace FlyZone.Hangar.Cameras
             if (bench)
             {
                 bench.Installed -= queue.Add;
-                bench.Changed -= OnBuildChanged;
+                bench.BeforeApply -= OnBuildChanged;
             }
             if (controller)
             {
@@ -158,7 +158,8 @@ namespace FlyZone.Hangar.Cameras
         /// </summary>
         public void Pick(ShelfPart part)
         {
-            if (Active || Flying || !part || part.Taken || !bench.Build.CanMount(part.Slot, part.Id)) return;
+            if (Active || Flying || !part || part.Taken || bench.Build[part.Slot] == part.Id ||
+                !bench.Build.CanMount(part.Slot, part.Id)) return;
             if (part == carrying)
             {
                 showing = 0;
@@ -206,17 +207,20 @@ namespace FlyZone.Hangar.Cameras
         {
             var part = carrying;
             carrying = null;
-            bench.Install(part.Slot, part.Id);
+            if (!bench.Install(part.Slot, part.Id)) return;
             if (controller && !controller.AtBench || Active) return; // it waits for the next visit to the bench
             // What was chosen goes on now. Parts still waiting from before are on the drone already; M practises them again.
             queue.Take();
             Begin(new[] { part.Slot });
         }
 
-        // A part changed while its old one was being mounted: the build decides, so start over.
+        // Stop restores the old poses and queues unfinished work. Drop anything that just came off
+        // before the bench seats the new parts and queues the replacement.
         void OnBuildChanged()
         {
+            GiveUp();
             if (Active) Stop();
+            foreach (var part in bench.Build.LastRemoved) queue.Remove(part.Slot);
         }
 
         /// <summary>Starts mounting these slots' parts, in building order. The frame lies on the bench already.</summary>

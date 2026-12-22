@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System.Linq;
 using FlyZone.Core;
 using FlyZone.Core.Rules;
 using FlyZone.Core.Text;
@@ -14,6 +15,17 @@ namespace FlyZone.UI.Hangar
         public static readonly string[] Slots = AssemblyGuide.Order;
 
         public static string SlotLabel(string slot) => Loc.T(EnglishSlotLabel(slot));
+
+        /// <summary>Name the old model on a swap so it is clear which part is back on the shelf.</summary>
+        public static string ReturnedParts(DroneBuild build)
+        {
+            if (build.LastRemoved.Count == 0) return null;
+            var labels = build.LastRemoved.Select(part => build[part.Slot] == null
+                ? SlotLabel(part.Slot)
+                : $"{SlotLabel(part.Slot)} ({Loc.Isolate(part.Name)})");
+            string names = string.Join(Loc.RightToLeft ? "، " : ", ", labels);
+            return Loc.F("Back on the shelves\n{0}", names);
+        }
 
         static string EnglishSlotLabel(string slot) => slot switch
         {

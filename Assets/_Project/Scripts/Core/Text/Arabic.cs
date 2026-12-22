@@ -9,6 +9,7 @@ namespace FlyZone.Core.Text
         public static readonly IReadOnlyDictionary<string, string> Strings = new Dictionary<string, string>
         {
             ["YOUR DRONE"] = "درونك",
+            ["Back on the shelves\n{0}"] = "القطع التي عادت إلى الرفوف\n{0}",
             ["PARTS"] = "القطع",
             ["COLOURS"] = "الألوان",
             ["{0} ({1}): {2}"] = "{0} ({1}): {2}",
@@ -61,6 +62,8 @@ namespace FlyZone.Core.Text
             ["The motor's thrust is unknown."] = "دفع المحرك غير معروف.",
             ["The frame's size is unknown."] = "حجم الهيكل غير معروف.",
             ["PART DETAILS"] = "معلومات القطعة",
+            ["Remove {0}"] = "أزل {0}",
+            ["Mount the frame first"] = "ركّب الهيكل أولًا",
             ["Mount the motors first"] = "ركّب المحركات أولًا",
             ["Take the power distribution board off first: a 4-in-1 ESC shares the battery itself."] = "انزع لوحة توزيع الطاقة أولًا: منظّم السرعة 4 في 1 يوزّع البطارية بنفسه.",
             ["Take the 4-in-1 ESC off first: it shares the battery itself, so it needs no distribution board."] = "انزع منظّم السرعة 4 في 1 أولًا: فهو يوزّع البطارية بنفسه، ولا يحتاج إلى لوحة توزيع.",
@@ -419,7 +422,7 @@ namespace FlyZone.Core.Text
             ["Z / X / C"] = "Z / X / C",
             ["N"] = "N",
             ["F"] = "F",
-            ["choose a part on the shelf, or take it off"] = "اختيار قطعة من الرف، أو إزالتها",
+            ["choose a part on the shelf"] = "اختيار قطعة من الرف",
             ["take the part off"] = "إزالة القطعة",
             ["look at the next shelf"] = "الانتقال إلى الرف التالي",
             ["go to the bench"] = "الذهاب إلى الطاولة",
