@@ -20,7 +20,7 @@ namespace FlyZone.Core.Text
     /// </summary>
     public static class Loc
     {
-        const string PrefKey = "FlyZone.Language";
+        internal const string PrefKey = "FlyZone.Language";
 
         public static Language Current { get; private set; } = Language.English;
         public static bool IsEnglish => Current == Language.English;

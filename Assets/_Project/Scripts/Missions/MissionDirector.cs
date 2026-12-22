@@ -37,6 +37,7 @@ namespace FlyZone.Missions
         Vector3 lastPosition;
         bool resync = true;
         InputAction restartAction;
+        Menus.GamePress restart;
 
         public MissionRunner Runner => runner;
         public MissionDefinition Definition => definition;
@@ -87,7 +88,7 @@ namespace FlyZone.Missions
 
             restartAction = new InputAction("Restart Mission", InputActionType.Button);
             foreach (string path in RestartBindings) restartAction.AddBinding(path);
-            restartAction.performed += _ => Restart();
+            restartAction.performed += _ => restart.Record();
         }
 
         // Not in Awake: the drone puts on the learner's build there (and moves to stand on its feet).
@@ -98,6 +99,11 @@ namespace FlyZone.Missions
 
         void OnEnable() => restartAction?.Enable();
         void OnDisable() => restartAction?.Disable();
+
+        void LateUpdate()
+        {
+            if (restart.Consume()) Restart();
+        }
 
         void OnDestroy()
         {

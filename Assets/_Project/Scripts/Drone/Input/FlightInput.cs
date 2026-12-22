@@ -2,6 +2,7 @@ using System;
 using FlyZone.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace FlyZone.Drone.Input
 {
@@ -38,6 +39,8 @@ namespace FlyZone.Drone.Input
 
         private readonly ArmGuard _armGuard = new ArmGuard();
         private readonly KeyboardFlightKeys _keys = new KeyboardFlightKeys();
+        private readonly Menus.HeldButtons _menuKeys = new Menus.HeldButtons();
+        private Menus.GamePress _arm, _cameraToggle, _reset;
 
         private InputActionMap _flightMap;
         private InputAction _throttleAction;
@@ -214,13 +217,25 @@ namespace FlyZone.Drone.Input
             Disarm();
         }
 
-        private void Update()
+        private void LateUpdate()
         {
             if (_flightMap == null || !_flightMap.enabled)
             {
                 return;
             }
 
+            if (_arm.Consume())
+            {
+                AxisCalibration throttleCal = CalibrationFor(ControllerControl.Throttle);
+                float rawThrottle = _throttleAction != null ? _throttleAction.ReadValue<float>() : 0f;
+                TryToggleArm(InputShaping.ShapeThrottle(rawThrottle, in throttleCal));
+            }
+            if (_cameraToggle.Consume()) CameraToggle?.Invoke();
+            if (_reset.Consume())
+            {
+                _keys.ResetThrottle();
+                Reset?.Invoke();
+            }
             ReadAxes();
         }
 
@@ -314,6 +329,18 @@ namespace FlyZone.Drone.Input
 
         private void ReadAxes()
         {
+            float throttleKeys = ReadKey(_keyThrottleAction);
+            float yawKeys = ReadKey(_keyYawAction);
+            float pitchKeys = ReadKey(_keyPitchAction);
+            float rollKeys = ReadKey(_keyRollAction);
+            if (!Menus.GameHasInput)
+            {
+                // Physics can resume before the next input sample. Release transient commands, keeping the throttle.
+                _keys.ReleaseAxes();
+                Yaw = Pitch = Roll = 0f;
+                return;
+            }
+
             float rawThrottle = _throttleAction != null ? _throttleAction.ReadValue<float>() : 0f;
             float rawYaw = _yawAction != null ? _yawAction.ReadValue<float>() : 0f;
             float rawPitch = _pitchAction != null ? _pitchAction.ReadValue<float>() : 0f;
@@ -321,43 +348,22 @@ namespace FlyZone.Drone.Input
             ApplyRawAxes(rawThrottle, rawYaw, rawPitch, rawRoll);
 
             bool padPresent = _throttleAction != null && _throttleAction.controls.Count > 0;
-            ApplyKeyboard(rawThrottle, padPresent,
-                ReadKey(_keyThrottleAction), ReadKey(_keyYawAction), ReadKey(_keyPitchAction), ReadKey(_keyRollAction),
-                Time.deltaTime);
+            ApplyKeyboard(rawThrottle, padPresent, throttleKeys, yawKeys, pitchKeys, rollKeys, Time.deltaTime);
         }
 
-        private static float ReadKey(InputAction action)
+        private float ReadKey(InputAction action)
         {
-            return action != null ? action.ReadValue<float>() : 0f;
+            if (action == null) return 0f;
+            bool blocked = false;
+            foreach (var control in action.controls)
+                if (control is ButtonControl button)
+                    blocked |= _menuKeys.Blocked(button, button.isPressed, button.wasPressedThisFrame);
+            return blocked ? 0f : action.ReadValue<float>();
         }
 
-        private void OnArmPerformed(InputAction.CallbackContext context)
-        {
-            AxisCalibration throttleCal = CalibrationFor(ControllerControl.Throttle);
-            float rawThrottle = _throttleAction != null ? _throttleAction.ReadValue<float>() : 0f;
-            TryToggleArm(InputShaping.ShapeThrottle(rawThrottle, in throttleCal));
-        }
-
-        private void OnCameraTogglePerformed(InputAction.CallbackContext context)
-        {
-            if (_armingPaused)
-            {
-                return;
-            }
-
-            CameraToggle?.Invoke();
-        }
-
-        private void OnResetPerformed(InputAction.CallbackContext context)
-        {
-            if (_armingPaused)
-            {
-                return;
-            }
-
-            _keys.ResetThrottle();
-            Reset?.Invoke();
-        }
+        private void OnArmPerformed(InputAction.CallbackContext context) => _arm.Record();
+        private void OnCameraTogglePerformed(InputAction.CallbackContext context) => _cameraToggle.Record();
+        private void OnResetPerformed(InputAction.CallbackContext context) => _reset.Record();
 
         private void OnControllerSettingsChanged()
         {

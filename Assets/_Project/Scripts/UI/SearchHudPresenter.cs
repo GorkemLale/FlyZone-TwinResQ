@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Missions;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -19,6 +20,7 @@ namespace FlyZone.UI.Missions
         VisualElement panel, picture;
         Label cameraLine, guide, keys;
         InputAction sizeAction;
+        Menus.GamePress resize;
         readonly List<VisualElement> boxes = new List<VisualElement>();
 
         public void Configure(MissionDirector mission) => director = mission;
@@ -34,7 +36,7 @@ namespace FlyZone.UI.Missions
             sizeAction = new InputAction("Picture size", InputActionType.Button);
             sizeAction.AddBinding("<Keyboard>/v");
             sizeAction.AddBinding("<Gamepad>/dpad/left");
-            sizeAction.performed += _ => panel.ToggleInClassList("is-large");
+            sizeAction.performed += _ => resize.Record();
             sizeAction.Enable();
         }
 
@@ -46,6 +48,7 @@ namespace FlyZone.UI.Missions
 
         void LateUpdate()
         {
+            if (resize.Consume()) panel.ToggleInClassList("is-large");
             var search = director != null ? director.Search : null;
             var runner = director != null ? director.Runner : null;
             // Before take-off the pre-flight check needs the room; at the end the result card does.
