@@ -106,6 +106,55 @@ namespace FlyZone.Tests.EditMode
             StringAssert.Contains("3/3", MissionHudViewModel.ResultDetail(runner));
         }
 
+        // The QA plan's GV-05: only one of two people in the picture got a box and the seconds on the screen.
+        [Test]
+        public void TwoPeopleInThePictureAreBothWatchedAndTheOneHeldLongerIsShown()
+        {
+            Build(("gimbalCamera", "siyi-a8-mini"));
+            var (area, runner, telemetry, drone) = Mission();
+            var (first, second, third) = (area.People[0], area.People[1], area.People[2]);
+            third.PlaceAt(third.Place, new Vector3(0, 0, -40), 0);
+            Face(drone, telemetry, first, 10, 6);
+            second.PlaceAt(second.Place, first.transform.position + Vector3.right * 40, 0);
+            Physics.SyncTransforms();
+            Watch(area, runner, drone, 1);
+            second.PlaceAt(second.Place, first.transform.position + Vector3.right * 2, 0);
+            Physics.SyncTransforms();
+            Watch(area, runner, drone, .5f);
+            Assert.AreEqual((Sight.Seen, Sight.Seen, Sight.None), (first.Sight, second.Sight, third.Sight));
+            Assert.AreSame(first, area.Seen, "held for longer: found next");
+            Watch(area, runner, drone, .6f);
+            Assert.IsTrue(first.Found);
+            Assert.AreEqual(Sight.None, first.Sight);
+            Assert.AreSame(second, area.Seen);
+            Watch(area, runner, drone, 1);
+            Assert.AreEqual(2, runner.PeopleFound);
+        }
+
+        [Test]
+        public void OnlyThePartOfThePersonInThePictureCounts()
+        {
+            Build(("gimbalCamera", "siyi-a8-mini"));
+            var (area, runner, telemetry, drone) = Mission();
+            var person = area.People.First(p => area.Places[p.Place].Name == "Trees");
+            Face(drone, telemetry, person, 10, 6);
+            Watch(area, runner, drone, .1f);
+            Assert.AreEqual(Sight.Seen, person.Sight);
+
+            // One hand far outside the picture is clear; the rest of the body is behind a wall.
+            var far = person.Points[0];
+            far.position += Vector3.right * 60;
+            for (int i = 1; i < person.Points.Length; i++) person.Points[i].position += Vector3.left * (60f / (person.Points.Length - 1));
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            created.Add(wall);
+            wall.transform.position = person.Middle + Vector3.back * 2 + Vector3.up;
+            wall.transform.localScale = new Vector3(100, 8, .3f);
+            far.position += Vector3.back * 6;
+            Physics.SyncTransforms();
+            Watch(area, runner, drone, .1f);
+            Assert.AreEqual(Sight.None, person.Sight);
+        }
+
         [Test]
         public void SomebodyBehindAWallOutOfThePictureOrTooFarIsNotFound()
         {

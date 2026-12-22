@@ -72,7 +72,7 @@ namespace FlyZone.UI.Missions
                 boxes.Add(box);
             }
             for (int i = 0; i < boxes.Count; i++)
-                Place(boxes[i], i < search.People.Length ? search.People[i] : null, search);
+                Place(boxes[i], i < search.People.Length ? search.People[i] : null, search.Camera.Lens);
         }
 
         void Guide(SearchArea search, MissionRunner runner)
@@ -85,13 +85,14 @@ namespace FlyZone.UI.Missions
                 SearchOptics.Bearing(from, search.Camera.transform.rotation, to), Vector3.ProjectOnPlane(to - from, Vector3.up).magnitude);
         }
 
-        static void Place(VisualElement box, MissingPerson person, SearchArea search)
+        // Everybody in the picture gets a box, also two people at once.
+        static void Place(VisualElement box, MissingPerson person, Camera lens)
         {
-            bool seen = person != null && person == search.Seen, hint = person != null && person == search.Hint;
-            box.style.display = seen || hint ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!seen && !hint) return;
-            box.EnableInClassList("is-seen", seen);
-            var points = person.Points.Select(p => search.Camera.Lens.WorldToViewportPoint(p.position)).ToArray();
+            var sight = person != null ? person.Sight : Sight.None;
+            box.style.display = sight != Sight.None ? DisplayStyle.Flex : DisplayStyle.None;
+            if (sight == Sight.None) return;
+            box.EnableInClassList("is-seen", sight == Sight.Seen);
+            var points = person.Points.Select(p => lens.WorldToViewportPoint(p.position)).ToArray();
             const float margin = .02f;
             float left = points.Min(p => p.x) - margin, right = points.Max(p => p.x) + margin;
             float top = 1f - points.Max(p => p.y) - margin * 1.6f, bottom = 1f - points.Min(p => p.y) + margin * 1.6f;
