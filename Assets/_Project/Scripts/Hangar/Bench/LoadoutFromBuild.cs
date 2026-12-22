@@ -91,8 +91,7 @@ namespace FlyZone.Hangar.Bench
             {
                 var part = build.Part(slot);
                 if (part == null) continue;
-                double? pieces = slot == "esc" ? Motors / part.Channels : slot == "motor" || slot == "propeller" ? Motors : 1;
-                sum += (part.MassG ?? estimates.Where(e => !e.Thrust && e.Part == part).Select(e => (double?)e.Grams).FirstOrDefault()) * pieces;
+                sum += (part.MassG ?? estimates.Where(e => !e.Thrust && e.Part == part).Select(e => (double?)e.Grams).FirstOrDefault()) * DroneBuild.Pieces(part);
             }
             return sum;
         }

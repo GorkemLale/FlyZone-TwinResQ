@@ -61,13 +61,13 @@ namespace FlyZone.UI.Hangar
                 ? Loc.F("It will hover near {0:F0}% throttle.", m.HoverThrottle.Value * 100)
                 : "";
 
-        /// <summary>Which values were estimated, and for which parts. Null when there are none.</summary>
+        /// <summary>Which values were estimated, for which parts, and the numbers used. Null when there are none.</summary>
         public static string EstimateNote(Estimate[] estimates)
         {
             if (estimates.Length == 0) return null;
             string names = string.Join(", ", System.Array.ConvertAll(estimates,
-                e => e.Thrust ? Loc.F("{0} (thrust)", e.Part.Name) : Loc.F("{0} (weight)", e.Part.Name)));
-            return Loc.F("No source gives these values, so the game estimates them: {0}.", names);
+                e => e.Thrust ? Loc.F("{0} (thrust ≈ {1:F0} gf)", e.Part.Name, e.Grams) : Loc.F("{0} (weight ≈ {1:F0} g)", e.Part.Name, e.Grams)));
+            return Loc.F("No source gives these values, so the game estimates them from similar parts: {0}.", names);
         }
 
         public static string Controls(bool overview, bool atBench = false) => Loc.T(overview

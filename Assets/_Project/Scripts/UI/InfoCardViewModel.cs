@@ -53,24 +53,28 @@ namespace FlyZone.UI.Hangar
         public static string ChoiceLabel(int index, string name, bool installed) =>
             (index < 9 ? $"{index + 1}   " : "") + name + (installed ? "   " + Loc.T("✓ on your drone") : "");
 
-        // An empty string means the choice needs no flight-effect row.
-        public static string FlightEffect(PartChoice choice)
+        /// <summary>Over the choices: what the numbers under them compare with.</summary>
+        public static string EffectHint => Loc.T("Below each: how it changes your drone, all its pieces together.");
+
+        /// <summary>What a choice does to the drone (DroneBuild.Effect). Empty when it needs no row.</summary>
+        public static string FlightEffect((double? massKg, double? thrustN) effect)
         {
-            var mass = Delta(choice.massDeltaKg, "Mass", "F2", "kg");
-            var thrust = Delta(choice.thrustDeltaN, "Thrust", "F1", "N");
+            var mass = effect.massKg is double kg && System.Math.Abs(kg) < 1
+                ? Delta(kg * 1000, "Mass", "F0", "g") : Delta(effect.massKg, "Mass", "F2", "kg");
+            var thrust = Delta(effect.thrustN, "Thrust", "F1", "N");
             if (mass.Length == 0) return thrust;
             if (thrust.Length == 0) return mass;
             return $"{mass}   ·   {thrust}";
         }
 
-        static string Delta(Measurement delta, string label, string format, string unit)
+        static string Delta(double? change, string label, string format, string unit)
         {
-            if (!delta.known) return Loc.F("{0} unknown", Loc.T(label));
-            // Hide a delta that would print as zero ("+0.00 kg" says nothing).
-            if (System.Math.Abs(delta.value) < 0.5 * System.Math.Pow(10, -int.Parse(format.Substring(1)))) return "";
-            var sign = delta.value > 0 ? "+" : "−";
-            var number = Loc.Number(System.Math.Abs(delta.value), format);
-            return $"{Loc.T(label)} " + Loc.Isolate($"{sign}{number} {unit}");
+            if (!(change is double delta)) return Loc.F("{0} unknown", Loc.T(label));
+            // Hide a delta that would print as zero ("+0 g" says nothing).
+            if (System.Math.Abs(delta) < 0.5 * System.Math.Pow(10, -int.Parse(format.Substring(1)))) return "";
+            var sign = delta > 0 ? "+" : "−";
+            var number = Loc.Number(System.Math.Abs(delta), format);
+            return $"{Loc.T(label)} " + Loc.Isolate($"{sign}{number} {Loc.T(unit)}");
         }
     }
 }

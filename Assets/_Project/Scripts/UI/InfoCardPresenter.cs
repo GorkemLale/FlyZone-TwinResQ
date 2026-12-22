@@ -97,6 +97,9 @@ namespace FlyZone.UI.Hangar
             // Some choices can still fit. Explain the blocked ones once, where the keys are.
             string why = null;
             choices.Add(new Label(InfoCardViewModel.ChoicesTitle(bench)) { name = "choices-title" });
+            var effectHint = new Label(InfoCardViewModel.EffectHint) { name = "effect-hint" };
+            effectHint.style.display = DisplayStyle.None; // until a choice changes something
+            choices.Add(effectHint);
             for (int i = 0; i < data.choices.Length; i++)
             {
                 var choice = data.choices[i];
@@ -111,9 +114,12 @@ namespace FlyZone.UI.Hangar
                 button.EnableInClassList("is-installed", installed);
                 button.SetEnabled(bench && blocker == null);
                 choices.Add(assistant.ForChoice(button, choice.id, controller.LookAt).Root);
-                var effect = InfoCardViewModel.FlightEffect(choice);
+                var effect = bench ? InfoCardViewModel.FlightEffect(bench.Build.Effect(data.slot, choice.id)) : "";
                 if (effect.Length > 0)
+                {
                     choices.Add(new Label(effect) { name = "effect" });
+                    effectHint.style.display = DisplayStyle.Flex;
+                }
                 if (installed)
                     choices.Add(new Button(() => { if (Menus.GameHasInput) bench.Remove(data.slot); })
                         { name = "remove", text = InfoCardViewModel.RemoveLabel(choice.displayName) });

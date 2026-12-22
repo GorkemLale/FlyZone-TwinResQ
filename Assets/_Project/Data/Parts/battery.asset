@@ -49,12 +49,6 @@ MonoBehaviour:
     choices:
     - id: tattu-5200mah-4s-35c
       displayName: InkCell Daily 5200mAh 4S
-      massDeltaKg:
-        known: 1
-        value: -1.0805
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 436.5
@@ -73,12 +67,6 @@ MonoBehaviour:
         unit: C
     - id: tattu-10000mah-6s-25c
       displayName: InkCell Plus 10000mAh 6S
-      massDeltaKg:
-        known: 1
-        value: 0
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 1517
@@ -97,12 +85,6 @@ MonoBehaviour:
         unit: C
     - id: tattu-1300mah-3s-45c
       displayName: InkCell Mini 1300mAh 3S
-      massDeltaKg:
-        known: 1
-        value: -1.398
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 119
@@ -121,12 +103,6 @@ MonoBehaviour:
         unit: C
     - id: tattu-rline-v3-1300mah-6s-120c
       displayName: InkCell Racing 1300mAh 6S
-      massDeltaKg:
-        known: 1
-        value: -1.309
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 208
@@ -145,12 +121,6 @@ MonoBehaviour:
         unit: C
     - id: flywoo-explorer-4500mah-6s-liion
       displayName: FlyWhoosh Voyager 4500mAh 6S Li-ion
-      massDeltaKg:
-        known: 1
-        value: -1.0833
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 433.7

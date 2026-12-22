@@ -71,6 +71,7 @@ namespace FlyZone.Core.Text
             ["It has no holes: tape holds it. The battery plugs into it, and its own lead goes on to the 4-in-1 ESC, which shares the current out to the motors."] = "Vida deliği yoktur: onu bant tutar. Batarya ona takılır; kendi kablosu da akımı motorlara paylaştıran 4'ü 1 arada ESC'ye gider.",
             ["The flight controller needs steady power and the battery readings: the module measures the voltage and the current on the way through."] = "Uçuş kontrolcüsü düzgün bir beslemeye ve batarya ölçümüne ihtiyaç duyar: modül, içinden geçen akımın gerilimini ve şiddetini ölçer.",
             ["The module straight on the carbon: solder joints that touch it can be joined through it, a short circuit. Red is plus, black is minus."] = "Modülü doğrudan karbona koymak: ona değen lehim noktaları karbon üzerinden birleşip kısa devre yapabilir. Kırmızı artı, siyah eksidir.",
+            ["Below each: how it changes your drone, all its pieces together."] = "Altındaki sayı: dronunu nasıl değiştirdiği, tüm adetleriyle birlikte.",
             ["CHOOSE FOR YOUR DRONE"] = "DRONUN İÇİN SEÇ",
             ["CHOICES"] = "SEÇENEKLER",
             ["1–9  Choose     Del  Remove\n← →  Browse     B  Bench     Esc  Back"] = "1–9  Seç     Del  Çıkar\n← →  Gez     B  Tezgâh     Esc  Geri",
@@ -391,9 +392,9 @@ namespace FlyZone.Core.Text
             ["Plugging it in too early. That comes last, in the pre-flight check."] = "Fişi erken takmak. O en son, uçuş öncesi kontrolde takılır.",
             // Unknown values, estimated for the flight (issue #139).
             ["Ready to fly, with estimates"] = "Uçmaya hazır (tahmini değerlerle)",
-            ["No source gives these values, so the game estimates them: {0}."] = "Bu değerleri veren bir kaynak yok, oyun tahmin ediyor: {0}.",
-            ["{0} (weight)"] = "{0} (ağırlık)",
-            ["{0} (thrust)"] = "{0} (itki)",
+            ["No source gives these values, so the game estimates them from similar parts: {0}."] = "Bu değerleri veren bir kaynak yok, oyun benzer parçalardan tahmin ediyor: {0}.",
+            ["{0} (weight ≈ {1:F0} g)"] = "{0} (ağırlık ≈ {1:F0} g)",
+            ["{0} (thrust ≈ {1:F0} gf)"] = "{0} (itki ≈ {1:F0} gf)",
             ["Too heavy for these motors, as far as we can estimate. Choose a lighter battery or stronger motors."] = "Tahminimize göre bu motorlar için fazla ağır. Daha hafif bir batarya ya da daha güçlü motorlar seç.",
 
             // The garage (issue #143).

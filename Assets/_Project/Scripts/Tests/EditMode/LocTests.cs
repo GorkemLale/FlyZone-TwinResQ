@@ -202,11 +202,12 @@ namespace FlyZone.Tests.EditMode
                 shown.Add(InfoCardViewModel.Description(card));
                 shown.AddRange(card.specs.Select(InfoCardViewModel.Spec));
                 shown.AddRange(card.choices.SelectMany(c => c.specs).Select(InfoCardViewModel.Spec));
-                shown.AddRange(card.choices.Select(InfoCardViewModel.FlightEffect));
                 shown.Add(InfoCardViewModel.ChoiceLabel(0, card.displayName, true));
             }
             shown.Add(InfoCardViewModel.Spec(new PartSpec { label = "Mass", value = "TODO(human)", unit = "g" }));
-            shown.Add(InfoCardViewModel.FlightEffect(new PartChoice { massDeltaKg = new Measurement(null), thrustDeltaN = new Measurement(null) }));
+            shown.Add(InfoCardViewModel.FlightEffect((null, null)));
+            shown.Add(InfoCardViewModel.FlightEffect((.12, -4)));
+            shown.Add(InfoCardViewModel.EffectHint);
             shown.Add(InfoCardViewModel.Title);
             shown.Add(InfoCardViewModel.ChoicesTitle(true));
             shown.Add(InfoCardViewModel.ChoicesTitle(false));
