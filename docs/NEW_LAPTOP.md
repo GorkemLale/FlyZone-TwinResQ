@@ -22,7 +22,7 @@ For a developer who moves this project, and the Claude Code workflow, to another
 1. **Push every branch with work on it.** This lists each local branch with its upstream:
 
    ```bash
-   cd ~/enegrco-unicef-oyun-demo
+   cd ~/energco-unicef-oyun-demo
    git fetch origin
    git for-each-ref --format='%(refname:short)  %(upstream:short)  %(upstream:track)' refs/heads
    ```
@@ -32,7 +32,7 @@ For a developer who moves this project, and the Claude Code workflow, to another
    - Run `git status` in every working copy that `git worktree list` shows. Commit and push what you want to keep.
 
 2. **Copy Claude Code's memory**, so that Claude on the new laptop knows how you work and what was decided.
-   - It is in `~/.claude/projects/<folder>/memory/`. `<folder>` is the repo's full path with every `/` turned into `-`, for example `-home-<user>-enegrco-unicef-oyun-demo`.
+   - It is in `~/.claude/projects/<folder>/memory/`. `<folder>` is the repo's full path with every `/` turned into `-`, for example `-home-<user>-energco-unicef-oyun-demo`.
    - Clone to the same path on the new laptop (same user name, same folder name), then copy `memory/` into the same place there.
    - The `.jsonl` files next to `memory/` are old chat transcripts. They are large; copy them only if you want `claude --resume` to find old conversations.
    - Use a USB stick or `scp`. Never commit these files: they are personal.
@@ -72,18 +72,18 @@ sudo apt install -y git curl zip ffmpeg python3-pil build-essential
 
 ```bash
 cd ~
-gh repo clone GorkemLale/FlyZone-TwinResQ enegrco-unicef-oyun-demo
-cd enegrco-unicef-oyun-demo
+gh repo clone GorkemLale/FlyZone-TwinResQ energco-unicef-oyun-demo
+cd energco-unicef-oyun-demo
 tools/setup-git.sh     # once per clone, after the editor is installed: UnityYAMLMerge for scenes and prefabs
 git fetch --all
 ```
 
-Keep the folder name `enegrco-unicef-oyun-demo`. Claude Code's memory folder is named after it (section 2), and so is the folder that `AGENTS.md` uses for extra working copies.
+Keep the folder name `energco-unicef-oyun-demo`. Claude Code's memory folder is named after it (section 2), and so is the folder that `AGENTS.md` uses for extra working copies.
 
 To work on a branch other than main, give it its own working copy, as on the old laptop:
 
 ```bash
-git worktree add ../enegrco-unicef-oyun-demo.worktrees/<branch> <branch>
+git worktree add ../energco-unicef-oyun-demo.worktrees/<branch> <branch>
 ```
 
 `gh pr list` shows the open pull requests and their branches.

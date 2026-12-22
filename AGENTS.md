@@ -121,7 +121,7 @@ Batch mode cannot open a project the editor already has open. If the editor is o
 | Image tools | Concept art, textures, icons | Human-driven; results go through `docs/ASSETS.md` |
 
 - An issue is assigned to an agent with an `agent:*` label. Do not start work on an issue labelled for another agent.
-- A delegated agent works in its own git worktree, outside this folder: `../enegrco-unicef-oyun-demo.worktrees/<branch>`.
+- A delegated agent works in its own git worktree, outside this folder: `../energco-unicef-oyun-demo.worktrees/<branch>`.
 - Reviewers report findings; they do not push to the branch they review.
 
 ## 9. Humans decide
