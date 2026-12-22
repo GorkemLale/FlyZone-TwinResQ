@@ -142,12 +142,9 @@ namespace FlyZone.Hangar.Cameras
 
         void OnView(Parts.PartDefinition _)
         {
-            if (!controller.AtBench)
-            {
-                // Going away from the bench gives the choice up: a part still held up or on its way goes back to its shelf.
-                GiveUp();
-                Stop();
-            }
+            // Carry clears the shelf choice before ShowBench. A part still chosen here was left behind by the learner.
+            if (!controller.AtBench || controller.ChosenPart) GiveUp();
+            if (!controller.AtBench) Stop();
             else if (!Active && !carrying) Begin(queue.Take());
         }
 
