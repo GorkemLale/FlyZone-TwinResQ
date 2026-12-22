@@ -151,6 +151,13 @@
     border-left-width: 5px;
     border-color: #8fb8ff;
     background-color: #1a3142;
+    transition-property: border-color;
+    transition-duration: 0.4s;
+}
+
+/* It glows in time with the dots while the helper thinks. */
+#info-card #assistant.is-lit {
+    border-color: #f5c66b;
 }
 
 #info-card #assistant-title {

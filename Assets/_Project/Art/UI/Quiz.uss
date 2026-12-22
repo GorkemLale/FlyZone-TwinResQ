@@ -229,7 +229,16 @@
     margin: 18px 0 0;
     padding: 16px 20px;
     border-radius: 10px;
+    border-left-width: 6px;
+    border-color: #3c5a8a;
     background-color: #f4f1e8;
+    transition-property: border-color;
+    transition-duration: 0.4s;
+}
+
+/* It glows in time with the dots while the helper thinks. */
+#quiz-root #assistant.is-lit {
+    border-color: #f5a800;
 }
 
 #quiz-root #assistant-title {

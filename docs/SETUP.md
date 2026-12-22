@@ -44,3 +44,13 @@ The game's helper (bench panel, part card, quiz) asks the same function, `https:
 - for one run: `FlyZone-TwinResQ.exe -assistant-url https://<site>/api/assistant`, or the environment variable `FLYZONE_ASSISTANT_URL`.
 
 Only `https://` addresses are used (plain `http://` only to this computer, for testing). Without an address, or offline, the helper says so and everything else works.
+
+### Without an account: a model on this computer
+
+For development and demos the helper can use a small open model on your own computer. No key, no cost, and it works without internet once the model is there. The game still asks the same function, with the same rules and the same name filter; only the model behind it is local.
+
+1. Install [Ollama](https://ollama.com/download) (0.30.9 or newer).
+2. Run `tools/helper.sh` (on Windows from Git Bash) and leave it open. The first run downloads the model, `gemma4:e4b` (Apache 2.0, 6.6 GB). It needs about 5 GB of graphics memory; without that it runs on the processor and answers slowly. `tools/helper.sh <model>` tries another one.
+3. Press Play in Unity: the editor asks `http://127.0.0.1:5173/api/assistant` when no other address is set. For a built player add `-assistant-url http://127.0.0.1:5173/api/assistant`.
+
+The web Drone Builder runs at `http://127.0.0.1:5173` at the same time, with the same helper. Players on other computers need the address on Netlify.

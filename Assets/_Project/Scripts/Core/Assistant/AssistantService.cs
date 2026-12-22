@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using FlyZone.Core.Rules;
+using UnityEngine;
 
 namespace FlyZone.Core.Assistant
 {
@@ -92,6 +93,8 @@ namespace FlyZone.Core.Assistant
         NotSetUp,
         /// <summary>No connection: the helper needs the internet.</summary>
         Offline,
+        /// <summary>The helper of this computer (tools/helper.sh) is not running.</summary>
+        NotRunning,
         /// <summary>Too many questions in a minute.</summary>
         Busy,
         /// <summary>The server or its AI could not answer.</summary>
@@ -149,6 +152,7 @@ namespace FlyZone.Core.Assistant
                 if (!waiting.TryGetValue(request, out var pending) || pending != callbacks) return;
                 waiting.Remove(request);
                 var problem = Problem(status);
+                if (problem == AssistantProblem.Offline && AssistantSettings.OnThisComputer(endpoint)) problem = AssistantProblem.NotRunning;
                 var reply = problem == AssistantProblem.None ? AssistantReply.Parse(body, request) : null;
                 if (problem == AssistantProblem.None && reply == null) problem = AssistantProblem.Unavailable;
                 if (reply != null)
@@ -177,16 +181,20 @@ namespace FlyZone.Core.Assistant
 
     /// <summary>
     /// Where the helper lives: the address of our function (…/api/assistant), from the command line
-    /// (-assistant-url &lt;address&gt;), the environment (FLYZONE_ASSISTANT_URL) or <see cref="DefaultEndpoint"/>.
+    /// (-assistant-url &lt;address&gt;), the environment (FLYZONE_ASSISTANT_URL) or <see cref="DefaultEndpoint"/>. While that
+    /// one is empty, the Unity editor looks for the helper of this computer.
     /// </summary>
     public static class AssistantSettings
     {
         // TODO(human): the deployed site's address, https://<site>/api/assistant. Empty: the helper says it is not set up.
         public const string DefaultEndpoint = "";
+        /// <summary>Where tools/helper.sh puts a helper with a small model on this computer.</summary>
+        public const string LocalEndpoint = "http://127.0.0.1:5173/api/assistant";
         public const string Argument = "-assistant-url", Variable = "FLYZONE_ASSISTANT_URL";
 
         public static string Endpoint =>
-            Resolve(Environment.GetCommandLineArgs(), Environment.GetEnvironmentVariable(Variable), DefaultEndpoint);
+            Resolve(Environment.GetCommandLineArgs(), Environment.GetEnvironmentVariable(Variable),
+                DefaultEndpoint.Length > 0 || !Application.isEditor ? DefaultEndpoint : LocalEndpoint);
 
         public static string Resolve(string[] args, string variable, string fallback)
         {
@@ -200,5 +208,7 @@ namespace FlyZone.Core.Assistant
         public static bool Safe(string url) =>
             Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) &&
             (uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback));
+
+        public static bool OnThisComputer(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsLoopback;
     }
 }
