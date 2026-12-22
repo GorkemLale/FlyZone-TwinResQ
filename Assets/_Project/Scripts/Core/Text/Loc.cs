@@ -92,12 +92,12 @@ namespace FlyZone.Core.Text
 
         public static string Number(double value, string format) => value.ToString(format, Culture);
 
-        /// <summary>Upper case that knows the Turkish dotted İ ("Eğitim uçuşu" → "EĞİTİM UÇUŞU").</summary>
+        /// <summary>Upper case that knows the Turkish i → İ and ı → I ("Alıcı seçimi" → "ALICI SEÇİMİ"); the invariant culture leaves ı as it is.</summary>
         public static string Upper(string text) =>
-            (Current == Language.Turkish ? text.Replace('i', 'İ') : text).ToUpperInvariant();
+            (Current == Language.Turkish ? text.Replace('i', 'İ').Replace('ı', 'I') : text).ToUpperInvariant();
 
         /// <summary>The key hint for switching: it names the next language, in that language.</summary>
-        public static string SwitchHint => RightToLeft ? Isolate("L  " + NameOf(Next)).Replace(' ', NoBreakSpace) : "L  " + NameOf(Next);
+        public static string SwitchHint => Isolate("L  " + NameOf(Next)).Replace(' ', NoBreakSpace);
 
         /// <summary>A language's name in its own words, so whoever needs it can read it.</summary>
         public static string NameOf(Language language) => language switch

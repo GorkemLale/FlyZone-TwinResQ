@@ -42,6 +42,7 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual("3,75 kg", Loc.F("{0:F2} kg", 3.754));
             Assert.AreEqual("%54", Loc.F("{0:F0}%", 54.2));
             Assert.AreEqual("EĞİTİM UÇUŞU 1", Loc.Upper(Loc.T("Training flight 1")));
+            Assert.AreEqual("GÜÇ KARTI", Loc.Upper(Loc.T("Power board")));
             Loc.Set(Language.English);
             Assert.AreEqual("3.75 kg", Loc.F("{0:F2} kg", 3.754));
             Assert.AreEqual("54%", Loc.F("{0:F0}%", 54.2));
@@ -65,10 +66,10 @@ namespace FlyZone.Tests.EditMode
             Loc.Changed += Count;
             try
             {
-                Assert.AreEqual("L  Türkçe", Loc.SwitchHint);
+                Assert.AreEqual("L\u00A0\u00A0Türkçe", Loc.SwitchHint);
                 Loc.Toggle();
                 Assert.AreEqual(Language.Turkish, Loc.Current);
-                Assert.AreEqual("L  العربية", Loc.SwitchHint);
+                Assert.AreEqual("L\u00A0\u00A0العربية", Loc.SwitchHint);
                 Loc.Set(Language.Turkish);
                 Assert.AreEqual(1, changes, "setting the same language again changes nothing");
                 Loc.Toggle();
