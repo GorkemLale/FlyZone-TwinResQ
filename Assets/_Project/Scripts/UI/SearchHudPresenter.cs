@@ -81,7 +81,8 @@ namespace FlyZone.UI.Missions
             Vector3 from = search.Camera.transform.position, to = place >= 0 ? search.Places[place].Centre : from;
             guide.text = SearchHudViewModel.Guide(search.TooClose, search.SafeDistanceM, search.Seen != null ? search.Seen.Held : (float?)null,
                 search.HoldSeconds, search.Hint != null, place >= 0 ? search.Places[place].Name : null,
-                SearchOptics.Bearing(from, search.Camera.transform.rotation, to), Vector3.ProjectOnPlane(to - from, Vector3.up).magnitude);
+                SearchOptics.Bearing(from, search.Camera.transform.rotation, to), Vector3.ProjectOnPlane(to - from, Vector3.up).magnitude,
+                from.y - to.y, search.Camera.HighestUseful);
         }
 
         // Everybody in the picture gets a box, also two people at once.

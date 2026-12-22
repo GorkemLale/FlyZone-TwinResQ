@@ -7,6 +7,7 @@ namespace FlyZone.UI.Missions
     /// <summary>Pure text for the camera picture of the search mission.</summary>
     public static class SearchHudViewModel
     {
+        const float NearPlaceM = 20f;
         static readonly string[] Arrows = { "↑", "↗", "→", "↘", "↓", "↙", "←", "↖" };
 
         /// <summary>An arrow for a bearing seen from the drone: 0 is straight ahead, 90 to the right.</summary>
@@ -25,11 +26,15 @@ namespace FlyZone.UI.Missions
         }
 
         /// <summary>The one thing to do now: keep away, hold still, look closer, where to search next, or (no place left) to go home.</summary>
-        public static string Guide(bool tooClose, float safeDistanceM, float? heldSeconds, float holdSeconds, bool hint, string place, float bearingDeg, float distanceM)
+        public static string Guide(bool tooClose, float safeDistanceM, float? heldSeconds, float holdSeconds, bool hint, string place, float bearingDeg, float distanceM,
+            float heightM = 0f, float highestM = float.PositiveInfinity)
         {
             if (tooClose) return Loc.F("Too close! Stay at least {0:0.#} m away from people.", safeDistanceM);
             if (heldSeconds is float held) return Loc.F("Keep them in the picture… {0:0.0} / {1:0.#} s", held, holdSeconds);
             if (hint) return Loc.T("The computer has noticed something. Get closer or zoom in.");
+            // Only once there: on the way it is right to fly high, over the roofs and trees.
+            if (place != null && distanceM < NearPlaceM && heightM > highestM)
+                return Loc.F("Too high for this camera. Fly lower than {0:0} m.", Mathf.Floor(highestM));
             return place == null ? Loc.T("Everybody is found. Fly back and land.") : Loc.F("Somebody is missing here: {0}   {1} {2:0} m", Loc.T(place), Arrow(bearingDeg), distanceM);
         }
     }

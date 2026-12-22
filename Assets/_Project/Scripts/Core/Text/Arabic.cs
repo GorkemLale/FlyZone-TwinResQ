@@ -160,6 +160,7 @@ namespace FlyZone.Core.Text
             ["Keep them in the picture… {0:0.0} / {1:0.#} s"] = "أبقِهم في الصورة… \u2066{0:0.0} / {1:0.#}\u2069 ث",
             ["The computer has noticed something. Get closer or zoom in."] = "لاحظ الحاسوب شيئًا. اقترب أو قرّب الصورة.",
             ["Everybody is found. Fly back and land."] = "عثرت على الجميع. عُد واهبط.",
+            ["Too high for this camera. Fly lower than {0:0} m."] = "الارتفاع كبير على هذه الكاميرا. انزل تحت {0:0} م.",
             ["Somebody is missing here: {0}   {1} {2:0} m"] = "هناك مفقود هنا: {0}   {1} {2:0} م",
             ["Village"] = "القرية",
             ["Container yard"] = "ساحة الحاويات",

@@ -346,6 +346,27 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
+        public void AFixedCameraMustFlyLowAndTheGuideSaysSo()
+        {
+            const float fov = 90, uptilt = 15;
+            float highest = SearchOptics.HighestAbove(fov, uptilt);
+            Assert.That(highest, Is.InRange(5f, 6f));
+            // Anybody it recognises from this high is in the lowest part of the picture, at the edge of its reach.
+            bool Recognised(float height) => Enumerable.Range(0, 240).Select(i => new Vector3(0, -height, i * .05f)).Any(p =>
+                p.magnitude <= SearchOptics.Range(fov) && SearchOptics.InPicture(Vector3.zero, Quaternion.Euler(-uptilt, 0, 0), fov, 1.6f, p));
+            Assert.IsTrue(Recognised(highest - .1f));
+            Assert.IsFalse(Recognised(highest + .1f));
+
+            var language = Loc.Current;
+            Loc.Set(Language.English);
+            string Guide(float distance, float height) => SearchHudViewModel.Guide(false, 3, null, 2, false, "Village", 0, distance, height, highest);
+            Assert.AreEqual("Too high for this camera. Fly lower than 5 m.", Guide(12, 9));
+            StringAssert.StartsWith("Somebody is missing here", Guide(12, 4));
+            StringAssert.StartsWith("Somebody is missing here", Guide(40, 9), "on the way it is right to fly over the roofs");
+            Loc.Set(language);
+        }
+
+        [Test]
         public void MannequinsAreLifeSizeAndStandOnTheGround()
         {
             var area = SearchMissionBuilder.Build(New("Manager").transform);
