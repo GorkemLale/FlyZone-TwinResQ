@@ -33,7 +33,7 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
-        public void RateLimitsAndYawStickMatchMeasuredBodyRatesWithoutHeadingHold()
+        public void RateLimitsAndYawStickMatchMeasuredBodyRates()
         {
             config.MaxRollRate = 10f;
             config.MaxPitchRate = 20f;
@@ -41,6 +41,42 @@ namespace FlyZone.Tests.EditMode
             Vector4 m = controller.Step(0.5f, 1f, -1f, 0.5f,
                 Quaternion.Euler(0f, 90f, 0f), bodyRate, 0.005f, config);
             Assert.That((m - Vector4.one * 0.5f).magnitude, Is.LessThan(1e-5f));
+        }
+
+        // The yaw torque at a heading, with the other sticks centred.
+        private float YawTorque(float headingDeg, float yawStick = 0f, float yawRateDeg = 0f, FlightMode mode = FlightMode.Angle)
+        {
+            Vector4 m = controller.Step(config.HoverThrottle, 0f, 0f, yawStick, Quaternion.Euler(0f, headingDeg, 0f),
+                Vector3.up * (yawRateDeg * Mathf.Deg2Rad), 0.005f, config, mode);
+            return QuadForceModel.Evaluate(m * config.MotorMaxThrust, config).torque.y;
+        }
+
+        [Test]
+        public void CentredYawStickHoldsTheHeading()
+        {
+            Assert.That(YawTorque(178f), Is.EqualTo(0f).Within(1e-5f), "takes the heading it has");
+            Assert.That(YawTorque(-177f), Is.Negative, "5 degrees too far right, across the back");
+            controller.Reset();
+            YawTorque(178f);
+            Assert.That(YawTorque(174f), Is.Positive);
+        }
+
+        [Test]
+        public void ATurnEndsWhereItRunsOutAndAKnockIsNotUndone()
+        {
+            YawTorque(0f);
+            YawTorque(20f, yawStick: 1f, yawRateDeg: 60f);
+            Assert.That(YawTorque(30f, yawRateDeg: 60f), Is.Negative, "brakes");
+            controller.Reset(); // only the brake's integral
+            YawTorque(38f, yawRateDeg: 5f);
+            Assert.That(YawTorque(43f), Is.Negative, "holds 38, where the turn ran out");
+
+            controller.Reset();
+            YawTorque(0f);
+            Assert.That(YawTorque(90f), Is.EqualTo(0f).Within(1e-5f), "knocked a quarter round: stays there");
+            YawTorque(0f, mode: FlightMode.Acro);
+            controller.Reset();
+            Assert.That(YawTorque(10f, mode: FlightMode.Acro), Is.EqualTo(0f).Within(1e-5f), "acro has no heading hold");
         }
 
         [TestCase(0.005f)]
