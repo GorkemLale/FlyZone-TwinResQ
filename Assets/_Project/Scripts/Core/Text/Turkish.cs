@@ -460,7 +460,7 @@ namespace FlyZone.Core.Text
             ["In flight"] = "Uçarken",
             ["In the workshop"] = "Atölyede",
             ["Done"] = "Tamam",
-            ["Arrow keys  choose and change     Tab  next group     Esc  back"] = "Oklar  seç ve değiştir     Tab  sonraki grup     Esc  geri",
+            ["Arrow keys  choose and change     Enter  press     Tab  next group     Esc  back"] = "Oklar  seç ve değiştir     Enter  bas     Tab  sonraki grup     Esc  geri",
             ["Build a drone. Fly it. Find the missing people."] = "Dronu kur. Uçur. Kayıp insanları bul.",
             ["Build your drone"] = "Dronunu kur",
             ["in the garage, part by part"] = "atölyede, parça parça",

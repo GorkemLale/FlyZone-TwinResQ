@@ -453,7 +453,7 @@ namespace FlyZone.Core.Text
             ["In flight"] = "أثناء الطيران",
             ["In the workshop"] = "في الورشة",
             ["Done"] = "تم",
-            ["Arrow keys  choose and change     Tab  next group     Esc  back"] = "الأسهم  اختيار وتغيير     Tab  المجموعة التالية     Esc  رجوع",
+            ["Arrow keys  choose and change     Enter  press     Tab  next group     Esc  back"] = "الأسهم  اختيار وتغيير     Enter  ضغط     Tab  المجموعة التالية     Esc  رجوع",
             ["Build a drone. Fly it. Find the missing people."] = "ابنِ درونًا. حلّق به. اعثر على المفقودين.",
             ["Build your drone"] = "ابنِ درونك",
             ["in the garage, part by part"] = "في الورشة، قطعة قطعة",

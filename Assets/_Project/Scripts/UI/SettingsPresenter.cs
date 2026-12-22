@@ -13,7 +13,8 @@ namespace FlyZone.UI.Missions
     /// <summary>
     /// The settings menu, the same one in the flight, in the garage and on the start screen. In flight Esc opens it: the
     /// game pauses and the drone will not arm until it closes. Every control writes straight to <see cref="GameSettings"/>,
-    /// which the game follows live. The mouse works on the controls; the arrow keys walk over the rows and change them.
+    /// which the game follows live. The mouse works on the controls; the arrow keys walk over the rows and change them, then
+    /// over the buttons under them, which Enter presses.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class SettingsPresenter : MonoBehaviour
@@ -24,6 +25,7 @@ namespace FlyZone.UI.Missions
         /// <summary>The game clock's speed. Tests swap it, because setting Time.timeScale in the editor rewrites ProjectSettings.</summary>
         internal static Func<float> GetTimeScale = () => Time.timeScale;
         internal static Action<float> SetTimeScale = scale => Time.timeScale = scale;
+        internal static Action LeaveForHangar = () => CompanionScenes.ReturnToHangar();
 
         [SerializeField, Tooltip("The drone component that implements IDroneArming (its FlightInput). Empty in the garage.")]
         MonoBehaviour drone;
@@ -42,7 +44,8 @@ namespace FlyZone.UI.Missions
         QuitButton quit;
         readonly ControllerPage controller = new ControllerPage();
         readonly Dictionary<SettingsGroup, List<Row>> rows = new Dictionary<SettingsGroup, List<Row>>();
-        int row = -1;
+        readonly List<Row> buttons = new List<Row>(); // under the pages, from the first to the last
+        int row = -1; // in the group's rows, then in the buttons
 
         /// <summary>True while the menu is open (and the flight paused).</summary>
         public bool IsOpen { get; private set; }
@@ -121,10 +124,8 @@ namespace FlyZone.UI.Missions
                 SetTimeScale(0f);
                 if (arming != null) arming.ArmingPaused = true;
             }
-            quit?.Reset();
-            row = -1;
             controller.SetActive(Group == SettingsGroup.Controller);
-            Redraw();
+            StandOn(-1);
         }
 
         /// <summary>Closes the menu and lets the game run again.</summary>
@@ -168,9 +169,8 @@ namespace FlyZone.UI.Missions
         public void Show(SettingsGroup group)
         {
             Group = group;
-            row = -1;
             controller.SetActive(IsOpen && Group == SettingsGroup.Controller);
-            Redraw();
+            StandOn(-1);
         }
 
         void OnControllerSettingsChanged()
@@ -181,15 +181,29 @@ namespace FlyZone.UI.Missions
 
         internal void MoveRow(int step)
         {
-            int count = rows.TryGetValue(Group, out var list) ? list.Count : 0;
+            int count = PageRows + buttons.Count;
             if (count == 0) return;
-            row = row < 0 ? (step > 0 ? 0 : count - 1) : (row + step + count) % count;
-            Redraw();
+            StandOn(row < 0 ? (step > 0 ? 0 : count - 1) : (row + step + count) % count);
         }
 
         internal void ChangeRow(int step)
         {
-            if (row >= 0) rows[Group][row].Change(step);
+            if (row < 0) return;
+            int button = row - PageRows;
+            if (button < 0) rows[Group][row].Change(step);
+            else if (step == 0) buttons[button].Change(0);
+            // The buttons stand side by side: left and right only walk along them, and in Arabic they follow the eye.
+            else StandOn(PageRows + Mathf.Clamp(button + (Loc.RightToLeft ? -step : step), 0, buttons.Count - 1));
+        }
+
+        int PageRows => rows.TryGetValue(Group, out var list) ? list.Count : 0;
+
+        // Walking away from the quit button takes its question back.
+        void StandOn(int next)
+        {
+            row = next;
+            quit?.Reset();
+            Redraw();
         }
 
         // ---- the controls ----
@@ -221,15 +235,24 @@ namespace FlyZone.UI.Missions
                 rows[SettingsGroup.Language].Add(new Row { Element = panel.Q(name), Change = _ => Loc.SetAndSave(language) });
             }
 
-            Click("set-defaults", GameSettings.ResetToDefaults);
-            Click("set-hangar", () =>
-            {
-                Close();
-                CompanionScenes.ReturnToHangar();
-            });
-            Click("set-resume", Close);
             quit = new QuitButton(panel.Q<Button>("set-quit"));
+            Click("set-defaults", GameSettings.ResetToDefaults);
+            Click("set-hangar", BackToTheHangar);
+            Click("set-resume", Close);
+            buttons.Clear();
+            if (InFlight) AddButton("set-quit", quit.Click); // the garage hides these two
+            AddButton("set-defaults", GameSettings.ResetToDefaults);
+            if (InFlight) AddButton("set-hangar", BackToTheHangar);
+            AddButton("set-resume", Close);
         }
+
+        void BackToTheHangar()
+        {
+            Close();
+            LeaveForHangar();
+        }
+
+        void AddButton(string name, Action press) => buttons.Add(new Row { Element = panel.Q(name), Change = _ => press() });
 
         static readonly (string name, WindStrength value)[] Winds =
             { ("wind-off", WindStrength.Off), ("wind-light", WindStrength.Light), ("wind-strong", WindStrength.Strong) };
@@ -317,6 +340,7 @@ namespace FlyZone.UI.Missions
                 for (int i = 0; i < rows[group].Count; i++)
                     rows[group][i].Element.EnableInClassList("is-current", group == Group && i == row);
             }
+            for (int i = 0; i < buttons.Count; i++) buttons[i].Element.EnableInClassList("is-current", i == row - PageRows);
 
             panel.Q<Toggle>("set-althold").SetValueWithoutNotify(GameSettings.AltitudeHoldOn);
             panel.Q<Toggle>("set-acro").SetValueWithoutNotify(GameSettings.AcroAllowed);
