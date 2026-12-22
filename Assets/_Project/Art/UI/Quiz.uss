@@ -187,7 +187,6 @@
     margin: 18px 0 0;
     color: #6a7a86;
     font-size: 17px;
-    white-space: pre-wrap;
 }
 
 #quiz-side {
@@ -219,8 +218,9 @@
 }
 
 /* The language switch names the next language in its own script. */
-#quiz-hint {
+#quiz-root #quiz-hint {
     -unity-text-generator: advanced;
+    white-space: pre-wrap;
 }
 
 /* The helper (#203): beside the card, under the part's picture, after an answer. */
