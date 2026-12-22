@@ -9,7 +9,7 @@
     /* From the top: the card only grows downwards when the answer is explained, and the picture stays put. */
     justify-content: flex-start;
     align-items: center;
-    padding-top: 90px;
+    padding-top: 60px;
 }
 
 #quiz-root Label {

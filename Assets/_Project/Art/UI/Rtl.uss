@@ -255,3 +255,49 @@
     -unity-text-align: upper-right;
     white-space: pre-wrap;
 }
+
+/* Arabic lines are taller: the quiz card starts higher and is packed closer, so that its buttons stay on the screen. */
+.rtl #quiz-root {
+    padding-top: 28px;
+}
+
+.rtl #quiz-root #quiz-card {
+    padding: 22px 48px 18px;
+}
+
+.rtl #quiz-root #quiz-progress {
+    margin: 6px 0 10px;
+}
+
+.rtl #quiz-root #quiz-prompt {
+    margin: 0 0 10px;
+    font-size: 30px;
+}
+
+.rtl #quiz-root .quiz-option {
+    min-height: 58px;
+    margin: 0 0 8px;
+}
+
+.rtl #quiz-root .quiz-option #number {
+    -unity-text-align: middle-center;
+}
+
+.rtl #quiz-root .quiz-option #answer {
+    padding: 2px 18px;
+    font-size: 23px;
+    -unity-text-align: middle-right;
+}
+
+.rtl #quiz-root #quiz-feedback {
+    margin: 6px 0 0;
+    padding: 6px 20px;
+}
+
+.rtl #quiz-root #quiz-buttons {
+    margin: 12px 0 0;
+}
+
+.rtl #quiz-root #quiz-hint {
+    margin: 8px 0 0;
+}
