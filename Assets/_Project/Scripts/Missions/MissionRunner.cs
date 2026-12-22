@@ -188,7 +188,9 @@ namespace FlyZone.Missions
             }
 
             landedEvent = false;
-            bool inside = HorizontalDistance() <= definition.LandingZoneRadius;
+            // The pad is a square: a landing on its corner is a landing on the pad.
+            Vector3 offset = drone.Position - definition.LandingZoneCenter;
+            bool inside = Mathf.Max(Mathf.Abs(offset.x), Mathf.Abs(offset.z)) <= definition.LandingZoneRadius;
             LandedOutsideZone = !inside;
             return inside;
         }

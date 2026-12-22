@@ -211,6 +211,20 @@ namespace FlyZone.Tests.EditMode
             Assert.That(runner.State, Is.EqualTo(MissionState.Completed), "the drone's own Landed event counts in the zone");
         }
 
+        // The QA plan's GV-02: the pad is a painted square, and its corners counted as "not on the pad".
+        [TestCase(0.8f, 0.8f, true)]
+        [TestCase(-0.95f, 0.95f, true)]
+        [TestCase(1.05f, 0f, false)]
+        [TestCase(0.5f, -1.05f, false)]
+        public void TheWholeSquarePadIsTheLandingZone(float x, float z, bool onThePad)
+        {
+            ToLanding();
+            drone.StandAt(x, z);
+            Run(1f);
+            Assert.That(runner.State, Is.EqualTo(onThePad ? MissionState.Completed : MissionState.Running));
+            Assert.That(runner.LandedOutsideZone, Is.EqualTo(!onThePad));
+        }
+
         // The QA plan's GV-01: standing still in the air at 0.34 m, the drone was given the landing.
         [Test]
         public void ALowHoverOverThePad_IsNotALanding()

@@ -75,7 +75,7 @@ namespace FlyZone.Missions
 
         [Header("Landing zone")]
         [SerializeField] Vector3 landingZoneCenter = Vector3.zero;
-        [SerializeField, Min(0.01f), Tooltip("Horizontal radius in metres.")]
+        [SerializeField, Min(0.01f), Tooltip("Half the width of the square pad, in metres. The landing score falls to 0 this far from its centre.")]
         float landingZoneRadius = 1f;
 
         // Heights come from IDroneTelemetry.AltitudeAgl, measured from the drone's centre: the flyable drone's
