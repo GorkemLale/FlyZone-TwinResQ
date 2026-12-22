@@ -13,7 +13,7 @@ namespace FlyZone.UI.Missions
         [SerializeField] MissionDirector director;
 
         VisualElement hud, result, objectives;
-        Label title, timer, status, resultTitle, resultScore, resultDetail, resultHint;
+        Label title, timer, status, resultTitle, resultScore, resultPoints, resultDetail, resultHint;
         readonly List<Label> rows = new List<Label>();
         MissionDefinition shown;
 
@@ -30,6 +30,7 @@ namespace FlyZone.UI.Missions
             status = root.Q<Label>("status");
             resultTitle = root.Q<Label>("result-title");
             resultScore = root.Q<Label>("result-score");
+            resultPoints = root.Q<Label>("result-points");
             resultDetail = root.Q<Label>("result-detail");
             resultHint = root.Q<Label>("result-hint");
             shown = null;
@@ -71,6 +72,8 @@ namespace FlyZone.UI.Missions
             result.EnableInClassList("is-failed", runner.State == MissionState.Failed);
             resultTitle.text = MissionHudViewModel.ResultTitle(runner.State, runner.FailReason);
             resultScore.text = MissionHudViewModel.ResultScore(runner.Result);
+            resultPoints.text = MissionHudViewModel.ResultPoints(runner.Result, runner.Definition.Weights);
+            resultPoints.style.display = resultPoints.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             resultDetail.text = MissionHudViewModel.ResultDetail(runner);
         }
 

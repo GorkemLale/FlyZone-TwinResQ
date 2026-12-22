@@ -1,3 +1,4 @@
+using System.Linq;
 using FlyZone.Core.Text;
 using FlyZone.Missions;
 using UnityEngine;
@@ -46,7 +47,7 @@ namespace FlyZone.UI.Missions
         }
 
         /// <summary>"m:ss / m:ss" — elapsed time and the limit.</summary>
-        public static string Timer(float elapsedSeconds, float limitSeconds) => $"{Clock(elapsedSeconds)} / {Clock(limitSeconds)}";
+        public static string Timer(float elapsedSeconds, float limitSeconds) => Loc.Isolate($"{Clock(elapsedSeconds)} / {Clock(limitSeconds)}");
 
         public static string Clock(float seconds)
         {
@@ -102,6 +103,15 @@ namespace FlyZone.UI.Missions
             string found = Loc.F("People found {0}/{1}", runner.PeopleFound, people);
             string close = runner.CloseCalls == 0 ? Loc.T("Always at a safe distance") : Loc.F("Too close to people: {0} times", runner.CloseCalls);
             return (runner.Result.HasValue ? Loc.F("Time {0}", Clock(runner.ElapsedSeconds)) + "   ·   " : "") + found + "   ·   " + close;
+        }
+
+        /// <summary>Where the score comes from, "Time 30/30 · Gates 30/30 · Landing 28/40"; empty without a score.</summary>
+        public static string ResultPoints(MissionResult? result, ScoreWeights weights)
+        {
+            if (!result.HasValue) return "";
+            var points = ScoreCalculator.Points(result.Value.Score, weights);
+            var names = new[] { "Time {0}/{1}", "Gates {0}/{1}", "Landing {0}/{1}", "Safe distance {0}/{1}" };
+            return string.Join("   ·   ", names.Zip(points, (name, p) => p.most > 0 ? Loc.F(name, p.points, p.most) : null).Where(s => s != null));
         }
 
         public static string ResultDetail(MissionResult? result, int gatesTotal)

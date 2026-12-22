@@ -82,7 +82,7 @@
 #mission-result Label {
     color: #f2f8fc;
     -unity-text-align: middle-center;
-    white-space: normal;
+    white-space: pre-wrap;
 }
 
 #mission-result #result-title {
@@ -100,6 +100,11 @@
     margin: 8px 0;
 }
 
+#mission-result #result-points {
+    font-size: 23px;
+    margin: 0 0 10px;
+}
+
 #mission-result #result-detail {
     font-size: 21px;
     color: #b9cbd8;
@@ -109,4 +114,6 @@
     margin-top: 18px;
     font-size: 20px;
     color: #f5c66b;
+    /* The language switch names the next language in its own script. */
+    -unity-text-generator: advanced;
 }

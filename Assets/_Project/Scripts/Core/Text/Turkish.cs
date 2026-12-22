@@ -181,6 +181,10 @@ namespace FlyZone.Core.Text
             ["Score  {0} / 100"] = "Puan  {0} / 100",
             ["No score this time"] = "Bu sefer puan yok",
             ["Try again: every objective counts."] = "Tekrar dene: her hedef puan getirir.",
+            ["Time {0}/{1}"] = "Süre {0}/{1}",
+            ["Gates {0}/{1}"] = "Kapılar {0}/{1}",
+            ["Landing {0}/{1}"] = "İniş {0}/{1}",
+            ["Safe distance {0}/{1}"] = "Güvenli mesafe {0}/{1}",
             ["Time {0}   ·   Gates {1}/{2}   ·   Landed {3:0.00} m from the centre"] = "Süre {0}   ·   Kapılar {1}/{2}   ·   Merkezden {3:0.00} m uzağa indin",
             // Pre-flight check.
             ["Finish the pre-flight check to arm."] = "Motorları çalıştırmak için önce uçuş öncesi kontrolü bitir.",

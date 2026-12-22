@@ -10,6 +10,7 @@
         <ui:VisualElement name="mission-result" picking-mode="Ignore">
             <ui:Label name="result-title" />
             <ui:Label name="result-score" />
+            <ui:Label name="result-points" />
             <ui:Label name="result-detail" />
             <ui:Label name="result-hint" />
         </ui:VisualElement>

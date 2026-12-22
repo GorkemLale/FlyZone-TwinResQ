@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FlyZone.Core;
 using FlyZone.EditorTools;
 using FlyZone.Missions;
@@ -223,6 +224,29 @@ namespace FlyZone.Tests.EditMode
             Run(1f);
             Assert.That(runner.State, Is.EqualTo(onThePad ? MissionState.Completed : MissionState.Running));
             Assert.That(runner.LandedOutsideZone, Is.EqualTo(!onThePad));
+        }
+
+        [Test]
+        public void TheResultShowsWhereThePointsCameFrom()
+        {
+            var weights = new ScoreWeights(0.3f, 0.3f, 0.4f);
+            var score = ScoreCalculator.Calculate(new ScoreInputs(90f, 90f, 240f, 2, 2, 0.31f, 1f), weights);
+            CollectionAssert.AreEqual(new[] { (30, 30), (30, 30), (28, 40), (0, 0) }, ScoreCalculator.Points(score, weights));
+            Assert.That(FlyZone.UI.Missions.MissionHudViewModel.ResultPoints(new MissionResult(90f, 0.31f, score), weights),
+                Is.EqualTo("Time 30/30   ·   Gates 30/30   ·   Landing 28/40"));
+            Assert.That(FlyZone.UI.Missions.MissionHudViewModel.ResultPoints(null, weights), Is.Empty);
+
+            // Whatever the numbers, the parts add up to the score on the card.
+            var random = new System.Random(3);
+            for (int i = 0; i < 500; i++)
+            {
+                var w = new ScoreWeights(random.Next(4), random.Next(4), random.Next(4), 1 + random.Next(4));
+                var s = ScoreCalculator.Calculate(new ScoreInputs(random.Next(240), 60f, 240f, random.Next(5), 4, (float)random.NextDouble() * 1.4f, 1f, random.Next(5)), w);
+                var points = ScoreCalculator.Points(s, w);
+                Assert.That(points.Sum(p => p.points), Is.EqualTo(s.Total));
+                Assert.That(points.Sum(p => p.most), Is.EqualTo(100));
+                Assert.That(points.All(p => p.points >= 0 && p.points <= p.most), Is.True, string.Join(" ", points));
+            }
         }
 
         // The QA plan's GV-01: standing still in the air at 0.34 m, the drone was given the landing.
