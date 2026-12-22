@@ -31,9 +31,10 @@ namespace FlyZone.Core.Assistant
             Object(("ask", Quote(About)), ("part", Quote(id)), ("language", Quote(Code(language))));
 
         /// <summary>An answered quiz question, by its id, and the answer the learner picked.</summary>
-        public static string Question(string id, int? picked, Language language) =>
+        public static string Question(string id, int? picked, int choiceCount, Language language) =>
+            !picked.HasValue || picked.Value < 0 || picked.Value >= choiceCount ? null :
             Object(("ask", Quote(Quiz)), ("quiz", Object(("id", Quote(id)),
-                    ("picked", picked.HasValue ? picked.Value.ToString(CultureInfo.InvariantCulture) : "null"))),
+                    ("picked", picked.Value.ToString(CultureInfo.InvariantCulture)))),
                 ("language", Quote(Code(language))));
 
         // A field whose value is null is left out.

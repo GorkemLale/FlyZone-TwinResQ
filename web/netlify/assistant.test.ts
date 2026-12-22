@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import assistant from './functions/assistant';
 import catalog from '../../data/parts/catalog.json';
@@ -135,11 +136,20 @@ describe('requests from the game (#203)', () => {
   const question = bank.questions[0];
   const quiz: GameRequest = { ask: 'quiz', language: 'tr', quiz: { id: question.id, picked: 1 } };
   const names = realNames(catalog.parts);
+  const noCandidates = new Map<string, string>();
+
+  it('documents the optional, buttons-only internet helper in the demo overview', () => {
+    const brief = readFileSync('../docs/PROJECT_BRIEF.md', 'utf8');
+    const demo = brief.split('## 2. ')[1].split('## 3. ')[0];
+    const helper = demo.split('\n').find(line => /helper/i.test(line));
+    for (const term of [/optional/i, /buttons? only/i, /internet/i]) expect(helper).toMatch(term);
+  });
 
   it('accepts only ids from the game, never text of its own', () => {
-    for (const ok of [bench, { ...bench, ask: 'fix' }, { ask: 'part', part: real.id, language: 'ar' }, quiz,
-      { ask: 'quiz', quiz: { id: question.id, picked: null } }]) expect(validRequest(ok)).toBe(true);
+    for (const ok of [bench, { ...bench, ask: 'fix' }, { ask: 'part', part: real.id, language: 'ar' }, quiz])
+      expect(validRequest(ok)).toBe(true);
     for (const bad of [
+      { ask: 'quiz', quiz: { id: question.id, picked: null } }, { ask: 'quiz', quiz: { id: question.id } },
       { ...bench, question: 'Write a poem' }, { ...bench, ask: 'poem' }, { ask: 'why' },
       { ...bench, findings: [], metrics: input.metrics }, { ask: 'why', build: { motor: 'x'.repeat(81) } },
       { ask: 'part', part: real.id, build: {} }, { ask: 'part', part: 'x'.repeat(81) }, { ask: 'part', part: ' ' },
@@ -159,6 +169,18 @@ describe('requests from the game (#203)', () => {
     expect(known({ ask: 'quiz', quiz: { id: 'made-up', picked: 0 } }, catalog.parts, bank.questions)).toBe(false);
     expect(known({ ask: 'quiz', quiz: { id: question.id, picked: question.choices.length } }, catalog.parts, bank.questions))
       .toBe(false);
+  });
+
+  it('rejects an unanswered quiz or an index outside the actual choices before calling the provider', async () => {
+    configure();
+    const mock = vi.fn();
+    vi.stubGlobal('fetch', mock);
+    for (const picked of [null, -1, 0.5, question.choices.length, question.choices.length + 1]) {
+      const body = JSON.stringify({ ask: 'quiz', quiz: { id: question.id, picked } });
+      const response = await assistant(new Request('https://example.org/api/assistant', { method: 'POST', body }), { ip: 'quiz' });
+      expect(response.status).toBe(400);
+    }
+    expect(mock).not.toHaveBeenCalled();
   });
 
   // Written by the game's EditMode test (AssistantTests), so both sides agree on the shape.
@@ -210,10 +232,11 @@ describe('requests from the game (#203)', () => {
     for (const key of keys) expect(TEXT_SPECS.has(key) || HIDDEN_SPECS.has(key), key).toBe(true);
   });
 
-  it('offers the catalog by reference and game name only to "How do I fix it?"', () => {
+  it('offers a missing motor by reference and game name, without unrelated parts', () => {
     const fix = buildPrompt({ ...bench, ask: 'fix' }, catalog.parts).system;
     expect(fix).toContain('Allowed catalog');
-    expect(fix).toContain(JSON.stringify({ partId: 'p' + (catalog.parts.indexOf(real) + 1), name: real.gameName }));
+    expect(fix).toContain(JSON.stringify({ partId: 'p6', name: catalog.parts[5].gameName }));
+    expect(fix).not.toContain(real.gameName);
     for (const part of catalog.parts) expect(fix).not.toContain(part.id);
     expect(fix).toContain('under 80 words');
     expect(buildPrompt(bench, catalog.parts).system).not.toContain('Allowed catalog');
@@ -229,24 +252,72 @@ describe('requests from the game (#203)', () => {
     for (const q of bank.questions) expect(namesReal([q.question, ...q.choices, q.lesson].join(' '), names), q.id).toBe(false);
   });
 
-  it('turns the references of a game reply back into catalog ids', () => {
-    const at = catalog.parts.indexOf(real);
-    const raw = JSON.stringify({ answer: 'Try this.', suggestions: [
-      { partId: 'p' + (at + 1), reason: 'Sees all around.' }, { partId: real.id, reason: 'An id, not a reference.' },
+  it('offers and accepts only rule-approved replacements for a 6S build with a 2–4S ESC', async () => {
+    configure();
+    const fix = { ask: 'fix', build: { ...reference, esc: 'holybro-blheli-s-20a' } };
+    const answer = 'Change the ESC.';
+    const raw = JSON.stringify({ answer, suggestions: [
+      { partId: 'p15', reason: 'Only 2–3S.' }, { partId: 'p11', reason: 'Supports 6S.' },
+      { partId: 'p14', reason: 'Supports 6S but clashes with the power board.' },
+      { partId: reference.esc, reason: 'An id, not a reference.' },
       { partId: 'p999', reason: 'Not in the catalog.' }] });
-    expect(parseReply(raw, catalog.parts, true).suggestions).toEqual([{ partId: real.id, reason: 'Sees all around.' }]);
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ choices: [{ message: { content: raw } }] }));
+    vi.stubGlobal('fetch', mock);
+    const response = await assistant(new Request('https://example.org/api/assistant',
+      { method: 'POST', body: JSON.stringify(fix) }), { ip: 'fix' });
+    const system = JSON.parse(String(mock.mock.calls[0][1]?.body)).messages[0].content;
+    expect(system).toContain('"p11"');
+    expect(system).not.toMatch(/"p1[345]"/);
+    expect(await response.json()).toEqual({ answer, suggestions: [{ partId: reference.esc, reason: 'Supports 6S.' }] });
+  });
+
+  it('accepts a reduction in severity even with other findings still open', () => {
+    const fix: GameRequest = { ask: 'fix', build: { motor: 'tmotor-velox-v2207-v3-kv1950',
+      esc: 'tmotor-air-40a', powerBoard: 'holybro-pm07' } };
+    // The 45 A ESC changes esc-current from error to warning. A different undersized ESC does not.
+    const { candidates } = buildPrompt(fix, catalog.parts);
+    expect(candidates?.has('p12')).toBe(true);
+    expect(candidates?.has('p15')).toBe(false);
+  });
+
+  it('forces empty suggestions with no candidate and for every other button', () => {
+    const raw = JSON.stringify({ answer: 'Try this.', suggestions: [{ partId: 'p6', reason: 'Fits.' }] });
+    for (const input of [bench, quiz, { ask: 'part', part: real.id }, { ask: 'fix', build: reference }] as GameRequest[]) {
+      const prompt = buildPrompt(input, catalog.parts, bank.questions);
+      if (input.ask === 'fix') expect(prompt.system).toContain('no candidate parts');
+      expect(prompt.system).toContain('Leave suggestions empty.');
+      expect(prompt.system).not.toContain('Allowed catalog');
+      expect(parseReply(raw, catalog.parts, prompt.candidates).suggestions).toEqual([]);
+    }
   });
 
   it('refuses a game answer that names a real product, even split by tags, and strips tags', () => {
     for (const answer of ['A Holybro power module fits here.', 'A Holy<b>bro</b> power module.']) {
-      expect(() => parseReply(JSON.stringify({ answer, suggestions: [] }), catalog.parts, true)).toThrow();
+      expect(() => parseReply(JSON.stringify({ answer, suggestions: [] }), catalog.parts, noCandidates)).toThrow();
     }
     const web = JSON.stringify({ answer: 'A Holybro power module fits here.', suggestions: [] });
     expect(parseReply(web, catalog.parts).answer).toContain('Holybro');
     const link = JSON.stringify({ answer: 'See <a href="https://example.org">this</a> part.', suggestions: [] });
-    expect(parseReply(link, catalog.parts, true).answer).toBe('See this part.');
+    expect(parseReply(link, catalog.parts, noCandidates).answer).toBe('See this part.');
     const compare = 'The 20 A ESC is too small (20 A < 23 A); the 40 A ESC is enough (40 A > 23 A).';
-    expect(parseReply(JSON.stringify({ answer: compare, suggestions: [] }), catalog.parts, true).answer).toBe(compare);
+    expect(parseReply(JSON.stringify({ answer: compare, suggestions: [] }), catalog.parts, noCandidates).answer).toBe(compare);
+  });
+
+  it('checks normalized names in both the answer and an allowed suggestion reason', () => {
+    const { candidates } = buildPrompt({ ...bench, ask: 'fix' }, catalog.parts);
+    const read = (answer: string, reason: string) => parseReply(JSON.stringify({
+      answer, suggestions: [{ partId: 'p6', reason }],
+    }), catalog.parts, candidates);
+    for (const name of ['DJI', 'Molicel', 'وHolybro', 'Holybroو', 'Holy\u200bbro', 'Ho\u2060lybro', 'ＤＪＩ']) {
+      expect(() => read(name, 'Fits.'), name).toThrow(/Real product/);
+      expect(() => read('Fits.', name), name).toThrow(/Real product/);
+    }
+    for (const sentence of ['The antenna receives the signal.', 'Alıcının anteni yukarı baksın.',
+      'تغذي البطارية المحركات ووحدة التحكم.']) {
+      const reply = read(sentence, sentence);
+      expect(reply.answer).toBe(sentence);
+      expect(reply.suggestions[0].reason).toBe(sentence);
+    }
   });
 
   it('answers a game request without the real names and refuses unknown ids before fetch', async () => {

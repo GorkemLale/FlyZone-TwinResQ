@@ -143,7 +143,7 @@
     color: #d6e4ee;
 }
 
-/* The helper (#203): one button, under the lessons. */
+/* The helper (#203), under the specs or beside each choice. */
 #info-card #assistant {
     margin: 0 0 16px;
     padding: 10px 14px;
@@ -193,4 +193,41 @@
 
 .rtl #info-card .assistant-button {
     align-self: flex-end;
+}
+
+/* Keep each choice and its question on the same row, including when the name wraps. */
+#choices #assistant {
+    padding: 0;
+    margin: 0;
+    border-left-width: 0;
+    background-color: transparent;
+}
+
+#choices #assistant-title {
+    display: none;
+}
+
+#choices #assistant-buttons {
+    flex-direction: row-reverse;
+}
+
+.rtl #choices #assistant-buttons {
+    flex-direction: row;
+}
+
+#choices #assistant-buttons Button {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+#info-card #choices .assistant-button {
+    flex-grow: 0;
+    flex-basis: 154px;
+    align-self: stretch;
+    margin: 10px 4px 0;
+    padding: 6px;
+    font-size: 17px;
+    white-space: normal;
+    -unity-text-align: middle-center;
 }

@@ -1,6 +1,6 @@
 import catalog from '../../../data/parts/catalog.json';
 import bank from '../../../data/quiz/bank.json';
-import { buildPrompt, isGame, known, parseReply, validRequest } from './lib/contract';
+import { buildPrompt, known, parseReply, validRequest } from './lib/contract';
 import { createLimiter, readBody } from './lib/limits';
 import { generate } from './lib/provider';
 
@@ -33,8 +33,9 @@ export default async function assistant(req: Request, context?: { ip: string }):
     return error(400, 'Invalid build, evaluation or question.');
   }
   try {
-    const raw = await generate({ provider, key, model }, buildPrompt(input, catalog.parts, bank.questions));
-    return Response.json(parseReply(raw, catalog.parts, isGame(input)));
+    const prompt = buildPrompt(input, catalog.parts, bank.questions);
+    const raw = await generate({ provider, key, model }, prompt);
+    return Response.json(parseReply(raw, catalog.parts, prompt.candidates));
   } catch {
     return error(502, 'The assistant could not answer right now.');
   }

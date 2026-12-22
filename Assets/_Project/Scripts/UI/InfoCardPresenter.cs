@@ -20,7 +20,7 @@ namespace FlyZone.UI.Hangar
         string described;
         Learning.AssistantBox assistant;
 
-        /// <summary>The helper under the lessons (#203); null until the card is enabled.</summary>
+        /// <summary>The single-part helper, also used to make the choice rows (#203).</summary>
         internal Learning.AssistantBox Assistant => assistant;
 
         public void Configure(HangarCameraController source, AssemblyBench target = null)
@@ -35,8 +35,7 @@ namespace FlyZone.UI.Hangar
             card.Q("specs").RegisterCallback<GeometryChangedEvent>(KeepHeight);
             controller.ViewChanged += Bind;
             controller.HeldChanged += Mark;
-            // On the card, not on its rows (they are made anew whenever the build changes), nor on the list: the pointer
-            // goes from a held part up to the helper's button, which asks about that part (#203).
+            // Keep the preview while moving within the card, including between a choice and its helper.
             card.RegisterCallback<PointerLeaveEvent>(LetGo);
             if (bench) bench.Changed += Rebind;
             Loc.Changed += Rebind;
@@ -66,9 +65,6 @@ namespace FlyZone.UI.Hangar
 
         void LetGo(PointerLeaveEvent _) => controller.LookAt(null);
 
-        // The keyboard going from a held part to the helper keeps the part held, as the pointer does.
-        bool ToHelper(IEventHandler next) => assistant != null && next is VisualElement element && assistant.Root.Contains(element);
-
         void Rebind() => Bind(controller.CurrentPart);
 
         void Bind(PartDefinition part)
@@ -90,6 +86,8 @@ namespace FlyZone.UI.Hangar
 
             var choices = card.Q("choices");
             choices.Clear();
+            // A shelf with choices has a helper next to each one. A single part uses the one under the specs.
+            assistant.Root.style.display = data.choices?.Length > 0 ? DisplayStyle.None : DisplayStyle.Flex;
             if (data.choices == null || data.choices.Length == 0)
             {
                 Describe(null);
@@ -110,13 +108,9 @@ namespace FlyZone.UI.Hangar
                 {
                     text = InfoCardViewModel.ChoiceLabel(i, choice.displayName, installed), userData = choice.id
                 };
-                // The card and the shelf go together: the choice under the pointer (or with the keyboard focus) is held up.
-                button.RegisterCallback<PointerEnterEvent>(_ => controller.LookAt(choice.id));
-                button.RegisterCallback<FocusInEvent>(_ => controller.LookAt(choice.id));
-                button.RegisterCallback<FocusOutEvent>(e => { if (!ToHelper(e.relatedTarget)) controller.LookAt(null); });
                 button.EnableInClassList("is-installed", installed);
                 button.SetEnabled(bench && blocker == null);
-                choices.Add(button);
+                choices.Add(assistant.ForChoice(button, choice.id, controller.LookAt).Root);
                 var effect = InfoCardViewModel.FlightEffect(choice);
                 if (effect.Length > 0)
                     choices.Add(new Label(effect) { name = "effect" });

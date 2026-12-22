@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using FlyZone.Core.Rules;
 
 namespace FlyZone.Core.Assistant
@@ -11,25 +12,75 @@ namespace FlyZone.Core.Assistant
         public string Answer;
         public (string PartId, string Reason)[] Suggestions = Array.Empty<(string, string)>();
 
+        // Match parseReply in web/netlify/functions/lib/contract.ts, in UTF-16 code units.
+        const int AnswerLimit = 2000, ReasonLimit = 500;
+        static string Bounded(string text, int limit) => text.Length > limit ? text.Substring(0, limit) : text;
+
         /// <summary>The server's JSON; null when it is not an answer.</summary>
-        public static AssistantReply Parse(string json)
+        public static AssistantReply Parse(string json, string request = null)
         {
             try
             {
                 var root = JsonObject.Parse(json ?? "");
-                if (root == null || !(root.TryGetValue("answer", out var answer) && answer is string text) || text.Trim().Length == 0) return null;
-                var suggestions = root.TryGetValue("suggestions", out var list) && list is List<object> items
-                    ? items.OfType<JsonObject>()
-                        .Where(s => s.TryGetValue("partId", out var id) && id is string && s.TryGetValue("reason", out var why) && why is string)
-                        .Select(s => (s.Text("partId"), s.Text("reason"))).ToArray()
-                    : Array.Empty<(string, string)>();
-                return new AssistantReply { Answer = text.Trim(), Suggestions = suggestions };
+                if (root == null || !root.TryGetValue("answer", out var answer) || answer is not string text ||
+                    !root.TryGetValue("suggestions", out var list) || list is not List<object> items) return null;
+                text = Bounded(text, AnswerLimit).Trim();
+                if (text.Length == 0) return null;
+                var suggestions = items.OfType<JsonObject>()
+                    .Where(s => s.TryGetValue("partId", out var id) && !string.IsNullOrWhiteSpace(id as string) &&
+                        s.TryGetValue("reason", out var why) && why is string)
+                    .Select(s => (PartId: s.Text("partId"), Reason: Bounded(s.Text("reason"), ReasonLimit)))
+                    .Where(s => !string.IsNullOrWhiteSpace(s.Reason)).ToArray();
+                if (request != null && JsonObject.Parse(request).TryGetValue("language", out var value) && value is string language &&
+                    (WrongLanguage(text, language) || suggestions.Any(s => WrongLanguage(s.Reason, language)))) return null;
+                return new AssistantReply { Answer = text, Suggestions = suggestions };
             }
             catch (Exception)
             {
                 // Whatever came back (JSON null, a number too big for a double on Mono): it is not an answer.
                 return null;
             }
+        }
+
+        // Conservative hints, not a general language detector. Shared words (motor, drone)
+        // and technical labels on their own are not evidence of a language mismatch.
+        static readonly HashSet<string> English = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "an", "the", "this", "that", "is", "are", "it", "and", "for", "with", "to", "your", "you",
+            "use", "choose", "needs", "does", "not", "can", "too", "short", "answer", "correct", "because",
+            "battery", "power", "voltage", "current", "measures", "distance", "provides", "enough",
+            "motors", "propeller", "thrust", "speed", "spins", "controls", "works", "will"
+        };
+        static readonly HashSet<string> Turkish = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "bu", "bir", "ve", "ile", "daha", "gerekir", "uygun", "uygundur", "uyumludur", "destekler",
+            "kullan", "verir", "cevap", "pil", "batarya", "gerilim"
+        };
+        static readonly HashSet<string> Units = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "mAh", "Ah", "Wh", "KV", "mm", "cm", "kg", "rpm", "MHz", "GHz", "LiPo", "LiHV", "Li", "ion"
+        };
+
+        static bool WrongLanguage(string text, string language)
+        {
+            int arabic = 0, other = 0, english = 0, turkish = 0;
+            foreach (Match match in Regex.Matches(text, @"\p{L}+"))
+            {
+                string word = match.Value;
+                int letters = word.Count(c => c >= '\u0600' && c <= '\u06ff');
+                arabic += letters;
+                // Units and model letters (6S, ESC, KV380, mAh) can dominate a short answer.
+                // In particular the A in "20 A or 40 A" is never evidence for English.
+                if (word.Length == 1 || Units.Contains(word)) continue;
+                if (English.Contains(word)) english++;
+                else if (Turkish.Contains(word) || Regex.IsMatch(word, "[çÇğĞıİöÖşŞüÜ]")) turkish++;
+                // Names of parts (FunWing Rotor) and short labels (ESC) stay in Latin letters in an Arabic answer.
+                else if (char.IsUpper(word[0])) continue;
+                other += word.Length - letters;
+            }
+            if (language == "ar") return other > arabic && other >= 4;
+            if (arabic > other) return true;
+            return language == "tr" ? english >= 2 && turkish == 0 : turkish >= 2 && english == 0;
         }
     }
 
@@ -89,21 +140,27 @@ namespace FlyZone.Core.Assistant
                 others.Add(done);
                 return;
             }
-            waiting[request] = new List<Action<AssistantReply, AssistantProblem>> { done };
-            transport.Post(endpoint, request, (status, body) =>
+            var callbacks = new List<Action<AssistantReply, AssistantProblem>> { done };
+            waiting[request] = callbacks;
+            void Complete(long status, string body)
             {
+                // A transport can throw after registering (or even calling) its callback. A late
+                // completion must never consume the listeners of a retry.
+                if (!waiting.TryGetValue(request, out var pending) || pending != callbacks) return;
+                waiting.Remove(request);
                 var problem = Problem(status);
-                var reply = problem == AssistantProblem.None ? AssistantReply.Parse(body) : null;
+                var reply = problem == AssistantProblem.None ? AssistantReply.Parse(body, request) : null;
                 if (problem == AssistantProblem.None && reply == null) problem = AssistantProblem.Unavailable;
                 if (reply != null)
                 {
                     if (answers.Count >= Remembered) answers.Clear();
                     answers[request] = reply;
                 }
-                var callbacks = waiting[request];
-                waiting.Remove(request);
                 foreach (var callback in callbacks) callback(reply, problem);
-            });
+            }
+
+            try { transport.Post(endpoint, request, Complete); }
+            catch (Exception) { Complete(0, null); }
         }
 
         public static AssistantProblem Problem(long status) =>
