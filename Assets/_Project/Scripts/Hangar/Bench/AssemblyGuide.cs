@@ -103,6 +103,17 @@ namespace FlyZone.Hangar.Bench
                         Why = "If a motor turns the wrong way, swap any two of its three wires.",
                         Mistake = "Mixing up plus and minus. Red is plus, black is minus.",
                     };
+                case "powerBoard" when !stack:
+                    // A power module without holes or ESC pads, such as the PM02: it goes with a 4-in-1 ESC (the bench never fits a
+                    // distribution board beside one), on a pad of insulating tape, between the battery and the ESC.
+                    return new MountingStep
+                    {
+                        Slot = slot, Fixing = Fixing.Press,
+                        Action = "Press the power module down on its pad of insulating tape.",
+                        How = "It has no holes: tape holds it. The battery plugs into it, and its own lead goes on to the 4-in-1 ESC, which shares the current out to the motors.",
+                        Why = "The flight controller needs steady power and the battery readings: the module measures the voltage and the current on the way through.",
+                        Mistake = "The module straight on the carbon: solder joints that touch it can be joined through it, a short circuit. Red is plus, black is minus.",
+                    };
                 case "powerBoard":
                     return new MountingStep
                     {

@@ -29,7 +29,7 @@ describe('power distribution', () => {
 
   it('accepts single ESCs on a board with enough outputs', () => {
     expect(ids()).toEqual([]);
-    expect(ids({ powerBoard: 'fixture-pdb-6', flightController: 'fixture-fc-dshot-only', esc: 'fixture-esc-4in1-45a' }))
+    expect(ids({ powerBoard: 'fixture-pm-only', flightController: 'fixture-fc-dshot-only', esc: 'fixture-esc-4in1-45a' }))
       .toEqual(['warning:not-needed']);
   });
 
@@ -52,8 +52,8 @@ describe('power distribution', () => {
   });
 
   it('flags a board that nothing needs', () => {
-    const { findings } = run({ powerBoard: 'fixture-pm-pdb', esc: 'fixture-esc-4in1-45a', flightController: 'fixture-fc-dshot-only' });
-    expect(findings).toMatchObject([{ ruleId: 'not-needed', severity: 'warning', partIds: ['fixture-pm-pdb'] }]);
+    const { findings } = run({ powerBoard: 'fixture-pm-only', esc: 'fixture-esc-4in1-45a', flightController: 'fixture-fc-dshot-only' });
+    expect(findings).toMatchObject([{ ruleId: 'not-needed', severity: 'warning', partIds: ['fixture-pm-only'] }]);
   });
 
   it('reports unknown ESC outputs as info and lets them through', () => {
@@ -68,7 +68,7 @@ describe('power distribution', () => {
     });
 
   it('checks the battery against the board and a flight controller that states a cell range', () => {
-    expect(ids({ battery: 'fixture-battery-6s', motor: 'fixture-motor-6s', powerBoard: 'fixture-pdb-6',
+    expect(ids({ battery: 'fixture-battery-6s', motor: 'fixture-motor-6s', powerBoard: 'fixture-pm-only',
       flightController: 'fixture-fc-dshot-only', esc: 'fixture-esc-4in1-45a' })).toContain('warning:not-needed');
     const catalog = edit('fixture-fc-dshot-only', part => {
       if (part.slot === 'flightController') { part.specs.minCells = 2; part.specs.maxCells = 3; }
@@ -82,7 +82,7 @@ describe('flight controller power', () => {
   it('needs an analog power module for an analog flight controller', () => {
     expect(ids({ powerBoard: null, esc: 'fixture-esc-4in1-45a' })).toEqual(['error:flight-controller-power']);
     expect(ids({ powerBoard: 'fixture-pm-only', esc: 'fixture-esc-4in1-45a' })).toEqual([]);
-    const { findings } = run({ powerBoard: 'fixture-pdb-6', esc: 'fixture-esc-4in1-45a' });
+    const { findings } = run({ powerBoard: 'fixture-pdb-6' });
     expect(findings[0]).toMatchObject({ ruleId: 'flight-controller-power', partIds: ['fixture-fc-px4', 'fixture-pdb-6'] });
     expect(findings[0].message).toBe('The Fixture PX4 flight controller takes its power and battery readings from an analog power module. Choose a power board that has one.');
   });

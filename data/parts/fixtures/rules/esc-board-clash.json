@@ -1,0 +1,85 @@
+{
+  "build": {
+    "frame": "tbs-source-one-v5",
+    "motor": "tmotor-velox-v2207-v3-kv1950",
+    "esc": "speedybee-bls-50a-4in1",
+    "propeller": "hqprop-ethix-s5-5x4x3",
+    "battery": "tattu-rline-v3-1300mah-6s-120c",
+    "flightController": "speedybee-f7-v3",
+    "powerBoard": "matek-pdb-hex",
+    "receiver": "tbs-crossfire-nano-rx"
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "power-board-current",
+        "severity": "error",
+        "message": "The four Velox V2207 V3 1950KV motors can draw 180 A together. The PDB-HEX 12S Power Distribution Board can carry 140 A continuously. That is too little.",
+        "slots": [
+          "powerBoard",
+          "motor"
+        ],
+        "partIds": [
+          "matek-pdb-hex",
+          "tmotor-velox-v2207-v3-kv1950"
+        ]
+      },
+      {
+        "ruleId": "esc-board-clash",
+        "severity": "error",
+        "message": "The BLS 50A 30x30 4-in-1 ESC shares the battery among the four motors itself, so it cannot be fitted with the PDB-HEX 12S Power Distribution Board, a distribution board for single ESCs. Leave the board out, or use a power module without ESC outputs.",
+        "slots": [
+          "esc",
+          "powerBoard"
+        ],
+        "partIds": [
+          "speedybee-bls-50a-4in1",
+          "matek-pdb-hex"
+        ]
+      },
+      {
+        "ruleId": "esc-current",
+        "severity": "warning",
+        "message": "The Velox V2207 V3 1950KV can draw 45 A. The BLS 50A 30x30 4-in-1 ESC can supply 50 A continuously. That leaves less than 20% extra capacity.",
+        "slots": [
+          "esc",
+          "motor"
+        ],
+        "partIds": [
+          "speedybee-bls-50a-4in1",
+          "tmotor-velox-v2207-v3-kv1950"
+        ]
+      },
+      {
+        "ruleId": "unknown-thrust",
+        "severity": "info",
+        "message": "We need the maximum thrust of the Velox V2207 V3 1950KV to estimate hover throttle.",
+        "slots": [
+          "motor"
+        ],
+        "partIds": [
+          "tmotor-velox-v2207-v3-kv1950"
+        ]
+      },
+      {
+        "ruleId": "hover-current",
+        "severity": "info",
+        "message": "We need a positive hover current for the Velox V2207 V3 1950KV to estimate flight time.",
+        "slots": [
+          "motor"
+        ],
+        "partIds": [
+          "tmotor-velox-v2207-v3-kv1950"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": 531.7,
+      "totalMaxThrustG": null,
+      "thrustToWeight": null,
+      "hoverThrottle": null,
+      "flightTimeMin": null,
+      "payloadPowerW": 0
+    }
+  }
+}

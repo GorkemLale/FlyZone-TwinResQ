@@ -34,6 +34,9 @@ namespace FlyZone.EditorTools
         const float LidarZ = 82;
         const float StackZ = 46;
         internal const float PowerBoardZ = -8;
+        // How far forward of the power board's place a power module without ESC outputs sits (mm): its battery lead then ends
+        // in front of the 4-in-1 ESC at StackZ, and the module behind the FPV camera.
+        const float PowerModuleForward = 28;
 
         // Placed so that the largest catalog parts neither overlap nor enter a propeller disc (a test checks it):
         // the top deck carries the flight controller, receiver and GNSS mast; on the rails under the frame hang
@@ -186,7 +189,9 @@ namespace FlyZone.EditorTools
                         // No published size, and the model does not know it either: scaled as the mass suggests.
                         float scale = HasSize(p) || HangarPartModels.HasOwnModels(slot) || HangarPartModels.StatorSize(p).HasValue ? 1 : PartScale.Of(p, catalog.Parts.First(q => q.Id == part.id)).x;
                         var (own, ownTop) = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor, clockwise, scale);
-                        return new PartVariant { partId = p.Id, visual = own, topMm = ownTop };
+                        // A power module without ESC outputs goes with a 4-in-1 ESC: forward, so its battery lead stays clear of it.
+                        var shift = slot == "powerBoard" && p.EscOutputs == 0 ? new Vector3(0, 0, -PowerModuleForward) : Vector3.zero;
+                        return new PartVariant { partId = p.Id, visual = own, topMm = ownTop, shift = shift };
                     })
                     // Every frame has its own model, at real size; an FPV frame also has its own places for the parts.
                     .Concat(catalog.Parts

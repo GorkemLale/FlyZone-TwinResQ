@@ -1,3 +1,4 @@
+using System.Linq;
 using FlyZone.Core;
 using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
@@ -76,7 +77,9 @@ namespace FlyZone.UI.Hangar
             }
 
             bool blocked = bench && !bench.Build.CanMount(data.slot);
-            if (blocked) card.Q<Label>("controls").text = Loc.T("Mount the motors first");
+            // Why the slot, or some of its choices, cannot go on now: said once, where the keys are.
+            var why = bench ? data.choices.Select(c => bench.Build.Blocker(data.slot, c.id)).FirstOrDefault(b => b != null) : null;
+            if (why != null) card.Q<Label>("controls").text = Loc.T(why);
             choices.Add(new Label(InfoCardViewModel.ChoicesTitle(bench)) { name = "choices-title" });
             for (int i = 0; i < data.choices.Length; i++)
             {
@@ -92,7 +95,7 @@ namespace FlyZone.UI.Hangar
                 button.RegisterCallback<FocusInEvent>(_ => controller.LookAt(choice.id));
                 button.RegisterCallback<FocusOutEvent>(_ => controller.LookAt(null));
                 button.EnableInClassList("is-installed", installed);
-                button.SetEnabled(bench && !blocked);
+                button.SetEnabled(bench && !blocked && bench.Build.CanMount(data.slot, choice.id));
                 choices.Add(button);
                 var effect = InfoCardViewModel.FlightEffect(choice);
                 if (effect.Length > 0)

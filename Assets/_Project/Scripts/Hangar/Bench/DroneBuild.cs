@@ -33,12 +33,32 @@ namespace FlyZone.Hangar.Bench
 
         public IEnumerable<Part> Choices(string slot) => catalog.Parts.Where(p => p.Slot == slot);
 
-        public bool CanMount(string slot) => slot != "propeller" || this["motor"] != null;
+        public bool CanMount(string slot) => Blocker(slot) == null;
+        public bool CanMount(string slot, string id) => Blocker(slot, id) == null;
+
+        /// <summary>
+        /// Why a part cannot go on the drone now, in English for Loc.T; null when it can. Propellers wait for the motors, and a
+        /// 4-in-1 ESC and a power distribution board never go on together: the ESC shares the battery itself. Taking off a
+        /// part that is on is never blocked.
+        /// </summary>
+        public string Blocker(string slot, string id = null)
+        {
+            if (id != null && this[slot] == id) return null;
+            if (slot == "propeller" && this["motor"] == null) return MotorsFirst;
+            var part = Find(slot, id);
+            if (slot == "esc" && RulesEngine.Clash(part, Part("powerBoard"))) return BoardFirst;
+            if (slot == "powerBoard" && RulesEngine.Clash(Part("esc"), part)) return EscFirst;
+            return null;
+        }
+
+        public const string MotorsFirst = "Mount the motors first";
+        public const string BoardFirst = "Take the power distribution board off first: a 4-in-1 ESC shares the battery itself.";
+        public const string EscFirst = "Take the 4-in-1 ESC off first: it shares the battery itself, so it needs no distribution board.";
 
         /// <summary>Puts a catalog part in its slot, replacing the one there. False if nothing changed.</summary>
         public bool Install(string slot, string id)
         {
-            if (!CanMount(slot) || Find(slot, id) == null || this[slot] == id) return false;
+            if (!CanMount(slot, id) || Find(slot, id) == null || this[slot] == id) return false;
             slots[slot] = id;
             Evaluate();
             return true;

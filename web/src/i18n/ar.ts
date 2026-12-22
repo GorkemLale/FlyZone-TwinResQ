@@ -170,6 +170,7 @@ export const ar: Readonly<Record<Key, string>> = {
   "We need the number of free serial ports on the {0} to check that every part gets one.": "نحتاج إلى عدد المنافذ التسلسلية الفارغة في {0} للتحقق من أن لكل قطعة منفذًا.",
   "We need the number of Ethernet ports on the {0} to check that every part gets one.": "نحتاج إلى عدد منافذ الإيثرنت في {0} للتحقق من أن لكل قطعة منفذًا.",
   "Nothing in this build needs the {0}. Leave it out to save weight.": "لا شيء في هذه الطائرة يحتاج إلى {0}. أزِله لتوفّر الوزن.",
+  "The {0} shares the battery among the four motors itself, so it cannot be fitted with the {1}, a distribution board for single ESCs. Leave the board out, or use a power module without ESC outputs.": "يوزّع {0} البطارية على المحركات الأربعة بنفسه، لذا لا يمكن تركيبه مع {1}، وهي لوحة توزيع لمنظّمات السرعة المفردة. أزِل اللوحة، أو استخدم وحدة طاقة بلا مخارج ESC.",
   "The four {0} motors can draw {1} A together. The {2} can carry {3} A continuously. That is too little.": "قد تسحب المحركات الأربعة {0} معًا {1} أمبير، ويحمل {2} باستمرار {3} أمبير. هذا لا يكفي.",
   "The four {0} motors can draw {1} A together. The {2} can carry {3} A continuously. That leaves less than {4}% extra capacity.": "قد تسحب المحركات الأربعة {0} معًا {1} أمبير، ويحمل {2} باستمرار {3} أمبير. هذا أقل من هامش أمان قدره {4}%.",
   "The {0} works on {1}–{2} V, but the {3} battery reaches {4:F1} V when full.": "يعمل {0} على {1}–{2} فولت، لكن بطارية {3} تصل إلى {4:F1} فولت عند امتلائها.",

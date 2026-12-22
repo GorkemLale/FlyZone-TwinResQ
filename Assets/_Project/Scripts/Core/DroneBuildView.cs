@@ -41,6 +41,7 @@ namespace FlyZone.Core
         public float topMm;       // top of this model's body above the mount
         public bool fpvLayout;    // a frame variant built at real size whose parts take their FPV positions
         public FrameLevels levels; // a frame variant only: where it holds the parts
+        public Vector3 shift;      // mm in its mount, on frames that are not FPV frames (a power module clear of a 4-in-1 ESC)
     }
 
     /// <summary>What a mount hangs on or stands on.</summary>
@@ -190,6 +191,8 @@ namespace FlyZone.Core
                     v.visual.SetActive(v == own);
                 m.visual.SetActive(part != null && own == null);
                 bool atFpv = fpv && m.hasFpvPosition;
+                foreach (var v in m.variants ?? Array.Empty<PartVariant>())
+                    v.visual.transform.localPosition = atFpv ? Vector3.zero : v.shift;
                 if (m.slot != "frame") m.mount.localPosition = atFpv ? m.fpvPosition : Held(m, ownFrame?.levels, size);
                 m.mount.localRotation = atFpv ? m.fpvRotation : Quaternion.identity;
                 m.mount.localScale = MountScale(m);

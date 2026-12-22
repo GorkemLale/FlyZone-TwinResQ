@@ -89,12 +89,16 @@ namespace FlyZone.EditorTools
                     .Select(v => new Vector2(v.x * side, v.y)).ToArray();
                 if (side < 0) System.Array.Reverse(blade);
                 k.Solid("Blade", $"Workshop scissor blade {side}", () => PartMeshes.Plate(blade, 1.2f, .15f), M.Steel, parent: half);
-                k.Solid("Shank", $"Workshop scissor shank {side}", () => PartMeshes.Plate(new[]
-                {
-                    V2(-2.4f, 0), V2(2.4f, 0), V2(2.4f, 22), V2(-2.4f, 22),
-                }, 3, .4f), M.Orange, Mm(-side * 5, 0, -24), Quaternion.Euler(0, -side * 14, 0), half);
+                // The handle is across the pivot from its blade: a shank from the pivot straight to the ring, which it runs into.
+                var ring = V2(-side * 13, -34);
+                var along = (Vector2.zero - ring).normalized;
+                var across = new Vector2(along.y, -along.x) * side;
+                var meets = ring + along * 9.5f;
+                var shank = new[] { V2(0, -3) - across * 2.4f, meets - across * 3, meets + across * 3, V2(0, -3) + across * 2.4f };
+                if (side < 0) System.Array.Reverse(shank); // counter-clockwise, like the blade's outline
+                k.Solid("Shank", $"Workshop scissor shank {side}", () => PartMeshes.Plate(shank, 3, .4f), M.Orange, Mm(0, -.5f, 0), parent: half);
                 k.Solid("Ring", $"Workshop scissor ring {side}", () => PartMeshes.Plate(PartMeshes.Circle(22, 28), 4, .6f, PartMeshes.Circle(14, 24)),
-                    M.Orange, Mm(-side * 13, -.5f, -34), parent: half);
+                    M.Orange, Mm(ring.x, -.5f, ring.y), parent: half);
             }
             k.Solid("Pivot", "Workshop scissor pivot", () => PartMeshes.Plate(PartMeshes.Circle(4.6f, 16), 3.6f, .3f), M.Steel, Mm(0, -.4f, 0), parent: scissors);
 
