@@ -125,15 +125,20 @@ namespace FlyZone.Drone.Input
             Throttle = 0f;
         }
 
-        /// <summary>Clears all keyboard state.</summary>
-        public void Clear()
+        internal void ReleaseAxes()
         {
-            Throttle = 0f;
             ThrottleKeys = 0f;
-            ThrottleActive = false;
             Yaw = 0f;
             Pitch = 0f;
             Roll = 0f;
+        }
+
+        /// <summary>Clears all keyboard state.</summary>
+        public void Clear()
+        {
+            ReleaseAxes();
+            Throttle = 0f;
+            ThrottleActive = false;
             _hasLastPad = false;
         }
 

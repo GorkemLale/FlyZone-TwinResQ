@@ -43,6 +43,7 @@ namespace FlyZone.Drone
 
         private float lastRoll, lastPitch, lastYaw;
         private bool lastArmed;
+        private Menus.GamePress assistKey, modeKey;
 
         // The sticks as the pilot holds them, armed or not: a disarmed drone still shows a throttle left up.
         float IPilotSticks.Throttle => input != null ? input.Throttle : 0f;
@@ -97,8 +98,14 @@ namespace FlyZone.Drone
         private void Update()
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.gKey.wasPressedThisFrame) ToggleAltitudeHold();
-            if (keyboard != null && keyboard.mKey.wasPressedThisFrame) ToggleFlightMode();
+            if (keyboard != null && keyboard.gKey.wasPressedThisFrame) assistKey.Record();
+            if (keyboard != null && keyboard.mKey.wasPressedThisFrame) modeKey.Record();
+        }
+
+        private void LateUpdate()
+        {
+            if (assistKey.Consume()) ToggleAltitudeHold();
+            if (modeKey.Consume()) ToggleFlightMode();
         }
 
         /// <summary>

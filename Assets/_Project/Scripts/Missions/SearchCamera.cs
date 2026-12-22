@@ -4,6 +4,7 @@ using FlyZone.Core;
 using FlyZone.Core.Rules;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace FlyZone.Missions
 {
@@ -39,6 +40,8 @@ namespace FlyZone.Missions
         Transform drone;
         RenderTexture texture;
         InputAction tilt, zoom;
+        Menus.GamePress zoomKey;
+        readonly Menus.HeldButtons menuKeys = new Menus.HeldButtons();
 
         public SearchKit Kit { get; private set; }
         public float Tilt { get; private set; }
@@ -94,7 +97,7 @@ namespace FlyZone.Missions
             zoom = new InputAction("Zoom camera", InputActionType.Button);
             zoom.AddBinding("<Keyboard>/z");
             zoom.AddBinding("<Gamepad>/dpad/right");
-            zoom.performed += _ => NextZoom();
+            zoom.performed += _ => zoomKey.Record();
             tilt.Enable();
             zoom.Enable();
         }
@@ -113,7 +116,15 @@ namespace FlyZone.Missions
 
         void LateUpdate()
         {
-            if (tilt != null) TiltBy(tilt.ReadValue<float>() * tiltDegreesPerSecond * Time.deltaTime);
+            if (zoomKey.Consume()) NextZoom();
+            if (tilt != null)
+            {
+                bool blocked = false;
+                foreach (var control in tilt.controls)
+                    if (control is ButtonControl button)
+                        blocked |= menuKeys.Blocked(button, button.isPressed, button.wasPressedThisFrame);
+                if (Menus.GameHasInput && !blocked) TiltBy(tilt.ReadValue<float>() * tiltDegreesPerSecond * Time.deltaTime);
+            }
             Follow();
         }
 

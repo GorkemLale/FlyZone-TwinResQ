@@ -156,7 +156,7 @@ namespace FlyZone.UI.Missions
             else if (keys.rightArrowKey.wasPressedThisFrame) ChangeRow(1);
             else if (keys.leftArrowKey.wasPressedThisFrame) ChangeRow(-1);
             else if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) ChangeRow(0);
-            else if (!InFlight && keys.lKey.wasPressedThisFrame) Loc.ToggleAndSave(); // in flight the help panel listens for L
+            else if (keys.lKey.wasPressedThisFrame) Loc.ToggleAndSave();
         }
 
         internal void NextGroup(int step)
