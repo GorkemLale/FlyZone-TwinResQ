@@ -631,8 +631,20 @@ namespace FlyZone.Core.Text
             ["See the score   (Enter)"] = "عرض النتيجة   (Enter)",
             ["Next question   (Enter)"] = "السؤال التالي   (Enter)",
             ["Back   (Esc)"] = "رجوع   (Esc)",
-            ["Enter  Next     Esc  Back"] = "Enter  التالي     Esc  رجوع",
+            ["Enter  Next     H  Helper     Esc  Back"] = "Enter  التالي     H  المساعد     Esc  رجوع",
             ["1–4  Answer     Esc  Back"] = "1–4  أجب     Esc  رجوع",
+            // The helper (#203).
+            ["ASK THE HELPER"] = "اسأل المساعد",
+            ["Why does it matter?"] = "لماذا يهمّ هذا؟",
+            ["How do I fix it?"] = "كيف أصلحه؟",
+            ["What does this part do?"] = "ما عمل هذه القطعة؟",
+            ["Ask the helper why   (H)"] = "اسأل المساعد عن السبب   (H)",
+            ["The helper is thinking…"] = "المساعد يفكّر…",
+            ["An AI wrote this answer and it can be wrong. The game's checks decide."] = "كتب هذه الإجابة ذكاءٌ اصطناعي وقد تكون خاطئة. فحوص اللعبة هي التي تقرّر.",
+            ["The helper is not set up on this computer. Everything else works without it."] = "المساعد غير مُعَدّ على هذا الحاسوب. كل ما عداه يعمل من دونه.",
+            ["The helper needs the internet and cannot be reached. Everything else works without it."] = "يحتاج المساعد إلى الإنترنت ولا يمكن الوصول إليه الآن. كل ما عداه يعمل من دونه.",
+            ["The helper has had many questions. Ask again in a minute."] = "تلقّى المساعد أسئلة كثيرة. اسأل مرة أخرى بعد دقيقة.",
+            ["The helper could not answer this time. Try again later."] = "لم يستطع المساعد الإجابة هذه المرة. حاول مرة أخرى لاحقًا.",
         };
     }
 }

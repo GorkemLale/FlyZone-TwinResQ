@@ -135,3 +135,55 @@
     font-size: 19px;
     color: #d6e4ee;
 }
+
+/* The helper (#203): one button, under the lessons. */
+#info-card #assistant {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border-left-width: 5px;
+    border-color: #8fb8ff;
+    background-color: #1a3142;
+}
+
+#info-card #assistant-title {
+    color: #8fb8ff;
+    font-size: 19px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+}
+
+#info-card .assistant-button {
+    align-self: flex-start;
+    margin: 6px 0 2px;
+    padding: 8px 14px;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: #28506a;
+    background-image: none;
+    color: #f2f8fc;
+    font-size: 20px;
+}
+
+#info-card .assistant-button:hover {
+    background-color: #2f6a87;
+}
+
+#info-card .assistant-button:disabled {
+    opacity: 0.5;
+}
+
+#info-card #assistant-answer {
+    font-size: 19px;
+    color: #d6e4ee;
+}
+
+#info-card #assistant-answer.is-problem,
+#info-card #assistant-note {
+    color: #a9c3d4;
+    font-size: 16px;
+}
+
+.rtl #info-card .assistant-button {
+    align-self: flex-end;
+}

@@ -1,5 +1,6 @@
 using System.Linq;
 using FlyZone.Core;
+using FlyZone.Core.Assistant;
 using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
@@ -18,6 +19,10 @@ namespace FlyZone.UI.Hangar
         [SerializeField] FlyZone.UI.Missions.SettingsPresenter settings;
         [SerializeField] StartScreenPresenter start;
         VisualElement panel;
+        Learning.AssistantBox assistant;
+
+        /// <summary>The helper under the findings (#203); null until the panel is enabled.</summary>
+        internal Learning.AssistantBox Assistant => assistant;
 
         public void Configure(AssemblyBench target, HangarCameraController cameras, MountingWorkshop mounting = null)
         {
@@ -50,6 +55,7 @@ namespace FlyZone.UI.Hangar
             Loc.Changed += Bind;
             GameSettings.Changed += BindSettings;
             BuildColours();
+            AddAssistant(AssistantService.Shared);
             Bind();
             OnView(controller.CurrentPart);
         }
@@ -64,6 +70,20 @@ namespace FlyZone.UI.Hangar
             return Panels.Select(name => panel.panel.visualTree.Q(name))
                 .Any(p => p != null && p.resolvedStyle.display != DisplayStyle.None && p.worldBound.Contains(at));
         }
+
+        // The helper explains the findings above it: why they matter, and how to put them right.
+        internal void AddAssistant(AssistantService service)
+        {
+            assistant?.Root.RemoveFromHierarchy();
+            assistant = new Learning.AssistantBox(service, id => QuizText.PartName(bench.Catalog, id), true, false,
+                (() => Learning.AssistantText.Why, () => Request(AssistantRequest.Why)),
+                (() => Learning.AssistantText.Fix, () => Request(AssistantRequest.Fix)));
+            var findings = panel.Q("findings");
+            findings.parent.Insert(findings.parent.IndexOf(findings) + 1, assistant.Root);
+        }
+
+        string Request(string ask) =>
+            AssistantRequest.Bench(ask, bench.Build.Slots, bench.Build.Findings, bench.Build.Metrics, Loc.Current);
 
         void Fly() => bench.Fly();
         void ShowNext() => workshop.ShowNextPart();
@@ -201,6 +221,12 @@ namespace FlyZone.UI.Hangar
                 var label = new Label(BenchPanelViewModel.FindingText(finding));
                 label.AddToClassList(BenchPanelViewModel.SeverityClass(finding));
                 findings.Add(label);
+            }
+            if (assistant != null)
+            {
+                assistant.Relabel();
+                assistant.About(Request(AssistantRequest.Why));
+                assistant.Root.style.display = Learning.AssistantText.Worth(build.Findings) ? DisplayStyle.Flex : DisplayStyle.None;
             }
             var resting = BenchPanelViewModel.RestingNote(bench.RestingSlot, bench.LiftMm);
             if (resting != null)

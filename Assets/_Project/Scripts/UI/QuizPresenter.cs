@@ -1,5 +1,8 @@
 using System;
+using System.Globalization;
+using System.Linq;
 using FlyZone.Core;
+using FlyZone.Core.Assistant;
 using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
@@ -24,9 +27,14 @@ namespace FlyZone.UI.Hangar
         VisualElement root;
         Button[] options = new Button[0];
         QuizSession session;
+        AssistantBox assistant;
+        int questionsShown;
+        bool pictured;
 
         public bool IsOpen { get; private set; }
         internal QuizSession Session => session;
+        /// <summary>The helper under the explanation (#203).</summary>
+        internal AssistantBox Assistant => assistant;
 
         public void Configure(AssemblyBench source, QuizStage picture) => (bench, stage) = (source, picture);
 
@@ -48,8 +56,30 @@ namespace FlyZone.UI.Hangar
             root.Q<Button>("quiz-next").clicked += Next;
             root.Q<Button>("quiz-back").clicked += Close;
             foreach (var button in new[] { root.Q<Button>("quiz-next"), root.Q<Button>("quiz-back") }) button.focusable = false;
+            AddAssistant(AssistantService.Shared);
             root.style.display = DisplayStyle.None;
         }
+
+        // After an answer: the helper says why the right one is right, beside the card. Its button never takes the
+        // keyboard (H asks).
+        internal void AddAssistant(AssistantService service)
+        {
+            assistant?.Root.RemoveFromHierarchy();
+            assistant = new AssistantBox(service, _ => null, false, true, (() => AssistantText.Quiz, Request));
+            root.Q("quiz-side").Add(assistant.Root);
+        }
+
+        // The question as the helper reads it: in English, with the lesson that teaches it.
+        string Request()
+        {
+            var question = session?.Current;
+            if (question == null || session.Picked == null) return null;
+            return AssistantRequest.Question(English(question.Prompt, question.Args),
+                question.Options.Select(o => English(o.Text, o.Args)).ToArray(), question.Answer, session.Picked,
+                Lessons.Get(question.Lesson)?.Text, Loc.Current);
+        }
+
+        static string English(string format, object[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
 
         public void Open()
         {
@@ -95,6 +125,7 @@ namespace FlyZone.UI.Hangar
         // A new question: its answers, and its part beside it.
         void Show()
         {
+            questionsShown++;
             var list = root.Q("quiz-options");
             list.Clear();
             var question = session.Current;
@@ -108,11 +139,11 @@ namespace FlyZone.UI.Hangar
                 button.Add(new Label { name = "answer", pickingMode = PickingMode.Ignore });
                 list.Add(button);
             }
-            bool picture = question != null && question.Visual && stage && stage.Show(question.Slot, question.PartId);
-            if (!picture && stage) stage.Clear();
-            var side = root.Q("quiz-side");
-            side.style.display = picture ? DisplayStyle.Flex : DisplayStyle.None;
-            if (picture) root.Q("quiz-picture").style.backgroundImage = Background.FromRenderTexture(stage.Picture);
+            pictured = question != null && question.Visual && stage && stage.Show(question.Slot, question.PartId);
+            if (!pictured && stage) stage.Clear();
+            foreach (var name in new[] { "quiz-picture", "quiz-part" })
+                root.Q(name).style.display = pictured ? DisplayStyle.Flex : DisplayStyle.None;
+            if (pictured) root.Q("quiz-picture").style.backgroundImage = Background.FromRenderTexture(stage.Picture);
             Redraw();
         }
 
@@ -144,6 +175,11 @@ namespace FlyZone.UI.Hangar
                 root.Q<Label>("quiz-explain").text = lesson != null ? Loc.T(lesson.Text) : "";
                 root.Q<Label>("quiz-where").text = lesson != null ? Lessons.Where(lesson) : "";
             }
+            // Beside the card, under the picture: the card itself has no room left below the explanation.
+            root.Q("quiz-side").style.display = pictured || answered ? DisplayStyle.Flex : DisplayStyle.None;
+            assistant.Root.style.display = answered ? DisplayStyle.Flex : DisplayStyle.None;
+            assistant.Relabel();
+            assistant.About(questionsShown + "/" + Loc.Current);
             var next = root.Q<Button>("quiz-next");
             next.style.display = answered || finished ? DisplayStyle.Flex : DisplayStyle.None;
             next.text = QuizText.NextButton(finished, session.Index + 1 >= session.Count);
@@ -160,6 +196,7 @@ namespace FlyZone.UI.Hangar
             if (keys.escapeKey.wasPressedThisFrame) Close();
             else if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame) Next();
             else if (keys.lKey.wasPressedThisFrame) Loc.ToggleAndSave();
+            else if (keys.hKey.wasPressedThisFrame && session?.Picked != null) assistant.Press(0);
             else if (keys.digit1Key.wasPressedThisFrame || keys.numpad1Key.wasPressedThisFrame) Pick(0);
             else if (keys.digit2Key.wasPressedThisFrame || keys.numpad2Key.wasPressedThisFrame) Pick(1);
             else if (keys.digit3Key.wasPressedThisFrame || keys.numpad3Key.wasPressedThisFrame) Pick(2);
@@ -176,7 +213,7 @@ namespace FlyZone.UI.Hangar
         public static string Score(int score, int count) => Loc.F("You got {0} of {1} right.", score, count);
         public static string NextButton(bool finished, bool last) => Loc.T(finished ? "Again   (Enter)" : last ? "See the score   (Enter)" : "Next question   (Enter)");
         public static string Back => Loc.T("Back   (Esc)");
-        public static string Hint(bool answered) => Loc.T(answered ? "Enter  Next     Esc  Back" : "1–4  Answer     Esc  Back");
+        public static string Hint(bool answered) => Loc.T(answered ? "Enter  Next     H  Helper     Esc  Back" : "1–4  Answer     Esc  Back");
 
         public static string PartName(Core.Rules.Catalog catalog, string id)
         {

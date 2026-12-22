@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using FlyZone.Core.Assistant;
+using FlyZone.Core.Rules;
+using FlyZone.Core.Text;
+using UnityEngine.UIElements;
+
+namespace FlyZone.UI.Learning
+{
+    /// <summary>The helper's words, in the player's language. Plain C#, so it is unit-tested (#203).</summary>
+    public static class AssistantText
+    {
+        public static string Heading => Loc.T("ASK THE HELPER");
+        public static string Why => Loc.T("Why does it matter?");
+        public static string Fix => Loc.T("How do I fix it?");
+        public static string Part => Loc.T("What does this part do?");
+        public static string Quiz => Loc.T("Ask the helper why   (H)");
+        public static string Thinking => Loc.T("The helper is thinking…");
+        /// <summary>Under every answer: an AI wrote it, and the game's own checks decide.</summary>
+        public static string Note => Loc.T("An AI wrote this answer and it can be wrong. The game's checks decide.");
+
+        public static string Problem(AssistantProblem problem) => problem switch
+        {
+            AssistantProblem.NotSetUp => Loc.T("The helper is not set up on this computer. Everything else works without it."),
+            AssistantProblem.Offline => Loc.T("The helper needs the internet and cannot be reached. Everything else works without it."),
+            AssistantProblem.Busy => Loc.T("The helper has had many questions. Ask again in a minute."),
+            _ => Loc.T("The helper could not answer this time. Try again later."),
+        };
+
+        /// <summary>A part the helper suggests, under its game name.</summary>
+        public static string Suggestion(string name, string reason) => Loc.Isolate(name) + " — " + reason;
+
+        /// <summary>The bench asks the helper only about something to put right: an error or a warning.</summary>
+        public static bool Worth(IEnumerable<Finding> findings) => findings != null && findings.Any(f => f.Severity != "info");
+    }
+
+    /// <summary>
+    /// The helper under a card (#203): buttons only, so the learner never types and the helper keeps to the game. An answer
+    /// belongs to what it was asked about; when that changes (<see cref="About"/>), the answer goes.
+    /// </summary>
+    public sealed class AssistantBox
+    {
+        public readonly VisualElement Root = new VisualElement { name = "assistant" };
+        readonly AssistantService service;
+        readonly Func<string, string> partName;
+        readonly (Func<string> label, Func<string> request)[] asks;
+        readonly List<Button> buttons = new List<Button>();
+        readonly Label title, answer, note;
+        readonly VisualElement suggestions;
+        string context;
+        int asked;
+
+        /// <param name="partName">The game name of a catalog part, for the suggestions.</param>
+        /// <param name="focusable">False where the keyboard belongs to the screen (the quiz's Enter and 1–4).</param>
+        /// <param name="scroll">The answer scrolls in its own box, where the screen around it cannot (the quiz card).</param>
+        public AssistantBox(AssistantService service, Func<string, string> partName, bool focusable, bool scroll,
+            params (Func<string> label, Func<string> request)[] asks)
+        {
+            (this.service, this.partName, this.asks) = (service, partName, asks);
+            Root.Add(title = new Label { name = "assistant-title" });
+            var row = new VisualElement { name = "assistant-buttons" };
+            foreach (var ask in asks)
+            {
+                var button = new Button(() => Ask(ask.request())) { focusable = focusable };
+                button.AddToClassList("assistant-button");
+                row.Add(button);
+                buttons.Add(button);
+            }
+            Root.Add(row);
+            VisualElement words = Root;
+            if (scroll) Root.Add(words = new ScrollView(ScrollViewMode.Vertical) { name = "assistant-scroll" });
+            words.Add(answer = new Label { name = "assistant-answer" });
+            words.Add(suggestions = new VisualElement { name = "assistant-suggestions" });
+            words.Add(note = new Label { name = "assistant-note" });
+            Relabel();
+            Clear();
+        }
+
+        /// <summary>The answer shown, or the reason there is none; empty before a press.</summary>
+        public string Shown => answer.text;
+        public bool Busy { get; private set; }
+
+        /// <summary>What the answers are about, in the player's language: a new key takes the old answer away.</summary>
+        public void About(string key)
+        {
+            if (key == context) return;
+            context = key;
+            Clear();
+        }
+
+        public void Relabel()
+        {
+            title.text = AssistantText.Heading;
+            for (int i = 0; i < buttons.Count; i++) buttons[i].text = asks[i].label();
+            note.text = AssistantText.Note;
+        }
+
+        /// <summary>Presses the button at <paramref name="index"/>, as a click does.</summary>
+        public void Press(int index) => Ask(asks[index].request());
+
+        void Clear()
+        {
+            asked++;
+            SetBusy(false);
+            Say("", problem: false);
+            suggestions.Clear();
+            note.style.display = DisplayStyle.None;
+        }
+
+        void Ask(string request)
+        {
+            if (Busy || request == null) return;
+            int token = ++asked;
+            suggestions.Clear();
+            note.style.display = DisplayStyle.None;
+            SetBusy(true);
+            Say(AssistantText.Thinking, problem: false);
+            service.Ask(request, (reply, problem) =>
+            {
+                if (token != asked) return; // Asked about something that is no longer on the screen.
+                SetBusy(false);
+                if (reply == null)
+                {
+                    Say(AssistantText.Problem(problem), problem: true);
+                    Reveal();
+                    return;
+                }
+                Say(reply.Answer, problem: false);
+                foreach (var (id, reason) in reply.Suggestions)
+                {
+                    var name = partName(id);
+                    if (!string.IsNullOrEmpty(name)) suggestions.Add(new Label(AssistantText.Suggestion(name, reason)));
+                }
+                note.style.display = DisplayStyle.Flex;
+                Reveal();
+            });
+        }
+
+        // The answer comes in below the buttons: the list around it scrolls to it, its start first, once it is laid out.
+        void Reveal()
+        {
+            var scroll = answer.GetFirstAncestorOfType<ScrollView>();
+            if (scroll == null) return;
+            Root.schedule.Execute(() =>
+            {
+                scroll.ScrollTo(note.resolvedStyle.display == DisplayStyle.Flex ? note : answer);
+                scroll.ScrollTo(answer);
+            }).ExecuteLater(30);
+        }
+
+        void SetBusy(bool busy)
+        {
+            Busy = busy;
+            foreach (var button in buttons) button.SetEnabled(!busy);
+        }
+
+        void Say(string text, bool problem)
+        {
+            answer.text = text;
+            answer.style.display = text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            answer.EnableInClassList("is-problem", problem);
+        }
+    }
+}

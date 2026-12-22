@@ -638,8 +638,20 @@ namespace FlyZone.Core.Text
             ["See the score   (Enter)"] = "Sonucu gör   (Enter)",
             ["Next question   (Enter)"] = "Sonraki soru   (Enter)",
             ["Back   (Esc)"] = "Geri   (Esc)",
-            ["Enter  Next     Esc  Back"] = "Enter  Sonraki     Esc  Geri",
+            ["Enter  Next     H  Helper     Esc  Back"] = "Enter  Sonraki     H  Yardımcı     Esc  Geri",
             ["1–4  Answer     Esc  Back"] = "1–4  Cevapla     Esc  Geri",
+            // The helper (#203).
+            ["ASK THE HELPER"] = "YARDIMCIYA SOR",
+            ["Why does it matter?"] = "Bu neden önemli?",
+            ["How do I fix it?"] = "Nasıl düzeltirim?",
+            ["What does this part do?"] = "Bu parça ne işe yarar?",
+            ["Ask the helper why   (H)"] = "Nedenini yardımcıya sor   (H)",
+            ["The helper is thinking…"] = "Yardımcı düşünüyor…",
+            ["An AI wrote this answer and it can be wrong. The game's checks decide."] = "Bu cevabı bir yapay zekâ yazdı, yanlış olabilir. Kararı oyunun kontrolleri verir.",
+            ["The helper is not set up on this computer. Everything else works without it."] = "Yardımcı bu bilgisayarda kurulu değil. Oyunun geri kalanı onsuz da çalışır.",
+            ["The helper needs the internet and cannot be reached. Everything else works without it."] = "Yardımcı internet ister ve şu an ona ulaşılamıyor. Oyunun geri kalanı onsuz da çalışır.",
+            ["The helper has had many questions. Ask again in a minute."] = "Yardımcıya çok soru geldi. Bir dakika sonra yeniden sor.",
+            ["The helper could not answer this time. Try again later."] = "Yardımcı bu kez cevap veremedi. Biraz sonra yeniden dene.",
         };
     }
 }

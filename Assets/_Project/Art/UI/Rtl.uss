@@ -239,3 +239,19 @@
     border-left-width: 0;
     border-right-width: 5px;
 }
+
+/* The helper (#203): its stripe and its buttons start at the right. */
+.rtl #bench-panel #assistant,
+.rtl #info-card #assistant {
+    border-left-width: 0;
+    border-right-width: 5px;
+}
+
+.rtl #bench-panel #assistant-buttons {
+    flex-direction: row-reverse;
+}
+
+.rtl #quiz-root #assistant Label {
+    -unity-text-align: upper-right;
+    white-space: pre-wrap;
+}

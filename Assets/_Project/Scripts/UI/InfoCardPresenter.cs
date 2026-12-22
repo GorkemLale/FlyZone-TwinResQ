@@ -1,5 +1,6 @@
 using System.Linq;
 using FlyZone.Core;
+using FlyZone.Core.Assistant;
 using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
@@ -18,6 +19,10 @@ namespace FlyZone.UI.Hangar
         VisualElement card;
         PartDefinition shown;
         string described;
+        Learning.AssistantBox assistant;
+
+        /// <summary>The helper under the lessons (#203); null until the card is enabled.</summary>
+        internal Learning.AssistantBox Assistant => assistant;
 
         public void Configure(HangarCameraController source, AssemblyBench target = null)
         {
@@ -35,7 +40,18 @@ namespace FlyZone.UI.Hangar
             card.Q("choices").RegisterCallback<PointerLeaveEvent>(LetGo);
             if (bench) bench.Changed += Rebind;
             Loc.Changed += Rebind;
+            AddAssistant(AssistantService.Shared);
             Bind(controller.CurrentPart);
+        }
+
+        // What the part on the card does, in the helper's words: right under its values, where it is seen without scrolling.
+        internal void AddAssistant(AssistantService service)
+        {
+            assistant?.Root.RemoveFromHierarchy();
+            assistant = new Learning.AssistantBox(service, _ => null, true, false,
+                (() => Learning.AssistantText.Part, () => described == null ? null : AssistantRequest.Part(described, Loc.Current)));
+            var specs = card.Q("specs");
+            specs.parent.Insert(specs.parent.IndexOf(specs) + 1, assistant.Root);
         }
 
         void OnDisable()
@@ -57,6 +73,7 @@ namespace FlyZone.UI.Hangar
             card.EnableInClassList("is-visible", part != null);
             card.Q<Label>("title").text = InfoCardViewModel.Title;
             card.Q<Label>("controls").text = InfoCardViewModel.Controls;
+            assistant?.Relabel();
             if (!part) return; // Keep the content during slide-out.
 
             var data = part.data;
@@ -111,9 +128,9 @@ namespace FlyZone.UI.Hangar
             if (lessons == null)
             {
                 lessons = new VisualElement { name = "lessons" };
-                // Below the values of the part, which the lessons speak about, and above the choices.
-                var specs = card.Q("specs");
-                specs.parent.Insert(specs.parent.IndexOf(specs) + 1, lessons);
+                // Below the values of the part, which the lessons speak about (and the helper's box), above the choices.
+                var above = assistant != null && assistant.Root.parent != null ? assistant.Root : card.Q("specs");
+                above.parent.Insert(above.parent.IndexOf(above) + 1, lessons);
             }
             lessons.Clear();
             foreach (var lesson in Learning.Lessons.For(slot))
@@ -135,6 +152,7 @@ namespace FlyZone.UI.Hangar
             var part = InfoCardViewModel.Shown(shown.data, held, bench ? bench.Build[shown.data.slot] : null);
             if (part.id == described) return;
             described = part.id;
+            assistant?.About(described + "/" + Loc.Current);
             card.Q<Label>("part-name").text = part.displayName;
             var specs = card.Q("specs");
             specs.Clear();

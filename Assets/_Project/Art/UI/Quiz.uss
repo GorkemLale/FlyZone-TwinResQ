@@ -222,3 +222,54 @@
 #quiz-hint {
     -unity-text-generator: advanced;
 }
+
+/* The helper (#203): beside the card, under the part's picture, after an answer. */
+#quiz-root #assistant {
+    width: 560px;
+    margin: 18px 0 0;
+    padding: 16px 20px;
+    border-radius: 10px;
+    background-color: #f4f1e8;
+}
+
+#quiz-root #assistant-title {
+    color: #3c5a8a;
+    font-size: 16px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+}
+
+#quiz-root .assistant-button {
+    align-self: flex-start;
+    margin: 8px 0 4px;
+    padding: 8px 16px;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: #3c5a8a;
+    background-image: none;
+    color: #ffffff;
+    font-size: 19px;
+}
+
+#quiz-root .assistant-button:disabled {
+    opacity: 0.5;
+}
+
+#quiz-root #assistant-scroll {
+    max-height: 190px;
+}
+
+#quiz-root #assistant-answer {
+    color: #14202a;
+    font-size: 19px;
+}
+
+#quiz-root #assistant-answer.is-problem,
+#quiz-root #assistant-note {
+    color: #4a5a66;
+    font-size: 15px;
+}
+
+.rtl #quiz-root .assistant-button {
+    align-self: flex-end;
+}
