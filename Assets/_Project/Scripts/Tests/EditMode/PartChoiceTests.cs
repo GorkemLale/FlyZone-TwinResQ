@@ -10,6 +10,7 @@ using FlyZone.Hangar.Stands;
 using NUnit.Framework;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace FlyZone.Tests.EditMode
 {
@@ -79,9 +80,10 @@ namespace FlyZone.Tests.EditMode
         {
             for (float t = 0; t < seconds; t += Frame)
             {
+                float dt = Mathf.Min(Frame, seconds - t);
                 foreach (var part in wall.Parts)
-                    if (part.enabled) part.Step(Frame);
-                workshop.Present(Frame);
+                    if (part.enabled) part.Step(dt);
+                workshop.Present(dt);
             }
         }
 
@@ -89,6 +91,65 @@ namespace FlyZone.Tests.EditMode
         {
             bench.Remove(slot);
             return wall.Parts.Where(p => p.Slot == slot).ElementAt(index);
+        }
+
+        // #208: Key.None enters through the click handlers. One garage per route, with all five delays.
+        [TestCase(Key.B, "bench")]
+        [TestCase(Key.None, "bench")]
+        [TestCase(Key.LeftArrow, "frame")]
+        [TestCase(Key.RightArrow, "esc")]
+        [TestCase(Key.Escape, null)]
+        [TestCase(Key.None, "camera")]
+        public void LeavingWhileTheMotorComesForwardGivesItUpAndStartsWaitingWorkAtTheBench(Key key, string destination)
+        {
+            var motor = Free("motor");
+            var home = motor.Model.localPosition;
+            var camera = Free("camera");
+            Assert.IsTrue(bench.Install(camera.Slot, camera.Id));
+            int installs = 0;
+            bench.Installed += _ => installs++;
+            foreach (int ms in new[] { 0, 50, 80, 150, 300 })
+            {
+                controller.ShowPart(motor.Slot);
+                Assert.IsTrue(controller.Pick(motor.Id));
+                Run(ms / 1000f);
+                Assert.AreSame(motor, workshop.Chosen);
+                Assert.Less(motor.Forward, 1);
+
+                if (key != Key.None) controller.Navigate(key);
+                else if (destination == "bench") controller.ShowBench(); // OnBenchClicked
+                else controller.GetComponent<StandSelection>().Select(camera.GetComponentInParent<PartStand>());
+
+                Assert.AreEqual(destination, controller.AtBench ? "bench" : controller.CurrentPart?.data.slot);
+                Assert.IsNull(workshop.Chosen, $"choice still pending after leaving at {ms} ms");
+                Assert.IsNull(controller.ChosenPart);
+                Assert.IsNull(controller.HeldPart);
+                Assert.IsFalse(motor.Held);
+                if (!controller.AtBench)
+                {
+                    Assert.IsFalse(controller.Busy());
+                    controller.ShowBench();
+                }
+                Assert.AreEqual(camera.Slot, workshop.Job?.Step.Slot);
+                Run(3); // past the original delivery time
+                Assert.AreEqual(0, installs, $"late delivery after leaving at {ms} ms");
+                Assert.IsNull(bench.Build[motor.Slot]);
+                Assert.IsFalse(motor.Taken || motor.Carried);
+                Assert.Less(Vector3.Distance(home, motor.Model.localPosition), 1e-4f);
+            }
+
+            // Choosing the same part again must let Carry open the bench without starting the camera first.
+            controller.ShowPart(motor.Slot);
+            Assert.IsTrue(controller.Pick(motor.Id));
+            Run(1);
+            Assert.IsTrue(motor.Carried && controller.AtBench);
+            Assert.IsFalse(workshop.Active);
+            Run(3);
+            Assert.AreEqual(1, installs);
+            Assert.AreEqual(motor.Id, bench.Build[motor.Slot]);
+            Assert.AreEqual(motor.Slot, workshop.Job?.Step.Slot);
+            Assert.IsNull(workshop.Chosen);
+            Assert.IsFalse(motor.Carried);
         }
 
         [Test]
