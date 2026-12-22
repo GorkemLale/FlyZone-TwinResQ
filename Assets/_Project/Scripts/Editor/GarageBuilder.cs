@@ -21,7 +21,7 @@ namespace FlyZone.EditorTools
     {
         internal static readonly Vector3 RoomSize = new Vector3(5.7f, 2.75f, 5.4f);
         internal const float WallZ = .95f, BenchFrontZ = -.5f;
-        const float Left = -2.85f, Right = 2.85f, FrontZ = WallZ - 5.4f;
+        internal const float Left = -2.85f, Right = 2.85f, FrontZ = WallZ - 5.4f;
 
         // The shelves stand clear of the largest propellers on the bench (a test checks it).
         internal const float ShelfFrontZ = .68f, ShelfLeft = -1.12f, ShelfWidth = 1.66f;
@@ -90,6 +90,8 @@ namespace FlyZone.EditorTools
                 light.range = 5;
             }
             Door(root, midZ);
+            // Behind the learner: the front wall with the sectional door and its opener (#195).
+            GarageDoorBuilder.Build(root, FrontZ, Left, Right, height, blocks, lower, trim);
             Window(root);
             Clutter(root);
         }
