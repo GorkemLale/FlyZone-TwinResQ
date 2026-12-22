@@ -244,6 +244,19 @@ namespace FlyZone.Drone
             composer.Damping = Vector2.one * settings.ChaseDamping;
             composer.CenterOnActivate = true;
 
+            var deoccluder = GetOrAddComponent<CinemachineDeoccluder>(chaseCamera.gameObject);
+            deoccluder.CollideAgainst = groundLayers;
+            deoccluder.MinimumDistanceFromTarget = CameraSettings.ChaseClearOfDroneM;
+            var avoid = deoccluder.AvoidObstacles;
+            avoid.Enabled = true;
+            avoid.DistanceLimit = 0f;
+            avoid.Strategy = CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PullCameraForward;
+            avoid.CameraRadius = CameraSettings.ChaseObstacleGapM;
+            avoid.MinimumOcclusionTime = CameraSettings.ChaseOcclusionTimeS;
+            avoid.DampingWhenOccluded = CameraSettings.ChaseForwardDampingS;
+            avoid.Damping = CameraSettings.ChaseReturnDampingS;
+            deoccluder.AvoidObstacles = avoid;
+
             var groundClamp = GetOrAddComponent<ChaseCameraGroundClamp>(chaseCamera.gameObject);
             groundClamp.Configure(settings.ChaseMinHeightAboveGround, groundLayers, target);
         }

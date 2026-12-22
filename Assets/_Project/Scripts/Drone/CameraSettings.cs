@@ -25,6 +25,16 @@ namespace FlyZone.Drone
         public const float DefaultBlendTimeS = 0.25f; // TODO(human): tune
         public const float DefaultChaseMinHeightAboveGroundM = 0.5f; // TODO(human): tune
 
+        // Chase camera behind a wall or a gate: it comes forward until it sees the drone again.
+        /// <summary>Obstacles closer to the drone than this do not count: the drone's own arms, propellers and legs.</summary>
+        public const float ChaseClearOfDroneM = 0.6f; // TODO(human): tune
+        /// <summary>How far the camera keeps from an obstacle.</summary>
+        public const float ChaseObstacleGapM = 0.15f; // TODO(human): tune
+        /// <summary>A pole that slips past in less time than this moves nothing.</summary>
+        public const float ChaseOcclusionTimeS = 0.3f; // TODO(human): tune
+        /// <summary>How gently the camera comes forward and goes back.</summary>
+        public const float ChaseForwardDampingS = 0.4f, ChaseReturnDampingS = 0.6f; // TODO(human): tune
+
         [Header("FPV Camera")]
         [Range(MinFpvUptiltDeg, MaxFpvUptiltDeg)]
         [Tooltip("Upward pitch tilt of the FPV camera relative to the drone nose (deg; positive tilts up).")]

@@ -291,6 +291,15 @@ namespace FlyZone.Tests.EditMode
             Assert.That(chaseClamp, Is.Not.Null);
             Assert.That(chaseClamp.MinHeightAboveGround, Is.EqualTo(0.6f).Within(0.001f));
 
+            // The QA plan's UC-03: a tent or a wall between the camera and the drone hid the drone.
+            var see = rig.ChaseCamera.GetComponent<CinemachineDeoccluder>();
+            Assert.That(see, Is.Not.Null);
+            Assert.That(see.AvoidObstacles.Enabled, Is.True);
+            Assert.That(see.AvoidObstacles.Strategy, Is.EqualTo(CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PullCameraForward));
+            Assert.That(see.MinimumDistanceFromTarget, Is.EqualTo(CameraSettings.ChaseClearOfDroneM));
+            Assert.That(see.CollideAgainst.value, Is.EqualTo(chaseClamp.GroundLayers.value), "what counts as ground also counts as a wall");
+            Assert.That(rig.FpvCamera.GetComponent<CinemachineDeoccluder>(), Is.Null, "the camera on the drone stays on the drone");
+
             Assert.That(brain.DefaultBlend.Style, Is.EqualTo(CinemachineBlendDefinition.Styles.EaseInOut));
             Assert.That(brain.DefaultBlend.BlendTime, Is.EqualTo(0.2f).Within(0.001f));
 
