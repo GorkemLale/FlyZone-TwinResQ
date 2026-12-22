@@ -654,6 +654,7 @@ namespace FlyZone.Core.Text
             ["An AI wrote this answer and it can be wrong. The game's checks decide."] = "Bu cevabı bir yapay zekâ yazdı, yanlış olabilir. Kararı oyunun kontrolleri verir.",
             ["The helper is not set up on this computer. Everything else works without it."] = "Yardımcı bu bilgisayarda kurulu değil. Oyunun geri kalanı onsuz da çalışır.",
             ["The helper needs the internet and cannot be reached. Everything else works without it."] = "Yardımcı internet ister ve şu an ona ulaşılamıyor. Oyunun geri kalanı onsuz da çalışır.",
+            ["The helper of this computer is not running. Everything else works without it."] = "Bu bilgisayardaki yardımcı şu an çalışmıyor. Oyunun geri kalanı onsuz da çalışır.",
             ["The helper has had many questions. Ask again in a minute."] = "Yardımcıya çok soru geldi. Bir dakika sonra yeniden sor.",
             ["The helper could not answer this time. Try again later."] = "Yardımcı bu kez cevap veremedi. Biraz sonra yeniden dene.",
         };

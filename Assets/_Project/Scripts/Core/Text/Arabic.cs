@@ -647,6 +647,7 @@ namespace FlyZone.Core.Text
             ["An AI wrote this answer and it can be wrong. The game's checks decide."] = "كتب هذه الإجابة ذكاءٌ اصطناعي وقد تكون خاطئة. فحوص اللعبة هي التي تقرّر.",
             ["The helper is not set up on this computer. Everything else works without it."] = "المساعد غير مُعَدّ على هذا الحاسوب. كل ما عداه يعمل من دونه.",
             ["The helper needs the internet and cannot be reached. Everything else works without it."] = "يحتاج المساعد إلى الإنترنت ولا يمكن الوصول إليه الآن. كل ما عداه يعمل من دونه.",
+            ["The helper of this computer is not running. Everything else works without it."] = "المساعد على هذا الحاسوب لا يعمل الآن. كل ما عداه يعمل من دونه.",
             ["The helper has had many questions. Ask again in a minute."] = "تلقّى المساعد أسئلة كثيرة. اسأل مرة أخرى بعد دقيقة.",
             ["The helper could not answer this time. Try again later."] = "لم يستطع المساعد الإجابة هذه المرة. حاول مرة أخرى لاحقًا.",
         };

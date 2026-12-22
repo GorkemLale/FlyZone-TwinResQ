@@ -159,6 +159,9 @@ namespace FlyZone.Tests.EditMode
             Assert.IsNull(got);
             Assert.AreEqual(AssistantProblem.NotSetUp, problem);
             Assert.IsEmpty(none.Sent, "without an address nothing is sent");
+
+            new AssistantService(AssistantSettings.LocalEndpoint, new FakeTransport { Status = 0, Body = null }).Ask("{}", (r, p) => (got, problem) = (r, p));
+            Assert.AreEqual(AssistantProblem.NotRunning, problem, "the internet has nothing to do with a helper on this computer");
         }
 
         [Test]
@@ -279,6 +282,8 @@ namespace FlyZone.Tests.EditMode
             foreach (var unsafeUrl in new[] { "http://example.org/api/assistant", "ftp://example.org", "example.org", "file:///etc/passwd" })
                 Assert.AreEqual("", AssistantSettings.Resolve(new[] { AssistantSettings.Argument, unsafeUrl }, null, ""), unsafeUrl);
             Assert.AreEqual("", AssistantSettings.DefaultEndpoint, "no address is made up: the team gives it");
+            Assert.IsTrue(AssistantSettings.Safe(AssistantSettings.LocalEndpoint) && AssistantSettings.OnThisComputer(AssistantSettings.LocalEndpoint));
+            Assert.IsFalse(AssistantSettings.OnThisComputer(site) || AssistantSettings.OnThisComputer(""));
         }
 
         // The web function checks the same requests (web/netlify/assistant.test.ts reads this file), and asks about a quiz
@@ -328,6 +333,13 @@ namespace FlyZone.Tests.EditMode
             box.Press(1);
             Assert.AreEqual(AssistantText.Thinking, box.Shown);
             Assert.IsTrue(box.Busy && buttons.All(b => !b.enabledSelf), "one question at a time");
+            var waits = new List<string>();
+            for (int i = 0; i < 3; i++)
+            {
+                box.Pulse();
+                waits.Add(box.Shown.TrimEnd('\u2008'));
+            }
+            CollectionAssert.AreEqual(new[] { "The helper is thinking.", "The helper is thinking..", "The helper is thinking..." }, waits);
             transport.Waiting[0](200, "{\"answer\":\"Fit the motors.\",\"suggestions\":[{\"partId\":\"p1\",\"reason\":\"strong\"},{\"partId\":\"gone\",\"reason\":\"x\"}]}");
             Assert.AreEqual("Fit the motors.", box.Shown);
             Assert.IsFalse(box.Busy);

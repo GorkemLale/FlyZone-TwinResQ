@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using FlyZone.Core.Assistant;
 using FlyZone.Core.Rules;
 using FlyZone.Core.Text;
@@ -50,20 +51,44 @@ namespace FlyZone.UI.Learning
         public const int RoundSize = 10;
 
         /// <summary>
-        /// The bank as the helper's server reads it (data/quiz/bank.json, #203): every question in English, its answers,
-        /// the right one and its lesson. The game asks about a question by its id only, so no text of its own is sent.
+        /// The bank as the helper's server reads it (data/quiz/bank.json, #203): every question with its answers, the right
+        /// one and its lesson, and every lesson of the part cards, in the game's three languages. The game asks about a
+        /// question or a part by its id only, so no text of its own is sent; the helper answers in the game's own words.
         /// </summary>
         public static string Export(Catalog catalog)
         {
-            string English(string format, object[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
-            var rows = Build(catalog).Select(q => "    {" + string.Join(", ",
-                "\"id\": " + AssistantRequest.Quote(q.Id),
-                "\"question\": " + AssistantRequest.Quote(English(q.Prompt, q.Args)),
-                "\"choices\": [" + string.Join(", ", q.Options.Select(o => AssistantRequest.Quote(English(o.Text, o.Args)))) + "]",
-                "\"answer\": " + q.Answer.ToString(CultureInfo.InvariantCulture),
-                "\"lesson\": " + AssistantRequest.Quote(Lessons.Get(q.Lesson).Text)) + "}");
-            return "{\n  \"note\": \"Written by the game's EditMode test AssistantTests with UPDATE_ASSISTANT=1, from QuizBank.Build: do not edit by hand.\",\n" +
-                "  \"questions\": [\n" + string.Join(",\n", rows) + "\n  ]\n}\n";
+            var before = Loc.Current;
+            try
+            {
+                var questions = Build(catalog).Select(q => Row(("id", AssistantRequest.Quote(q.Id)), ("lesson", AssistantRequest.Quote(q.Lesson)),
+                    ("answer", q.Answer.ToString(CultureInfo.InvariantCulture)), InEachLanguage(() => Row(("question", Words(q.Shown)),
+                        ("choices", "[" + string.Join(", ", q.Options.Select(o => Words(o.Shown))) + "]")))));
+                var lessons = Lessons.All.Select(l => Row(("id", AssistantRequest.Quote(l.Id)), ("slot", AssistantRequest.Quote(l.Slot)),
+                    InEachLanguage(() => Row(("title", Words(Loc.T(l.Title))), ("text", Words(Loc.T(l.Text)))))));
+                string List(IEnumerable<string> rows) => "[\n    " + string.Join(",\n    ", rows) + "\n  ]";
+                return "{\n  \"note\": \"Written by the game's EditMode test AssistantTests with UPDATE_ASSISTANT=1, from QuizBank.Build and Lessons.All: do not edit by hand.\",\n" +
+                    "  \"questions\": " + List(questions.ToArray()) + ",\n  \"lessons\": " + List(lessons.ToArray()) + "\n}\n";
+            }
+            finally
+            {
+                Loc.Set(before);
+            }
+        }
+
+        // The marks that keep a number in place inside Arabic are for the screen, not for the helper.
+        static string Words(string text) => AssistantRequest.Quote(Regex.Replace(text, "[\u2066-\u2069]", ""));
+
+        static string Row(params (string key, string value)[] fields) =>
+            "{" + string.Join(", ", fields.Where(f => f.value != null).Select(f => AssistantRequest.Quote(f.key) + ": " + f.value)) + "}";
+
+        static (string, string) InEachLanguage(Func<string> words)
+        {
+            var languages = ((Language[])Enum.GetValues(typeof(Language))).Select(language =>
+            {
+                Loc.Set(language);
+                return (AssistantRequest.Code(language), words());
+            });
+            return ("text", Row(languages.ToArray()));
         }
 
         public static QuizQuestion[] Build(Catalog catalog)

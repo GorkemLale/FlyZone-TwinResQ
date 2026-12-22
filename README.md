@@ -13,7 +13,7 @@ FlyZone-TwinResQ is an open-source platform that teaches young people to simulat
   - [Project brief](docs/PROJECT_BRIEF.md) — goals, architecture, flight model design, scope rules, and roadmap.
   - [Developer setup](docs/SETUP.md) — Unity Hub, Git merge driver, and tooling setup.
   - [Third-party assets register](docs/ASSETS.md) — every imported asset or package and its licence.
-- **Helper scripts (`tools/`):** Shell scripts for configuring the Unity merge driver ([`tools/setup-git.sh`](tools/setup-git.sh)), running headless compile checks ([`tools/compile-check.sh`](tools/compile-check.sh)), and running tests ([`tools/run-tests.sh`](tools/run-tests.sh)).
+- **Helper scripts (`tools/`):** Shell scripts for configuring the Unity merge driver ([`tools/setup-git.sh`](tools/setup-git.sh)), running headless compile checks ([`tools/compile-check.sh`](tools/compile-check.sh)), running tests ([`tools/run-tests.sh`](tools/run-tests.sh)), and running the in-game helper with a model on this computer ([`tools/helper.sh`](tools/helper.sh)).
 
 ## Architecture
 
