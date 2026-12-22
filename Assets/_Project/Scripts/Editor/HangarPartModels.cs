@@ -217,7 +217,7 @@ namespace FlyZone.EditorTools
             public static Material Carbon => Get("HP_Carbon", new Color(.07f, .07f, .08f), .3f, .75f);
             public static Material AnodBlack => Get("HP_AnodizedBlack", new Color(.11f, .11f, .12f), .7f, .55f);
             public static Material AnodRed => Get("HP_AnodizedRed", new Color(.72f, .07f, .06f), .7f, .6f);
-            public static Material Aluminium => Get("HP_Aluminium", new Color(.76f, .77f, .79f), .9f, .7f);
+            public static Material Aluminium => Get("HP_Aluminium", new Color(.76f, .77f, .79f), .9f, .5f);
             public static Material Copper => Get("HP_Copper", new Color(.76f, .43f, .2f), .9f, .6f);
             public static Material Gold => Get("HP_Gold", new Color(.86f, .66f, .26f), .9f, .7f);
             public static Material Shadow => Get("HP_Shadow", new Color(.02f, .02f, .02f), 0, .2f);
