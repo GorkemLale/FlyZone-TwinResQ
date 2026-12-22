@@ -460,7 +460,7 @@ namespace FlyZone.Core.Text
             ["Keys"] = "Tuşlar",
             ["Altitude hold (G)"] = "Yükseklik sabitleme (G)",
             ["W/S climb and descend, letting go holds the height."] = "W/S yükseltir ve alçaltır, bırakınca yükseklik sabit kalır.",
-            ["Acro mode (M)"] = "Akro modu (M)",
+            ["Allow acro mode (M)"] = "Akro moduna izin ver (M)",
             ["The drone does not level itself. For practised pilots."] = "Dron kendini düzeltmez. Alışkın pilotlar için.",
             ["Full screen"] = "Tam ekran",
             ["Picture quality"] = "Görüntü kalitesi",

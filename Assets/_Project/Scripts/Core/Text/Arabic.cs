@@ -453,7 +453,7 @@ namespace FlyZone.Core.Text
             ["Keys"] = "المفاتيح",
             ["Altitude hold (G)"] = "تثبيت الارتفاع (G)",
             ["W/S climb and descend, letting go holds the height."] = "W/S للصعود والنزول، وعند ترك المفتاح يثبت الارتفاع.",
-            ["Acro mode (M)"] = "وضع الأكرو (M)",
+            ["Allow acro mode (M)"] = "السماح بوضع الأكرو (M)",
             ["The drone does not level itself. For practised pilots."] = "الدرون لا يعتدل من نفسه. للطيارين المتمرّسين.",
             ["Full screen"] = "ملء الشاشة",
             ["Picture quality"] = "جودة الصورة",
