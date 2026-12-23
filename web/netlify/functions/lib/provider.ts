@@ -1,3 +1,4 @@
+import { whole } from './classroom';
 import type { buildPrompt } from './contract';
 
 const PROVIDERS = ['gemini', 'openai', 'anthropic', 'cloudflare', 'ollama'] as const;
@@ -29,13 +30,7 @@ export function settings(env: Record<string, string | undefined>): Settings | nu
   if (provider === 'cloudflare' && !/^[0-9a-f]{32}$/i.test(account)) return null;
   // A model on this computer needs no key, and its questions must not leave the computer in plain text.
   if (!(provider === 'ollama' ? onThisComputer(url) : key)) return null;
-  return { provider, key, model, url, account, perMinute: perMinute(env.LLM_PER_MINUTE) };
-}
-
-/** Ten unless the setting is a whole number from 1 to 1000: a slip must not take the limit away. */
-function perMinute(value = '') {
-  const wanted = /^\d{1,4}$/.test(value.trim()) ? Number(value) : 0;
-  return wanted >= 1 && wanted <= 1000 ? wanted : 10;
+  return { provider, key, model, url, account, perMinute: whole(env.LLM_PER_MINUTE, 10, 1000) };
 }
 
 function onThisComputer(url: string) {
