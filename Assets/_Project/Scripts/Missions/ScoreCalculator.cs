@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 namespace FlyZone.Missions
@@ -66,6 +67,33 @@ namespace FlyZone.Missions
             float sum = wTime + wGates + wLanding + wSafety;
             int total = sum <= 0f ? 0 : Mathf.Clamp(Mathf.RoundToInt(100f * (wTime * time + wGates * gates + wLanding * landing + wSafety * safety) / sum), 0, 100);
             return new ScoreBreakdown(time, gates, landing, total, safety);
+        }
+
+        /// <summary>
+        /// The points of each part (time, gates, landing, safety) and the most it can give, in whole points that add up to
+        /// the total and to 100: the learner sees where points were lost. A part without weight has 0 of 0.
+        /// </summary>
+        public static (int points, int most)[] Points(ScoreBreakdown score, ScoreWeights weights)
+        {
+            var share = new[] { Weight(weights.Time), Weight(weights.Gates), Weight(weights.Landing), Weight(weights.Safety) };
+            var part = new[] { score.Time, score.Gates, score.Landing, score.Safety };
+            float sum = share.Sum();
+            if (sum <= 0f) return new (int, int)[share.Length];
+            var most = Whole(share.Select(s => 100f * s / sum).ToArray(), 100, null);
+            var points = Whole(share.Select((s, i) => 100f * s * part[i] / sum).ToArray(), score.Total, most);
+            return points.Zip(most, (p, m) => (p, m)).ToArray();
+        }
+
+        // Rounds so that the sum is exact: the parts that lose the most by rounding down get the points left over.
+        static int[] Whole(float[] exact, int total, int[] most)
+        {
+            const float slip = 1e-3f; // 29.99999 is 30
+            var whole = exact.Select(e => Mathf.FloorToInt(e + slip)).ToArray();
+            var order = Enumerable.Range(0, exact.Length).OrderByDescending(i => exact[i] - whole[i]).ToArray();
+            int left = total - whole.Sum();
+            foreach (int i in order)
+                if (left > 0 && (most == null || whole[i] < most[i])) (whole[i], left) = (whole[i] + 1, left - 1);
+            return whole;
         }
 
         // Full marks up to par, falling linearly to zero at the time limit.

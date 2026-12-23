@@ -81,7 +81,8 @@ namespace FlyZone.Core
         public const float MaxSensitivity = 1f;
         public const bool DefaultAcroAllowed = true;
 
-        public const PictureQuality DefaultQuality = PictureQuality.Beautiful;
+        /// <summary>What suits this computer's graphics.</summary>
+        public static PictureQuality DefaultQuality => Picture.Suggested;
 
         const string AltitudeHoldKey = "FlyZone.AltitudeHold";
         const string AcroKey = "FlyZone.AcroAllowed";
@@ -194,7 +195,7 @@ namespace FlyZone.Core
         public static void SetQuality(PictureQuality quality)
         {
             if (!Enum.IsDefined(typeof(PictureQuality), quality)) quality = DefaultQuality;
-            if (Quality == quality) return;
+            if (Quality == quality && store.HasKey(QualityKey)) return;
             store.SetInt(QualityKey, (int)quality);
             Commit();
         }
@@ -250,7 +251,7 @@ namespace FlyZone.Core
             store.SetInt(WindKey, (int)DefaultWind);
             store.SetFloat(VolumeKey, DefaultVolume);
             store.SetFloat(SensitivityKey, DefaultSensitivity);
-            store.SetInt(QualityKey, (int)DefaultQuality);
+            store.DeleteKey(QualityKey);
             store.DeleteKey(AltitudeHoldKey);
             SetFullScreen(true);
             Commit();

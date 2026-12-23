@@ -3,6 +3,15 @@ using UnityEngine;
 
 namespace FlyZone.Missions
 {
+    public enum Sight
+    {
+        None,
+        /// <summary>The companion computer points out a possible person, still too far to recognise.</summary>
+        Hint,
+        /// <summary>Recognised: the seconds count.</summary>
+        Seen,
+    }
+
     /// <summary>A missing person (a training mannequin) of the search mission, lying, sitting or waving.</summary>
     public sealed class MissingPerson : MonoBehaviour
     {
@@ -17,6 +26,8 @@ namespace FlyZone.Missions
         public bool Found { get; private set; }
         /// <summary>The area the person is in: an index into <see cref="SearchArea.Places"/>.</summary>
         public int Place { get; private set; }
+        /// <summary>What the drone's camera makes of this person right now.</summary>
+        public Sight Sight { get; internal set; }
         /// <summary>Seconds the camera has held this person so far.</summary>
         public float Held { get; private set; }
         public Transform[] Points => points;
@@ -34,6 +45,7 @@ namespace FlyZone.Missions
             Place = place;
             transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             Held = 0f;
+            Sight = Sight.None;
             SetFound(false);
         }
 

@@ -21,7 +21,7 @@ namespace FlyZone.UI.Missions
         public static string Paused => Loc.T("The game is paused. Esc to go back.");
         public static string AltitudeHold => Loc.T("Altitude hold (G)");
         public static string AltitudeHoldNote => Loc.T("W/S climb and descend, letting go holds the height.");
-        public static string Acro => Loc.T("Acro mode (M)");
+        public static string Acro => Loc.T("Allow acro mode (M)");
         public static string AcroNote => Loc.T("The drone does not level itself. For practised pilots.");
         public static string Wind => Loc.T("Wind");
         public static string Volume(float volume) => Loc.F("Sound {0}%", Mathf.RoundToInt(Mathf.Clamp01(volume) * 100f));
@@ -33,7 +33,7 @@ namespace FlyZone.UI.Missions
         public static string FullScreen => Loc.T("Full screen");
         public static string Quality => Loc.T("Picture quality");
         public static string QualityNote => Loc.T("Choose Fast if the game stutters.");
-        public static string Hint => Loc.T("Arrow keys  choose and change     Tab  next group     Esc  back");
+        public static string Hint => Loc.Keys("Arrow keys  choose and change     Enter  press     Tab  next group     Esc  back");
         public static string KeysInFlight => Loc.T("In flight");
         public static string KeysInWorkshop => Loc.T("In the workshop");
 

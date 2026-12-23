@@ -58,7 +58,7 @@ namespace FlyZone.Hangar.Bench
         public static (DroneLoadout loadout, string reason) Create(DroneBuild build)
         {
             if (build.HasErrors)
-                return (null, "Fix the errors first.");
+                return (null, build.OnlyMissesParts ? "Fit the missing parts first." : "Fix the errors first.");
             var estimates = Estimates(build);
             var motor = build.Part("motor");
             var frame = build.Part("frame");
@@ -91,8 +91,7 @@ namespace FlyZone.Hangar.Bench
             {
                 var part = build.Part(slot);
                 if (part == null) continue;
-                double? pieces = slot == "esc" ? Motors / part.Channels : slot == "motor" || slot == "propeller" ? Motors : 1;
-                sum += (part.MassG ?? estimates.Where(e => !e.Thrust && e.Part == part).Select(e => (double?)e.Grams).FirstOrDefault()) * pieces;
+                sum += (part.MassG ?? estimates.Where(e => !e.Thrust && e.Part == part).Select(e => (double?)e.Grams).FirstOrDefault()) * DroneBuild.Pieces(part);
             }
             return sum;
         }

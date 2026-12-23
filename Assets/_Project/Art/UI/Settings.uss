@@ -229,13 +229,14 @@
 
 .settings-action {
     margin: 0 0 0 10px;
-    padding: 11px 22px;
+    padding: 8px 19px;
     font-size: 20px;
     border-radius: 10px;
     color: #f2f8fc;
     background-color: #28506a;
     background-image: none;
-    border-width: 0;
+    border-width: 3px;
+    border-color: rgba(0, 0, 0, 0);
 }
 
 .settings-action:hover {
@@ -250,6 +251,11 @@
 
 .settings-primary:hover {
     background-color: #7ceba6;
+}
+
+/* The button that Enter presses. White, because the rows' yellow is hard to see on the green one. */
+.settings-action.is-current {
+    border-color: #ffffff;
 }
 
 #settings #set-quit, #settings.is-in-garage #set-defaults {

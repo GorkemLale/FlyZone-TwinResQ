@@ -224,7 +224,7 @@ namespace FlyZone.UI.Hangar
         public static int Step(int from, int step) => (from + step + Items.Length) % Items.Length;
 
         public static string Tagline => Loc.T("Build a drone. Fly it. Find the missing people.");
-        public static string Hint => Loc.T("↑ ↓  Choose     Enter  Open") + "     " + Loc.SwitchHint;
+        public static string Hint => Loc.Keys("↑ ↓  Choose     Enter  Open") + "     " + Loc.SwitchHint;
 
         public static string Text(StartItem item) => item switch
         {

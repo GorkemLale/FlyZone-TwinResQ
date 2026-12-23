@@ -47,7 +47,7 @@ namespace FlyZone.Tests.EditMode
         public void ABuildWithErrorsCannotFlyButAnUnknownMassIsEstimated()
         {
             var empty = new DroneBuild(catalog);
-            Assert.AreEqual("Fix the errors first.", LoadoutFromBuild.Create(empty).reason);
+            Assert.AreEqual("Fit the missing parts first.", LoadoutFromBuild.Create(empty).reason);
 
             var build = Starter();
             build.Install("companionComputer", "raspberry-pi-5"); // mass is TODO(human) in the catalog
@@ -60,7 +60,7 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(Starter().Metrics.AllUpWeightG.Value + estimate.Grams, loadout.TotalMassKg * 1000, 1e-2);
 
             Assert.AreEqual(("Ready to fly, with estimates", true), BenchPanelViewModel.Status(false, build.Metrics, estimated: true));
-            StringAssert.Contains("Blueberry Pi 5 (weight)", BenchPanelViewModel.EstimateNote(new[] { new Estimate(Named("raspberry-pi-5"), false, 1) }));
+            StringAssert.Contains("Blueberry Pi 5 (weight ≈ 16 g)", BenchPanelViewModel.EstimateNote(new[] { new Estimate(Named("raspberry-pi-5"), false, 16) }));
             StringAssert.Contains("≈", BenchPanelViewModel.Numbers(build.Metrics, loadout).First());
             Assert.IsNull(BenchPanelViewModel.EstimateNote(LoadoutFromBuild.Estimates(Starter())));
             Assert.IsFalse(BenchPanelViewModel.Numbers(Starter().Metrics, LoadoutFromBuild.Create(Starter()).loadout).Any(n => n.Contains("≈")));

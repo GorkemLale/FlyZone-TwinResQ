@@ -584,6 +584,23 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(4, bench.PartMounts("propeller").Length);
         }
 
+        [Test]
+        public void AfterFlyNowTheUntouchedBenchIsStillThereToBuildOn()
+        {
+            try
+            {
+                Assert.IsTrue(bench.PrepareFlight(allowReadyDrone: true));
+                Assert.AreEqual(ReadyDrone.Parts["motor"], LoadoutSession.Current.Build["motor"]);
+                var back = BenchFixture.Create(created);
+                Assert.IsTrue(back.Untouched);
+                CollectionAssert.AreEquivalent(bench.Build.Slots, back.Build.Slots);
+            }
+            finally
+            {
+                LoadoutSession.Clear();
+            }
+        }
+
         [TestCase("powerBoard", "holybro-pm07", true)]
         [TestCase("frame", "holybro-x500-v2", false)]
         public void FlyNowPreservesEvenASingleChoice(string slot, string id, bool untouched)

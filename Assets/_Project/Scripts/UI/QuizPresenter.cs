@@ -169,15 +169,15 @@ namespace FlyZone.UI.Hangar
                 root.Q<Label>("quiz-where").text = lesson != null ? Lessons.Where(lesson) : "";
             }
             // Beside the card, under the picture: the card itself has no room left below the explanation.
-            root.Q("quiz-side").style.display = pictured || answered ? DisplayStyle.Flex : DisplayStyle.None;
-            assistant.Root.style.display = answered ? DisplayStyle.Flex : DisplayStyle.None;
+            root.Q("quiz-side").style.display = pictured || (answered && assistant.Ready) ? DisplayStyle.Flex : DisplayStyle.None;
+            assistant.Show(answered);
             assistant.Relabel();
             assistant.About(questionsShown + "/" + Loc.Current);
             var next = root.Q<Button>("quiz-next");
             next.style.display = answered || finished ? DisplayStyle.Flex : DisplayStyle.None;
             next.text = QuizText.NextButton(finished, session.Index + 1 >= session.Count);
             root.Q<Button>("quiz-back").text = QuizText.Back;
-            root.Q<Label>("quiz-hint").text = QuizText.Hint(answered, finished) + "     " + Loc.SwitchHint;
+            root.Q<Label>("quiz-hint").text = QuizText.Hint(answered, finished, assistant.Ready) + "     " + Loc.SwitchHint;
             if (question != null && question.Visual && stage && stage.ShownId == question.PartId)
                 root.Q<Label>("quiz-part").text = QuizText.PartName(bench.Catalog, question.PartId);
         }
@@ -206,8 +206,8 @@ namespace FlyZone.UI.Hangar
         public static string Score(int score, int count) => Loc.F("You got {0} of {1} right.", score, count);
         public static string NextButton(bool finished, bool last) => Loc.T(finished ? "Again   (Enter)" : last ? "See the score   (Enter)" : "Next question   (Enter)");
         public static string Back => Loc.T("Back   (Esc)");
-        public static string Hint(bool answered, bool finished = false) => Loc.T(
-            finished ? "Enter  Next     Esc  Back" : answered ? "Enter  Next     H  Helper     Esc  Back" : "1–4  Answer     Esc  Back");
+        public static string Hint(bool answered, bool finished = false, bool helper = true) => Loc.Keys(
+            finished || (answered && !helper) ? "Enter  Next     Esc  Back" : answered ? "Enter  Next     H  Helper     Esc  Back" : "1–4  Answer     Esc  Back");
 
         public static string PartName(Core.Rules.Catalog catalog, string id)
         {

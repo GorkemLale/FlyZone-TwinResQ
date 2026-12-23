@@ -49,6 +49,37 @@ namespace FlyZone.Hangar.Bench
 
         public IEnumerable<Part> Choices(string slot) => catalog.Parts.Where(p => p.Slot == slot);
 
+        /// <summary>
+        /// The rules ask for a power board that is not there and could go on: single ESCs share the battery through one, and
+        /// some flight controllers get their power from one (beside a 4-in-1 ESC from a small power module).
+        /// </summary>
+        public bool NeedsPowerBoard => this["powerBoard"] == null && CanMount("powerBoard") &&
+            Findings.Any(f => f.Severity == "error" && AsksForPowerBoard(f));
+
+        static bool AsksForPowerBoard(Finding f) => f.RuleId == "power-distribution" || f.RuleId == "flight-controller-power";
+
+        /// <summary>The only thing wrong is that the drone is not finished: every error goes away with a part that is still missing.</summary>
+        public bool OnlyMissesParts => HasErrors && Findings.Where(f => f.Severity == "error")
+            .All(f => f.RuleId == "missing-slot" || NeedsPowerBoard && AsksForPowerBoard(f));
+
+        /// <summary>How many of this part a drone carries: four motors and propellers, one 4-in-1 ESC or four single ones.</summary>
+        public static double? Pieces(Part part) => part.Slot == "esc" ? Motors / part.Channels : part.Slot == "motor" || part.Slot == "propeller" ? Motors : 1;
+
+        /// <summary>
+        /// What choosing this part does to the drone as it is now: all its pieces against the ones that are on it, or
+        /// against nothing. Null where a value is unknown. Only motors change the thrust.
+        /// </summary>
+        public (double? massKg, double? thrustN) Effect(string slot, string id)
+        {
+            Part on = Part(slot), choice = Find(slot, id);
+            if (choice == null || choice == on) return (0, 0);
+            double? Mass(Part part) => part == null ? 0 : part.MassG * Pieces(part) / 1000;
+            double? Thrust(Part part) => part == null ? 0 : part.MaxThrustG * Pieces(part) / 1000 * DroneLoadout.Gravity;
+            return (Mass(choice) - Mass(on), slot == "motor" ? Thrust(choice) - Thrust(on) : 0);
+        }
+
+        const int Motors = 4;
+
         public bool CanMount(string slot) => Blocker(slot) == null;
         public bool CanMount(string slot, string id) => Blocker(slot, id) == null;
 

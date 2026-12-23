@@ -70,6 +70,7 @@ namespace FlyZone.Tests.EditMode
             _drone.Advance(2f);
             Assert.That(_drone.Position, Is.EqualTo(end));
             Assert.That(_drone.AltitudeAgl, Is.EqualTo(height));
+            Assert.That(((IDroneTelemetry)_drone).OnGround, Is.EqualTo(expected == 1), "the mock touches the ground where its path does");
             Assert.That(_landings, Is.EqualTo(expected));
 
             _drone.Advance(1f);

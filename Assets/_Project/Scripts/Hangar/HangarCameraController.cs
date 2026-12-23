@@ -137,22 +137,29 @@ namespace FlyZone.Hangar.Cameras
         {
             var keys = Keyboard.current;
             if (keys == null || !Core.Menus.GameHasInput) return;
+            if (keys.escapeKey.wasPressedThisFrame) Navigate(Key.Escape);
+            else if (keys.backspaceKey.wasPressedThisFrame) Navigate(Key.Backspace);
+            else if (keys.leftArrowKey.wasPressedThisFrame) Navigate(Key.LeftArrow);
+            else if (keys.rightArrowKey.wasPressedThisFrame) Navigate(Key.RightArrow);
+            else if (keys.bKey.wasPressedThisFrame) Navigate(Key.B);
+        }
+
+        internal void Navigate(Key key)
+        {
             bool blending = brain.IsBlending;
-            if (keys.escapeKey.wasPressedThisFrame && state.Overview)
+            if (key == Key.Escape && state.Overview)
             {
                 if (state.AcceptsInput(blending)) LeftGarage?.Invoke();
                 return;
             }
-            bool changed;
-            if (keys.escapeKey.wasPressedThisFrame || keys.backspaceKey.wasPressedThisFrame)
-                changed = state.Back(blending);
-            else if (keys.leftArrowKey.wasPressedThisFrame)
-                changed = state.Previous(blending);
-            else if (keys.rightArrowKey.wasPressedThisFrame)
-                changed = state.Next(blending);
-            else if (keys.bKey.wasPressedThisFrame)
-                changed = state.ShowBench(blending);
-            else return;
+            bool changed = key switch
+            {
+                Key.Escape or Key.Backspace => state.Back(blending),
+                Key.LeftArrow => state.Previous(blending),
+                Key.RightArrow => state.Next(blending),
+                Key.B => state.ShowBench(blending),
+                _ => false,
+            };
 
             if (!changed) return;
             ApplyPriorities();

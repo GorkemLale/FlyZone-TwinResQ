@@ -35,6 +35,12 @@
     font-size: 21px;
 }
 
+#info-card #effect-hint {
+    color: #b9cbd8;
+    font-size: 18px;
+    margin: 0 0 4px;
+}
+
 #info-card #part-name {
     font-size: 34px;
     /* Two lines, so that the list below stays where it is when another part is held up. */
@@ -151,6 +157,13 @@
     border-left-width: 5px;
     border-color: #8fb8ff;
     background-color: #1a3142;
+    transition-property: border-color;
+    transition-duration: 0.4s;
+}
+
+/* It glows in time with the dots while the helper thinks. */
+#info-card #assistant.is-lit {
+    border-color: #f5c66b;
 }
 
 #info-card #assistant-title {

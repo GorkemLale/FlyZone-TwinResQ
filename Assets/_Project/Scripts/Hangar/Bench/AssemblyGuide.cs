@@ -63,7 +63,9 @@ namespace FlyZone.Hangar.Bench
         public static readonly double? DamperMassG = null;
 
         /// <summary>The next part a drone still needs, in building order; null when it has them all.</summary>
-        public static string Next(Func<string, bool> has) => Order.FirstOrDefault(s => IsNeeded(s) && !has(s));
+        /// <param name="powerBoard">This drone also needs a power board (DroneBuild.NeedsPowerBoard).</param>
+        public static string Next(Func<string, bool> has, bool powerBoard = false) =>
+            Order.FirstOrDefault(s => (IsNeeded(s) || powerBoard && s == "powerBoard") && !has(s));
 
         /// <summary>What to do for a slot, or null for the frame, which everything else goes onto.</summary>
         /// <param name="stack">The part is a board on the stack's bolts (a 4-in-1 ESC, a small flight controller).</param>

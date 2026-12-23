@@ -99,11 +99,60 @@ namespace FlyZone.Tests.EditMode
                 Assert.AreEqual(i + 1, runner.PeopleFound);
             }
             Assert.AreEqual(ObjectiveKind.Land, runner.Current.Value.Kind);
-            telemetry.At(new Vector3(0, .23f, 0));
+            telemetry.StandAt(0, 0);
             for (int i = 0; i < 40; i++) runner.Tick(Dt);
             Assert.AreEqual(MissionState.Completed, runner.State);
             Assert.AreEqual(100, runner.Result.Value.Score.Total);
             StringAssert.Contains("3/3", MissionHudViewModel.ResultDetail(runner));
+        }
+
+        // The QA plan's GV-05: only one of two people in the picture got a box and the seconds on the screen.
+        [Test]
+        public void TwoPeopleInThePictureAreBothWatchedAndTheOneHeldLongerIsShown()
+        {
+            Build(("gimbalCamera", "siyi-a8-mini"));
+            var (area, runner, telemetry, drone) = Mission();
+            var (first, second, third) = (area.People[0], area.People[1], area.People[2]);
+            third.PlaceAt(third.Place, new Vector3(0, 0, -40), 0);
+            Face(drone, telemetry, first, 10, 6);
+            second.PlaceAt(second.Place, first.transform.position + Vector3.right * 40, 0);
+            Physics.SyncTransforms();
+            Watch(area, runner, drone, 1);
+            second.PlaceAt(second.Place, first.transform.position + Vector3.right * 2, 0);
+            Physics.SyncTransforms();
+            Watch(area, runner, drone, .5f);
+            Assert.AreEqual((Sight.Seen, Sight.Seen, Sight.None), (first.Sight, second.Sight, third.Sight));
+            Assert.AreSame(first, area.Seen, "held for longer: found next");
+            Watch(area, runner, drone, .6f);
+            Assert.IsTrue(first.Found);
+            Assert.AreEqual(Sight.None, first.Sight);
+            Assert.AreSame(second, area.Seen);
+            Watch(area, runner, drone, 1);
+            Assert.AreEqual(2, runner.PeopleFound);
+        }
+
+        [Test]
+        public void OnlyThePartOfThePersonInThePictureCounts()
+        {
+            Build(("gimbalCamera", "siyi-a8-mini"));
+            var (area, runner, telemetry, drone) = Mission();
+            var person = area.People.First(p => area.Places[p.Place].Name == "Trees");
+            Face(drone, telemetry, person, 10, 6);
+            Watch(area, runner, drone, .1f);
+            Assert.AreEqual(Sight.Seen, person.Sight);
+
+            // One hand far outside the picture is clear; the rest of the body is behind a wall.
+            var far = person.Points[0];
+            far.position += Vector3.right * 60;
+            for (int i = 1; i < person.Points.Length; i++) person.Points[i].position += Vector3.left * (60f / (person.Points.Length - 1));
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            created.Add(wall);
+            wall.transform.position = person.Middle + Vector3.back * 2 + Vector3.up;
+            wall.transform.localScale = new Vector3(100, 8, .3f);
+            far.position += Vector3.back * 6;
+            Physics.SyncTransforms();
+            Watch(area, runner, drone, .1f);
+            Assert.AreEqual(Sight.None, person.Sight);
         }
 
         [Test]
@@ -297,6 +346,27 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
+        public void AFixedCameraMustFlyLowAndTheGuideSaysSo()
+        {
+            const float fov = 90, uptilt = 15;
+            float highest = SearchOptics.HighestAbove(fov, uptilt);
+            Assert.That(highest, Is.InRange(5f, 6f));
+            // Anybody it recognises from this high is in the lowest part of the picture, at the edge of its reach.
+            bool Recognised(float height) => Enumerable.Range(0, 240).Select(i => new Vector3(0, -height, i * .05f)).Any(p =>
+                p.magnitude <= SearchOptics.Range(fov) && SearchOptics.InPicture(Vector3.zero, Quaternion.Euler(-uptilt, 0, 0), fov, 1.6f, p));
+            Assert.IsTrue(Recognised(highest - .1f));
+            Assert.IsFalse(Recognised(highest + .1f));
+
+            var language = Loc.Current;
+            Loc.Set(Language.English);
+            string Guide(float distance, float height) => SearchHudViewModel.Guide(false, 3, null, 2, false, "Village", 0, distance, height, highest);
+            Assert.AreEqual("Too high for this camera. Fly lower than 5 m.", Guide(12, 9));
+            StringAssert.StartsWith("Somebody is missing here", Guide(12, 4));
+            StringAssert.StartsWith("Somebody is missing here", Guide(40, 9), "on the way it is right to fly over the roofs");
+            Loc.Set(language);
+        }
+
+        [Test]
         public void MannequinsAreLifeSizeAndStandOnTheGround()
         {
             var area = SearchMissionBuilder.Build(New("Manager").transform);
@@ -331,6 +401,7 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual("Keep them in the picture… 1.2 / 2 s", Guide(false, 1.2f, true));
             Assert.AreEqual("The computer has noticed something. Get closer or zoom in.", Guide(false, null, true));
             Assert.AreEqual("Somebody is missing here: Village   ↗ 32 m", Guide(false, null, false));
+            Assert.AreEqual("Everybody is found. Fly back and land.", SearchHudViewModel.Guide(false, 3, null, 2, false, null, 0, 0));
             Assert.AreEqual("←", SearchHudViewModel.Arrow(-90));
             Assert.AreEqual("↓", SearchHudViewModel.Arrow(180));
             Assert.AreEqual("↑", SearchHudViewModel.Arrow(-10));

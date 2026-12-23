@@ -16,9 +16,11 @@ namespace FlyZone.Drone
     {
         private readonly Pid rollAngle = new Pid();
         private readonly Pid pitchAngle = new Pid();
+        private readonly Pid yawAngle = new Pid();
         private readonly Pid rollRate = new Pid();
         private readonly Pid pitchRate = new Pid();
         private readonly Pid yawRate = new Pid();
+        private float? heading;
 
         // Positive sticks follow Unity body rotations: roll +Z, pitch +X, yaw +Y.
         // Rigidbody rates arrive in body rad/s. Config PID units are degrees and deg/s.
@@ -30,8 +32,9 @@ namespace FlyZone.Drone
                 // The angle loops sit idle; clear them so angle mode starts fresh when it comes back.
                 rollAngle.Reset();
                 pitchAngle.Reset();
+                heading = null;
                 return MixRates(throttle, Mathf.Clamp(roll, -1f, 1f) * config.MaxRollRate,
-                    Mathf.Clamp(pitch, -1f, 1f) * config.MaxPitchRate, yaw, bodyRateRad, dt, config);
+                    Mathf.Clamp(pitch, -1f, 1f) * config.MaxPitchRate, YawStickRate(yaw, config), bodyRateRad, dt, config);
             }
 
             // World up in body space removes heading and avoids Euler wrap at level.
@@ -42,13 +45,37 @@ namespace FlyZone.Drone
                 bank, dt, config.AttitudeRollPid, config.MaxRollRate);
             float targetPitch = pitchAngle.Step(Mathf.Clamp(pitch, -1f, 1f) * config.MaxTiltAngle,
                 elevation, dt, config.AttitudePitchPid, config.MaxPitchRate);
-            return MixRates(throttle, targetRoll, targetPitch, yaw, bodyRateRad, dt, config);
+            return MixRates(throttle, targetRoll, targetPitch, TargetYawRate(yaw, attitude, bodyRateRad.y * Mathf.Rad2Deg, dt, config),
+                bodyRateRad, dt, config);
         }
 
-        private Vector4 MixRates(float throttle, float targetRoll, float targetPitch, float yaw, Vector3 bodyRateRad,
+        static float YawStickRate(float yaw, DroneConfig config) => Mathf.Clamp(yaw, -1f, 1f) * config.MaxYawRate;
+
+        // A centred yaw stick keeps the heading. Holding only the turn rate at zero is not enough: each time the tilt goes
+        // from one side to another the nose ends up a few degrees round, and a square flown without yaw comes back turned.
+        float TargetYawRate(float yaw, Quaternion attitude, float yawRateDeg, float dt, DroneConfig config)
+        {
+            if (yaw != 0f)
+            {
+                heading = null;
+                return YawStickRate(yaw, config);
+            }
+
+            Vector3 nose = attitude * Vector3.forward;
+            float now = Mathf.Atan2(nose.x, nose.z) * Mathf.Rad2Deg;
+            // Let a turn run out first, and do not swing back after a knock.
+            if (heading == null && Mathf.Abs(yawRateDeg) > DroneConfig.HeadingHoldMaxRateDegPerSec) return 0f;
+            if (heading == null || Mathf.Abs(Mathf.DeltaAngle(now, heading.Value)) > DroneConfig.HeadingHoldMaxErrorDeg)
+            {
+                heading = now;
+                yawAngle.Reset();
+            }
+            return yawAngle.Step(Mathf.DeltaAngle(now, heading.Value), 0f, dt, config.AttitudeYawPid, config.MaxYawRate);
+        }
+
+        private Vector4 MixRates(float throttle, float targetRoll, float targetPitch, float targetYaw, Vector3 bodyRateRad,
             float dt, DroneConfig config)
         {
-            float targetYaw = Mathf.Clamp(yaw, -1f, 1f) * config.MaxYawRate;
             Vector3 rate = bodyRateRad * Mathf.Rad2Deg;
             // The gains were tuned on one airframe; scale their output to this one's turning authority (#102).
             float tilt = config.RollPitchRateGainScale, turn = config.YawRateGainScale;
@@ -62,6 +89,8 @@ namespace FlyZone.Drone
         {
             rollAngle.Reset();
             pitchAngle.Reset();
+            yawAngle.Reset();
+            heading = null;
             rollRate.Reset();
             pitchRate.Reset();
             yawRate.Reset();

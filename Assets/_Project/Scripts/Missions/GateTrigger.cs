@@ -29,6 +29,12 @@ namespace FlyZone.Missions
             nextMarker = marker;
         }
 
+        /// <summary>The middle of the opening, in world space.</summary>
+        public Vector3 Middle => transform.TransformPoint(Vector3.up * (openingSize.y * 0.5f));
+
+        /// <summary>True when this place is past the gate: a pilot coming from there would fly through it the wrong way.</summary>
+        public bool IsPast(Vector3 world) => transform.InverseTransformPoint(world).z > 0f;
+
         /// <summary>Checks one step of the drone's path in world space; raises <see cref="Passed"/> and returns the direction if it went through.</summary>
         public GateDirection Check(Vector3 worldFrom, Vector3 worldTo)
         {

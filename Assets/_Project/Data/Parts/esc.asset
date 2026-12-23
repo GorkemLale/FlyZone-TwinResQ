@@ -46,12 +46,6 @@ MonoBehaviour:
     choices:
     - id: tmotor-air-40a
       displayName: Torqon Breeze 40A ESC
-      massDeltaKg:
-        known: 1
-        value: 0
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 26
@@ -67,12 +61,6 @@ MonoBehaviour:
         unit: 
     - id: holybro-tekko32-f4-45a
       displayName: HaloWorks Dash 45A ESC
-      massDeltaKg:
-        known: 1
-        value: -0.0202
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 5.8
@@ -88,12 +76,6 @@ MonoBehaviour:
         unit: 
     - id: holybro-blheli-s-20a
       displayName: HaloWorks Basic 20A ESC
-      massDeltaKg:
-        known: 0
-        value: 0
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: TODO(human)
@@ -109,12 +91,6 @@ MonoBehaviour:
         unit: 
     - id: speedybee-bls-50a-4in1
       displayName: SwiftWasp Quad 50A 4-in-1 ESC
-      massDeltaKg:
-        known: 1
-        value: -0.012199999999999999
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 13.8
@@ -130,12 +106,6 @@ MonoBehaviour:
         unit: 
     - id: hobbywing-xrotor-15a
       displayName: FunWing Rotor 15A ESC
-      massDeltaKg:
-        known: 1
-        value: -0.0155
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 10.5

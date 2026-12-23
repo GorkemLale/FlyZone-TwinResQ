@@ -9,7 +9,7 @@
     /* From the top: the card only grows downwards when the answer is explained, and the picture stays put. */
     justify-content: flex-start;
     align-items: center;
-    padding-top: 90px;
+    padding-top: 60px;
 }
 
 #quiz-root Label {
@@ -187,7 +187,6 @@
     margin: 18px 0 0;
     color: #6a7a86;
     font-size: 17px;
-    white-space: pre-wrap;
 }
 
 #quiz-side {
@@ -219,8 +218,9 @@
 }
 
 /* The language switch names the next language in its own script. */
-#quiz-hint {
+#quiz-root #quiz-hint {
     -unity-text-generator: advanced;
+    white-space: pre-wrap;
 }
 
 /* The helper (#203): beside the card, under the part's picture, after an answer. */
@@ -229,7 +229,16 @@
     margin: 18px 0 0;
     padding: 16px 20px;
     border-radius: 10px;
+    border-left-width: 6px;
+    border-color: #3c5a8a;
     background-color: #f4f1e8;
+    transition-property: border-color;
+    transition-duration: 0.4s;
+}
+
+/* It glows in time with the dots while the helper thinks. */
+#quiz-root #assistant.is-lit {
+    border-color: #f5a800;
 }
 
 #quiz-root #assistant-title {

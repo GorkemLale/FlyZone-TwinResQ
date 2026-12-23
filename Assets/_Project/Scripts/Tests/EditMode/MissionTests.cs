@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FlyZone.Core;
 using FlyZone.EditorTools;
 using FlyZone.Missions;
@@ -16,6 +17,7 @@ namespace FlyZone.Tests.EditMode
         public Vector3 Velocity { get; set; }
         public Quaternion Attitude { get; set; } = Quaternion.identity;
         public float AltitudeAgl { get; set; }
+        public bool OnGround { get; set; }
         public event Action Crashed;
         public event Action Landed;
         public void Crash() => Crashed?.Invoke();
@@ -26,6 +28,14 @@ namespace FlyZone.Tests.EditMode
             Position = position;
             Velocity = velocity;
             AltitudeAgl = position.y;
+            OnGround = false;
+        }
+
+        /// <summary>Standing on the ground, its centre 0.23 m up on the legs.</summary>
+        public void StandAt(float x, float z)
+        {
+            At(new Vector3(x, 0.23f, z));
+            OnGround = true;
         }
     }
 
@@ -50,7 +60,7 @@ namespace FlyZone.Tests.EditMode
                 ObjectiveDefinition.Land(),
             }, 60f, 20f, new ScoreWeights(1f, 1f, 1f), Vector3.zero, 1f);
             drone = new FakeTelemetry();
-            drone.At(new Vector3(0f, 0.23f, 0f));
+            drone.StandAt(0f, 0f);
             runner = new MissionRunner(mission, drone);
             completed.Clear();
             runner.ObjectiveCompleted += completed.Add;
@@ -63,9 +73,27 @@ namespace FlyZone.Tests.EditMode
             Object.DestroyImmediate(mission);
         }
 
+        [Test]
+        public void AFailedMissionSaysHowFarItGot()
+        {
+            drone.At(new Vector3(0f, 1.5f, 0f));
+            runner.Tick(.02f);
+            drone.Crash();
+            Assert.That(MissionHudViewModel.ResultScore(runner.Result), Is.EqualTo("No score this time"));
+            Assert.That(MissionHudViewModel.ResultDetail(runner), Does.StartWith($"Objectives done: 1 of {mission.Objectives.Length}."));
+        }
+
         void Run(float seconds)
         {
             for (float t = 0f; t < seconds - 1e-4f; t += Dt) runner.Tick(Dt);
+        }
+
+        void ToLanding()
+        {
+            ToGates();
+            runner.GatePassed(0, GateDirection.Forward);
+            runner.GatePassed(1, GateDirection.Forward);
+            Assert.That(runner.Current.Value.Kind, Is.EqualTo(ObjectiveKind.Land));
         }
 
         void ToGates()
@@ -97,7 +125,7 @@ namespace FlyZone.Tests.EditMode
             ToGates();
             Assert.That(runner.GatePassed(0, GateDirection.Forward), Is.True);
             Assert.That(runner.GatePassed(1, GateDirection.Forward), Is.True);
-            drone.At(new Vector3(0.5f, 0.23f, 0f));
+            drone.StandAt(0.5f, 0f);
             Run(0.6f);
 
             Assert.That(completed, Is.EqualTo(new[] { 0, 1, 2, 3, 4 }));
@@ -184,7 +212,7 @@ namespace FlyZone.Tests.EditMode
             ToGates();
             runner.GatePassed(0, GateDirection.Forward);
             runner.GatePassed(1, GateDirection.Forward);
-            drone.At(new Vector3(3f, 0.23f, 0f));
+            drone.StandAt(3f, 0f);
             Run(1f);
             Assert.That(runner.State, Is.EqualTo(MissionState.Running));
             Assert.That(runner.LandedOutsideZone, Is.True);
@@ -192,6 +220,158 @@ namespace FlyZone.Tests.EditMode
             drone.At(new Vector3(0f, 0.23f, 0.2f));
             drone.Land();
             Assert.That(runner.State, Is.EqualTo(MissionState.Completed), "the drone's own Landed event counts in the zone");
+        }
+
+        // The QA plan's GV-06: a gate flown the wrong way or too early did nothing and said nothing.
+        [Test]
+        public void AGateThatDoesNotCountIsExplained()
+        {
+            ToGates();
+            string Says(bool past = false) => FlyZone.UI.Missions.MissionHudViewModel.Status(runner, past);
+            Assert.That(Says(), Is.EqualTo("Follow the yellow marker."));
+            Assert.That(Says(true), Does.Contain("gate 1").And.Contain("go round"));
+
+            Assert.That(runner.GatePassed(0, GateDirection.Backward), Is.False);
+            Assert.That(Says(), Does.StartWith("That was the wrong way."));
+            Assert.That(runner.GatePassed(1, GateDirection.Forward), Is.False);
+            Assert.That(Says(), Is.EqualTo("That was gate 2. Gate 1 is next."));
+            Run(5f);
+            Assert.That(Says(), Is.EqualTo("Follow the yellow marker."), "the message goes away again");
+
+            runner.GatePassed(1, GateDirection.Forward);
+            Assert.That(runner.GatePassed(0, GateDirection.Forward), Is.True);
+            Assert.That(runner.WrongGate, Is.Null, "a gate that counts clears it");
+        }
+
+        // The QA plan's GV-02: the pad is a painted square, and its corners counted as "not on the pad".
+        [TestCase(0.8f, 0.8f, true)]
+        [TestCase(-0.95f, 0.95f, true)]
+        [TestCase(1.05f, 0f, false)]
+        [TestCase(0.5f, -1.05f, false)]
+        public void TheWholeSquarePadIsTheLandingZone(float x, float z, bool onThePad)
+        {
+            ToLanding();
+            drone.StandAt(x, z);
+            Run(1f);
+            Assert.That(runner.State, Is.EqualTo(onThePad ? MissionState.Completed : MissionState.Running));
+            Assert.That(runner.LandedOutsideZone, Is.EqualTo(!onThePad));
+        }
+
+        [Test]
+        public void TheResultShowsWhereThePointsCameFrom()
+        {
+            var weights = new ScoreWeights(0.3f, 0.3f, 0.4f);
+            var score = ScoreCalculator.Calculate(new ScoreInputs(90f, 90f, 240f, 2, 2, 0.31f, 1f), weights);
+            CollectionAssert.AreEqual(new[] { (30, 30), (30, 30), (28, 40), (0, 0) }, ScoreCalculator.Points(score, weights));
+            Assert.That(FlyZone.UI.Missions.MissionHudViewModel.ResultPoints(new MissionResult(90f, 0.31f, score), weights),
+                Is.EqualTo("Time 30/30   ·   Gates 30/30   ·   Landing 28/40"));
+            Assert.That(FlyZone.UI.Missions.MissionHudViewModel.ResultPoints(null, weights), Is.Empty);
+
+            // Whatever the numbers, the parts add up to the score on the card.
+            var random = new System.Random(3);
+            for (int i = 0; i < 500; i++)
+            {
+                var w = new ScoreWeights(random.Next(4), random.Next(4), random.Next(4), 1 + random.Next(4));
+                var s = ScoreCalculator.Calculate(new ScoreInputs(random.Next(240), 60f, 240f, random.Next(5), 4, (float)random.NextDouble() * 1.4f, 1f, random.Next(5)), w);
+                var points = ScoreCalculator.Points(s, w);
+                Assert.That(points.Sum(p => p.points), Is.EqualTo(s.Total));
+                Assert.That(points.Sum(p => p.most), Is.EqualTo(100));
+                Assert.That(points.All(p => p.points >= 0 && p.points <= p.most), Is.True, string.Join(" ", points));
+            }
+        }
+
+        // The QA plan's GV-01: standing still in the air at 0.34 m, the drone was given the landing.
+        [Test]
+        public void ALowHoverOverThePad_IsNotALanding()
+        {
+            ToLanding();
+            foreach (float height in new[] { 0.34f, 0.24f, 0.23f })
+            {
+                drone.At(new Vector3(0f, height, 0f));
+                Run(5f);
+                Assert.That(runner.State, Is.EqualTo(MissionState.Running), $"hovering at {height} m");
+                Assert.That(runner.LandedOutsideZone, Is.False);
+            }
+
+            drone.StandAt(0f, 0f);
+            Run(0.6f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Completed), "touching down completes it");
+        }
+
+        [Test]
+        public void ABounce_StartsTheWaitAgain()
+        {
+            ToLanding();
+            for (int i = 0; i < 5; i++)
+            {
+                drone.StandAt(0f, 0f);
+                Run(0.4f);
+                drone.OnGround = false;
+                Run(0.1f);
+            }
+            Assert.That(runner.State, Is.EqualTo(MissionState.Running));
+            drone.OnGround = true;
+            Run(0.4f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Running), "0.5 s in one go");
+            Run(0.2f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Completed));
+        }
+
+        // The crash detector needs a second to call this a crash; the landing must not be quicker.
+        [Test]
+        public void LyingOnItsSide_IsNotALanding()
+        {
+            ToLanding();
+            drone.StandAt(0f, 0f);
+            drone.Attitude = Quaternion.Euler(0f, 30f, 88f);
+            Run(0.9f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Running));
+            drone.Crash();
+            Assert.That(runner.State, Is.EqualTo(MissionState.Failed));
+        }
+
+        [Test]
+        public void SlidingOrTouchingSomethingHighUp_IsNotALanding()
+        {
+            ToLanding();
+            drone.StandAt(0f, 0f);
+            drone.Velocity = new Vector3(0.5f, 0f, 0f);
+            Run(1f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Running), "still sliding");
+
+            drone.At(new Vector3(0f, 2f, 0f));
+            drone.OnGround = true; // against a gate's post
+            Run(1f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Running));
+        }
+
+        [Test]
+        public void OneTouchdown_GivesOneResult()
+        {
+            int results = 0;
+            runner.MissionCompleted += _ => results++;
+            ToLanding();
+            drone.StandAt(0f, 0f);
+            Run(0.6f);
+            int score = runner.Result.Value.Score.Total;
+            drone.Land();
+            drone.StandAt(0.9f, 0f);
+            Run(2f);
+            drone.Land();
+            Assert.That(results, Is.EqualTo(1));
+            Assert.That(runner.Result.Value.Score.Total, Is.EqualTo(score));
+        }
+
+        // A drone that cannot sense contact never says OnGround; its Landed event is then the only way to land.
+        [Test]
+        public void WithoutContactSensing_OnlyTheLandedEventCounts()
+        {
+            ToLanding();
+            drone.At(new Vector3(0f, 0.23f, 0f));
+            Run(5f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Running));
+            drone.Land();
+            Assert.That(runner.State, Is.EqualTo(MissionState.Completed));
         }
 
         [Test]
@@ -381,6 +561,40 @@ namespace FlyZone.Tests.EditMode
 
     public class MissionHudTextTests
     {
+        // The QA plan's GV-06: from behind or from the side, nothing showed where the next gate was.
+        [Test]
+        public void ThePointerStandsOverThePlaceOrShowsTheWay()
+        {
+            var screen = new Vector2(1920, 1080);
+            var seen = MissionHudViewModel.Pointer(new Vector3(.5f, .4f, 20), new Vector3(.5f, .6f, 20), screen);
+            Assert.That(seen.inView, Is.True);
+            Assert.That(seen.at.x, Is.EqualTo(960).Within(.1f));
+            Assert.That(seen.at.y, Is.EqualTo(432).Within(.1f), "over the gate, not in its opening");
+            Assert.That(seen.tipDeg, Is.EqualTo(90f), "tip down");
+
+            var close = MissionHudViewModel.Pointer(new Vector3(.5f, .5f, 2), new Vector3(.5f, 1.8f, 2), screen);
+            Assert.That(close.inView, Is.True);
+            Assert.That(close.at.y, Is.InRange(66f, 200f), "in front of the gate the pointer stays at the top of the screen");
+
+            var right = MissionHudViewModel.Pointer(new Vector3(1.6f, .5f, 5), new Vector3(1.6f, .7f, 5), screen);
+            Assert.That(right.inView, Is.False);
+            Assert.That(right.tipDeg, Is.EqualTo(0f).Within(.1f));
+            Assert.That(right.at.x, Is.InRange(1200f, 1500f), "clear of the objectives");
+
+            var covered = MissionHudViewModel.Pointer(new Vector3(.9f, .8f, 20), new Vector3(.9f, .85f, 20), screen, new Rect(1480, 32, 400, 460));
+            Assert.That(covered.inView, Is.False, "under the objectives nobody sees it");
+            Assert.That(covered.tipDeg, Is.InRange(-60f, -10f), "up and to the right");
+            Assert.That(new Rect(1480, 32, 400, 460).Contains(covered.at), Is.False);
+
+            // Behind the camera the viewport is mirrored: this place is on the left.
+            var behind = MissionHudViewModel.Pointer(new Vector3(1.6f, .5f, -5), new Vector3(1.6f, .7f, -5), screen);
+            Assert.That(Mathf.Abs(behind.tipDeg), Is.EqualTo(180f).Within(.1f));
+            var straightBehind = MissionHudViewModel.Pointer(new Vector3(.5f, .5f, -5), new Vector3(.5f, .5f, -5), screen);
+            Assert.That(straightBehind.tipDeg, Is.EqualTo(90f).Within(.1f), "down the screen: turn round");
+            Assert.That(MissionHudViewModel.PointerText(ObjectiveDefinition.Gate(1)), Is.EqualTo("2"));
+            Assert.That(MissionHudViewModel.PointerText(ObjectiveDefinition.Land()), Is.EqualTo("H"));
+        }
+
         [Test]
         public void ObjectiveRowsAndTimer()
         {

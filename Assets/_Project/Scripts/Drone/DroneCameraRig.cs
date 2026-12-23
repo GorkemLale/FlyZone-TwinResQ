@@ -1,4 +1,5 @@
 using System;
+using FlyZone.Core;
 using Unity.Cinemachine;
 using Unity.Cinemachine.TargetTracking;
 using UnityEngine;
@@ -238,11 +239,25 @@ namespace FlyZone.Drone
             follow.TrackerSettings.AngularDampingMode = AngularDampingMode.Euler;
             follow.TrackerSettings.RotationDamping = new Vector3(0f, settings.ChaseDamping, 0f);
             follow.TrackerSettings.QuaternionDamping = settings.ChaseDamping;
-            follow.FollowOffset = new Vector3(0f, settings.ChaseHeight, -settings.ChaseDistance);
+            follow.FollowOffset = new Vector3(0f, settings.ChaseHeight, -settings.ChaseDistance) *
+                CameraSettings.ChaseScale(LoadoutSession.Current?.ArmLengthM ?? 0f);
 
             var composer = GetOrAddComponent<CinemachineRotationComposer>(chaseCamera.gameObject);
             composer.Damping = Vector2.one * settings.ChaseDamping;
             composer.CenterOnActivate = true;
+
+            var deoccluder = GetOrAddComponent<CinemachineDeoccluder>(chaseCamera.gameObject);
+            deoccluder.CollideAgainst = groundLayers;
+            deoccluder.MinimumDistanceFromTarget = CameraSettings.ChaseClearOfDroneM;
+            var avoid = deoccluder.AvoidObstacles;
+            avoid.Enabled = true;
+            avoid.DistanceLimit = 0f;
+            avoid.Strategy = CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PullCameraForward;
+            avoid.CameraRadius = CameraSettings.ChaseObstacleGapM;
+            avoid.MinimumOcclusionTime = CameraSettings.ChaseOcclusionTimeS;
+            avoid.DampingWhenOccluded = CameraSettings.ChaseForwardDampingS;
+            avoid.Damping = CameraSettings.ChaseReturnDampingS;
+            deoccluder.AvoidObstacles = avoid;
 
             var groundClamp = GetOrAddComponent<ChaseCameraGroundClamp>(chaseCamera.gameObject);
             groundClamp.Configure(settings.ChaseMinHeightAboveGround, groundLayers, target);

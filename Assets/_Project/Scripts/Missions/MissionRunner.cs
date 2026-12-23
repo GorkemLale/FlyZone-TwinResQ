@@ -103,6 +103,7 @@ namespace FlyZone.Missions
             Result = null;
             FailReason = null;
             LandedOutsideZone = false;
+            WrongGate = null;
         }
 
         public void Tick(float deltaTime)
@@ -117,6 +118,7 @@ namespace FlyZone.Missions
             }
 
             ElapsedSeconds += dt;
+            if ((wrongGateLeft -= dt) <= 0f) WrongGate = null;
             if (ElapsedSeconds >= definition.TimeLimitSeconds)
             {
                 Fail(MissionFailReason.TimedOut);
@@ -128,12 +130,21 @@ namespace FlyZone.Missions
                 Advance();
         }
 
+        /// <summary>The gate that was just flown through without counting: another one's turn, or the wrong way. Null after a few seconds.</summary>
+        public int? WrongGate { get; private set; }
+        const float WrongGateSeconds = 4f;
+        float wrongGateLeft;
+
         /// <summary>Report a gate pass. It counts only for the current objective's gate and only forwards.</summary>
         public bool GatePassed(int gateIndex, GateDirection direction)
         {
-            if (State != MissionState.Running || direction != GateDirection.Forward) return false;
-            if (!(Current is ObjectiveDefinition objective) || objective.Kind != ObjectiveKind.PassGate || objective.GateIndex != gateIndex)
+            if (State != MissionState.Running || direction == GateDirection.None) return false;
+            if (!(Current is ObjectiveDefinition objective) || objective.Kind != ObjectiveKind.PassGate) return false;
+            if (objective.GateIndex != gateIndex || direction != GateDirection.Forward)
+            {
+                (WrongGate, wrongGateLeft) = (gateIndex, WrongGateSeconds);
                 return false;
+            }
 
             gatesPassed++;
             Advance();
@@ -180,8 +191,7 @@ namespace FlyZone.Missions
 
         bool EvaluateLanding(float dt)
         {
-            bool down = drone.AltitudeAgl <= definition.LandedHeight && drone.Velocity.magnitude <= definition.LandedMaxSpeed;
-            landedFor = down ? landedFor + dt : 0f;
+            landedFor = StandsStill() ? landedFor + dt : 0f;
             if (!landedEvent && landedFor < definition.LandedSettleSeconds)
             {
                 LandedOutsideZone = false;
@@ -189,10 +199,19 @@ namespace FlyZone.Missions
             }
 
             landedEvent = false;
-            bool inside = HorizontalDistance() <= definition.LandingZoneRadius;
+            // The pad is a square: a landing on its corner is a landing on the pad.
+            Vector3 offset = drone.Position - definition.LandingZoneCenter;
+            bool inside = Mathf.Max(Mathf.Abs(offset.x), Mathf.Abs(offset.z)) <= definition.LandingZoneRadius;
             LandedOutsideZone = !inside;
             return inside;
         }
+
+        // Low and slow alone is a low hover: the drone has to touch the ground and stand on its legs.
+        bool StandsStill() =>
+            drone.OnGround &&
+            drone.AltitudeAgl <= definition.LandedHeight &&
+            drone.Velocity.magnitude <= definition.LandedMaxSpeed &&
+            Vector3.Angle(drone.Attitude * Vector3.up, Vector3.up) <= definition.LandedMaxTilt;
 
         float HorizontalDistance()
         {
@@ -204,6 +223,7 @@ namespace FlyZone.Missions
         void Advance()
         {
             int done = CurrentIndex++;
+            WrongGate = null;
             hoverHeld = 0f;
             landedFor = 0f;
             foundForObjective = 0;

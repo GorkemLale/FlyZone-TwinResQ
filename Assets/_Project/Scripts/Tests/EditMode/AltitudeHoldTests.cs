@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using FlyZone.Core;
 using FlyZone.Drone;
 using FlyZone.Drone.Input;
 using NUnit.Framework;
@@ -190,6 +191,39 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(.57f, input.Throttle, 1e-5f, "the keyboard throttle carries on from the assist's");
             pilot.ToggleAltitudeHold();
             Assert.IsTrue(pilot.AltitudeHoldOn);
+        }
+
+        // The QA plan's UI-03: after "Defaults" the menu said ON while the drone still flew without the assist.
+        [Test]
+        public void DefaultsPutTheFlyingDroneBackToo([Values] bool byDefault)
+        {
+            var before = GameSettings.UseStore(new MemorySettingsStore());
+            try
+            {
+                var config = Config();
+                config.AltHoldOnByDefault = byDefault;
+                var go = new GameObject("Drone");
+                created.Add(go);
+                go.AddComponent<Rigidbody>();
+                var quad = go.AddComponent<QuadBody>();
+                typeof(QuadBody).GetField("config", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(quad, config);
+                go.AddComponent<FlightInput>();
+                go.AddComponent<FlightController>();
+                var pilot = go.AddComponent<DronePilot>();
+                pilot.Init();
+                pilot.ToggleAltitudeHold();
+                Assert.AreEqual(!byDefault, pilot.AltitudeHoldOn);
+                Assert.AreEqual(!byDefault, GameSettings.AltitudeHoldOn);
+
+                GameSettings.ResetToDefaults();
+                Assert.AreEqual(byDefault, GameSettings.AltitudeHoldOn);
+                Assert.AreEqual(byDefault, pilot.AltitudeHoldOn, "the drone does what the menu shows");
+                Assert.IsNull(GameSettings.AltitudeHoldChoice, "going back to the default is not a choice of its own");
+            }
+            finally
+            {
+                GameSettings.UseStore(before);
+            }
         }
 
         [Test]

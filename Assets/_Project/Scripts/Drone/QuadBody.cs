@@ -54,7 +54,7 @@ namespace FlyZone.Drone
         /// <summary>True from a crash until the drone is reset.</summary>
         public bool HasCrashed => detector.HasCrashed;
 
-        /// <summary>The drone touched something during the last physics step (it stands or lies on it).</summary>
+        /// <summary>The drone touched something during the last physics step, or rests on it (it stands or lies on it).</summary>
         public bool OnGround { get; private set; }
 
         private DroneConfig loadoutCopy;
@@ -122,6 +122,9 @@ namespace FlyZone.Drone
             if (config != null) Raise(detector.Step(touchedGround, altitude, speed, tiltDegrees, dt, config.CrashLimits));
         }
 
+        /// <summary>Unity reports no contacts for a body at rest once it sleeps. It has not moved, so it still touches what it touched.</summary>
+        internal static bool StillTouching(bool reported, bool asleep, bool before) => reported || (asleep && before);
+
         private void Raise(CrashEvent e)
         {
             if (e == CrashEvent.Crashed) Crashed?.Invoke();
@@ -137,6 +140,7 @@ namespace FlyZone.Drone
             if (config == null) return;
 
             // Contacts from the last simulation step arrive after FixedUpdate, so they are read here and cleared.
+            touching = StillTouching(touching, body.IsSleeping(), OnGround);
             StepDetection(touching, AltitudeAgl, body.linearVelocity.magnitude, Vector3.Angle(transform.up, Vector3.up),
                 Time.fixedDeltaTime);
             OnGround = touching;

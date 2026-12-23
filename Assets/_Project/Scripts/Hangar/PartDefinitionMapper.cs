@@ -8,8 +8,6 @@ namespace FlyZone.Hangar.Parts
 {
     public static class PartDefinitionMapper
     {
-        private const double NewtonsPerGramForce = 0.00980665;
-
         public static PartDefinitionData[] Map(Catalog catalog)
         {
             var defaults = catalog.ReferenceBuilds["zd550-class-reference"];
@@ -27,17 +25,11 @@ namespace FlyZone.Hangar.Parts
                     width = new Measurement(part.WidthMm),
                     height = new Measurement(part.HeightMm)
                 };
-                // Per catalog item. Nullable arithmetic preserves missing measurements.
                 data.choices = group.Select(choice => new PartChoice
                 {
                     id = choice.Id,
                     displayName = choice.Name,
-                    specs = Card(choice).specs,
-                    massDeltaKg = new Measurement((choice.MassG - part.MassG) / 1000),
-                    // Only motors carry a thrust rating; for every other slot the thrust effect is zero, not unknown.
-                    thrustDeltaN = part.Slot == "motor"
-                        ? new Measurement((choice.MaxThrustG - part.MaxThrustG) * NewtonsPerGramForce)
-                        : new Measurement(0)
+                    specs = Card(choice).specs
                 }).ToArray();
                 // The description is shown to learners: unknown values are flagged per value
                 // (Measurement.known, "TODO(human)" specs) instead of in this text.

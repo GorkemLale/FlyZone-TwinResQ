@@ -42,4 +42,5 @@ MonoBehaviour:
   hoverMaxSpeed: 0.6
   landedHeight: 0.35
   landedMaxSpeed: 0.3
+  landedMaxTilt: 45
   landedSettleSeconds: 0.5

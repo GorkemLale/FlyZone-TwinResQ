@@ -17,7 +17,7 @@ Agents: Claude Code (`claude`), Codex (`npm i -g @openai/codex`, then `codex log
 
 1. Close the editor and run `tools/build-player.sh` (on Windows from Git Bash), or use **FlyZone → Build → Player (Windows x64)** in the open editor. The first build compiles every shader for Windows and can take half an hour; later ones are much faster.
 2. The script leaves `Builds/FlyZone-TwinResQ-windows.zip` (needs `zip`; otherwise zip the folder `Builds/Windows` yourself, without its `…DoNotShip` folder). `Builds/` is not committed.
-3. On the Windows laptop: unpack the whole zip, then start `FlyZone-TwinResQ.exe`. The exe does not run without the files next to it.
+3. On the Windows laptop: unpack the whole zip, then start `FlyZone-TwinResQ.exe` in the folder `FlyZone-TwinResQ`. A one-page teacher's guide in Turkish lies next to it (source: `docs/classroom/ogretmen-kilavuzu.html`, printed to PDF with Chrome). The exe does not run without the files next to it.
 4. The game is not signed, so Windows may warn about an unknown publisher: **More info → Run anyway**.
 5. To leave: **Quit game** in the Hangar overview, or Esc → **Quit game** in flight.
 
@@ -31,9 +31,13 @@ If the game fails to start, its log is in `%USERPROFILE%\AppData\LocalLow\FlyZon
 2. Grant the Netlify GitHub app access to this repository (it is private).
 3. Deploy previews are on by default: every PR touching `web/` or `data/` gets a preview URL in its checks.
 4. Assistant variables (only after #23 is merged), under **Site configuration → Environment variables**, scope "Functions":
-   - `LLM_PROVIDER`: `gemini`, `openai` or `anthropic`
+   - `LLM_PROVIDER`: `gemini`, `openai`, `anthropic` or `cloudflare`
    - `LLM_API_KEY`: the provider key (never commit it)
    - `LLM_MODEL`: the model id
+   - `LLM_ACCOUNT_ID`: only for `cloudflare`, see [Free of charge: Cloudflare](#free-of-charge-cloudflare)
+   - `LLM_PER_MINUTE`: how many questions one internet address may ask in a minute; 10 when empty. A school often has one address for everybody, so set it for the class, for example `100` for 100 learners
+
+   Read the provider's rules about children first. The [Gemini API terms](https://aistudio.google.com/docs/terms) (March 23, 2026) do not allow apps that people under 18 are likely to use, so do not use `gemini` for a class.
 5. Put the production URL in `README.md` (replace `TODO(human): live demo URL`).
 
 ## In-game helper (#203)
@@ -43,4 +47,31 @@ The game's helper (bench panel, part card, quiz) asks the same function, `https:
 - for everyone: put it in `AssistantSettings.DefaultEndpoint` (`Assets/_Project/Scripts/Core/Assistant/AssistantService.cs`), then build the player;
 - for one run: `FlyZone-TwinResQ.exe -assistant-url https://<site>/api/assistant`, or the environment variable `FLYZONE_ASSISTANT_URL`.
 
-Only `https://` addresses are used (plain `http://` only to this computer, for testing). Without an address, or offline, the helper says so and everything else works.
+Only `https://` addresses are used (plain `http://` only to this computer, for testing). Without an address the game does not show the helper; offline the helper says so. Everything else works.
+
+### Free of charge: Cloudflare
+
+Cloudflare Workers AI runs open models and gives 10,000 "neurons" a day for free. On its free plan a question beyond that fails and costs nothing; the count starts again at 00:00 UTC. With the model below a question costs about 8 neurons (measured on 2026-12-23 over all the game's buttons in three languages), so the free allowance is about 1,200 questions a day for everybody together: 12 each for 100 learners.
+
+1. Make a free account at [dash.cloudflare.com](https://dash.cloudflare.com) and stay on the Workers Free plan.
+2. Open **Workers AI → Use REST API → Create a Workers AI API Token**, create the token and copy it. Copy the **Account ID** on the same page.
+3. Enter these on Netlify (step 4 above), then deploy again:
+   - `LLM_PROVIDER`: `cloudflare`
+   - `LLM_API_KEY`: the token
+   - `LLM_ACCOUNT_ID`: the account ID
+   - `LLM_MODEL`: `@cf/google/gemma-4-26b-a4b-it`
+   - `LLM_PER_MINUTE`: for the class, for example `100`
+
+To try it on one computer first, write the same lines into `web/.env` (git ignores it), run `npm run dev` in `web/` and start the game with `-assistant-url http://127.0.0.1:5173/api/assistant`.
+
+Cloudflare says that it [does not train models with the questions and does not keep them](https://developers.cloudflare.com/workers-ai/platform/data-usage/). The game sends only a build, a part or a quiz answer and the language: no names and no text of the learner.
+
+### Without an account: a model on this computer
+
+For development and demos the helper can use a small open model on your own computer. No key, no cost, and it works without internet once the model is there. The game still asks the same function, with the same rules and the same name filter; only the model behind it is local.
+
+1. Install [Ollama](https://ollama.com/download) (0.30.9 or newer).
+2. Run `tools/helper.sh` (on Windows from Git Bash) and leave it open. The first run downloads the model, `gemma4:e4b` (Apache 2.0, 6.6 GB). It needs about 5 GB of graphics memory; without that it runs on the processor and answers slowly. `tools/helper.sh <model>` tries another one.
+3. Press Play in Unity: the editor asks `http://127.0.0.1:5173/api/assistant` when no other address is set. For a built player add `-assistant-url http://127.0.0.1:5173/api/assistant`.
+
+The web Drone Builder runs at `http://127.0.0.1:5173` at the same time, with the same helper. Players on other computers need the address on Netlify.

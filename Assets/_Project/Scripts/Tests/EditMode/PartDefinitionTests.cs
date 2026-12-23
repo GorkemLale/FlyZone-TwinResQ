@@ -1,6 +1,9 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Core.Rules;
+using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Parts;
 using FlyZone.UI.Hangar;
 using NUnit.Framework;
@@ -64,40 +67,41 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(41.8, Card("motor").dimensionsMm.width.Value);
         }
 
-        [TestCase("battery")]
-        [TestCase("propeller")]
-        public void AlternativesChangeMass(string slot)
+        [Test]
+        public void UnknownValuesStayUnknownOnTheCard()
         {
-            var card = Card(slot);
-            Assert.AreEqual(0d, card.choices.Single(c => c.id == card.id).massDeltaKg.Value);
-            Assert.GreaterOrEqual(card.choices.Count(c => c.massDeltaKg.Value.GetValueOrDefault() != 0), 2);
+            var computer = Card("companionComputer");
+            Assert.IsNull(computer.dimensionsMm.length.Value);
+            Assert.AreEqual("TODO(human)", computer.specs.Single(s => s.label == "Mass").value);
+        }
+
+        // The QA plan's VR-02: the card compared one piece with a fixed reference part, not with the drone on the bench.
+        [Test]
+        public void AChoiceIsComparedWithTheDroneOnTheBench()
+        {
+            var build = new DroneBuild(catalog, new Dictionary<string, string> { ["frame"] = "readytosky-zd550" });
+            const double g = DroneLoadout.Gravity;
+            void Is((double? massKg, double? thrustN) effect, double? massKg, double? thrustN)
+            {
+                Assert.That(effect.massKg, massKg is double m ? NUnit.Framework.Is.EqualTo(m).Within(1e-6) : NUnit.Framework.Is.Null);
+                Assert.That(effect.thrustN, thrustN is double t ? NUnit.Framework.Is.EqualTo(t).Within(1e-6) : NUnit.Framework.Is.Null);
+            }
+
+            Is(build.Effect("motor", "tmotor-mn3508-kv380"), 4 * .103, 4 * 1.730 * g); // nothing there yet: the whole set
+            Assert.IsTrue(build.Install("motor", "tmotor-mn3508-kv380"));
+            Is(build.Effect("motor", "tmotor-mn3508-kv380"), 0, 0);
+            Is(build.Effect("motor", "tmotor-mn3508-kv700"), 4 * .001, 4 * (1.360 - 1.730) * g);
+            Is(build.Effect("motor", "tmotor-velox-v2207-v3-kv1950"), 4 * (.0371 - .103), null); // no source for its thrust
+            Is(build.Effect("propeller", "apc-12x4-5-mr"), 4 * .0221, 0);
+            Is(build.Effect("esc", "speedybee-bls-50a-4in1"), .0138, 0); // one board for all four motors
+            Is(build.Effect("esc", "tmotor-air-40a"), 4 * .026, 0);
+            Is(build.Effect("companionComputer", "raspberry-pi-5"), null, 0);
         }
 
         [Test]
-        public void ConvertsPerItemDeltasAndPreservesUnknowns()
+        public void LearnerTextHasNoDeveloperNotes()
         {
-            var motors = Card("motor").choices;
-            var motor = motors.Single(c => c.id == "tmotor-mn3508-kv700");
-            Assert.That(motor.massDeltaKg.Value, Is.EqualTo(.001).Within(1e-9));
-            Assert.That(motor.thrustDeltaN.Value, Is.EqualTo((1360 - 1730) * .00980665).Within(1e-9));
-            Assert.IsNull(motors.Single(c => c.id == "tmotor-velox-v2207-v3-kv1950").thrustDeltaN.Value);
-            Assert.AreEqual(0, Card("propeller").choices.First().thrustDeltaN.Value);
-            var computer = Card("companionComputer");
-            Assert.IsNull(computer.dimensionsMm.length.Value);
-            Assert.IsNull(computer.choices.First().massDeltaKg.Value);
-            Assert.AreEqual("TODO(human)", computer.specs.Single(s => s.label == "Mass").value);
+            foreach (var part in cards) StringAssert.DoesNotContain("TODO", part.description, part.slot);
         }
-    
-        [Test]
-        public void LearnerTextHasNoDeveloperNotesAndOnlyMotorsHaveThrustEffects()
-        {
-            foreach (var part in cards)
-            {
-                StringAssert.DoesNotContain("TODO", part.description, part.slot);
-                if (part.slot == "motor") continue;
-                foreach (var choice in part.choices)
-                    Assert.IsTrue(choice.thrustDeltaN.known && choice.thrustDeltaN.value == 0, part.slot);
-            }
-        }
-}
+    }
 }

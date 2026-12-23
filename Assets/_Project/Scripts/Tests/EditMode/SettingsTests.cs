@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using FlyZone.Core;
 using FlyZone.Core.Text;
@@ -349,14 +350,137 @@ namespace FlyZone.Tests.EditMode
             menu.MoveRow(1); // arrow key strength
             menu.ChangeRow(1);
             Assert.AreEqual(.7f, GameSettings.Sensitivity, 1e-4f);
-            menu.MoveRow(1);
+            for (int i = 0; i < 3; i++) menu.MoveRow(1); // over the garage's two buttons
             Assert.IsTrue(tree.Q("row-althold").ClassListContains("is-current"), "round to the first row");
+        }
+
+        static string Standing(VisualElement tree) =>
+            string.Join("+", tree.Query(className: "is-current").ToList().Select(e => e.name));
+
+        // The QA plan's UI-02: the buttons under the pages were for the mouse alone.
+        [Test]
+        public void TheKeyboardReachesEveryButtonUnderEveryPage()
+        {
+            var arm = new GameObject("Drone").AddComponent<FlightInput>();
+            created.Add(arm.gameObject);
+            foreach (var (drone, names) in new (MonoBehaviour, string[])[]
+                     { (arm, new[] { "set-quit", "set-defaults", "set-hangar", "set-resume" }), (null, new[] { "set-defaults", "set-resume" }) })
+            {
+                var (menu, tree) = Menu(drone);
+                menu.Open();
+                foreach (SettingsGroup group in System.Enum.GetValues(typeof(SettingsGroup)))
+                {
+                    menu.Show(group);
+                    Assert.IsEmpty(Standing(tree));
+                    var seen = new List<string>();
+                    for (menu.MoveRow(1); !seen.Contains(Standing(tree)); menu.MoveRow(1)) seen.Add(Standing(tree));
+                    CollectionAssert.AreEqual(names, seen.Skip(seen.Count - names.Length), $"down, in {group}");
+                    Assert.AreEqual(seen[0], Standing(tree), "and round to the start");
+                    menu.Show(group);
+                    menu.MoveRow(-1);
+                    Assert.AreEqual("set-resume", Standing(tree), "up goes straight to the last button");
+                }
+                menu.Close();
+            }
+        }
+
+        [Test]
+        public void EnterPressesTheButtonAndTheArrowsOnlyWalkAlongThem()
+        {
+            var (leave, hangar) = (GameExit.Leave, SettingsPresenter.LeaveForHangar);
+            int left = 0, home = 0;
+            GameExit.Leave = () => left++;
+            SettingsPresenter.LeaveForHangar = () => home++;
+            try
+            {
+                var arm = new GameObject("Drone").AddComponent<FlightInput>();
+                created.Add(arm.gameObject);
+                var (menu, tree) = Menu(arm);
+                menu.Open();
+                menu.Show(SettingsGroup.Keys); // a page without rows
+                menu.MoveRow(1);
+                Assert.AreEqual("set-quit", Standing(tree));
+
+                menu.ChangeRow(-1);
+                Assert.AreEqual("set-quit", Standing(tree), "stops at the end");
+                menu.ChangeRow(0);
+                Assert.AreEqual("Click again to quit", tree.Q<Button>("set-quit").text);
+                menu.ChangeRow(1);
+                Assert.AreEqual("set-defaults", Standing(tree));
+                Assert.AreEqual("Quit game", tree.Q<Button>("set-quit").text, "walking away takes the question back");
+                menu.ChangeRow(-1);
+                menu.ChangeRow(0);
+                Assert.AreEqual(0, left, "it asks again");
+                menu.ChangeRow(0);
+                Assert.AreEqual(1, left);
+
+                GameSettings.SetVolume(.1f);
+                menu.ChangeRow(1);
+                Assert.AreEqual(.1f, GameSettings.Volume, "the arrow does not press the button");
+                menu.ChangeRow(0);
+                Assert.AreEqual(GameSettings.DefaultVolume, GameSettings.Volume);
+                Assert.AreEqual("set-defaults", Standing(tree));
+
+                Loc.Set(Language.Arabic);
+                menu.ChangeRow(-1);
+                Assert.AreEqual("set-hangar", Standing(tree), "the buttons stand from right to left");
+                Loc.Set(Language.English);
+                Assert.AreEqual(0, home);
+                menu.ChangeRow(0);
+                Assert.AreEqual(1, home);
+                Assert.IsFalse(menu.IsOpen);
+                Assert.AreEqual(1f, timeScale);
+
+                menu.Open();
+                Assert.IsEmpty(Standing(tree));
+                menu.MoveRow(-1);
+                menu.ChangeRow(0);
+                Assert.IsFalse(menu.IsOpen, "resume");
+                Assert.IsFalse(arm.ArmingPaused);
+            }
+            finally
+            {
+                (GameExit.Leave, SettingsPresenter.LeaveForHangar) = (leave, hangar);
+            }
+        }
+
+        [TestCase("Intel(R) UHD Graphics 620", PictureQuality.Fast)]
+        [TestCase("Intel(R) HD Graphics 4400", PictureQuality.Fast)]
+        [TestCase("Intel(R) Iris(R) Xe Graphics", PictureQuality.Fast)]
+        [TestCase("AMD Radeon(TM) Vega 8 Graphics", PictureQuality.Fast)]
+        [TestCase("AMD Radeon(TM) Graphics", PictureQuality.Fast)]
+        [TestCase("Microsoft Basic Render Driver", PictureQuality.Fast)]
+        [TestCase("Intel(R) Arc(TM) A750 Graphics", PictureQuality.Beautiful)]
+        [TestCase("AMD Radeon RX 6600", PictureQuality.Beautiful)]
+        [TestCase("NVIDIA GeForce RTX 4060 Laptop GPU", PictureQuality.Beautiful)]
+        [TestCase("", PictureQuality.Beautiful)]
+        public void ASchoolLaptopStartsWithTheFastPictureUntilItsPlayerChooses(string graphics, PictureQuality first)
+        {
+            var before = Picture.Graphics;
+            Picture.Graphics = () => graphics;
+            try
+            {
+                Assert.AreEqual(first, GameSettings.Quality);
+                GameSettings.SetQuality(PictureQuality.Balanced);
+                Assert.AreEqual(PictureQuality.Balanced, GameSettings.Quality);
+                GameSettings.ResetToDefaults();
+                Assert.AreEqual(first, GameSettings.Quality);
+                // A choice stays, also after another graphics card.
+                GameSettings.SetQuality(first);
+                Picture.Graphics = () => first == PictureQuality.Fast ? "NVIDIA" : "Intel(R) UHD Graphics";
+                Assert.AreEqual(first, GameSettings.Quality);
+            }
+            finally
+            {
+                Picture.Graphics = before;
+            }
         }
 
         [Test]
         public void PictureSettingsAreKeptAndResetWithTheOthers()
         {
-            var (isFull, makeFull) = (Picture.IsFullScreen, Picture.MakeFullScreen);
+            var (isFull, makeFull, graphics) = (Picture.IsFullScreen, Picture.MakeFullScreen, Picture.Graphics);
+            Picture.Graphics = () => "NVIDIA";
             bool full = true;
             Picture.IsFullScreen = () => full;
             Picture.MakeFullScreen = f => full = f;
@@ -376,7 +500,7 @@ namespace FlyZone.Tests.EditMode
             }
             finally
             {
-                (Picture.IsFullScreen, Picture.MakeFullScreen) = (isFull, makeFull);
+                (Picture.IsFullScreen, Picture.MakeFullScreen, Picture.Graphics) = (isFull, makeFull, graphics);
             }
             float scale = 0, shadows = 0;
             foreach (PictureQuality quality in System.Enum.GetValues(typeof(PictureQuality)))

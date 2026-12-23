@@ -61,7 +61,7 @@ namespace FlyZone.UI.Missions
             picture.style.backgroundImage = Background.FromRenderTexture(film.Texture);
             cameraLine.text = SearchHudViewModel.CameraLine(film.Kit, film.Zoom, film.Range);
             keys.text = SearchHudViewModel.Keys(film.Kit);
-            Guide(search, runner);
+            Guide(search);
             panel.EnableInClassList("is-warning", search.TooClose);
 
             while (boxes.Count < search.People.Length)
@@ -72,26 +72,27 @@ namespace FlyZone.UI.Missions
                 boxes.Add(box);
             }
             for (int i = 0; i < boxes.Count; i++)
-                Place(boxes[i], i < search.People.Length ? search.People[i] : null, search);
+                Place(boxes[i], i < search.People.Length ? search.People[i] : null, search.Camera.Lens);
         }
 
-        void Guide(SearchArea search, MissionRunner runner)
+        void Guide(SearchArea search)
         {
-            bool searching = runner.Current is ObjectiveDefinition o && o.Kind == ObjectiveKind.FindPeople;
-            int place = searching ? search.NearestOpenPlace(search.Camera.transform.position) : -1;
+            int place = search.NearestOpenPlace(search.Camera.transform.position);
             Vector3 from = search.Camera.transform.position, to = place >= 0 ? search.Places[place].Centre : from;
             guide.text = SearchHudViewModel.Guide(search.TooClose, search.SafeDistanceM, search.Seen != null ? search.Seen.Held : (float?)null,
                 search.HoldSeconds, search.Hint != null, place >= 0 ? search.Places[place].Name : null,
-                SearchOptics.Bearing(from, search.Camera.transform.rotation, to), Vector3.ProjectOnPlane(to - from, Vector3.up).magnitude);
+                SearchOptics.Bearing(from, search.Camera.transform.rotation, to), Vector3.ProjectOnPlane(to - from, Vector3.up).magnitude,
+                from.y - to.y, search.Camera.HighestUseful);
         }
 
-        static void Place(VisualElement box, MissingPerson person, SearchArea search)
+        // Everybody in the picture gets a box, also two people at once.
+        static void Place(VisualElement box, MissingPerson person, Camera lens)
         {
-            bool seen = person != null && person == search.Seen, hint = person != null && person == search.Hint;
-            box.style.display = seen || hint ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!seen && !hint) return;
-            box.EnableInClassList("is-seen", seen);
-            var points = person.Points.Select(p => search.Camera.Lens.WorldToViewportPoint(p.position)).ToArray();
+            var sight = person != null ? person.Sight : Sight.None;
+            box.style.display = sight != Sight.None ? DisplayStyle.Flex : DisplayStyle.None;
+            if (sight == Sight.None) return;
+            box.EnableInClassList("is-seen", sight == Sight.Seen);
+            var points = person.Points.Select(p => lens.WorldToViewportPoint(p.position)).ToArray();
             const float margin = .02f;
             float left = points.Min(p => p.x) - margin, right = points.Max(p => p.x) + margin;
             float top = 1f - points.Max(p => p.y) - margin * 1.6f, bottom = 1f - points.Min(p => p.y) + margin * 1.6f;

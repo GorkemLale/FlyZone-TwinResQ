@@ -159,6 +159,9 @@ namespace FlyZone.Tests.EditMode
             Assert.IsNull(got);
             Assert.AreEqual(AssistantProblem.NotSetUp, problem);
             Assert.IsEmpty(none.Sent, "without an address nothing is sent");
+
+            new AssistantService(AssistantSettings.LocalEndpoint, new FakeTransport { Status = 0, Body = null }).Ask("{}", (r, p) => (got, problem) = (r, p));
+            Assert.AreEqual(AssistantProblem.NotRunning, problem, "the internet has nothing to do with a helper on this computer");
         }
 
         [Test]
@@ -279,6 +282,8 @@ namespace FlyZone.Tests.EditMode
             foreach (var unsafeUrl in new[] { "http://example.org/api/assistant", "ftp://example.org", "example.org", "file:///etc/passwd" })
                 Assert.AreEqual("", AssistantSettings.Resolve(new[] { AssistantSettings.Argument, unsafeUrl }, null, ""), unsafeUrl);
             Assert.AreEqual("", AssistantSettings.DefaultEndpoint, "no address is made up: the team gives it");
+            Assert.IsTrue(AssistantSettings.Safe(AssistantSettings.LocalEndpoint) && AssistantSettings.OnThisComputer(AssistantSettings.LocalEndpoint));
+            Assert.IsFalse(AssistantSettings.OnThisComputer(site) || AssistantSettings.OnThisComputer(""));
         }
 
         // The web function checks the same requests (web/netlify/assistant.test.ts reads this file), and asks about a quiz
@@ -328,6 +333,13 @@ namespace FlyZone.Tests.EditMode
             box.Press(1);
             Assert.AreEqual(AssistantText.Thinking, box.Shown);
             Assert.IsTrue(box.Busy && buttons.All(b => !b.enabledSelf), "one question at a time");
+            var waits = new List<string>();
+            for (int i = 0; i < 3; i++)
+            {
+                box.Pulse();
+                waits.Add(box.Shown.TrimEnd('\u2008'));
+            }
+            CollectionAssert.AreEqual(new[] { "The helper is thinking.", "The helper is thinking..", "The helper is thinking..." }, waits);
             transport.Waiting[0](200, "{\"answer\":\"Fit the motors.\",\"suggestions\":[{\"partId\":\"p1\",\"reason\":\"strong\"},{\"partId\":\"gone\",\"reason\":\"x\"}]}");
             Assert.AreEqual("Fit the motors.", box.Shown);
             Assert.IsFalse(box.Busy);
@@ -434,6 +446,39 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual("", quiz.Assistant.Shown, "a new question: the old answer goes");
         }
 
+        // A class without internet: no button that only says it does not work.
+        [Test]
+        public void WithoutAnAddressTheGameDoesNotOfferTheHelper()
+        {
+            var transport = new FakeTransport();
+            var none = new AssistantService("", transport);
+            var box = new AssistantBox(none, _ => null, true, false, (() => AssistantText.Part, () => "{}"));
+            box.Show(true);
+            Assert.AreEqual(DisplayStyle.None, box.Root.style.display.value);
+
+            var choice = new Button();
+            var row = box.ForChoice(choice, "tmotor-air-40a", _ => { }).Root;
+            Assert.AreNotEqual(DisplayStyle.None, row.style.display.value, "the part can still be chosen");
+            var seen = row.Query<Button>().ToList().Where(b => b.style.display.value != DisplayStyle.None);
+            CollectionAssert.AreEqual(new[] { choice }, seen.ToArray());
+
+            var go = new GameObject("Quiz");
+            created.Add(go);
+            var quiz = go.AddComponent<QuizPresenter>();
+            quiz.Configure(BenchFixture.Create(created), null);
+            var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/_Project/Art/UI/Quiz.uxml").Instantiate();
+            quiz.Bind(tree);
+            quiz.AddAssistant(none);
+            Loc.Set(Language.English);
+            quiz.Open();
+            quiz.Pick(0);
+            quiz.Assistant.Press(0);
+            Assert.AreEqual(DisplayStyle.None, quiz.Assistant.Root.style.display.value);
+            Assert.AreEqual(DisplayStyle.None, tree.Q("quiz-side").style.display.value, "no picture here, so no empty box beside the card");
+            StringAssert.DoesNotContain("Helper", tree.Q<Label>("quiz-hint").text);
+            Assert.IsEmpty(transport.Sent);
+        }
+
         [Test]
         public void TheHelpersWordsAreTranslated([Values(Language.Turkish, Language.Arabic)] Language language)
         {
@@ -448,7 +493,7 @@ namespace FlyZone.Tests.EditMode
             Assert.IsEmpty(Loc.Missing, "untranslated: " + string.Join(" | ", Loc.Missing));
             Assert.IsTrue(shown.All(s => s.Length > 0));
             Loc.Set(Language.English);
-            StringAssert.Contains("H  Helper", QuizText.Hint(true));
+            StringAssert.Contains("H\u00A0\u00A0Helper", QuizText.Hint(true));
             StringAssert.DoesNotContain("Helper", QuizText.Hint(true, finished: true), "nothing to ask on the score screen");
         }
     }

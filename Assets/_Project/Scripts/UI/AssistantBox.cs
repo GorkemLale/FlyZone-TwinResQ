@@ -17,6 +17,12 @@ namespace FlyZone.UI.Learning
         public static string Part => Loc.T("What does this part do?");
         public static string Quiz => Loc.T("Ask the helper why   (H)");
         public static string Thinking => Loc.T("The helper is thinking…");
+        /// <summary>The same words with one, two or three dots; the rest are there but unseen, so the line does not jump.</summary>
+        public static string Waiting(int beat)
+        {
+            int dots = (beat + 2) % 3 + 1;
+            return Thinking.TrimEnd('…') + new string('.', dots) + new string('\u2008', 3 - dots);
+        }
         /// <summary>Under every answer: an AI wrote it, and the game's own checks decide.</summary>
         public static string Note => Loc.T("An AI wrote this answer and it can be wrong. The game's checks decide.");
 
@@ -24,6 +30,7 @@ namespace FlyZone.UI.Learning
         {
             AssistantProblem.NotSetUp => Loc.T("The helper is not set up on this computer. Everything else works without it."),
             AssistantProblem.Offline => Loc.T("The helper needs the internet and cannot be reached. Everything else works without it."),
+            AssistantProblem.NotRunning => Loc.T("The helper of this computer is not running. Everything else works without it."),
             AssistantProblem.Busy => Loc.T("The helper has had many questions. Ask again in a minute."),
             _ => Loc.T("The helper could not answer this time. Try again later."),
         };
@@ -48,8 +55,11 @@ namespace FlyZone.UI.Learning
         readonly List<Button> buttons = new List<Button>();
         readonly Label title, answer, note;
         readonly VisualElement suggestions;
+        readonly IVisualElementScheduledItem pulse;
         string context;
-        int asked;
+        int asked, beat;
+
+        const long PulseMs = 450;
 
         /// <param name="partName">The game name of a catalog part, for the suggestions.</param>
         /// <param name="focusable">False where the keyboard belongs to the screen (the quiz's Enter and 1–4).</param>
@@ -74,9 +84,22 @@ namespace FlyZone.UI.Learning
             words.Add(answer = new Label { name = "assistant-answer", enableRichText = false });
             words.Add(suggestions = new VisualElement { name = "assistant-suggestions" });
             words.Add(note = new Label { name = "assistant-note", enableRichText = false });
+            pulse = Root.schedule.Execute(Pulse).Every(PulseMs);
             Relabel();
             Clear();
+            if (Ready) return;
+            title.style.display = DisplayStyle.None;
+            foreach (var button in buttons) button.style.display = DisplayStyle.None;
         }
+
+        /// <summary>
+        /// False while no address is set: then the game does not offer the helper. In a class without one, every learner
+        /// would press a button that only says it does not work.
+        /// </summary>
+        public bool Ready => service.SetUp;
+
+        /// <summary>Shows the box where it is wanted, if there is a helper to ask.</summary>
+        public void Show(bool wanted) => Root.style.display = wanted && Ready ? DisplayStyle.Flex : DisplayStyle.None;
 
         /// <summary>The answer shown, or the reason there is none; empty before a press.</summary>
         public string Shown => answer.text;
@@ -128,12 +151,13 @@ namespace FlyZone.UI.Learning
 
         void Ask(string request)
         {
-            if (Busy || request == null) return;
+            if (Busy || request == null || !Ready) return;
             int token = ++asked;
             suggestions.Clear();
             note.style.display = DisplayStyle.None;
             SetBusy(true);
             Say(AssistantText.Thinking, problem: false);
+            Reveal();
             service.Ask(request, (reply, problem) =>
             {
                 if (token != asked) return; // Asked about something that is no longer on the screen.
@@ -155,7 +179,7 @@ namespace FlyZone.UI.Learning
             });
         }
 
-        // The answer comes in below the buttons: the list around it scrolls to it, its start first, once it is laid out.
+        // The words come in below the buttons: the list around them scrolls there, their start first, once they are laid out.
         void Reveal()
         {
             var scroll = answer.GetFirstAncestorOfType<ScrollView>();
@@ -170,7 +194,20 @@ namespace FlyZone.UI.Learning
         void SetBusy(bool busy)
         {
             Busy = busy;
+            beat = 0;
+            Root.EnableInClassList("is-lit", busy);
+            if (busy) pulse.Resume();
+            else pulse.Pause();
             foreach (var button in buttons) button.SetEnabled(!busy);
+        }
+
+        // A small model needs a few seconds: the dots walk and the edge glows, so nobody takes the wait for a frozen game.
+        internal void Pulse()
+        {
+            if (!Busy) return;
+            beat++;
+            Root.EnableInClassList("is-lit", beat % 2 == 0);
+            answer.text = AssistantText.Waiting(beat);
         }
 
         void Say(string text, bool problem)

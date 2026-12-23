@@ -142,12 +142,9 @@ namespace FlyZone.Hangar.Cameras
 
         void OnView(Parts.PartDefinition _)
         {
-            if (!controller.AtBench)
-            {
-                // Going away from the bench gives the choice up: a part still held up or on its way goes back to its shelf.
-                GiveUp();
-                Stop();
-            }
+            // Carry clears the shelf choice before ShowBench. A part still chosen here was left behind by the learner.
+            if (!controller.AtBench || controller.ChosenPart) GiveUp();
+            if (!controller.AtBench) Stop();
             else if (!Active && !carrying) Begin(queue.Take());
         }
 
@@ -843,7 +840,8 @@ namespace FlyZone.Hangar.Cameras
             var keys = Keyboard.current;
             if (!Active)
             {
-                if (keys == null || !controller.AtBench) return;
+                if (keys == null) return;
+                // The bench panel offers the next part in every view, so its key works in every view too.
                 if (keys.pKey.wasPressedThisFrame) ShowNextPart();
                 else if (keys.mKey.wasPressedThisFrame) Rebuild();
                 return;
@@ -862,7 +860,7 @@ namespace FlyZone.Hangar.Cameras
         }
 
         /// <summary>The slot to fill next, in building order, or null when nothing needed is missing (P goes there).</summary>
-        public string NextSlot => AssemblyGuide.Next(s => bench.Build.Part(s) != null);
+        public string NextSlot => AssemblyGuide.Next(s => bench.Build.Part(s) != null, bench.Build.NeedsPowerBoard);
 
         public void ShowNextPart()
         {

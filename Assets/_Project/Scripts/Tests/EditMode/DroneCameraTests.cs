@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using FlyZone.Core;
 using FlyZone.Drone;
 using FlyZone.EditorTools;
 using NUnit.Framework;
@@ -291,6 +292,15 @@ namespace FlyZone.Tests.EditMode
             Assert.That(chaseClamp, Is.Not.Null);
             Assert.That(chaseClamp.MinHeightAboveGround, Is.EqualTo(0.6f).Within(0.001f));
 
+            // The QA plan's UC-03: a tent or a wall between the camera and the drone hid the drone.
+            var see = rig.ChaseCamera.GetComponent<CinemachineDeoccluder>();
+            Assert.That(see, Is.Not.Null);
+            Assert.That(see.AvoidObstacles.Enabled, Is.True);
+            Assert.That(see.AvoidObstacles.Strategy, Is.EqualTo(CinemachineDeoccluder.ObstacleAvoidance.ResolutionStrategy.PullCameraForward));
+            Assert.That(see.MinimumDistanceFromTarget, Is.EqualTo(CameraSettings.ChaseClearOfDroneM));
+            Assert.That(see.CollideAgainst.value, Is.EqualTo(chaseClamp.GroundLayers.value), "what counts as ground also counts as a wall");
+            Assert.That(rig.FpvCamera.GetComponent<CinemachineDeoccluder>(), Is.Null, "the camera on the drone stays on the drone");
+
             Assert.That(brain.DefaultBlend.Style, Is.EqualTo(CinemachineBlendDefinition.Styles.EaseInOut));
             Assert.That(brain.DefaultBlend.BlendTime, Is.EqualTo(0.2f).Within(0.001f));
 
@@ -339,6 +349,30 @@ namespace FlyZone.Tests.EditMode
             Assert.That(rig.ChaseCamera, Is.SameAs(firstChase));
             Assert.That(rig.FpvCamera.GetComponents<CinemachineRecomposer>().Length, Is.EqualTo(1));
             Assert.That(rig.ChaseCamera.GetComponents<ChaseCameraGroundClamp>().Length, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Rig_ComesCloserToASmallDrone()
+        {
+            Vector3 Offset(float armLengthM)
+            {
+                LoadoutSession.Set(new DroneLoadout(1f, 10f, armLengthM, null));
+                var rig = Track(new GameObject("DroneCameraRig")).AddComponent<DroneCameraRig>();
+                rig.Initialize(null, CreateSettings());
+                return rig.ChaseCamera.GetComponent<CinemachineFollow>().FollowOffset;
+            }
+
+            try
+            {
+                var standard = new Vector3(0f, CameraSettings.DefaultChaseHeightM, -CameraSettings.DefaultChaseDistanceM);
+                Assert.That(Offset(DroneConfig.DefaultArmLengthM), Is.EqualTo(standard));
+                Assert.That(Offset(DroneConfig.DefaultArmLengthM * 2f), Is.EqualTo(standard), "never further away");
+                Assert.That(Offset(.113f), Is.EqualTo(standard * CameraSettings.ChaseSmallestScale), "a 5-inch drone");
+            }
+            finally
+            {
+                LoadoutSession.Set(null);
+            }
         }
 
         [Test]

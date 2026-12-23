@@ -3,6 +3,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEditor.EngineDiagnostics;
 using UnityEngine;
 
 namespace FlyZone.EditorTools
@@ -23,7 +24,10 @@ namespace FlyZone.EditorTools
         [MenuItem("FlyZone/Build/Player (Linux x64)")]
         public static void Linux() => Build(BuildTarget.StandaloneLinux64, LinuxPath);
 
-        /// <summary>The player settings kept in ProjectSettings.asset: the game's name and a window that fits the screen.</summary>
+        /// <summary>
+        /// The player settings kept in ProjectSettings: the game's name, a window that fits the screen, and nothing sent to
+        /// Unity. Children play this game, so it collects no statistics or diagnostics about them or their computer.
+        /// </summary>
         [MenuItem("FlyZone/Build/Player Settings")]
         public static void ApplySettings()
         {
@@ -33,8 +37,20 @@ namespace FlyZone.EditorTools
             PlayerSettings.defaultIsNativeResolution = true;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            EngineDiagnosticsSettings.enabled = false;
+            var settings = PlayerSettingsObject();
+            settings.FindProperty(StatisticsProperty).boolValue = false;
+            settings.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssets();
         }
+
+        // Unity has no public property for its hardware statistics, only this field of the player settings.
+        const string StatisticsProperty = "submitAnalytics";
+
+        static SerializedObject PlayerSettingsObject() =>
+            new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+
+        internal static bool SendsStatistics => PlayerSettingsObject().FindProperty(StatisticsProperty).boolValue;
 
         static void Build(BuildTarget target, string path)
         {
