@@ -143,8 +143,9 @@ namespace FlyZone.Hangar.Bench
                 loadout = LoadoutFromBuild.Create(ReadyDrone.Build(Catalog)).loadout;
                 if (loadout == null) return false;
             }
-            // Even a choice in an optional slot should still be there after the flight.
-            setAside = useReady && Build.Slots.Any(LearnerChoice)
+            // The bench waits as the learner left it, also one that is still empty: after a first flight with the ready-made
+            // drone they build their own.
+            setAside = useReady
                 ? (Build.Slots.ToDictionary(p => p.Key, p => p.Value), PropsOut)
                 : default;
             LoadoutSession.Set(loadout);
