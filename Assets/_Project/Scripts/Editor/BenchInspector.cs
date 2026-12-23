@@ -26,7 +26,7 @@ namespace FlyZone.EditorTools
         internal const string OutputFolder = "Logs/BenchInspect";
         const int Layer = 31, TileW = 480, TileH = 360, Columns = 4;
 
-        static readonly string Core = "esc=tmotor-air-40a;flightController=holybro-pixhawk-6c;receiver=radiomaster-rp1-v2;camera=caddx-ratel-2";
+        static readonly string Core = "esc=tmotor-air-40a;flightController=holybro-pixhawk-6c;powerBoard=holybro-pm07;receiver=radiomaster-rp1-v2;camera=caddx-ratel-2";
 
         /// <summary>One build per frame with parts that suit it, plus the heaviest mission build.</summary>
         internal static readonly (string tag, string slots)[] DefaultBuilds =

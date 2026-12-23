@@ -23,8 +23,15 @@ namespace FlyZone.Core
         /// <summary>The battery's capacity in mAh, or null when unknown.</summary>
         public float? BatteryCapacityMah { get; }
 
+        /// <summary>
+        /// True when the propellers went on "props out" (every motor turning the other way from PX4's quad X). The flight
+        /// controller's yaw mix is set to match, so it flies the same; only the turning directions differ.
+        /// </summary>
+        public bool PropsOut { get; }
+
         public DroneLoadout(float totalMassKg, float motorMaxThrustN, float armLengthM,
-            IReadOnlyDictionary<string, string> build, int? batteryCells = null, float? batteryCapacityMah = null)
+            IReadOnlyDictionary<string, string> build, int? batteryCells = null, float? batteryCapacityMah = null,
+            bool propsOut = false)
         {
             if (!(totalMassKg > 0)) throw new ArgumentOutOfRangeException(nameof(totalMassKg));
             if (!(motorMaxThrustN > 0)) throw new ArgumentOutOfRangeException(nameof(motorMaxThrustN));
@@ -35,7 +42,12 @@ namespace FlyZone.Core
             Build = new Dictionary<string, string>(build ?? new Dictionary<string, string>());
             BatteryCells = batteryCells > 0 ? batteryCells : null;
             BatteryCapacityMah = batteryCapacityMah > 0 ? batteryCapacityMah : null;
+            PropsOut = propsOut;
         }
+
+        /// <summary>The same loadout with the propellers' turning pattern given.</summary>
+        public DroneLoadout WithPropsOut(bool propsOut) =>
+            propsOut == PropsOut ? this : new DroneLoadout(TotalMassKg, MotorMaxThrustN, ArmLengthM, Build, BatteryCells, BatteryCapacityMah, propsOut);
 
         /// <summary>Throttle fraction needed to hover with four motors: m·g / (4·T).</summary>
         public float HoverThrottle => TotalMassKg * Gravity / (4 * MotorMaxThrustN);

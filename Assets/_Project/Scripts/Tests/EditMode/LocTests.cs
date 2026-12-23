@@ -42,10 +42,20 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual("3,75 kg", Loc.F("{0:F2} kg", 3.754));
             Assert.AreEqual("%54", Loc.F("{0:F0}%", 54.2));
             Assert.AreEqual("EĞİTİM UÇUŞU 1", Loc.Upper(Loc.T("Training flight 1")));
+            Assert.AreEqual("GÜÇ KARTI", Loc.Upper(Loc.T("Power board")));
             Loc.Set(Language.English);
             Assert.AreEqual("3.75 kg", Loc.F("{0:F2} kg", 3.754));
             Assert.AreEqual("54%", Loc.F("{0:F0}%", 54.2));
             Assert.AreEqual("TRAINING FLIGHT 1", Loc.Upper("Training flight 1"));
+        }
+
+        // Found by playing: in Arabic "Home" ended one line of the bench's hints and what it does began the next.
+        [Test]
+        public void AKeyAndWhatItDoesStayOnOneLine()
+        {
+            Assert.AreEqual("B\u00A0\u00A0Bench     Esc\u00A0\u00A0Back", Loc.Keys("B  Bench     Esc  Back"));
+            StringAssert.Contains("Home\u00A0\u00A0Reset\n", BenchPanelViewModel.Controls(overview: false, atBench: true));
+            StringAssert.DoesNotContain("Esc  ", InfoCardViewModel.Controls);
         }
 
         [Test]
@@ -56,10 +66,10 @@ namespace FlyZone.Tests.EditMode
             Loc.Changed += Count;
             try
             {
-                Assert.AreEqual("L  Türkçe", Loc.SwitchHint);
+                Assert.AreEqual("L\u00A0\u00A0Türkçe", Loc.SwitchHint);
                 Loc.Toggle();
                 Assert.AreEqual(Language.Turkish, Loc.Current);
-                Assert.AreEqual("L  العربية", Loc.SwitchHint);
+                Assert.AreEqual("L\u00A0\u00A0العربية", Loc.SwitchHint);
                 Loc.Set(Language.Turkish);
                 Assert.AreEqual(1, changes, "setting the same language again changes nothing");
                 Loc.Toggle();
@@ -161,7 +171,7 @@ namespace FlyZone.Tests.EditMode
             shown.Add(BenchPanelViewModel.Status(false, new Metrics()).text);
             shown.Add(BenchPanelViewModel.Status(false, new Metrics { HoverThrottle = .5 }).text);
             shown.Add(BenchPanelViewModel.FlyHint(null, new Metrics { HoverThrottle = .5 }));
-            foreach (var reason in new[] { "Fix the errors first.", "Some part masses are unknown, so the weight is unknown.",
+            foreach (var reason in new[] { "Fix the errors first.", "Fit the missing parts first.", "Some part masses are unknown, so the weight is unknown.",
                          "The motor's thrust is unknown.", "The frame's size is unknown.",
                          "Too heavy for these motors, as far as we can estimate. Choose a lighter battery or stronger motors." })
                 shown.Add(BenchPanelViewModel.FlyHint(reason, new Metrics()));
@@ -182,6 +192,8 @@ namespace FlyZone.Tests.EditMode
                 shown.Add(SearchHudViewModel.Guide(false, 3, null, 2, false, place.Name, 0, 10));
             shown.Add(SearchHudViewModel.Guide(true, 3, null, 2, false, null, 0, 10));
             shown.Add(SearchHudViewModel.Guide(false, 3, 1, 2, false, null, 0, 10));
+            shown.Add(SearchHudViewModel.Guide(false, 3, null, 2, false, null, 0, 10));
+            shown.Add(SearchHudViewModel.Guide(false, 3, null, 2, false, "Village", 0, 10, 9, 5));
             shown.Add(SearchHudViewModel.Guide(false, 3, null, 2, true, null, 0, 10));
             shown.AddRange(SearchTexts());
             shown.Add(Loc.T("COLOURS"));
@@ -202,11 +214,13 @@ namespace FlyZone.Tests.EditMode
                 shown.Add(InfoCardViewModel.Description(card));
                 shown.AddRange(card.specs.Select(InfoCardViewModel.Spec));
                 shown.AddRange(card.choices.SelectMany(c => c.specs).Select(InfoCardViewModel.Spec));
-                shown.AddRange(card.choices.Select(InfoCardViewModel.FlightEffect));
                 shown.Add(InfoCardViewModel.ChoiceLabel(0, card.displayName, true));
             }
             shown.Add(InfoCardViewModel.Spec(new PartSpec { label = "Mass", value = "TODO(human)", unit = "g" }));
-            shown.Add(InfoCardViewModel.FlightEffect(new PartChoice { massDeltaKg = new Measurement(null), thrustDeltaN = new Measurement(null) }));
+            shown.Add(InfoCardViewModel.FlightEffect((null, null)));
+            shown.Add(InfoCardViewModel.FlightEffect((.12, -4)));
+            shown.Add(InfoCardViewModel.EffectHint("motor"));
+            shown.AddRange(InfoCardViewModel.EffectHint("propeller").Split('\n'));
             shown.Add(InfoCardViewModel.Title);
             shown.Add(InfoCardViewModel.ChoicesTitle(true));
             shown.Add(InfoCardViewModel.ChoicesTitle(false));
@@ -244,6 +258,14 @@ namespace FlyZone.Tests.EditMode
                 FlyZone.UI.Missions.SettingsViewModel.KeysInFlight, FlyZone.UI.Missions.SettingsViewModel.KeysInWorkshop });
             foreach (SettingsGroup group in System.Enum.GetValues(typeof(SettingsGroup))) shown.Add(SettingsViewModel.Group(group));
             foreach (FlyZone.Core.PictureQuality quality in System.Enum.GetValues(typeof(FlyZone.Core.PictureQuality))) shown.Add(SettingsViewModel.QualityChoice(quality));
+            shown.AddRange(new[] { SettingsViewModel.ControllerSet, SettingsViewModel.ControllerCancel, SettingsViewModel.ControllerInvert,
+                SettingsViewModel.ControllerReset, SettingsViewModel.ControllerWaiting,
+                SettingsViewModel.ControllerStatus(null, null), SettingsViewModel.ControllerStatus(null, "TX12"),
+                SettingsViewModel.ControllerStatus(FlyZone.Core.ControllerControl.Yaw, null),
+                SettingsViewModel.ControllerStatus(FlyZone.Core.ControllerControl.Arm, null),
+                SettingsViewModel.ThrottlePercent(.5f), SettingsViewModel.AxisPercent(-.4f) });
+            foreach (FlyZone.Core.ControllerControl control in FlyZone.Core.ControllerSettings.All)
+                shown.Add(SettingsViewModel.ControllerLabel(control));
             // Start screen.
             shown.Add(StartMenu.Tagline);
             shown.Add(StartMenu.Hint);
@@ -326,11 +348,17 @@ namespace FlyZone.Tests.EditMode
                     yield return MissionHudViewModel.Status(runner);           // hovering
                     for (int i = 0; i < 120; i++) runner.Tick(.02f);
                     yield return MissionHudViewModel.Status(runner);           // gates
+                    yield return MissionHudViewModel.Status(runner, true);
+                    yield return MissionHudViewModel.PointerDistance(12);
+                    runner.GatePassed(0, GateDirection.Backward);
+                    yield return MissionHudViewModel.Status(runner);
+                    runner.GatePassed(2, GateDirection.Forward);
+                    yield return MissionHudViewModel.Status(runner);
                     drone.Crash();
                     yield return MissionHudViewModel.Status(runner);           // crashed
                     yield return MissionHudViewModel.ResultTitle(runner.State, runner.FailReason);
                     yield return MissionHudViewModel.ResultScore(runner.Result);
-                    yield return MissionHudViewModel.ResultDetail(runner.Result, 1);
+                    yield return MissionHudViewModel.ResultDetail(runner);
                 }
                 foreach (var state in new[] { MissionState.Completed, MissionState.Failed })
                     yield return MissionHudViewModel.ResultTitle(state, MissionFailReason.TimedOut);

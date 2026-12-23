@@ -16,6 +16,8 @@ namespace FlyZone.Tests.EditMode
         sealed class FakeSticks : IPilotSticks
         {
             public float Throttle { get; set; }
+            public float MotorThrottle { get; set; }
+            public float ArmThrottleThreshold { get; set; } = .05f;
             public float Roll { get; set; }
             public float Pitch { get; set; }
             public float Yaw { get; set; }
@@ -124,7 +126,7 @@ namespace FlyZone.Tests.EditMode
             typeof(DronePilot).GetMethod("FixedUpdate", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(pilot, null);
 
         [Test]
-        public void ThePilotReportsWhatItCommandsAndZeroWhenDisarmed()
+        public void ThePilotReportsItsSticksArmedOrNotAndTheMotorsOnlyWhenArmed()
         {
             var (pilot, input, config) = Drone();
             if (pilot.AltitudeHoldOn) pilot.ToggleAltitudeHold();
@@ -140,6 +142,7 @@ namespace FlyZone.Tests.EditMode
             Assert.IsTrue(sticks.Armed);
             Assert.IsFalse(sticks.AssistFliesThrottle);
             Assert.AreEqual(input.Throttle, sticks.Throttle, 1e-5f);
+            Assert.AreEqual(input.Throttle, sticks.MotorThrottle, 1e-5f, "without the assist the stick is the motors' throttle");
             Assert.AreEqual(input.Roll, sticks.Roll, 1e-5f, "stick right reads as right, not the controller's flipped sign");
             Assert.AreEqual(input.Pitch, sticks.Pitch, 1e-5f);
             Assert.AreEqual(input.Yaw, sticks.Yaw, 1e-5f);
@@ -149,13 +152,54 @@ namespace FlyZone.Tests.EditMode
             Assert.IsTrue(sticks.AssistFliesThrottle, "the assist flies the throttle in angle mode");
 
             input.Disarm();
+            input.ApplyRawAxes(.7f, .4f, .6f, .8f); // a crash disarmed it with the stick still up
             Step(pilot);
             Assert.IsFalse(sticks.Armed);
             Assert.IsFalse(sticks.AssistFliesThrottle);
-            Assert.AreEqual(0f, sticks.Throttle);
-            Assert.AreEqual(0f, sticks.Roll);
-            Assert.AreEqual(0f, sticks.Pitch);
-            Assert.AreEqual(0f, sticks.Yaw);
+            Assert.AreEqual(0f, sticks.MotorThrottle, "the motors are off");
+            Assert.Greater(sticks.Throttle, .5f);
+            // Issue #188: a throttle left up after a crash must show, or the pilot cannot see why the drone will not arm.
+            Assert.AreEqual(input.Throttle, sticks.Throttle, 1e-5f, "the stick still shows where it is");
+            Assert.AreEqual(input.Roll, sticks.Roll, 1e-5f);
+            Assert.AreEqual(input.Pitch, sticks.Pitch, 1e-5f);
+            Assert.AreEqual(input.Yaw, sticks.Yaw, 1e-5f);
+            Assert.AreEqual(input.ArmThrottleThreshold, sticks.ArmThrottleThreshold);
+            Assert.IsTrue(StickHudViewModel.ThrottleBlocksArming(sticks));
+            Assert.AreEqual("Lower the throttle to arm", StickHudViewModel.Tag(sticks));
+        }
+
+        // Issue #188: the bar is the stick; what the assist gives the motors is said beside it, and the hover line goes.
+        [Test]
+        public void WhileTheAssistFliesTheBarIsTheStickAndTheMotorsAreSaidBesideIt()
+        {
+            var s = new FakeSticks { Throttle = 0f, MotorThrottle = .55f, AssistFliesThrottle = true };
+            Assert.AreEqual(0f, StickHudViewModel.LeftDot(s).y - 100f, 1e-4f, "the dot sits where the stick is: at the bottom");
+            Assert.AreEqual("Throttle 0% · Motors 55%", StickHudViewModel.ThrottleText(s));
+            Assert.IsNull(StickHudViewModel.HoverLine(s), "the stick's middle holds the height: a hover line would mislead");
+            s.AssistFliesThrottle = false;
+            s.Throttle = s.MotorThrottle = .4f;
+            Assert.AreEqual("Throttle 40%", StickHudViewModel.ThrottleText(s));
+            Assert.AreEqual(60f, StickHudViewModel.HoverLine(s).Value, 1e-4f);
+            Loc.Set(Language.Turkish);
+            s.AssistFliesThrottle = true;
+            Assert.AreEqual("Gaz %40 · Motorlar %40", StickHudViewModel.ThrottleText(s));
+        }
+
+        [Test]
+        public void ADisarmedDroneWithTheThrottleUpSaysToLowerIt()
+        {
+            var s = new FakeSticks { Armed = false, Throttle = .3f };
+            Assert.IsTrue(StickHudViewModel.ThrottleBlocksArming(s));
+            Assert.AreEqual("Lower the throttle to arm", StickHudViewModel.Tag(s));
+            s.Throttle = .01f;
+            Assert.IsFalse(StickHudViewModel.ThrottleBlocksArming(s));
+            Assert.AreEqual("DISARMED", StickHudViewModel.Tag(s));
+            s.Armed = true;
+            s.Throttle = .8f;
+            Assert.IsFalse(StickHudViewModel.ThrottleBlocksArming(s), "armed: nothing to block");
+            Loc.Set(Language.Turkish);
+            s.Armed = false;
+            Assert.AreEqual("Motorları çalıştırmak için gazı indir", StickHudViewModel.Tag(s));
         }
 
         [Test]

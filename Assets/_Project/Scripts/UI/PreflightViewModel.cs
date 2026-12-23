@@ -46,6 +46,10 @@ namespace FlyZone.UI.Missions
             new RotorSpin(RotorCorner.RearRight, true),
         };
 
+        /// <summary>The rotors of a drone whose propellers went on "props out" (#193): every one turns the other way.</summary>
+        public static RotorSpin[] RotorsFor(bool propsOut) =>
+            propsOut ? System.Array.ConvertAll(Rotors, r => new RotorSpin(r.Corner, !r.Clockwise)) : Rotors;
+
         public static string Title => Loc.T("PRE-FLIGHT CHECK");
         public static string Front => Loc.T("FRONT");
         public static string Clockwise => Loc.T("clockwise");
@@ -88,10 +92,13 @@ namespace FlyZone.UI.Missions
 
         /// <param name="cells">Battery cells in series from the bench build, or null when unknown.</param>
         /// <param name="capacityMah">Battery capacity from the bench build, or null when unknown.</param>
-        public static string Body(PreflightStep step, int? cells = null, float? capacityMah = null)
+        /// <param name="propsOut">The propellers went on "props out": every motor turns the other way.</param>
+        public static string Body(PreflightStep step, int? cells = null, float? capacityMah = null, bool propsOut = false)
         {
             switch (step)
             {
+                case PreflightStep.Propellers when propsOut:
+                    return Loc.T("Opposite corners spin the same way: front right and rear left clockwise, front left and rear right anticlockwise (props out). The two pairs cancel each other's twist, so the drone does not spin on the spot.");
                 case PreflightStep.Propellers:
                     return Loc.T("Opposite corners spin the same way: front right and rear left anticlockwise, front left and rear right clockwise. The two pairs cancel each other's twist, so the drone does not spin on the spot.");
                 case PreflightStep.Battery:

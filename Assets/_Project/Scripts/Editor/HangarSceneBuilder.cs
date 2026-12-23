@@ -1,11 +1,13 @@
 using System;
 using System.IO;
 using System.Linq;
+using FlyZone.Core;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
 using FlyZone.Hangar.Parts;
 using Unity.Cinemachine;
 using FlyZone.Hangar.Stands;
+using FlyZone.UI;
 using FlyZone.UI.Hangar;
 using FlyZone.UI.Missions;
 using UnityEngine.UIElements;
@@ -24,12 +26,9 @@ namespace FlyZone.EditorTools
         public static void Build()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            // The part cards follow the catalog: a new slot or spec reaches them here (idempotent, keeps the assets).
+            PartDefinitionBuilder.Build();
             var parts = LoadParts();
-            if (parts.Length < 12)
-            {
-                PartDefinitionBuilder.Build();
-                parts = LoadParts();
-            }
 
             if (!AssetDatabase.IsValidFolder(Materials))
                 AssetDatabase.CreateFolder("Assets/_Project/Art/Materials", "Hangar");
@@ -68,6 +67,7 @@ namespace FlyZone.EditorTools
             camera.gameObject.AddComponent<AudioListener>();
             var noises = new GameObject("Workshop Sound", typeof(AudioSource)).AddComponent<WorkshopSound>();
             noises.GetComponent<AudioSource>().playOnAwake = false;
+            var fxPlayer = noises.gameObject.AddComponent<SoundFxPlayer>();
             var workshop = camera.gameObject.AddComponent<MountingWorkshop>();
             var headlamp = new GameObject("Workshop Headlamp").AddComponent<Light>();
             headlamp.type = LightType.Spot;
@@ -77,17 +77,18 @@ namespace FlyZone.EditorTools
             headlamp.shadows = LightShadows.None;
             headlamp.enabled = false;
             workshop.Configure(controller, bench, benchFocus, benchView, settings, HangarPartModels.Workshop(bench.transform), noises, headlamp);
+            noises.Configure(workshop, bench, controller, fxPlayer);
             var startView = View("Start View", OverviewAt, OverviewTurn, 40);
             var stage = startView.gameObject.AddComponent<StartStage>();
             stage.Configure(startView, bench, bench.transform.position + Vector3.up * (HangarBenchBuilder.TableHeight + .2f));
-            BuildUi(controller, bench, workshop, stage);
+            BuildUi(controller, bench, workshop, stage, fxPlayer);
             PartMeshes.EndBuild();
             PartCanvas.EndBuild();
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException($"Could not save {ScenePath}");
         }
 
-        static void BuildUi(HangarCameraController controller, AssemblyBench bench, MountingWorkshop workshop, StartStage stage)
+        static void BuildUi(HangarCameraController controller, AssemblyBench bench, MountingWorkshop workshop, StartStage stage, SoundFxPlayer fxPlayer)
         {
             const string ui = "Assets/_Project/Art/UI/";
             const string path = "Assets/_Project/Settings/HangarPanel.asset";
@@ -116,6 +117,7 @@ namespace FlyZone.EditorTools
             document.panelSettings = panel;
             document.visualTreeAsset = tree;
             document.gameObject.AddComponent<InfoCardPresenter>().Configure(controller, bench);
+            document.gameObject.AddComponent<UiSoundHooks>().ConfigureHangar(fxPlayer, bench, controller, workshop);
             GameTextBuilder.SetUp(panel, document.gameObject);
 
             var panelDocument = new GameObject("Bench Panel").AddComponent<UIDocument>();
@@ -132,7 +134,12 @@ namespace FlyZone.EditorTools
             var settings = Screen<SettingsPresenter>("Settings", ui + "Settings.uxml", panel, 10);
             settings.Configure(null);
             var start = Screen<StartScreenPresenter>("Start Screen", ui + "StartScreen.uxml", panel, 5);
-            start.Configure(stage, bench, settings);
+            // The quiz (#201) opens from the start screen, over it; the settings still open over both.
+            var quizStage = new GameObject("Quiz Stage").AddComponent<QuizStage>();
+            quizStage.Configure(UnityEngine.Object.FindFirstObjectByType<PartsWall>());
+            var quiz = Screen<QuizPresenter>("Quiz", ui + "Quiz.uxml", panel, 8);
+            quiz.Configure(bench, quizStage);
+            start.Configure(stage, bench, settings, quiz);
             benchPanel.ConfigureMenus(settings, start);
         }
 
@@ -161,9 +168,10 @@ namespace FlyZone.EditorTools
             return settings;
         }
 
-        static readonly Vector3 OverviewAt = new Vector3(0, 1.85f, -3.5f);
-        static readonly Quaternion OverviewTurn = Quaternion.Euler(8, 0, 0);
-        const float OverviewAngle = 48;
+        // Seated at the workbench (#176): eye height ~1.15 m above the floor, ~0.6 m behind the bench's front edge.
+        internal static readonly Vector3 OverviewAt = new Vector3(0, 1.15f, GarageBuilder.BenchFrontZ - .6f);
+        internal static readonly Quaternion OverviewTurn = Quaternion.identity;
+        internal const float OverviewAngle = 58;
 
         static CinemachineCamera View(string name, Vector3 position, Quaternion rotation, float fieldOfView)
         {

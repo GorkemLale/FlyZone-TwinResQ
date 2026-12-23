@@ -15,6 +15,8 @@ namespace FlyZone.Hangar.Cameras
             slots.Add(slot);
         }
 
+        public void Remove(string slot) => slots.Remove(slot);
+
         public string[] Take()
         {
             var taken = slots.ToArray();

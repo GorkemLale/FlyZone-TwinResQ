@@ -132,6 +132,21 @@ namespace FlyZone.Tests.EditMode
             }
         }
 
+        // A part on the shelf is as it comes from the shop: the tape under a power board and the damper under a flight
+        // controller go on at the bench. The quiz shows copies of the shelf's models, so it shows neither either.
+        [Test]
+        public void ShelfPartsComeWithoutTheTapeOrTheDamper()
+        {
+            string[] Names(IEnumerable<Transform> roots) => roots.SelectMany(r => r.GetComponentsInChildren<Transform>(true)).Select(t => t.name).ToArray();
+            var shelf = Names(wall.Parts.Select(p => p.Model));
+            CollectionAssert.DoesNotContain(shelf, FlyZone.Core.DroneBuildView.InsulationName);
+            CollectionAssert.DoesNotContain(shelf, FlyZone.Core.DroneBuildView.DamperName);
+            var onBench = Names(bench.Mounts.Where(m => m.visual).Select(m => m.visual.transform));
+            CollectionAssert.Contains(onBench, FlyZone.Core.DroneBuildView.InsulationName, "the bench's models still have the tape");
+            CollectionAssert.Contains(onBench, FlyZone.Core.DroneBuildView.DamperName, "and the damper");
+            Assert.IsTrue(wall.Find("powerBoard", "holybro-pm07").Model.GetComponentsInChildren<Renderer>(true).Any(), "the board itself is there");
+        }
+
         [Test]
         public void APartOnTheDroneIsMissingFromItsShelfAndComesBack()
         {

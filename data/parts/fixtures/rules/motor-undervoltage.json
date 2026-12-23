@@ -6,6 +6,7 @@
     "propeller": "apc-10x4-5-mr",
     "battery": "tattu-1300mah-3s-45c",
     "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm07",
     "camera": null,
     "receiver": "radiomaster-rp1-v2",
     "companionComputer": null,
@@ -38,6 +39,19 @@
         ],
         "partIds": [
           "holybro-blheli-s-20a",
+          "tmotor-velox-v2207-v3-kv1950"
+        ]
+      },
+      {
+        "ruleId": "power-board-current",
+        "severity": "error",
+        "message": "The four Velox V2207 V3 1950KV motors can draw 180 A together. The PM07 Power Module with PDB can carry 90 A continuously. That is too little.",
+        "slots": [
+          "powerBoard",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-pm07",
           "tmotor-velox-v2207-v3-kv1950"
         ]
       },

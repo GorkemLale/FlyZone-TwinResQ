@@ -22,19 +22,62 @@ namespace FlyZone.Core
         /// <summary>True while no menu is open: the garage and the flight may act on keys and clicks.</summary>
         public static bool GameHasInput => !AnyOpen && Settled;
 
+        /// <summary>
+        /// Record a game key in Update or an input callback, then consume it in LateUpdate, after Esc has
+        /// had its turn. A callback that comes too late for that pass must never carry over to another frame.
+        /// </summary>
+        public struct GamePress
+        {
+            int? pressedAt;
+
+            public void Record() => pressedAt = Frame();
+
+            public bool Consume()
+            {
+                bool pressed = pressedAt == Frame();
+                pressedAt = null;
+                return pressed && GameHasInput;
+            }
+        }
+
+        /// <summary>
+        /// Keep a held menu key out of a continuous game action until release. Track the buttons separately:
+        /// opposite directions can cancel to zero while both are still down.
+        /// </summary>
+        public sealed class HeldButtons
+        {
+            readonly HashSet<object> ignored = new HashSet<object>();
+
+            public bool Blocked(object button, bool down, bool freshPress)
+            {
+                if (!down || freshPress) ignored.Remove(button);
+                if (down && !GameHasInput) ignored.Add(button);
+                return ignored.Contains(button);
+            }
+        }
+
         /// <summary>True while this menu is the one on top.</summary>
         public static bool HasInput(object menu) => AnyOpen && Stack[Stack.Count - 1] == menu && Settled;
+
+        /// <summary>Raised when a menu opens.</summary>
+        public static event Action Opened;
+
+        /// <summary>Raised when a menu closes.</summary>
+        public static event Action Closed;
 
         public static void Open(object menu)
         {
             if (Stack.Contains(menu)) return;
             Stack.Add(menu);
             changedAt = Frame();
+            Opened?.Invoke();
         }
 
         public static void Close(object menu)
         {
-            if (Stack.Remove(menu)) changedAt = Frame();
+            if (!Stack.Remove(menu)) return;
+            changedAt = Frame();
+            Closed?.Invoke();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

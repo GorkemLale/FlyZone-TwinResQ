@@ -27,10 +27,13 @@ namespace FlyZone.Core.Text
 
         static readonly (string keys, string meaning)[] InWorkshop =
         {
-            ("1–9", "choose a part on the shelf, or take it off"),
+            ("1–9", "choose a part on the shelf"),
             ("Del", "take the part off"),
             ("← →", "look at the next shelf"),
             ("B", "go to the bench"),
+            ("Right / Middle drag", "orbit around the drone on the bench"),
+            ("Wheel / + −", "zoom in and out on the bench"),
+            ("Home", "reset the bench view"),
             ("P", "fetch the next part you need"),
             ("Space", "hold it to tighten the screws"),
             ("R", "turn the part"),

@@ -75,7 +75,7 @@ namespace FlyZone.Missions
 
         [Header("Landing zone")]
         [SerializeField] Vector3 landingZoneCenter = Vector3.zero;
-        [SerializeField, Min(0.01f), Tooltip("Horizontal radius in metres.")]
+        [SerializeField, Min(0.01f), Tooltip("Half the width of the square pad, in metres. The landing score falls to 0 this far from its centre.")]
         float landingZoneRadius = 1f;
 
         // Heights come from IDroneTelemetry.AltitudeAgl, measured from the drone's centre: the flyable drone's
@@ -85,10 +85,12 @@ namespace FlyZone.Missions
         float liftoffHeight = 0.6f;
         [SerializeField, Min(0f), Tooltip("Hover: the fastest the drone may drift, in m/s.")]
         float hoverMaxSpeed = 0.6f;
-        [SerializeField, Min(0f), Tooltip("Landing: at or below this height the drone counts as on the ground.")]
+        [SerializeField, Min(0f), Tooltip("Landing: the drone must touch the ground at or below this height, so standing against a gate is no landing.")]
         float landedHeight = 0.35f;
         [SerializeField, Min(0f), Tooltip("Landing: the drone must be slower than this, in m/s.")]
         float landedMaxSpeed = 0.3f;
+        [SerializeField, Range(0f, 90f), Tooltip("Landing: the drone may lean this far, in degrees. Further over it is lying on its side.")]
+        float landedMaxTilt = 45f;
         [SerializeField, Min(0f), Tooltip("Landing: how long it must stay down and still, in seconds.")]
         float landedSettleSeconds = 0.5f;
 
@@ -103,6 +105,7 @@ namespace FlyZone.Missions
         public float HoverMaxSpeed => hoverMaxSpeed;
         public float LandedHeight => landedHeight;
         public float LandedMaxSpeed => landedMaxSpeed;
+        public float LandedMaxTilt => landedMaxTilt;
         public float LandedSettleSeconds => landedSettleSeconds;
 
         public int GateCount

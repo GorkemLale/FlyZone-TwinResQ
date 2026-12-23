@@ -41,6 +41,7 @@ namespace FlyZone.Core
         public float topMm;       // top of this model's body above the mount
         public bool fpvLayout;    // a frame variant built at real size whose parts take their FPV positions
         public FrameLevels levels; // a frame variant only: where it holds the parts
+        public Vector3 shift;      // mm in its mount, on frames that are not FPV frames (a power module clear of a 4-in-1 ESC)
     }
 
     /// <summary>What a mount hangs on or stands on.</summary>
@@ -117,6 +118,48 @@ namespace FlyZone.Core
         /// <summary>True when the shown frame is drawn as an FPV frame and its parts take their FPV positions.</summary>
         public bool FpvLayout { get; private set; }
 
+        /// <summary>A motor's threaded holes for a propeller screwed to its bell: one child per hole.</summary>
+        public const string BellScrewsName = "BellScrews";
+        /// <summary>A propeller's two ways on: with a nut on the shaft, or with screws (one "Seat" child each) into the bell.</summary>
+        public const string PropNutName = "PropNut", PropScrewsName = "PropScrews";
+        /// <summary>
+        /// A cased flight controller's vibration damper (#194), part of its model: plates, balls, the foam pad, the screws
+        /// into the frame and the pad's peel-off liner (shown only while the controller goes on).
+        /// </summary>
+        public const string DamperName = "Damper", LinerName = "Liner";
+
+        /// <summary>
+        /// The insulating tape under a power board (#199), part of its model: carbon fibre conducts, so the board's pads and
+        /// solder must not touch the plate. The learner lays it before the board goes on.
+        /// </summary>
+        public const string InsulationName = "Insulation";
+
+        /// <summary>The insulating tape under the power board a mount shows, or null.</summary>
+        public static Transform Insulation(PartMount m) => m == null || m.slot != "powerBoard" ? null : Named(ShownModel(m), InsulationName);
+
+        /// <summary>The damper under the flight controller a mount shows, or null.</summary>
+        public static Transform Damper(PartMount m) => m == null || m.slot != "flightController" ? null : Named(ShownModel(m), DamperName);
+
+        /// <summary>
+        /// True when the propellers went on "props out": every motor turns the other way from PX4's quad X, so each
+        /// propeller is the mirror image of the one drawn for its place.
+        /// </summary>
+        public bool PropsOut
+        {
+            get => propsOut;
+            set
+            {
+                propsOut = value;
+                if (mounts == null) return;
+                foreach (var m in mounts)
+                    if (m.slot == "propeller") m.mount.localScale = MountScale(m);
+            }
+        }
+        bool propsOut;
+
+        /// <summary>A mount's scale at rest: a propeller of the other hand is its mirror image.</summary>
+        public Vector3 MountScale(PartMount m) => m.slot == "propeller" && propsOut ? new Vector3(-1, 1, 1) : Vector3.one;
+
         /// <summary>The arm plane (the drone's centre in flight) above the view's zero, in millimetres.</summary>
         public float CentreMm { get; private set; }
 
@@ -133,6 +176,9 @@ namespace FlyZone.Core
             bool fpv = FpvLayout = ownFrame != null && ownFrame.fpvLayout;
             CentreMm = ownFrame != null ? ownFrame.levels.arm : reference.arm * size;
             var tops = new float[mounts.Length];
+            // The FPV place of the flight controller is on top of a 4-in-1 ESC; without one it stands on the deck itself.
+            var stack = mounts.FirstOrDefault(m => m.stack && m.hasFpvPosition);
+            bool onDeck = stack != null && !(partOf("esc") is Part esc && PartScale.IsStackBoard(esc));
             for (int i = 0; i < mounts.Length; i++)
             {
                 var m = mounts[i];
@@ -148,8 +194,13 @@ namespace FlyZone.Core
                     v.visual.SetActive(v == own);
                 m.visual.SetActive(part != null && own == null);
                 bool atFpv = fpv && m.hasFpvPosition;
+                foreach (var v in m.variants ?? Array.Empty<PartVariant>())
+                    v.visual.transform.localPosition = atFpv ? Vector3.zero : v.shift;
                 if (m.slot != "frame") m.mount.localPosition = atFpv ? m.fpvPosition : Held(m, ownFrame?.levels, size);
+                if (atFpv && onDeck && m.slot == "flightController")
+                    m.mount.localPosition = new Vector3(m.fpvPosition.x, stack.fpvPosition.y, m.fpvPosition.z);
                 m.mount.localRotation = atFpv ? m.fpvRotation : Quaternion.identity;
+                m.mount.localScale = MountScale(m);
                 foreach (var extra in m.hiddenOnFpv ?? Array.Empty<GameObject>()) extra.SetActive(!atFpv);
                 var scale = Vector3.one;
                 if (part != null && own == null)
@@ -163,7 +214,45 @@ namespace FlyZone.Core
                 {
                     var below = mounts[m.restsOn].mount.localPosition;
                     m.mount.localPosition = new Vector3(m.mount.localPosition.x, below.y + tops[m.restsOn], m.mount.localPosition.z);
+                    FixOn(m, mounts[m.restsOn]);
                 }
+        }
+
+        /// <summary>The model a mount shows: its own variant's or the reference model, or null when the slot is empty.</summary>
+        public static GameObject ShownModel(PartMount m)
+        {
+            foreach (var v in m.variants ?? Array.Empty<PartVariant>())
+                if (v.visual != null && v.visual.activeSelf) return v.visual;
+            return m.visual != null && m.visual.activeSelf ? m.visual : null;
+        }
+
+        static Transform Named(GameObject model, string name) =>
+            model == null ? null : model.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
+
+        /// <summary>
+        /// A propeller on a motor whose bell takes screws (#189) is screwed into those holes; on any other motor a nut on
+        /// the shaft holds it. The propeller's screws move onto the bell's holes, whatever the motor.
+        /// </summary>
+        static void FixOn(PartMount prop, PartMount motor)
+        {
+            var model = ShownModel(prop);
+            var nut = Named(model, PropNutName);
+            var screws = Named(model, PropScrewsName);
+            var bell = Named(ShownModel(motor), BellScrewsName);
+            bool screwed = screws != null && bell != null && bell.childCount > 0;
+            if (nut != null) nut.gameObject.SetActive(!screwed);
+            if (screws != null) screws.gameObject.SetActive(screwed);
+            if (!screwed) return;
+            int seat = 0;
+            foreach (Transform s in screws)
+            {
+                if (seat >= bell.childCount) { s.gameObject.SetActive(false); continue; }
+                // In each mount's own axes: the propeller sits on the bell's axis, however the mounts stand right now.
+                var hole = motor.mount.InverseTransformPoint(bell.GetChild(seat++).position);
+                var at = screws.InverseTransformPoint(prop.mount.TransformPoint(new Vector3(hole.x, 0, hole.z)));
+                s.localPosition = new Vector3(at.x, s.localPosition.y, at.z);
+                s.gameObject.SetActive(true);
+            }
         }
 
         // Where a frame holds a part: arms as long as its wheelbase says, heights and plates as the frame has them. A frame

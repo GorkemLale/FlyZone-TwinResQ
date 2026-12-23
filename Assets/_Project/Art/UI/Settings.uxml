@@ -7,6 +7,7 @@
             <ui:VisualElement name="settings-body">
                 <ui:VisualElement name="settings-groups">
                     <ui:Button name="group-flight" class="settings-group" />
+                    <ui:Button name="group-controller" class="settings-group" />
                     <ui:Button name="group-picture" class="settings-group" />
                     <ui:Button name="group-language" class="settings-group" />
                     <ui:Button name="group-keys" class="settings-group" />
@@ -41,6 +42,90 @@
                             <ui:Label name="label-sensitivity" class="settings-label" />
                         </ui:VisualElement>
                         <ui:Slider name="set-sensitivity" class="settings-slider" low-value="0" high-value="1" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="page-controller" class="settings-page">
+                    <ui:Label name="controller-status" class="controller-status" />
+                    <ui:VisualElement name="row-ctrl-throttle" class="controller-row">
+                        <ui:Label name="label-ctrl-throttle" class="controller-label" />
+                        <ui:VisualElement class="controller-meter">
+                            <ui:VisualElement class="controller-bar">
+                                <ui:VisualElement name="fill-ctrl-throttle" class="controller-bar-fill is-throttle" />
+                            </ui:VisualElement>
+                            <ui:Label name="val-ctrl-throttle" class="controller-value" />
+                        </ui:VisualElement>
+                        <ui:Label name="bind-ctrl-throttle" class="controller-binding" />
+                        <ui:Button name="set-ctrl-throttle" class="controller-set" />
+                        <ui:Button name="inv-ctrl-throttle" class="controller-invert" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="row-ctrl-yaw" class="controller-row">
+                        <ui:Label name="label-ctrl-yaw" class="controller-label" />
+                        <ui:VisualElement class="controller-meter">
+                            <ui:VisualElement class="controller-bar">
+                                <ui:VisualElement class="controller-bar-mid" />
+                                <ui:VisualElement name="fill-ctrl-yaw" class="controller-bar-fill" />
+                            </ui:VisualElement>
+                            <ui:Label name="val-ctrl-yaw" class="controller-value" />
+                        </ui:VisualElement>
+                        <ui:Label name="bind-ctrl-yaw" class="controller-binding" />
+                        <ui:Button name="set-ctrl-yaw" class="controller-set" />
+                        <ui:Button name="inv-ctrl-yaw" class="controller-invert" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="row-ctrl-pitch" class="controller-row">
+                        <ui:Label name="label-ctrl-pitch" class="controller-label" />
+                        <ui:VisualElement class="controller-meter">
+                            <ui:VisualElement class="controller-bar">
+                                <ui:VisualElement class="controller-bar-mid" />
+                                <ui:VisualElement name="fill-ctrl-pitch" class="controller-bar-fill" />
+                            </ui:VisualElement>
+                            <ui:Label name="val-ctrl-pitch" class="controller-value" />
+                        </ui:VisualElement>
+                        <ui:Label name="bind-ctrl-pitch" class="controller-binding" />
+                        <ui:Button name="set-ctrl-pitch" class="controller-set" />
+                        <ui:Button name="inv-ctrl-pitch" class="controller-invert" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="row-ctrl-roll" class="controller-row">
+                        <ui:Label name="label-ctrl-roll" class="controller-label" />
+                        <ui:VisualElement class="controller-meter">
+                            <ui:VisualElement class="controller-bar">
+                                <ui:VisualElement class="controller-bar-mid" />
+                                <ui:VisualElement name="fill-ctrl-roll" class="controller-bar-fill" />
+                            </ui:VisualElement>
+                            <ui:Label name="val-ctrl-roll" class="controller-value" />
+                        </ui:VisualElement>
+                        <ui:Label name="bind-ctrl-roll" class="controller-binding" />
+                        <ui:Button name="set-ctrl-roll" class="controller-set" />
+                        <ui:Button name="inv-ctrl-roll" class="controller-invert" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="row-ctrl-arm" class="controller-row">
+                        <ui:Label name="label-ctrl-arm" class="controller-label" />
+                        <ui:VisualElement class="controller-meter">
+                            <ui:VisualElement name="dot-ctrl-arm" class="controller-dot" />
+                        </ui:VisualElement>
+                        <ui:Label name="bind-ctrl-arm" class="controller-binding" />
+                        <ui:Button name="set-ctrl-arm" class="controller-set" />
+                        <ui:VisualElement class="controller-invert-gap" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="row-ctrl-cameratoggle" class="controller-row">
+                        <ui:Label name="label-ctrl-cameratoggle" class="controller-label" />
+                        <ui:VisualElement class="controller-meter">
+                            <ui:VisualElement name="dot-ctrl-cameratoggle" class="controller-dot" />
+                        </ui:VisualElement>
+                        <ui:Label name="bind-ctrl-cameratoggle" class="controller-binding" />
+                        <ui:Button name="set-ctrl-cameratoggle" class="controller-set" />
+                        <ui:VisualElement class="controller-invert-gap" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="row-ctrl-reset" class="controller-row">
+                        <ui:Label name="label-ctrl-reset" class="controller-label" />
+                        <ui:VisualElement class="controller-meter">
+                            <ui:VisualElement name="dot-ctrl-reset" class="controller-dot" />
+                        </ui:VisualElement>
+                        <ui:Label name="bind-ctrl-reset" class="controller-binding" />
+                        <ui:Button name="set-ctrl-reset" class="controller-set" />
+                        <ui:VisualElement class="controller-invert-gap" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="row-ctrl-defaults" class="controller-footer">
+                        <ui:Button name="ctrl-defaults" class="controller-reset" />
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement name="page-picture" class="settings-page">

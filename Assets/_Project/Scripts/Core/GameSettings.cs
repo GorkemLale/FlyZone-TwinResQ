@@ -25,8 +25,10 @@ namespace FlyZone.Core
         bool HasKey(string key);
         int GetInt(string key, int fallback);
         float GetFloat(string key, float fallback);
+        string GetString(string key, string fallback);
         void SetInt(string key, int value);
         void SetFloat(string key, float value);
+        void SetString(string key, string value);
         void DeleteKey(string key);
         void Save();
     }
@@ -37,8 +39,10 @@ namespace FlyZone.Core
         public bool HasKey(string key) => PlayerPrefs.HasKey(key);
         public int GetInt(string key, int fallback) => PlayerPrefs.GetInt(key, fallback);
         public float GetFloat(string key, float fallback) => PlayerPrefs.GetFloat(key, fallback);
+        public string GetString(string key, string fallback) => PlayerPrefs.GetString(key, fallback);
         public void SetInt(string key, int value) => PlayerPrefs.SetInt(key, value);
         public void SetFloat(string key, float value) => PlayerPrefs.SetFloat(key, value);
+        public void SetString(string key, string value) => PlayerPrefs.SetString(key, value);
         public void DeleteKey(string key) => PlayerPrefs.DeleteKey(key);
         public void Save() => PlayerPrefs.Save();
     }
@@ -47,12 +51,19 @@ namespace FlyZone.Core
     public sealed class MemorySettingsStore : ISettingsStore
     {
         readonly Dictionary<string, float> values = new Dictionary<string, float>();
-        public bool HasKey(string key) => values.ContainsKey(key);
+        readonly Dictionary<string, string> strings = new Dictionary<string, string>();
+        public bool HasKey(string key) => values.ContainsKey(key) || strings.ContainsKey(key);
         public int GetInt(string key, int fallback) => values.TryGetValue(key, out float v) ? (int)v : fallback;
         public float GetFloat(string key, float fallback) => values.TryGetValue(key, out float v) ? v : fallback;
+        public string GetString(string key, string fallback) => strings.TryGetValue(key, out string v) ? v : fallback;
         public void SetInt(string key, int value) => values[key] = value;
         public void SetFloat(string key, float value) => values[key] = value;
-        public void DeleteKey(string key) => values.Remove(key);
+        public void SetString(string key, string value) => strings[key] = value;
+        public void DeleteKey(string key)
+        {
+            values.Remove(key);
+            strings.Remove(key);
+        }
         public void Save() { }
     }
 
@@ -70,7 +81,8 @@ namespace FlyZone.Core
         public const float MaxSensitivity = 1f;
         public const bool DefaultAcroAllowed = true;
 
-        public const PictureQuality DefaultQuality = PictureQuality.Beautiful;
+        /// <summary>What suits this computer's graphics.</summary>
+        public static PictureQuality DefaultQuality => Picture.Suggested;
 
         const string AltitudeHoldKey = "FlyZone.AltitudeHold";
         const string AcroKey = "FlyZone.AcroAllowed";
@@ -82,6 +94,9 @@ namespace FlyZone.Core
         const string MissionKey = "FlyZone.Mission";
 
         static ISettingsStore store = new PlayerPrefsStore();
+
+        /// <summary>Shared store for sibling settings classes in FlyZone.Core.</summary>
+        internal static ISettingsStore Store => store;
 
         /// <summary>Raised after any setting changes.</summary>
         public static event Action Changed;
@@ -180,7 +195,7 @@ namespace FlyZone.Core
         public static void SetQuality(PictureQuality quality)
         {
             if (!Enum.IsDefined(typeof(PictureQuality), quality)) quality = DefaultQuality;
-            if (Quality == quality) return;
+            if (Quality == quality && store.HasKey(QualityKey)) return;
             store.SetInt(QualityKey, (int)quality);
             Commit();
         }
@@ -236,7 +251,7 @@ namespace FlyZone.Core
             store.SetInt(WindKey, (int)DefaultWind);
             store.SetFloat(VolumeKey, DefaultVolume);
             store.SetFloat(SensitivityKey, DefaultSensitivity);
-            store.SetInt(QualityKey, (int)DefaultQuality);
+            store.DeleteKey(QualityKey);
             store.DeleteKey(AltitudeHoldKey);
             SetFullScreen(true);
             Commit();

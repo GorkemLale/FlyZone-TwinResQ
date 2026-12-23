@@ -17,6 +17,8 @@ namespace FlyZone.Hangar.Bench
             ["propeller"] = "tmotor-p14x4-8-cf",
             ["battery"] = "tattu-10000mah-6s-25c",
             ["flightController"] = "holybro-pixhawk-6c",
+            // The single ESCs share the battery through it, and it powers the Pixhawk (#199).
+            ["powerBoard"] = "holybro-pm07",
             ["receiver"] = "radiomaster-rp1-v2",
             ["gnss"] = "holybro-m10-gps-v2",
             ["camera"] = "caddx-ratel-2",

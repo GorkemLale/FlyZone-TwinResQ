@@ -84,7 +84,8 @@ namespace FlyZone.Drone.Input
                 ThrottleActive = false;
             }
 
-            _lastPad = raw;
+            // While the keyboard has the throttle, the stick is measured from where it was left: a slow move adds up.
+            if (!ThrottleActive || !_hasLastPad) _lastPad = raw;
             _hasLastPad = true;
         }
 
@@ -125,15 +126,20 @@ namespace FlyZone.Drone.Input
             Throttle = 0f;
         }
 
-        /// <summary>Clears all keyboard state.</summary>
-        public void Clear()
+        internal void ReleaseAxes()
         {
-            Throttle = 0f;
             ThrottleKeys = 0f;
-            ThrottleActive = false;
             Yaw = 0f;
             Pitch = 0f;
             Roll = 0f;
+        }
+
+        /// <summary>Clears all keyboard state.</summary>
+        public void Clear()
+        {
+            ReleaseAxes();
+            Throttle = 0f;
+            ThrottleActive = false;
             _hasLastPad = false;
         }
 

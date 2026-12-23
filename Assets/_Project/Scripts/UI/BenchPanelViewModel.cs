@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System.Linq;
 using FlyZone.Core;
 using FlyZone.Core.Rules;
 using FlyZone.Core.Text;
@@ -15,6 +16,17 @@ namespace FlyZone.UI.Hangar
 
         public static string SlotLabel(string slot) => Loc.T(EnglishSlotLabel(slot));
 
+        /// <summary>Name the old model on a swap so it is clear which part is back on the shelf.</summary>
+        public static string ReturnedParts(DroneBuild build)
+        {
+            if (build.LastRemoved.Count == 0) return null;
+            var labels = build.LastRemoved.Select(part => build[part.Slot] == null
+                ? SlotLabel(part.Slot)
+                : $"{SlotLabel(part.Slot)} ({Loc.Isolate(part.Name)})");
+            string names = string.Join(Loc.RightToLeft ? "، " : ", ", labels);
+            return Loc.F("Back on the shelves\n{0}", names);
+        }
+
         static string EnglishSlotLabel(string slot) => slot switch
         {
             "frame" => "Frame",
@@ -23,6 +35,7 @@ namespace FlyZone.UI.Hangar
             "propeller" => "Propellers ×4",
             "battery" => "Battery",
             "flightController" => "Flight controller",
+            "powerBoard" => "Power board",
             "camera" => "FPV camera",
             "receiver" => "Receiver",
             "companionComputer" => "Companion computer",
@@ -48,18 +61,20 @@ namespace FlyZone.UI.Hangar
                 ? Loc.F("It will hover near {0:F0}% throttle.", m.HoverThrottle.Value * 100)
                 : "";
 
-        /// <summary>Which values were estimated, and for which parts. Null when there are none.</summary>
+        /// <summary>Which values were estimated, for which parts, and the numbers used. Null when there are none.</summary>
         public static string EstimateNote(Estimate[] estimates)
         {
             if (estimates.Length == 0) return null;
             string names = string.Join(", ", System.Array.ConvertAll(estimates,
-                e => e.Thrust ? Loc.F("{0} (thrust)", e.Part.Name) : Loc.F("{0} (weight)", e.Part.Name)));
-            return Loc.F("No source gives these values, so the game estimates them: {0}.", names);
+                e => e.Thrust ? Loc.F("{0} (thrust ≈ {1:F0} gf)", e.Part.Name, e.Grams) : Loc.F("{0} (weight ≈ {1:F0} g)", e.Part.Name, e.Grams)));
+            return Loc.F("No source gives these values, so the game estimates them from similar parts: {0}.", names);
         }
 
-        public static string Controls(bool overview) => Loc.T(overview
+        public static string Controls(bool overview, bool atBench = false) => Loc.Keys(overview
             ? "B  Bench     Click a shelf or the bench"
-            : "B  Bench     Click a row to see that part") + "     " + Loc.SwitchHint;
+            : atBench
+                ? "Right-drag  Orbit     Wheel / + −  Zoom     Home  Reset\nClick a row to see that part"
+                : "B  Bench     Click a row to see that part") + "     " + Loc.SwitchHint;
 
         public static string ColourHint => Loc.T("The rear lights are always red, so you can see which way your drone looks.");
 
@@ -111,7 +126,7 @@ namespace FlyZone.UI.Hangar
 
         public static string FindingText(Finding f) => f.Severity switch
         {
-            "error" => (Loc.RightToLeft ? "×  " : "✖  ") + Message(f), // the Arabic text engine has no ✖
+            "error" => "×  " + Message(f), // the game's font has no ✖: the built game showed a blank
             "warning" => "!  " + Message(f),
             _ => "i  " + Message(f),
         };

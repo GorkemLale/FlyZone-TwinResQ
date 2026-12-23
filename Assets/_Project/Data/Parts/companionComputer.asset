@@ -46,12 +46,6 @@ MonoBehaviour:
     choices:
     - id: raspberry-pi-5
       displayName: Blueberry Pi 5
-      massDeltaKg:
-        known: 0
-        value: 0
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: TODO(human)
@@ -67,12 +61,6 @@ MonoBehaviour:
         unit: W
     - id: nvidia-jetson-orin-nano-super
       displayName: GreenCore Jetstream Nano Super
-      massDeltaKg:
-        known: 0
-        value: 0
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: TODO(human)
@@ -88,12 +76,6 @@ MonoBehaviour:
         unit: W
     - id: modalai-voxl-2
       displayName: ModeMind VoxBrain 2
-      massDeltaKg:
-        known: 0
-        value: 0
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 16

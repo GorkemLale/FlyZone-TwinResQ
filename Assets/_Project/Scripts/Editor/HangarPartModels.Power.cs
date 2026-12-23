@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using FlyZone.Core;
 using FlyZone.Core.Rules;
@@ -51,27 +52,222 @@ namespace FlyZone.EditorTools
             return steps.Select(i => Point(outer, i)).Concat(steps.Reverse().Select(i => Point(inner, i))).ToArray();
         }
 
+        // Open spring-steel C-clip (circlip) around the shaft inside the bearing bore or top groove.
+        static Vector2[] MotorCClip(float innerRadius, float outerRadius)
+        {
+            const int steps = 16;
+            Vector2 Point(float radius, int i)
+            {
+                float a = Mathf.Lerp(30f, 330f, (float)i / steps) * Mathf.Deg2Rad;
+                return radius * new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            }
+            var outer = Enumerable.Range(0, steps + 1).Select(i => Point(outerRadius, i));
+            var inner = Enumerable.Range(0, steps + 1).Reverse().Select(i => Point(innerRadius, i));
+            return outer.Concat(inner).ToArray();
+        }
+
+        // Turned prop shaft with fine thread ridges from threadStart up to a chamfered tip.
+        static PartMeshBuilder ThreadedShaft(float radius, float height, float threadStart, int threads)
+        {
+            var profile = new List<Vector2>
+            {
+                new Vector2(radius, 0),
+                new Vector2(radius, threadStart),
+            };
+            float top = height - .5f;
+            float pitch = (top - threadStart) / threads;
+            for (int i = 0; i < threads; i++)
+            {
+                float y = threadStart + i * pitch;
+                profile.Add(new Vector2(radius * .91f, y + pitch * .25f));
+                profile.Add(new Vector2(radius, y + pitch * .65f));
+            }
+            profile.Add(new Vector2(radius, top));
+            profile.Add(new Vector2(radius * .78f, height));
+            return PartMeshes.Lathe(28, profile.ToArray());
+        }
+
+        // Turned 4 mm Navigator locating shaft with a retaining-clip groove near the tip.
+        static PartMeshBuilder StubShaft(float height)
+        {
+            float g0 = height - 1.25f, g1 = height - .75f;
+            return PartMeshes.Lathe(32,
+                new Vector2(2, 0), new Vector2(2, g0 - .1f),
+                new Vector2(1.76f, g0), new Vector2(1.76f, g1),
+                new Vector2(2, g1 + .1f), new Vector2(2, height - .3f),
+                new Vector2(1.68f, height));
+        }
+
+        enum MotorShaftStyle { NavigatorStub, AirThreadedM6, VeloxThreadedM5 }
+        enum MotorLabelStyle { NavigatorRedRule, NavigatorGoldFrame, AirGearBand, VeloxRacing }
+
+        // Product-line appearance of each catalog motor (#175). Keeps geometry close to the original model while
+        // giving every real product line its own bell anodising, accent ring, crown vents, shaft/clip, label and leads.
+        readonly struct MotorLook
+        {
+            public readonly string Key;
+            public readonly Material Base, Bell, Crown, Accent, Cap, Shaft, Retainer, Screw, Wire;
+            public readonly Color BellBg;
+            public readonly bool DualAccent;
+            public readonly int Ribs;
+            public readonly float VentSpanDeg, VentInner, VentOuter, CapRatio, PropScrewRadius, ShaftHeight;
+            public readonly MotorShaftStyle ShaftStyle;
+            public readonly MotorLabelStyle LabelStyle;
+
+            MotorLook(string key, Material @base, Material bell, Color bellBg, Material crown, Material accent,
+                bool dualAccent, Material cap, float capRatio, int ribs, float ventSpanDeg, float ventInner,
+                float ventOuter, MotorShaftStyle shaftStyle, float shaftHeight, Material shaft, Material retainer,
+                float propScrewRadius, Material screw, MotorLabelStyle labelStyle, Material wire)
+            {
+                Key = key; Base = @base; Bell = bell; BellBg = bellBg; Crown = crown; Accent = accent;
+                DualAccent = dualAccent; Cap = cap; CapRatio = capRatio; Ribs = ribs; VentSpanDeg = ventSpanDeg;
+                VentInner = ventInner; VentOuter = ventOuter; ShaftStyle = shaftStyle; ShaftHeight = shaftHeight;
+                Shaft = shaft; Retainer = retainer; PropScrewRadius = propScrewRadius; Screw = screw;
+                LabelStyle = labelStyle; Wire = wire;
+            }
+
+            public static MotorLook Of(string id)
+            {
+                id ??= "";
+
+                // T-Motor MN4014 KV400 (Navigator heavy-lift series).
+                // Sources:
+                //   https://store.tmotor.com (MN4014 Navigator product page)
+                //   https://www.robotshop.com/products/ligpower-mn4014-kv400-high-performance-uav-motor-for-aerial-photography
+                // Confirmed: larger 4014 industrial Navigator build, dark anodized bell with CNC-machined silver/gold
+                // chamfer highlights, 4 mm darkened steel shaft with rear C-clip, bolt-on CF prop hub, dark leads.
+                // TODO(human): confirm gunmetal vs deep black bell tint, gold vs bare-silver shoulder chamfer on current
+                // MN4014 revision, exact top cooling vent count (8 used here), and Ø15 mm top prop-bolt spacing.
+                if (id.Contains("mn4014"))
+                    return new MotorLook("mn4014", M.AnodBlack, M.BellGunmetal, new Color(.21f, .22f, .24f),
+                        M.Aluminium, M.AnodGold, dualAccent: false, M.Aluminium, capRatio: .38f,
+                        ribs: 8, ventSpanDeg: 128f, ventInner: .54f, ventOuter: .87f,
+                        MotorShaftStyle.NavigatorStub, shaftHeight: 4.8f, M.SteelDark, M.Steel,
+                        propScrewRadius: 7.5f, M.AnodBlack, MotorLabelStyle.NavigatorGoldFrame, M.WireBraid);
+
+                // T-Motor AIR2216 II KV920 (Air Gear 450 II propulsion kit).
+                // Sources:
+                //   https://store.tmotor.com/goods.php?id=750
+                //   https://www.digikey.com (Air Gear 450 / AIR2216 kit listing)
+                // Confirmed: matte dark anodized bell and base, reinforced six-rib top bell structure, extended threaded
+                // shaft for polymer T1045 props (no 4-bolt CF top screws), cut-to-length flexible silicone leads.
+                // TODO(human): confirm whether the AIR2216 II bell carries an Air-Gear blue accent band or bare machined
+                // silver, exact thread size/length of the extended shaft (M6 / 10.5 mm used here), and navy vs black leads.
+                if (id.Contains("air2216"))
+                    return new MotorLook("air2216", M.AnodBlack, M.BellCharcoal, new Color(.14f, .155f, .18f),
+                        M.BellCharcoal, M.AnodBlue, dualAccent: false, M.Aluminium, capRatio: .32f,
+                        ribs: 6, ventSpanDeg: 144f, ventInner: .50f, ventOuter: .84f,
+                        MotorShaftStyle.AirThreadedM6, shaftHeight: 10.5f, M.Aluminium, M.SteelDark,
+                        propScrewRadius: 0f, M.Steel, MotorLabelStyle.AirGearBand, M.WireNavy);
+
+                // T-Motor Velox V2207 V3 1950KV (5-inch 6S FPV freestyle/racing line).
+                // Sources:
+                //   http://www.tmotorhobby.com/goods.php?id=1067
+                //   https://www.getfpv.com/t-motor-velox-v2207-v3-motor-1500kv-1750kv-1950kv-2550kv.html
+                //   https://www.hobbyrc.co.uk/t-motor-v2207-v3-1950kv-motor
+                // Confirmed: light green anodized finish (Velox V3 color-codes 1950KV in light green) with bright silver
+                // CNC accents, reinforced top bell with anti-slip prop pad, green angular base, M5 threaded steel prop
+                // shaft (4 mm inner), black 20 AWG silicone leads.
+                // TODO(human): confirm exact shade of V3 1950KV green anodising under daylight, exact top spoke count
+                // (5 used here), and bottom hex shaft-retention screw vs C-clip on the V3 production batch.
+                if (id.Contains("v2207"))
+                    return new MotorLook("velox2207", M.BellVeloxGreen, M.BellVeloxGreen, new Color(.24f, .64f, .36f),
+                        M.BellVeloxGreen, M.Aluminium, dualAccent: true, M.BellVeloxGreen, capRatio: .42f,
+                        ribs: 5, ventSpanDeg: 130f, ventInner: .52f, ventOuter: .84f,
+                        MotorShaftStyle.VeloxThreadedM5, shaftHeight: 9.2f, M.Steel, M.AnodBlack,
+                        propScrewRadius: 0f, M.AnodBlack, MotorLabelStyle.VeloxRacing, M.WireBlack);
+
+                // T-Motor MN3508 KV380 & KV700 (Navigator series — shared family look, differing only in KV print).
+                // Sources:
+                //   https://store.tmotor.com/goods-354-MN3508.html
+                //   https://www.robotshop.com/products/tmotor-uav-brushless-motor-mn3508-kv38
+                //   https://www.robotshop.com/products/ligpower-mn3508-kv700-high-performance-uav-motor-for-aerial-photography
+                // Confirmed: matte black anodized bell with CNC silver top/base contrast, 4 mm steel shaft with bottom
+                // C-clip, 4-M3 prop-adapter bolt pattern on Ø12 mm circle, crisp white/silver laser-etched text, long
+                // 18 AWG dark leads.
+                // TODO(human): confirm whether the current MN3508 batch carries a thin red accent ring or plain silver
+                // bevel, exact top cooling vent count (6 used here), and braided nylon sleeve vs plain matte silicone leads.
+                return new MotorLook("mn3508", M.Aluminium, M.BellBlack, new Color(.1f, .102f, .11f),
+                    M.Aluminium, M.AnodRed, dualAccent: false, M.Aluminium, capRatio: .34f,
+                    ribs: 6, ventSpanDeg: 120f, ventInner: .56f, ventOuter: .86f,
+                    MotorShaftStyle.NavigatorStub, shaftHeight: 4f, M.Steel, M.SteelDark,
+                    propScrewRadius: 6f, M.Steel, MotorLabelStyle.NavigatorRedRule, M.WireBraid);
+            }
+        }
+
+        /// <summary>
+        /// Splits the game-safe motor name into its series heading and stator/KV text (no real trademarks).
+        /// For example "Torqon Cruiser 3508 KV380" -> ("TORQON CRUISER", "3508 KV380").
+        /// </summary>
+        internal static (string series, string spec) MotorLabelLines(Part part)
+        {
+            var words = (part?.GameName ?? "Torqon 3508").Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length >= 3)
+                return (string.Join(" ", words.Take(words.Length - 2)).ToUpperInvariant(),
+                    string.Join(" ", words.Skip(words.Length - 2)).ToUpperInvariant());
+            return ((part?.GameBrand ?? "TORQON").ToUpperInvariant(), string.Join(" ", words).ToUpperInvariant());
+        }
+
+        static PartCanvas MotorLabelCanvas(MotorLook look, Part part, float radius, float band, float arc)
+        {
+            float w = radius * arc * Mathf.Deg2Rad;
+            var (series, spec) = MotorLabelLines(part);
+            var c = new PartCanvas(w, band, 512, 128, look.BellBg);
+            switch (look.LabelStyle)
+            {
+                case MotorLabelStyle.NavigatorRedRule:
+                    c.Rect(new Vector2(0, band * .06f), new Vector2(w * .84f, Mathf.Max(.45f, band * .045f)), new Color(.78f, .12f, .1f));
+                    c.Text(series, new Vector2(0, band * .28f), Mathf.Min(band * .22f, radius * .14f), new Color(.78f, .8f, .83f), .13f, maxWidth: w * .84f);
+                    c.Text(spec, new Vector2(0, -band * .2f), Mathf.Min(band * .32f, radius * .22f), Print, .145f, maxWidth: w * .86f);
+                    break;
+                case MotorLabelStyle.NavigatorGoldFrame:
+                    var gold = new Color(.84f, .69f, .32f);
+                    c.Rect(new Vector2(0, band * .38f), new Vector2(w * .88f, Mathf.Max(.55f, band * .04f)), gold);
+                    c.Rect(new Vector2(0, -band * .38f), new Vector2(w * .88f, Mathf.Max(.55f, band * .04f)), gold);
+                    c.Text(series, new Vector2(0, band * .16f), Mathf.Min(band * .2f, radius * .14f), gold, .135f, maxWidth: w * .84f);
+                    c.Text(spec, new Vector2(0, -band * .16f), Mathf.Min(band * .3f, radius * .22f), Print, .15f, maxWidth: w * .84f);
+                    break;
+                case MotorLabelStyle.AirGearBand:
+                    c.Polygon(new Color(.1f, .44f, .86f),
+                        new Vector2(-w * .48f, band * .14f), new Vector2(w * .48f, band * .14f),
+                        new Vector2(w * .48f, band * .42f), new Vector2(-w * .36f, band * .42f));
+                    c.Text(series, new Vector2(0, band * .28f), Mathf.Min(band * .15f, radius * .17f), Print, .14f, maxWidth: w * .76f);
+                    c.Text(spec, new Vector2(0, -band * .16f), Mathf.Min(band * .25f, radius * .25f), new Color(.82f, .92f, 1f), .15f, maxWidth: w * .86f);
+                    break;
+                case MotorLabelStyle.VeloxRacing:
+                    var dark = new Color(.06f, .09f, .07f);
+                    c.Polygon(dark,
+                        new Vector2(-w * .48f, -band * .44f), new Vector2(w * .42f, -band * .44f),
+                        new Vector2(w * .48f, band * .02f), new Vector2(-w * .42f, band * .02f));
+                    c.Text(series, new Vector2(0, band * .24f), Mathf.Min(band * .28f, radius * .16f), dark, .16f, maxWidth: w * .86f);
+                    c.Text(spec, new Vector2(0, -band * .21f), Mathf.Min(band * .32f, radius * .2f), Print, .155f, maxWidth: w * .82f);
+                    break;
+            }
+            return c;
+        }
+
         static void Motor(Kit k, PartDefinitionData data, bool loose = true)
         {
             // T-Motor MN3508: Ø41.8 × 26.5 mm (catalog). Other motors have no published size in the catalog; see StatorSize.
             var part = CatalogPart(data.id);
+            var look = MotorLook.Of(data.id);
             var guess = StatorSize(part) ?? new Vector2(41.8f, 26.5f);
             float dia = Dim(data.dimensionsMm.length, guess.x), h = Dim(data.dimensionsMm.height, guess.y), r = dia / 2;
             const float seat = 4, liner = .3f;
             float floor = seat + liner, shoulder = h - 3.5f;
-            bool navigator = data.id.Contains("-mn");
             var circle = MotorHoles(data.id);
             var holes = Enumerable.Range(0, 4).Select(i => Diagonal(i) * (i % 2 == 0 ? circle.x : circle.y) / 2).ToArray();
-            k.Solid("Base", $"Motor vented foot {dia} {circle}", () =>
+            k.Solid("Base", $"Motor vented foot bore {dia} {circle}", () =>
             {
-                // Leave the cable exit solid. The diagonal mounting bosses retain their full thread depth.
-                var vents = new[] { 90, 180, 270 }.Select(a => MotorVent(r, a, 23, .55f, .85f)).ToArray();
-                var bores = holes.Select(p => PartMeshes.Circle(2.8f, 12, p));
+                // Leave the cable exit solid. The diagonal mounting bosses retain their full thread depth; the central
+                // bearing pocket exposes the shaft bottom and its C-clip or retention screw from underneath.
+                var vents = new[] { 90, 180, 270 }.Select(a => MotorVent(r, a, 23, .55f, .85f));
+                var bores = holes.Select(p => PartMeshes.Circle(2.8f, 12, p)).Append(PartMeshes.Circle(6.4f, 16));
                 var foot = PartMeshes.Plate(PartMeshes.Circle(dia, 48), seat, .5f, bores.Concat(vents).ToArray());
                 foreach (var p in holes)
                     foot.Append(PartMeshes.Plate(PartMeshes.Circle(3.6f, 16), liner), Mm(p.x, seat, p.y));
                 return foot;
-            }, M.Aluminium);
+            }, look.Base);
             foreach (var p in holes) k.Hole("Hole", Mm(p.x, 0, p.y), Quaternion.Euler(180, 0, 0));
             k.Solid("Core", $"Motor stator hub {dia}x{h}", () => PartMeshes.Lathe(32,
                 new Vector2(r * .57f, seat), new Vector2(r * .57f, shoulder)), M.Steel);
@@ -93,36 +289,71 @@ namespace FlyZone.EditorTools
             // An open-ended drum: a capped lathe would hide the coils behind both sets of vents.
             k.Solid("Bell", $"Motor hollow drum {dia}x{h}", () =>
                 PartMeshes.Plate(PartMeshes.Circle(dia, 48), shoulder - seat, .25f, PartMeshes.Circle(dia * .93f, 48)),
-                M.BellBlack, Mm(0, seat, 0));
-            int ribs = data.id.Contains("air2216") ? 3 : 6;
-            k.Solid("Spokes", $"Motor vented crown {dia} {ribs}", () =>
+                look.Bell, Mm(0, seat, 0));
+            // Product-line accent ring(s) around the bell (clear of the curved label band and the top vents).
+            const float topRing = 1.25f;
+            k.Solid("Stripe", $"Motor accent ring {look.Key} {dia}x{h}", () =>
             {
-                var vents = Enumerable.Range(0, ribs).Select(i => MotorVent(r, i * 360f / ribs, 132f / ribs, .53f, .86f)).ToArray();
-                return PartMeshes.Plate(PartMeshes.Circle(dia, 48), h - shoulder - .5f, 1.1f, vents);
-            }, navigator ? M.Aluminium : M.BellBlack, Mm(0, shoulder, 0));
-            k.Solid("Cap", $"Motor cap {dia}x{h}", () => PartMeshes.Plate(PartMeshes.Circle(dia * .26f, 24), .9f, .3f), M.Aluminium, Mm(0, h - .9f, 0));
+                var ring = PartMeshes.Plate(PartMeshes.Circle(dia + .16f, 48), topRing, .18f, PartMeshes.Circle(dia * .93f, 48));
+                if (look.DualAccent)
+                    ring.Append(PartMeshes.Plate(PartMeshes.Circle(dia + .16f, 48), 1f, .15f, PartMeshes.Circle(dia * .93f, 48)),
+                        Mm(0, -(shoulder - seat - topRing), 0));
+                return ring;
+            }, look.Accent, Mm(0, shoulder - topRing, 0));
+            k.Solid("Spokes", $"Motor crown {look.Key} {dia}", () =>
+            {
+                float bevel = Mathf.Min(1.1f, r * .07f);
+                var vents = Enumerable.Range(0, look.Ribs)
+                    .Select(i => MotorVent(r, i * 360f / look.Ribs, look.VentSpanDeg / look.Ribs, look.VentInner, look.VentOuter)).ToArray();
+                return PartMeshes.Plate(PartMeshes.Circle(dia, 48), h - shoulder - .5f, bevel, vents);
+            }, look.Crown, Mm(0, shoulder, 0));
+            k.Solid("Cap", $"Motor cap {look.Key} {dia}x{h}", () => PartMeshes.Plate(PartMeshes.Circle(dia * look.CapRatio, 24), .9f, .3f), look.Cap, Mm(0, h - .9f, 0));
             var acc = k.Group(AccessoriesName);
-            Screws(k, Mathf.Round(dia * .06f * 10) / 10, h - .6f, acc, Corners(dia * .125f, dia * .125f).Select(p => p * 1.25f).ToArray());
-            // "3508 KV380" around the bell, on both sides.
-            string label = string.Join(" ", (part?.GameName ?? "3508").Split(' ').Reverse().Take(2).Reverse());
+            if (look.PropScrewRadius > 0)
+            {
+                // The bell's threaded holes: a propeller is screwed into them (#189), so they wait empty for its screws.
+                float corner = look.PropScrewRadius / Mathf.Sqrt(2f);
+                var bell = k.Group(DroneBuildView.BellScrewsName, parent: acc);
+                foreach (var p in Corners(corner, corner))
+                    k.Solid("Thread", "Bell thread M3", () => PartMeshes.Plate(PartMeshes.Circle(3, 14), .08f), M.AnodBlack, Mm(p.x, h, p.y), parent: bell);
+            }
+            // Game-name series and stator/KV text around the bell, on both sides (no real trademarks).
             float band = shoulder - seat - 3, arc = 105;
             foreach (int side in new[] { 0, 1 })
-                k.Solid("Label", $"Motor offset label {dia}x{h}", () => PartMeshes.Arc(r + .16f, band, arc, 14), M.Printed("Motor_" + data.id, () =>
+                k.Solid("Label", $"Motor offset label {dia}x{h}", () => PartMeshes.Arc(r + .16f, band, arc, 14),
+                    M.Printed("MotorLook_" + data.id, () => MotorLabelCanvas(look, part, r, band, arc)),
+                    Mm(0, seat + 1.5f, 0), Quaternion.Euler(0, 90 + side * 180, 0), acc);
+            k.Solid("Shaft", $"Motor shaft {look.Key} {h}", () =>
+            {
+                var b = look.ShaftStyle switch
                 {
-                    var c = new PartCanvas(r * arc * Mathf.Deg2Rad, band, 512, 128, new Color(.1f, .102f, .11f));
-                    c.Text(label, Vector2.zero, Mathf.Min(band * .48f, r * .24f), Print, .125f, maxWidth: r * arc * Mathf.Deg2Rad * .9f);
-                    return c;
-                }), Mm(0, seat + 1.5f, 0), Quaternion.Euler(0, 90 + side * 180, 0), acc);
-            k.Solid("Shaft", "Motor turned shaft", () => PartMeshes.Lathe(32,
-                new Vector2(2, 0), new Vector2(2, 2.8f), new Vector2(1.85f, 2.9f),
-                new Vector2(1.85f, 3.2f), new Vector2(2, 3.3f), new Vector2(2, 3.7f),
-                new Vector2(1.7f, 4)), M.Steel, Mm(0, h, 0), parent: acc);
+                    MotorShaftStyle.AirThreadedM6 => ThreadedShaft(2.65f, look.ShaftHeight, 2.2f, 9),
+                    MotorShaftStyle.VeloxThreadedM5 => ThreadedShaft(2.35f, look.ShaftHeight, 1.8f, 8),
+                    _ => StubShaft(look.ShaftHeight),
+                };
+                // Underside shaft stub visible inside the base bearing bore.
+                b.Append(PartMeshes.Lathe(20, new Vector2(1.82f, -h + .35f), new Vector2(1.82f, seat - h)), Vector3.zero);
+                return b;
+            }, look.Shaft, Mm(0, h, 0), parent: acc);
+            k.Solid("Gap", $"Motor retainer {look.Key} {h}", () =>
+            {
+                var b = new PartMeshBuilder();
+                if (look.ShaftStyle == MotorShaftStyle.VeloxThreadedM5)
+                    b.Append(Screw(4.4f), Mm(0, 1.55f, 0), Quaternion.Euler(180, 0, 0));
+                else
+                {
+                    b.Append(PartMeshes.Plate(MotorCClip(1.85f, 2.9f), .5f, .08f), Mm(0, .35f, 0));
+                    if (look.ShaftStyle == MotorShaftStyle.NavigatorStub)
+                        b.Append(PartMeshes.Plate(MotorCClip(1.78f, 2.55f), .4f, .06f), Mm(0, h + look.ShaftHeight - 1.2f, 0));
+                }
+                return b;
+            }, look.Retainer, parent: acc);
             if (!loose) return; // On the drone the leads follow the mounts.
             for (int i = 0; i < 3; i++)
             {
                 float z = (i - 1) * 5;
                 var end = Mm(r + 45, 1.5f, (i - 1) * 7);
-                k.Solid("Wire", $"Motor foot lead {dia} {i}", () => PartMeshes.Wire(2.2f, Mm(r - 5, 2.2f, z * .7f), Mm(r + 4, 2.2f, z), Mm(r + 18, 1.4f, z * 1.25f), end), M.WireBlack, parent: acc);
+                k.Solid("Wire", $"Motor foot lead {dia} {i}", () => PartMeshes.Wire(2.2f, Mm(r - 5, 2.2f, z * .7f), Mm(r + 4, 2.2f, z), Mm(r + 18, 1.4f, z * 1.25f), end), look.Wire, parent: acc);
                 k.Solid("Bullet", "Bullet plug", () => Bullet(), M.Gold, end, Quaternion.Euler(0, 0, -90), acc);
             }
         }
@@ -256,7 +487,7 @@ namespace FlyZone.EditorTools
             float side = -Mathf.Sign(outward.x * outward.z);
             var across = turn * Vector3.forward * side;
             GameObject[] Models(PartMount m) => m.variants.Select(v => v.visual).Append(m.visual).ToArray();
-            var motors = Models(motor);
+            var motors = motor.variants.Select(v => (id: v.partId, visual: v.visual)).Append((id: motor.referenceId, visual: motor.visual)).ToArray();
             var singles = Models(esc);
             var foot = motor.fpvPosition - esc.fpvPosition;
             Vector3 Lead(float x, float y, float z) => foot - outward * x + Vector3.up * y + across * z;
@@ -285,11 +516,11 @@ namespace FlyZone.EditorTools
 
                 // Draw in the shortest layout (Source One). The flexible span lengthens with the wheelbase.
                 var end = turn * joint;
-                foreach (var visual in motors)
+                foreach (var (partId, visual) in motors)
                 {
                     float r = visual.transform.Find("Model/Base").GetComponent<MeshFilter>().sharedMesh.bounds.extents.x;
                     float bend = lane / 2; // stagger the turns around the edge of the short FPV arm
-                    Flex(visual, motor, esc, "Wire", $"Motor arm bend {r} {outward} {i}",
+                    Flex(visual, motor, esc, "Wire", $"Motor arm bend {r} {outward} {i}", MotorLook.Of(partId).Wire,
                         Lead(25, 0, 0), Lead(33, 0, 0),
                         Lead(r - 3, 2.2f, lane * .75f), Lead(25, 5.5f, 2 + lane), Lead(30 - bend, 6.5f + bend, 12 + lane),
                         end + outward * (4 + bend) + Vector3.up * (8 + bend), end + outward * 2 + Vector3.up * 3, end);
@@ -298,7 +529,7 @@ namespace FlyZone.EditorTools
                 // The board faces aft. Match the outermost pad to the innermost wire on the arm.
                 var pad = MotorPad(-Mathf.Sign(outward.x), -Mathf.Sign(outward.z), i);
                 var startPad = stack.fpvPosition - esc.fpvPosition + stack.visual.transform.localRotation * Mm(pad.x, 3, pad.y);
-                Flex(stack.visual, stack, esc, "PadWire", $"Stack pad to arm {outward} {i}",
+                Flex(stack.visual, stack, esc, "PadWire", $"Stack pad to arm {outward} {i}", M.WireBlack,
                     startPad + outward * 7, end - outward * 10,
                     startPad, startPad + Mm(Mathf.Sign(outward.x) * 6, 1, 0),
                     end - outward * 32 + Vector3.up * 9, end - outward * 10 + Vector3.up * 7, end - outward * 3.6f + Vector3.up * 4, end);
@@ -308,7 +539,7 @@ namespace FlyZone.EditorTools
         // Two bones, the part and the arm's ESC mount. Both already move in DroneBuildView.Show, on the
         // bench and in flight. Only the span between the bends stretches. Path points are relative to the ESC,
         // in the drone's axes, with both mounts where the FPV layout puts them; the bind poses are taken there.
-        static void Flex(GameObject visual, PartMount part, PartMount esc, string name, string key,
+        static void Flex(GameObject visual, PartMount part, PartMount esc, string name, string key, Material material,
             Vector3 first, Vector3 last, params Vector3[] path)
         {
             var acc = visual.transform.Find(AccessoriesName)
@@ -334,7 +565,7 @@ namespace FlyZone.EditorTools
             foreach (var (b, at, turn) in poses) b.SetLocalPositionAndRotation(at, turn);
             var wire = holder.gameObject.AddComponent<SkinnedMeshRenderer>();
             wire.sharedMesh = mesh;
-            wire.sharedMaterial = M.WireBlack;
+            wire.sharedMaterial = material;
             wire.bones = bones;
             wire.rootBone = part.mount;
             wire.quality = SkinQuality.Bone2;

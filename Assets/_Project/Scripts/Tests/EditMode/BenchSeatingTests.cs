@@ -40,21 +40,28 @@ namespace FlyZone.Tests.EditMode
             return bench;
         }
 
-        public static bool IsAccessory(Transform t)
+        public static bool IsAccessory(Transform t) => IsUnder(t, HangarPartModels.AccessoriesName);
+
+        /// <summary>True for what only holds a part up over the drone (a hanger, a bracket): not the part itself.</summary>
+        public static bool IsRiser(Transform t) => IsUnder(t, HangarPartModels.RiserName) || IsUnder(t, DroneBuildView.DamperName);
+
+        static bool IsUnder(Transform t, string name)
         {
             for (; t != null; t = t.parent)
-                if (t.name == HangarPartModels.AccessoriesName) return true;
+                if (t.name == name) return true;
             return false;
         }
 
-        /// <summary>Union of a mount's active renderers in drone millimetres; body only, or accessories only.</summary>
-        public static Bounds? Box(PartMount m, bool accessories = false, string named = null)
+        /// <summary>Union of a mount's active renderers in drone millimetres; body only, or accessories only;
+        /// without what holds it up (a hanger, a vibration damper) when <paramref name="risers"/> is false.</summary>
+        public static Bounds? Box(PartMount m, bool accessories = false, string named = null, bool risers = true)
         {
             var drone = m.mount.parent;
             Bounds? box = null;
             foreach (var r in m.mount.GetComponentsInChildren<Renderer>())
             {
                 if (IsAccessory(r.transform) != accessories || (named != null && r.name != named)) continue;
+                if (!risers && IsRiser(r.transform)) continue;
                 var b = new Bounds(drone.InverseTransformPoint(r.bounds.center), r.bounds.size * 1000);
                 if (box is Bounds sofar) { sofar.Encapsulate(b); box = sofar; } else box = b;
             }
@@ -207,6 +214,22 @@ namespace FlyZone.Tests.EditMode
             Assert.IsTrue(Put("esc", "holybro-tekko32-f4-45a"));
             Assert.AreEqual(4, Shown("esc").Count(), "single ESCs go back on the arms");
             Assert.IsFalse(Shown("esc").Any(m => m.stack));
+        }
+
+        // A 4-in-1 ESC needs no distribution board, but a plain power module may sit beside it: never through it.
+        [Test]
+        public void APowerModuleBesideAFourInOneEscStaysClearOfIt()
+        {
+            foreach (var frame in Frames)
+            {
+                Assert.IsTrue(Put("frame", frame) && Put("esc", "speedybee-bls-50a-4in1") && Put("powerBoard", "holybro-pm02-v3"), frame);
+                var esc = BenchFixture.Box(Shown("esc").Single()).Value;
+                var board = BenchFixture.Box(Shown("powerBoard").Single(), accessories: true).Value;
+                esc.Expand(-.5f);
+                if (esc.Intersects(board)) problems.Add($"{frame}: ESC {esc.min}..{esc.max}, power module {board.min}..{board.max}");
+                Assert.IsTrue(bench.Remove("powerBoard") && bench.Remove("esc"));
+            }
+            CollectionAssert.IsEmpty(problems, string.Join("\n", problems));
         }
 
         [Test]

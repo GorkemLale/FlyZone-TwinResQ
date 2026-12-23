@@ -3,6 +3,7 @@ using FlyZone.Core;
 using FlyZone.Drone;
 using FlyZone.Drone.Input;
 using FlyZone.Missions;
+using FlyZone.UI;
 using FlyZone.UI.Flight;
 using FlyZone.UI.Missions;
 using Unity.Cinemachine;
@@ -223,6 +224,8 @@ namespace FlyZone.EditorTools
             document.panelSettings = panel;
             document.visualTreeAsset = tree;
             hud.AddComponent<MissionHudPresenter>().Configure(director);
+            var fxPlayer = hud.AddComponent<SoundFxPlayer>();
+            hud.AddComponent<UiSoundHooks>().ConfigureGameplay(fxPlayer, director);
             GameTextBuilder.SetUp(panel, hud);
             return panel;
         }

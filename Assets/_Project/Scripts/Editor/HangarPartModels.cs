@@ -19,6 +19,8 @@ namespace FlyZone.EditorTools
         internal const string AccessoriesName = "Accessories";
         /// The screws and nuts that hold a part, drawn where its ScrewHoles are: not there while the learner still has to put them in.
         internal const string FastenersName = "Fasteners";
+        /// <summary>Where the flight controller sits on the reference frame, along its length (mm; the bench's front is -Z).</summary>
+        internal const float ControllerZ = -10;
         internal const string CameraBracketName = "CameraBracket";
         /// Model key for a 4-in-1 ESC board in the stack (the bench shows it instead of four arm ESCs).
         internal const string EscStackModel = "escStack";
@@ -46,7 +48,7 @@ namespace FlyZone.EditorTools
         static bool IsAccessory(Transform t, Transform root)
         {
             for (; t && t != root; t = t.parent)
-                if (t.name == AccessoriesName) return true;
+                if (t.name == AccessoriesName || t.name == DroneBuildView.DamperName) return true;
             return false;
         }
 
@@ -54,7 +56,7 @@ namespace FlyZone.EditorTools
         internal static bool IsFpvFrame(string id) => id != null && SourceOneSpec.FrameIds.Contains(id);
 
         /// True when every catalog part of the slot has a model of its own at real size (no scaled stand-in).
-        internal static bool HasOwnModels(string slot) => slot == "flightController" || slot == "propeller" || slot == "battery";
+        internal static bool HasOwnModels(string slot) => slot == "flightController" || slot == "propeller" || slot == "battery" || slot == "powerBoard";
 
         static Action<Kit, Dimensions> ModelFor(PartDefinitionData part, bool clockwise) => part.slot switch
         {
@@ -68,6 +70,7 @@ namespace FlyZone.EditorTools
             "battery" => (kit, d) => Battery(kit, part),
             "camera" => (kit, d) => FpvCamera(kit, part),
             "receiver" => (kit, d) => Receiver(kit, part.id),
+            "powerBoard" => (kit, d) => PowerBoard(kit, part),
             "companionComputer" => (kit, d) => CompanionComputer(kit, part),
             "gnss" => (kit, d) => Gnss(kit, part),
             "gimbalCamera" => GimbalCamera,
@@ -146,6 +149,7 @@ namespace FlyZone.EditorTools
         {
             readonly Transform root;
             public Kit(Transform root) => this.root = root;
+            public Transform Root => root;
 
             public Transform Group(string name, Quaternion? rotation = null, Transform parent = null)
             {
@@ -213,7 +217,7 @@ namespace FlyZone.EditorTools
             public static Material Carbon => Get("HP_Carbon", new Color(.07f, .07f, .08f), .3f, .75f);
             public static Material AnodBlack => Get("HP_AnodizedBlack", new Color(.11f, .11f, .12f), .7f, .55f);
             public static Material AnodRed => Get("HP_AnodizedRed", new Color(.72f, .07f, .06f), .7f, .6f);
-            public static Material Aluminium => Get("HP_Aluminium", new Color(.76f, .77f, .79f), .9f, .7f);
+            public static Material Aluminium => Get("HP_Aluminium", new Color(.76f, .77f, .79f), .9f, .5f);
             public static Material Copper => Get("HP_Copper", new Color(.76f, .43f, .2f), .9f, .6f);
             public static Material Gold => Get("HP_Gold", new Color(.86f, .66f, .26f), .9f, .7f);
             public static Material Shadow => Get("HP_Shadow", new Color(.02f, .02f, .02f), 0, .2f);
@@ -231,8 +235,14 @@ namespace FlyZone.EditorTools
             public static Material PlasticGraphite => Get("HP_PlasticGraphite", new Color(.24f, .25f, .27f), .1f, .4f);
             public static Material PlasticGrey => Get("HP_PlasticGrey", new Color(.46f, .48f, .5f), 0, .35f);
             public static Material PlasticWhite => Get("HP_PlasticWhite", new Color(.92f, .92f, .9f), 0, .4f);
+            // Polyimide (Kapton) insulating tape: amber, glossy.
+            public static Material Kapton => Get("HP_Kapton", new Color(.86f, .5f, .1f), 0, .85f);
             public static Material Glass => Get("HP_Glass", new Color(.02f, .03f, .05f), .2f, .95f);
             public static Material Foam => Get("HP_Foam", new Color(.08f, .08f, .08f), 0, .05f);
+            public static Material DamperSilicone => Get("HP_DamperSilicone", new Color(.93f, .52f, .1f), 0, .35f);
+            public static Material TapeFoam => Get("HP_TapeFoam", new Color(.78f, .79f, .8f), 0, .08f);
+            public static Material TapeLiner => Get("HP_TapeLiner", new Color(.82f, .12f, .1f), 0, .7f);
+            public static Material Cardboard => Get("HP_Cardboard", new Color(.68f, .5f, .32f), 0, .1f);
             public static Material Orange => Get("HP_Orange", new Color(.96f, .45f, .05f), 0, .5f);
             public static Material LedGreen => Get("HP_LedGreen", new Color(.1f, 1, .35f), 0, .8f, true);
             public static Material NylonBlue => Get("HP_NylonBlue", new Color(.05f, .42f, .78f), 0, .45f);
@@ -250,6 +260,14 @@ namespace FlyZone.EditorTools
             public static Material LightFront => Get("HP_LightFront", DroneLook.Choices(LookPart.Lights)[0].Color, 0, .6f, true);
             public static Material LightRear => Get("HP_LightRear", DroneLook.RearLight, 0, .6f, true);
             public static Material LedRed => Get("HP_LedRed", new Color(1, .1f, .08f), 0, .8f, true);
+            public static Material BellGunmetal => Get("HP_BellGunmetal", new Color(.21f, .22f, .24f), .72f, .68f);
+            public static Material BellCharcoal => Get("HP_BellCharcoal", new Color(.14f, .155f, .18f), .62f, .48f);
+            public static Material BellVeloxGreen => Get("HP_BellVeloxGreen", new Color(.24f, .64f, .36f), .75f, .72f);
+            public static Material AnodBlue => Get("HP_AnodizedBlue", new Color(.08f, .38f, .76f), .78f, .68f);
+            public static Material AnodGold => Get("HP_AnodizedGold", new Color(.78f, .62f, .24f), .85f, .72f);
+            public static Material SteelDark => Get("HP_SteelDark", new Color(.22f, .23f, .25f), .82f, .55f);
+            public static Material WireBraid => Get("HP_WireBraid", new Color(.11f, .115f, .125f), .08f, .22f);
+            public static Material WireNavy => Get("HP_WireNavy", new Color(.08f, .13f, .22f), 0, .42f);
 
             /// Woven carbon plate, for generated meshes (their texture coordinates are in millimetres).
             public static Material CarbonWeave => Textured("HP_CarbonWeave", new Color(.13f, .132f, .14f), .15f, .62f,

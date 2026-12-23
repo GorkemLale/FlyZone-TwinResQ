@@ -1,4 +1,5 @@
 using System.Globalization;
+using FlyZone.Core;
 using System.IO;
 using System.Linq;
 using FlyZone.Core.Rules;
@@ -24,6 +25,9 @@ namespace FlyZone.EditorTools
             part != null && part.Specs.TryGetValue(key, out var value) && value != null
                 ? System.Convert.ToSingle(value, CultureInfo.InvariantCulture) : fallback;
 
+        // Where an MN motor's bell has its propeller screws, from the axis (mm): MN3508 and MN4014.
+        const float BellSlotIn = 6, BellSlotOut = 7.5f;
+
         static void Propeller(Kit k, PartDefinitionData data, bool clockwise)
         {
             var part = CatalogPart(data.id);
@@ -36,17 +40,35 @@ namespace FlyZone.EditorTools
             float chord = diameter * (small ? .115f : carbon ? .082f : .095f), thickness = small ? 1.9f : carbon ? 2.6f : 3.2f;
 
             string key = data.id;
-            k.Solid("Hub", key + " hub", () => PartMeshes.Plate(PartMeshes.Circle(hub, 28), height, height * .12f, PartMeshes.Circle(small ? 5 : 6, 16)), material);
+            // A big propeller's hub also has four slots for the screws of an MN motor's bell, whose holes are 12 or 15 mm apart (#189).
+            k.Solid("Hub", key + " hub v2", () => PartMeshes.Plate(PartMeshes.Circle(hub, 28), height, small ? height * .12f : .5f, // a narrow edge, clear of the slots
+                small ? new[] { PartMeshes.Circle(5, 16) } : new[] { PartMeshes.Circle(6, 16) }.Concat(Enumerable.Range(0, 4).Select(i =>
+                    PartMeshes.Move(PartMeshes.Move(PartMeshes.RoundedRect(BellSlotOut - BellSlotIn + 3.2f, 3.2f, 1.55f), new Vector2((BellSlotIn + BellSlotOut) / 2, 0)),
+                        Vector2.zero, 45 + 90 * i))).ToArray()), material);
             for (int i = 0; i < blades; i++)
                 k.Solid("Blade", $"{key} blade {(clockwise ? "cw" : "ccw")}", () => PartMeshes.Blade(hub / 2, diameter / 2, pitch, chord, thickness, height / 2, clockwise),
                     material, rotation: Quaternion.Euler(0, i * 360f / blades, 0));
             var acc = k.Group(AccessoriesName);
-            k.Hole("Hole", new Vector3(0, height, 0), Quaternion.identity);
             // The nut that holds it on the motor shaft.
-            var held = k.Group(FastenersName, parent: acc);
+            var onShaft = k.Group(DroneBuildView.PropNutName, parent: acc);
+            k.Hole("Hole", new Vector3(0, height, 0), Quaternion.identity, onShaft);
+            var held = k.Group(FastenersName, parent: onShaft);
             float nut = small ? 8 : 10;
             k.Solid("Washer", $"Washer {nut}", () => PartMeshes.Plate(PartMeshes.Circle(nut * 1.5f, 24), .6f, .1f), M.AnodBlack, new Vector3(0, height, 0), parent: held);
             k.Solid("Nut", $"Nut {nut}", () => PartMeshes.Plate(PartMeshes.Circle(nut, 6), nut * .55f, nut * .06f), small ? M.AnodRed : M.Aluminium, new Vector3(0, height + .6f, 0), parent: held);
+            if (small) return;
+            // On a motor whose bell takes screws (MN), four screws through the hub hold it instead (#189). The bench moves
+            // each seat onto the bell's holes and shows these in place of the nut.
+            var onBell = k.Group(DroneBuildView.PropScrewsName, parent: acc);
+            onBell.gameObject.SetActive(false);
+            for (int i = 0; i < 4; i++)
+            {
+                var seat = k.Group("Seat", parent: onBell);
+                float a = (45 + 90 * i) * Mathf.Deg2Rad;
+                seat.localPosition = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 4.2f;
+                k.Hole("Hole", new Vector3(0, height, 0), Quaternion.identity, seat);
+                k.Solid("Screw", "Screw 5.5", () => Screw(5.5f), M.Steel, new Vector3(0, height, 0), parent: k.Group(FastenersName, parent: seat));
+            }
         }
     }
 }

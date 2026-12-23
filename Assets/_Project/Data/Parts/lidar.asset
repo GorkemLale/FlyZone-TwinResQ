@@ -46,12 +46,6 @@ MonoBehaviour:
     choices:
     - id: unitree-l2
       displayName: OmniLidar 4D
-      massDeltaKg:
-        known: 1
-        value: 0
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 230
@@ -67,12 +61,6 @@ MonoBehaviour:
         unit: points/s
     - id: livox-mid-360
       displayName: LiVista Dome 360
-      massDeltaKg:
-        known: 1
-        value: 0.035
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 265
@@ -88,12 +76,6 @@ MonoBehaviour:
         unit: points/s
     - id: benewake-tfmini-s
       displayName: BeamWake PinPoint 12
-      massDeltaKg:
-        known: 1
-        value: -0.225
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 5

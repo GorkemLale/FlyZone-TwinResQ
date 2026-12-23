@@ -181,7 +181,7 @@ namespace FlyZone.Tests.EditMode
                 Assert.IsTrue(faces.Add(body.sharedMaterial), $"{part.Id} has its own printed face");
                 Assert.IsNotNull(body.sharedMaterial.GetTexture("_BaseMap"), part.Id);
                 if (!part.LengthMm.HasValue) continue;
-                var size = BenchFixture.Box(mount).Value.size;
+                var size = BenchFixture.Box(mount, risers: false).Value.size; // its vibration damper is not part of it
                 Assert.AreEqual((float)part.LengthMm, size.z, 1, part.Id + " length");
                 Assert.AreEqual((float)part.WidthMm, size.x, 1, part.Id + " width");
                 Assert.AreEqual((float)part.HeightMm, size.y, .3f, part.Id + " height");
@@ -256,10 +256,10 @@ namespace FlyZone.Tests.EditMode
         [Test]
         public void PropellersHaveTheCatalogDiameterAndBladeCountOnEveryFrame()
         {
-            Assert.IsTrue(Put("motor", "tmotor-mn3508-kv380"));
             foreach (var frame in new[] { "readytosky-zd550", "tbs-source-one-v5" })
             {
                 Assert.IsTrue(Put("frame", frame));
+                Assert.IsTrue(Put("motor", "tmotor-mn3508-kv380"));
                 foreach (var part in bench.Catalog.Parts.Where(p => p.Slot == "propeller"))
                 {
                     Assert.IsTrue(Put("propeller", part.Id), part.Id);
@@ -313,6 +313,7 @@ namespace FlyZone.Tests.EditMode
             bool Bracket() => Shown("camera").Single().mount.GetComponentsInChildren<Renderer>().Any(r => r.name == "Bracket");
             Assert.IsFalse(Bracket(), "the frame's camera plates hold the camera");
             Assert.IsTrue(Put("frame", "readytosky-zd550"));
+            Assert.IsTrue(Put("camera", "caddx-ratel-2"));
             Assert.IsTrue(Bracket(), "a frame without camera plates needs the bracket");
         }
 

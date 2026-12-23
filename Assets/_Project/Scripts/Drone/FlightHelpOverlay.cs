@@ -1,3 +1,4 @@
+using FlyZone.Core;
 using FlyZone.Core.Text;
 using FlyZone.Drone.Input;
 using UnityEngine;
@@ -23,6 +24,10 @@ namespace FlyZone.Drone
         private DronePilot _pilot;
         private Label _status;
         private VisualElement _keys;
+        private Menus.GamePress helpKey, languageKey, hangarKey;
+
+        /// <summary>Loads the hangar. Tests swap it.</summary>
+        internal static System.Action LeaveForHangar = () => CompanionScenes.ReturnToHangar();
 
         public void Configure(UIDocument panel) => document = panel;
 
@@ -70,21 +75,22 @@ namespace FlyZone.Drone
         private void Update()
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.f1Key.wasPressedThisFrame)
+            if (keyboard == null) return;
+            if (keyboard.f1Key.wasPressedThisFrame) helpKey.Record();
+            if (keyboard.lKey.wasPressedThisFrame) languageKey.Record();
+            if (keyboard.hKey.wasPressedThisFrame) hangarKey.Record();
+        }
+
+        private void LateUpdate()
+        {
+            if (helpKey.Consume())
             {
                 showControls = !showControls;
                 ShowKeys();
             }
 
-            if (keyboard != null && keyboard.lKey.wasPressedThisFrame)
-            {
-                Loc.ToggleAndSave();
-            }
-
-            if (keyboard != null && keyboard.hKey.wasPressedThisFrame)
-            {
-                FlyZone.Core.CompanionScenes.ReturnToHangar();
-            }
+            if (languageKey.Consume()) Loc.ToggleAndSave();
+            if (hangarKey.Consume()) LeaveForHangar();
 
             // The document builds its panel anew when it is switched off and on.
             if (document != null && (_status == null || _status.panel == null)) ShowKeys();

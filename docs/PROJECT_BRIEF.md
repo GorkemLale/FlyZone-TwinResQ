@@ -36,6 +36,8 @@ The game opens with a start screen in front of the garage (build, fly now, setti
 
 Hangar parts: frame, motor, ESC, flight controller, propeller, battery, camera/VTX, receiver, plus four mission parts: companion computer, GNSS/GPS module, gimbal camera and LiDAR (Unitree L2). Each card shows the part's name, what it does, 3–5 key specs, and its effect on flight (if any). The mission parts are optional slots: in the game they add mass and power draw.
 
+The optional in-game helper uses buttons only and needs internet.
+
 **Drone model.** The drone is built by an editor script at the real dimensions of the reference parts. Each dimension cites its datasheet, or is marked `TODO(human)` until it is measured. The model has a socket for every part the bench can mount. Team CAD exports replace the code-built parts when they exist.
 
 ## 3. Architecture
@@ -43,7 +45,7 @@ Hangar parts: frame, motor, ESC, flight controller, propeller, battery, camera/V
 | Tier | What | Status |
 |---|---|---|
 | W Drone Builder (web) | Browser app: part catalog, drag-and-drop builder, compatibility rules engine, AI assistant. Needs internet only for the assistant. | This repo (`web/`), now (EOI) |
-| A1 Learner app | Unity desktop app: hangar, assembly, basic flight, scenarios, scoring. Own flight model. Runs offline on Windows laptops. | This repo, now |
+| A1 Learner app | Unity desktop app: hangar, assembly, basic flight, scenarios, scoring. Own flight model. Runs offline on Windows laptops; only the optional in-game helper (section 8) needs internet. | This repo, now |
 | A2 Engineering sim | PX4 SITL + Gazebo Harmonic + QGroundControl with the tuned ZD550-class model. Advanced missions and GNSS-loss scenarios. | Separate workspace |
 | B Digital twin | Unity renders and simulates; PX4 SITL is the flight controller via its simulator MAVLink interface. | Phase 4, not now |
 
@@ -79,6 +81,7 @@ public interface IDroneTelemetry
     Vector3 Velocity { get; }
     Quaternion Attitude { get; }
     float AltitudeAgl { get; }
+    bool OnGround { get; }
     event System.Action Crashed;
     event System.Action Landed;
 }
@@ -118,7 +121,7 @@ Out of scope for the demo (do not build, even if it seems easy):
 
 - avatar or shopkeeper characters;
 - VR/WebXR;
-- an AI tutor in the Unity app (the web builder's assistant in section 2a is in scope: advisory only, grounded in rule results);
+- a free-form AI tutor or chat in the Unity app. In scope instead (#203): an optional in-game helper behind buttons only (no typing), on the bench, the part card and the quiz. Like the web builder's assistant (section 2a) it is advisory, grounded in rule results, shows parts only under their game names, goes through the same serverless function (no key in the game), and the game works the same without it;
 - audio detection;
 - multiplayer;
 - PX4 coupling (that is Tier B);
@@ -153,5 +156,5 @@ Definition of done for any task:
 - Which companion computer, GNSS module and gimbal camera the team uses (the catalog lists candidates until then).
 - Final names and owners for developer roles A and B.
 - The exact bill of materials of the reference ZD550-class aircraft (motor, ESC, propeller, battery models).
-- LLM provider, account and monthly budget for the assistant.
+- LLM provider, account and monthly budget for the assistant (the web builder and the in-game helper share it), and the deployed address the game uses.
 - When the repository becomes public.

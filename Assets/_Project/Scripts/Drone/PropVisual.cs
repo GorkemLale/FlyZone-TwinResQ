@@ -28,9 +28,10 @@ namespace FlyZone.Drone
 
         private readonly float _sign;
 
-        public PropVisual(int motorIndex)
+        /// <param name="propsOut">The propellers went on "props out" (#193): every motor turns the other way.</param>
+        public PropVisual(int motorIndex, bool propsOut = false)
         {
-            _sign = SpinSign(motorIndex);
+            _sign = SpinSign(motorIndex, propsOut);
         }
 
         /// <summary>Share of full speed, 0 to 1.</summary>
@@ -45,9 +46,10 @@ namespace FlyZone.Drone
         /// PX4 quad-X order (0 FR, 1 RL, 2 FL, 3 RR): 0 and 1 turn counter-clockwise seen from above, 2 and 3 clockwise.
         /// Returns +1 for clockwise seen from above (positive Unity yaw), -1 for counter-clockwise.
         /// </summary>
-        public static float SpinSign(int motorIndex)
+        public static float SpinSign(int motorIndex, bool propsOut = false)
         {
-            return motorIndex == 0 || motorIndex == 1 ? -1f : 1f;
+            float sign = motorIndex == 0 || motorIndex == 1 ? -1f : 1f;
+            return propsOut ? -sign : sign;
         }
 
         /// <summary>Moves on by a frame. Returns how far the propeller turned, in degrees of yaw.</summary>

@@ -27,6 +27,7 @@ namespace FlyZone.UI.Missions
         IDroneArming arming;
         PreflightChecklist checklist;
         InputAction confirmAction;
+        Menus.GamePress confirm;
         bool armRefused;
 
         VisualElement panel, steps, legend;
@@ -60,7 +61,7 @@ namespace FlyZone.UI.Missions
 
             confirmAction = new InputAction("Pre-flight Confirm", InputActionType.Button);
             foreach (string path in ConfirmBindings) confirmAction.AddBinding(path);
-            confirmAction.performed += _ => { if (FlyZone.Core.Menus.GameHasInput) Advance(); }; // Enter in the settings stays there
+            confirmAction.performed += _ => confirm.Record();
         }
 
         void OnEnable()
@@ -137,8 +138,8 @@ namespace FlyZone.UI.Missions
             {
                 // Buttons must not take focus: Space would then press them as well as arm the drone.
                 action.focusable = false;
-                action.clicked -= Advance;
-                action.clicked += Advance;
+                action.clicked -= OnClicked;
+                action.clicked += OnClicked;
             }
 
             VisualElement slot = root.Q("preflight-diagram-slot");
@@ -157,6 +158,17 @@ namespace FlyZone.UI.Missions
                 steps?.Add(label);
                 stepLabels.Add(label);
             }
+        }
+
+        // A click comes from the panel, not from the keys: Esc cannot be the same press, so it need not wait for LateUpdate.
+        void OnClicked()
+        {
+            if (Core.Menus.GameHasInput) Advance();
+        }
+
+        void LateUpdate()
+        {
+            if (confirm.Consume()) Advance();
         }
 
         void Redraw()
@@ -178,7 +190,7 @@ namespace FlyZone.UI.Missions
             }
 
             heading.text = PreflightViewModel.Heading(step);
-            body.text = PreflightViewModel.Body(step, loadout?.BatteryCells, loadout?.BatteryCapacityMah);
+            body.text = PreflightViewModel.Body(step, loadout?.BatteryCells, loadout?.BatteryCapacityMah, loadout?.PropsOut ?? false);
             legend.style.display = step == PreflightStep.Propellers ? DisplayStyle.Flex : DisplayStyle.None;
             clockwise.text = PreflightViewModel.Clockwise;
             anticlockwise.text = PreflightViewModel.Anticlockwise;
@@ -186,7 +198,7 @@ namespace FlyZone.UI.Missions
             hint.style.display = armRefused ? DisplayStyle.Flex : DisplayStyle.None;
             action.text = PreflightViewModel.Button(step);
             action.EnableInClassList("is-arm", step == PreflightStep.Arm);
-            diagram?.Show(step, loadout?.BatteryCells);
+            diagram?.Show(step, loadout?.BatteryCells, loadout?.PropsOut ?? false);
         }
     }
 }

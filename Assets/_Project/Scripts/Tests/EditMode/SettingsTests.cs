@@ -1,12 +1,15 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using FlyZone.Core;
 using FlyZone.Core.Text;
 using FlyZone.Drone;
 using FlyZone.Drone.Input;
+using FlyZone.Missions;
 using FlyZone.UI.Missions;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace FlyZone.Tests.EditMode
@@ -347,14 +350,137 @@ namespace FlyZone.Tests.EditMode
             menu.MoveRow(1); // arrow key strength
             menu.ChangeRow(1);
             Assert.AreEqual(.7f, GameSettings.Sensitivity, 1e-4f);
-            menu.MoveRow(1);
+            for (int i = 0; i < 3; i++) menu.MoveRow(1); // over the garage's two buttons
             Assert.IsTrue(tree.Q("row-althold").ClassListContains("is-current"), "round to the first row");
+        }
+
+        static string Standing(VisualElement tree) =>
+            string.Join("+", tree.Query(className: "is-current").ToList().Select(e => e.name));
+
+        // The QA plan's UI-02: the buttons under the pages were for the mouse alone.
+        [Test]
+        public void TheKeyboardReachesEveryButtonUnderEveryPage()
+        {
+            var arm = new GameObject("Drone").AddComponent<FlightInput>();
+            created.Add(arm.gameObject);
+            foreach (var (drone, names) in new (MonoBehaviour, string[])[]
+                     { (arm, new[] { "set-quit", "set-defaults", "set-hangar", "set-resume" }), (null, new[] { "set-defaults", "set-resume" }) })
+            {
+                var (menu, tree) = Menu(drone);
+                menu.Open();
+                foreach (SettingsGroup group in System.Enum.GetValues(typeof(SettingsGroup)))
+                {
+                    menu.Show(group);
+                    Assert.IsEmpty(Standing(tree));
+                    var seen = new List<string>();
+                    for (menu.MoveRow(1); !seen.Contains(Standing(tree)); menu.MoveRow(1)) seen.Add(Standing(tree));
+                    CollectionAssert.AreEqual(names, seen.Skip(seen.Count - names.Length), $"down, in {group}");
+                    Assert.AreEqual(seen[0], Standing(tree), "and round to the start");
+                    menu.Show(group);
+                    menu.MoveRow(-1);
+                    Assert.AreEqual("set-resume", Standing(tree), "up goes straight to the last button");
+                }
+                menu.Close();
+            }
+        }
+
+        [Test]
+        public void EnterPressesTheButtonAndTheArrowsOnlyWalkAlongThem()
+        {
+            var (leave, hangar) = (GameExit.Leave, SettingsPresenter.LeaveForHangar);
+            int left = 0, home = 0;
+            GameExit.Leave = () => left++;
+            SettingsPresenter.LeaveForHangar = () => home++;
+            try
+            {
+                var arm = new GameObject("Drone").AddComponent<FlightInput>();
+                created.Add(arm.gameObject);
+                var (menu, tree) = Menu(arm);
+                menu.Open();
+                menu.Show(SettingsGroup.Keys); // a page without rows
+                menu.MoveRow(1);
+                Assert.AreEqual("set-quit", Standing(tree));
+
+                menu.ChangeRow(-1);
+                Assert.AreEqual("set-quit", Standing(tree), "stops at the end");
+                menu.ChangeRow(0);
+                Assert.AreEqual("Click again to quit", tree.Q<Button>("set-quit").text);
+                menu.ChangeRow(1);
+                Assert.AreEqual("set-defaults", Standing(tree));
+                Assert.AreEqual("Quit game", tree.Q<Button>("set-quit").text, "walking away takes the question back");
+                menu.ChangeRow(-1);
+                menu.ChangeRow(0);
+                Assert.AreEqual(0, left, "it asks again");
+                menu.ChangeRow(0);
+                Assert.AreEqual(1, left);
+
+                GameSettings.SetVolume(.1f);
+                menu.ChangeRow(1);
+                Assert.AreEqual(.1f, GameSettings.Volume, "the arrow does not press the button");
+                menu.ChangeRow(0);
+                Assert.AreEqual(GameSettings.DefaultVolume, GameSettings.Volume);
+                Assert.AreEqual("set-defaults", Standing(tree));
+
+                Loc.Set(Language.Arabic);
+                menu.ChangeRow(-1);
+                Assert.AreEqual("set-hangar", Standing(tree), "the buttons stand from right to left");
+                Loc.Set(Language.English);
+                Assert.AreEqual(0, home);
+                menu.ChangeRow(0);
+                Assert.AreEqual(1, home);
+                Assert.IsFalse(menu.IsOpen);
+                Assert.AreEqual(1f, timeScale);
+
+                menu.Open();
+                Assert.IsEmpty(Standing(tree));
+                menu.MoveRow(-1);
+                menu.ChangeRow(0);
+                Assert.IsFalse(menu.IsOpen, "resume");
+                Assert.IsFalse(arm.ArmingPaused);
+            }
+            finally
+            {
+                (GameExit.Leave, SettingsPresenter.LeaveForHangar) = (leave, hangar);
+            }
+        }
+
+        [TestCase("Intel(R) UHD Graphics 620", PictureQuality.Fast)]
+        [TestCase("Intel(R) HD Graphics 4400", PictureQuality.Fast)]
+        [TestCase("Intel(R) Iris(R) Xe Graphics", PictureQuality.Fast)]
+        [TestCase("AMD Radeon(TM) Vega 8 Graphics", PictureQuality.Fast)]
+        [TestCase("AMD Radeon(TM) Graphics", PictureQuality.Fast)]
+        [TestCase("Microsoft Basic Render Driver", PictureQuality.Fast)]
+        [TestCase("Intel(R) Arc(TM) A750 Graphics", PictureQuality.Beautiful)]
+        [TestCase("AMD Radeon RX 6600", PictureQuality.Beautiful)]
+        [TestCase("NVIDIA GeForce RTX 4060 Laptop GPU", PictureQuality.Beautiful)]
+        [TestCase("", PictureQuality.Beautiful)]
+        public void ASchoolLaptopStartsWithTheFastPictureUntilItsPlayerChooses(string graphics, PictureQuality first)
+        {
+            var before = Picture.Graphics;
+            Picture.Graphics = () => graphics;
+            try
+            {
+                Assert.AreEqual(first, GameSettings.Quality);
+                GameSettings.SetQuality(PictureQuality.Balanced);
+                Assert.AreEqual(PictureQuality.Balanced, GameSettings.Quality);
+                GameSettings.ResetToDefaults();
+                Assert.AreEqual(first, GameSettings.Quality);
+                // A choice stays, also after another graphics card.
+                GameSettings.SetQuality(first);
+                Picture.Graphics = () => first == PictureQuality.Fast ? "NVIDIA" : "Intel(R) UHD Graphics";
+                Assert.AreEqual(first, GameSettings.Quality);
+            }
+            finally
+            {
+                Picture.Graphics = before;
+            }
         }
 
         [Test]
         public void PictureSettingsAreKeptAndResetWithTheOthers()
         {
-            var (isFull, makeFull) = (Picture.IsFullScreen, Picture.MakeFullScreen);
+            var (isFull, makeFull, graphics) = (Picture.IsFullScreen, Picture.MakeFullScreen, Picture.Graphics);
+            Picture.Graphics = () => "NVIDIA";
             bool full = true;
             Picture.IsFullScreen = () => full;
             Picture.MakeFullScreen = f => full = f;
@@ -374,7 +500,7 @@ namespace FlyZone.Tests.EditMode
             }
             finally
             {
-                (Picture.IsFullScreen, Picture.MakeFullScreen) = (isFull, makeFull);
+                (Picture.IsFullScreen, Picture.MakeFullScreen, Picture.Graphics) = (isFull, makeFull, graphics);
             }
             float scale = 0, shadows = 0;
             foreach (PictureQuality quality in System.Enum.GetValues(typeof(PictureQuality)))
@@ -396,6 +522,281 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual("Strong", SettingsViewModel.WindChoice(WindStrength.Strong));
             Loc.Set(Language.Turkish);
             Assert.AreEqual("AYARLAR", SettingsViewModel.Title);
+        }
+    }
+
+    /// <summary>
+    /// Issue #207: Space in the pause menu switched the motors off. While a menu is open, in the frame in which it opens or
+    /// closes, and for keys pressed inside it, the flight does nothing. Outside Play mode Unity sends no key presses, so the
+    /// tests take the place of the input callback; keyboard, gamepad and transmitter buttons all go through that callback.
+    /// </summary>
+    public sealed class FlightKeysInMenusTests
+    {
+        const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        readonly List<Object> created = new List<Object>();
+        readonly List<System.Action> undo = new List<System.Action>();
+        int frame;
+
+        [SetUp]
+        public void SetUp()
+        {
+            SettingsInMemory.Fresh();
+            GameSettings.SetAcroAllowed(true);
+            Loc.Set(Language.English);
+            Menus.Reset();
+            frame = 1;
+            Menus.Frame = () => frame;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var action in undo) action();
+            undo.Clear();
+            foreach (var o in created)
+                if (o != null) Object.DestroyImmediate(o);
+            created.Clear();
+            Menus.Reset();
+            Menus.Frame = () => Time.frameCount;
+            SettingsInMemory.Fresh();
+            Loc.Set(Language.English);
+        }
+
+        T Make<T>(string name) where T : Component
+        {
+            var go = new GameObject(name);
+            created.Add(go);
+            return go.AddComponent<T>();
+        }
+
+        static void Set(object target, string field, object value) => target.GetType().GetField(field, Hidden).SetValue(target, value);
+
+        // What the input callback (or the component's Update) does when the key goes down.
+        static void Press(object target, string field)
+        {
+            var info = target.GetType().GetField(field, Hidden);
+            var press = (Menus.GamePress)info.GetValue(target);
+            press.Record();
+            info.SetValue(target, press);
+        }
+
+        static void LateUpdate(object target) => target.GetType().GetMethod("LateUpdate", Hidden).Invoke(target, null);
+
+        // On the pad with the throttle down and an action map that is on, as after OnEnable in the game.
+        FlightInput Input()
+        {
+            var input = Make<FlightInput>("Drone");
+            var map = new InputActionMap("Flight");
+            map.AddAction("Arm", InputActionType.Button, "<Keyboard>/space");
+            map.Enable();
+            undo.Add(map.Dispose);
+            Set(input, "_flightMap", map);
+            input.ApplyRawAxes(0f, 0f, 0f, 0f);
+            input.ApplyKeyboard(0f, false, 0f, 0f, 0f, 0f, .02f);
+            return input;
+        }
+
+        DronePilot Pilot()
+        {
+            var config = ScriptableObject.CreateInstance<DroneConfig>();
+            created.Add(config);
+            config.ApplyDefaults();
+            var quad = Make<QuadBody>("Drone");
+            Set(quad, "config", config);
+            quad.gameObject.AddComponent<FlightInput>();
+            quad.gameObject.AddComponent<FlightController>();
+            var pilot = quad.gameObject.AddComponent<DronePilot>();
+            pilot.Init();
+            return pilot;
+        }
+
+        MissionDirector Director()
+        {
+            var mission = ScriptableObject.CreateInstance<MissionDefinition>();
+            created.Add(mission);
+            mission.Configure("Test", new[] { ObjectiveDefinition.Takeoff(1f) }, 60f, 20f, new ScoreWeights(1f, 1f, 1f), Vector3.zero, 1f);
+            var director = Make<MissionDirector>("Mission");
+            var runner = new MissionRunner(mission, Make<MockDrone>("Telemetry"));
+            undo.Add(runner.Dispose);
+            Set(director, "runner", runner);
+            return director;
+        }
+
+        // The component that takes the key, the press it stores, and what the learner would see change.
+        (object target, string press, System.Func<object> state) Key(string key)
+        {
+            int count = 0;
+            switch (key)
+            {
+                case "Space, motors on":
+                {
+                    var input = Input();
+                    Assert.IsTrue(input.TryArm());
+                    return (input, "_arm", () => input.Armed);
+                }
+                case "Space, motors off":
+                {
+                    var input = Input();
+                    return (input, "_arm", () => input.Armed);
+                }
+                case "C":
+                {
+                    var input = Input();
+                    input.CameraToggle += () => count++;
+                    return (input, "_cameraToggle", () => count);
+                }
+                case "R, drone":
+                {
+                    var input = Input();
+                    input.Reset += () => count++;
+                    return (input, "_reset", () => count);
+                }
+                case "R, mission":
+                {
+                    var director = Director();
+                    director.Restarted += () => count++;
+                    return (director, "restart", () => count);
+                }
+                case "G":
+                {
+                    var pilot = Pilot();
+                    return (pilot, "assistKey", () => pilot.AltitudeHoldOn);
+                }
+                case "M":
+                {
+                    var pilot = Pilot();
+                    return (pilot, "modeKey", () => pilot.Mode);
+                }
+                case "F1":
+                {
+                    var help = Make<FlightHelpOverlay>("Help");
+                    return (help, "helpKey", () => typeof(FlightHelpOverlay).GetField("showControls", Hidden).GetValue(help));
+                }
+                case "L":
+                {
+                    string saved = PlayerPrefs.HasKey(Loc.PrefKey) ? PlayerPrefs.GetString(Loc.PrefKey) : null;
+                    undo.Add(() =>
+                    {
+                        if (saved == null) PlayerPrefs.DeleteKey(Loc.PrefKey);
+                        else PlayerPrefs.SetString(Loc.PrefKey, saved);
+                        PlayerPrefs.Save();
+                    });
+                    return (Make<FlightHelpOverlay>("Help"), "languageKey", () => Loc.Current);
+                }
+                case "H":
+                {
+                    var leave = FlightHelpOverlay.LeaveForHangar;
+                    undo.Add(() => FlightHelpOverlay.LeaveForHangar = leave);
+                    FlightHelpOverlay.LeaveForHangar = () => count++;
+                    return (Make<FlightHelpOverlay>("Help"), "hangarKey", () => count);
+                }
+                case "Z":
+                {
+                    var camera = Make<Camera>("Search camera").gameObject.AddComponent<SearchCamera>();
+                    typeof(SearchCamera).GetProperty(nameof(SearchCamera.Kit)).SetValue(camera, new SearchKit(true, 4f, false));
+                    return (camera, "zoomKey", () => camera.Zoom);
+                }
+                case "V":
+                {
+                    var panel = new VisualElement();
+                    var hud = Make<SearchHudPresenter>("Search HUD");
+                    Set(hud, "panel", panel);
+                    return (hud, "resize", () => panel.ClassListContains("is-large"));
+                }
+                default: // Enter
+                {
+                    var preflight = Make<PreflightPresenter>("Preflight");
+                    preflight.Configure(Input(), null);
+                    preflight.Init();
+                    return (preflight, "confirm", () => preflight.Checklist.Step);
+                }
+            }
+        }
+
+        [Test]
+        public void AKeyOfTheFlightDoesNothingInAMenuAndWorksAgainAfterIt([Values("Space, motors on", "Space, motors off", "C",
+            "R, drone", "R, mission", "G", "M", "F1", "L", "H", "Z", "V", "Enter")] string key)
+        {
+            var (target, press, state) = Key(key);
+            var menu = new object();
+            object before = state();
+
+            Press(target, press); // first the key, then Esc, in one frame: the order of the callbacks must not matter
+            Menus.Open(menu);
+            LateUpdate(target);
+            Assert.AreEqual(before, state(), "in the frame in which the menu opens");
+
+            frame++;
+            Press(target, press);
+            LateUpdate(target);
+            Assert.AreEqual(before, state(), "while the menu is open");
+
+            frame++;
+            Menus.Close(menu);
+            Press(target, press);
+            LateUpdate(target);
+            Assert.AreEqual(before, state(), "in the frame in which the menu closes");
+
+            Press(target, press); // too late for this frame's LateUpdate
+            frame++;
+            LateUpdate(target);
+            Assert.AreEqual(before, state(), "a key pressed in the menu does not wait for the game");
+
+            frame++;
+            Press(target, press);
+            LateUpdate(target);
+            object after = state();
+            Assert.AreNotEqual(before, after, "with no menu the key works");
+            frame++;
+            LateUpdate(target);
+            Assert.AreEqual(after, state(), "once per press");
+        }
+
+        [Test]
+        public void SticksAreLetGoInAMenuAndTheThrottleStays()
+        {
+            var input = Input();
+            input.ApplyRawAxes(.7f, .6f, .6f, .6f);
+            float throttle = input.Throttle;
+            Assume.That(input.Yaw * input.Pitch * input.Roll, Is.Not.EqualTo(0f));
+            Assume.That(throttle, Is.GreaterThan(0f));
+            Menus.Open(this);
+            LateUpdate(input);
+            Assert.AreEqual((0f, 0f, 0f), (input.Yaw, input.Pitch, input.Roll));
+            Assert.AreEqual(throttle, input.Throttle, "the drone keeps its throttle for when the game goes on");
+        }
+
+        [Test]
+        public void AKeyHeldFromTheMenuCountsOnlyAfterItIsPressedAgain()
+        {
+            var held = new Menus.HeldButtons();
+            object w = new object(), s = new object();
+            Assert.IsFalse(held.Blocked(w, down: true, freshPress: true));
+            Menus.Open(this);
+            frame++;
+            Assert.IsTrue(held.Blocked(w, down: true, freshPress: false), "held when the menu opened");
+            Assert.IsTrue(held.Blocked(s, down: true, freshPress: true), "pressed in the menu");
+            Menus.Close(this);
+            Assert.IsTrue(held.Blocked(w, down: true, freshPress: false));
+            frame++;
+            Assert.IsTrue(held.Blocked(w, down: true, freshPress: false), "still held after the menu");
+            Assert.IsFalse(held.Blocked(w, down: false, freshPress: false));
+            Assert.IsFalse(held.Blocked(w, down: true, freshPress: true));
+            Assert.IsTrue(held.Blocked(s, down: true, freshPress: false), "each key on its own");
+            Assert.IsFalse(held.Blocked(s, down: true, freshPress: true), "let go and pressed again within one frame");
+        }
+
+        [Test]
+        public void TheMotorsCanAlwaysBeSwitchedOffOutsideAMenu()
+        {
+            var input = Input();
+            Assert.IsTrue(input.TryArm());
+            input.ApplyRawAxes(1f, 0f, 0f, 0f);
+            input.ArmingLocked = true; // the pre-flight check holds the arm switch
+            frame++;
+            Press(input, "_arm");
+            LateUpdate(input);
+            Assert.IsFalse(input.Armed);
         }
     }
 }

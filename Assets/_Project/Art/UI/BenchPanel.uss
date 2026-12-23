@@ -34,6 +34,13 @@
     margin-bottom: 10px;
 }
 
+#bench-panel #returned {
+    color: #ffd27a;
+    font-size: 18px;
+    white-space: pre-wrap;
+    margin-bottom: 10px;
+}
+
 #bench-panel .slot-row {
     flex-direction: column;
     align-items: flex-start;
@@ -280,4 +287,68 @@
 /* Nothing of the garage's panel behind the start screen. */
 .start-open #bench-panel {
     display: none;
+}
+
+/* The helper (#203): buttons only, under the findings it explains. */
+#bench-panel #assistant {
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border-left-width: 5px;
+    border-color: #8fb8ff;
+    background-color: #1a3142;
+    transition-property: border-color;
+    transition-duration: 0.4s;
+}
+
+/* It glows in time with the dots while the helper thinks. */
+#bench-panel #assistant.is-lit {
+    border-color: #f5c66b;
+}
+
+#bench-panel #assistant-title {
+    color: #8fb8ff;
+    font-size: 17px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+}
+
+#bench-panel #assistant-buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+#bench-panel .assistant-button {
+    margin: 4px 8px 4px 0;
+    padding: 6px 12px;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: #28506a;
+    background-image: none;
+    color: #f2f8fc;
+    font-size: 17px;
+}
+
+#bench-panel .assistant-button:hover {
+    background-color: #2f6a87;
+}
+
+#bench-panel .assistant-button:disabled {
+    opacity: 0.5;
+}
+
+#bench-panel #assistant-answer {
+    margin: 6px 0 2px;
+    font-size: 18px;
+}
+
+#bench-panel #assistant-answer.is-problem,
+#bench-panel #assistant-note {
+    color: #a9c3d4;
+    font-size: 15px;
+}
+
+#bench-panel #assistant-suggestions Label {
+    color: #9fe0b8;
+    font-size: 17px;
 }

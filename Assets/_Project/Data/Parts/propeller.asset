@@ -46,12 +46,6 @@ MonoBehaviour:
     choices:
     - id: apc-10x4-5-mr
       displayName: ProPitch 10x4.5 Multirotor
-      massDeltaKg:
-        known: 1
-        value: 0
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 15
@@ -67,12 +61,6 @@ MonoBehaviour:
         unit: 
     - id: apc-12x4-5-mr
       displayName: ProPitch 12x4.5 Multirotor
-      massDeltaKg:
-        known: 1
-        value: 0.007100000000000001
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 22.1
@@ -88,12 +76,6 @@ MonoBehaviour:
         unit: 
     - id: tmotor-p14x4-8-cf
       displayName: Torqon Carbon 14x4.8
-      massDeltaKg:
-        known: 1
-        value: 0
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 15
@@ -109,12 +91,6 @@ MonoBehaviour:
         unit: 
     - id: tmotor-p16x5-4-cf
       displayName: Torqon Carbon 16x5.4
-      massDeltaKg:
-        known: 1
-        value: 0.01
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 25
@@ -130,12 +106,6 @@ MonoBehaviour:
         unit: 
     - id: hqprop-ethix-s5-5x4x3
       displayName: TopProp Racer 5x4x3
-      massDeltaKg:
-        known: 1
-        value: -0.011300000000000001
-      thrustDeltaN:
-        known: 1
-        value: 0
       specs:
       - label: Mass
         value: 3.7

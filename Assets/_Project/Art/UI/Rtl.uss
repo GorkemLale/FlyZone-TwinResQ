@@ -13,6 +13,7 @@
 .rtl #search-hud Label,
 .rtl #settings Label,
 .rtl #start-menu Label,
+.rtl #quiz-card Label,
 .rtl #flight-help Label {
     -unity-text-align: upper-right;
     white-space: pre-wrap;
@@ -35,11 +36,17 @@
 .rtl #preflight-legend,
 .rtl .settings-row,
 .rtl .settings-choices,
+.rtl .controller-row,
+.rtl .controller-footer,
 .rtl #settings-actions,
 .rtl #settings-body,
 .rtl #page-keys,
 .rtl .keys-row,
 .rtl .start-item,
+.rtl #quiz-body,
+.rtl #quiz-top,
+.rtl .quiz-option,
+.rtl #quiz-buttons,
 .rtl #start-languages,
 .rtl #flight-help .help-row {
     flex-direction: row-reverse;
@@ -196,4 +203,101 @@
 
 .rtl #flight-help .help-row.is-long {
     height: auto;
+}
+
+/* Controller page: reverse row order for Arabic while keeping the axis bar itself left-to-right. */
+.rtl #settings .controller-label {
+    -unity-text-align: middle-right;
+    white-space: nowrap;
+}
+
+.rtl #settings .controller-binding {
+    margin-right: 0;
+    margin-left: 10px;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+.rtl #settings .controller-value {
+    -unity-text-align: middle-right;
+    white-space: nowrap;
+}
+
+.rtl .controller-set {
+    margin: 0 0 0 8px;
+}
+
+.rtl #quiz-side {
+    margin: 0 36px 0 0;
+}
+
+.rtl #quiz-buttons Button {
+    margin: 0 0 0 14px;
+}
+
+.rtl #lessons .lesson {
+    border-left-width: 0;
+    border-right-width: 5px;
+}
+
+/* The helper (#203): its stripe and its buttons start at the right. */
+.rtl #bench-panel #assistant,
+.rtl #info-card #assistant {
+    border-left-width: 0;
+    border-right-width: 5px;
+}
+
+.rtl #bench-panel #assistant-buttons {
+    flex-direction: row-reverse;
+}
+
+.rtl #quiz-root #assistant Label {
+    -unity-text-align: upper-right;
+    white-space: pre-wrap;
+}
+
+/* Arabic lines are taller: the quiz card starts higher and is packed closer, so that its buttons stay on the screen. */
+.rtl #quiz-root {
+    padding-top: 28px;
+}
+
+.rtl #quiz-root #quiz-card {
+    padding: 22px 48px 18px;
+}
+
+.rtl #quiz-root #quiz-progress {
+    margin: 6px 0 10px;
+}
+
+.rtl #quiz-root #quiz-prompt {
+    margin: 0 0 10px;
+    font-size: 30px;
+}
+
+.rtl #quiz-root .quiz-option {
+    min-height: 58px;
+    margin: 0 0 8px;
+}
+
+.rtl #quiz-root .quiz-option #number {
+    -unity-text-align: middle-center;
+}
+
+.rtl #quiz-root .quiz-option #answer {
+    padding: 2px 18px;
+    font-size: 23px;
+    -unity-text-align: middle-right;
+}
+
+.rtl #quiz-root #quiz-feedback {
+    margin: 6px 0 0;
+    padding: 6px 20px;
+}
+
+.rtl #quiz-root #quiz-buttons {
+    margin: 12px 0 0;
+}
+
+.rtl #quiz-root #quiz-hint {
+    margin: 8px 0 0;
 }

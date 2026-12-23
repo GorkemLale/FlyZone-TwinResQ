@@ -60,15 +60,15 @@ namespace FlyZone.UI.Flight
             Place(leftDot, StickHudViewModel.LeftDot(s));
             Place(rightDot, StickHudViewModel.RightDot(s));
             fill.style.height = Length.Percent(StickHudViewModel.ThrottleFill(s.Throttle));
-            throttleText.text = StickHudViewModel.ThrottleText(s.Throttle);
+            throttleText.text = StickHudViewModel.ThrottleText(s);
 
-            float? hover = StickHudViewModel.HoverLine(s.HoverThrottle);
+            float? hover = StickHudViewModel.HoverLine(s);
             hoverLine.style.display = hover.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             if (hover.HasValue) hoverLine.style.bottom = Length.Percent(hover.Value);
 
             var area = s as IFlightAreaWarning;
-            bool warning = area != null && (area.NearEdge || area.NearCeiling);
-            tag.text = warning
+            bool warning = area != null && (area.NearEdge || area.NearCeiling) || StickHudViewModel.ThrottleBlocksArming(s);
+            tag.text = area != null && (area.NearEdge || area.NearCeiling)
                 ? (area.NearCeiling ? Loc.T("Altitude limit · Descend") : Loc.T("Field boundary · Turn back"))
                 : StickHudViewModel.Tag(s);
             tag.style.display = tag.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;

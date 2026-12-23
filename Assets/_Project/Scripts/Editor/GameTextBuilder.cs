@@ -103,10 +103,17 @@ namespace FlyZone.EditorTools
         internal static Material SignSheet(Transform parent, string[] slots, int columns, int rows)
         {
             var texture = AssetDatabase.LoadAssetAtPath<RenderTexture>(SignTexture);
+            int height = rows * 109; // 109 pixels a row keeps the plaque's aspect (SignMm)
             if (!texture)
             {
-                texture = new RenderTexture(2048, 4 * 109, 24) { useMipMap = true, autoGenerateMips = true, anisoLevel = 8 };
+                texture = new RenderTexture(2048, height, 24) { useMipMap = true, autoGenerateMips = true, anisoLevel = 8 };
                 AssetDatabase.CreateAsset(texture, SignTexture);
+            }
+            else if (texture.height != height)
+            {
+                texture.Release();
+                texture.height = height;
+                EditorUtility.SetDirty(texture);
             }
             var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(SignPanel);
             if (!panel)

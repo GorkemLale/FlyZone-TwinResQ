@@ -1,5 +1,6 @@
 using System.Globalization;
 using FlyZone.Core.Text;
+using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Parts;
 
 namespace FlyZone.UI.Hangar
@@ -41,30 +42,44 @@ namespace FlyZone.UI.Hangar
 
         public static string ChoicesTitle(bool bench) => Loc.T(bench ? "CHOOSE FOR YOUR DRONE" : "CHOICES");
 
-        public static string Controls => Loc.T("Click a part on the shelf: it goes to the bench.") + "\n" + Loc.T("1–9  Choose     Del  Remove\n← →  Browse     B  Bench     Esc  Back") + "     " + Loc.SwitchHint;
+        public static string Controls => Loc.T("Click a part or press its number: it flies to the bench and goes on at once.") + "\n" + Loc.Keys("1–9  Choose     Del  Remove\n← →  Browse     B  Bench     Esc  Back") + "     " + Loc.SwitchHint;
 
-        /// <summary>Button text: the digit key that toggles it, the name, and whether it is on the bench.</summary>
+        public static string MountBlocker(DroneBuild build, string slot, string id = null) =>
+            Loc.T(build.Blocker(slot, id));
+
+        public static string RemoveLabel(string name) => Loc.F("Remove {0}", name);
+
+        /// <summary>Button text: the digit key that picks it, the name, and whether it is on the bench.</summary>
         public static string ChoiceLabel(int index, string name, bool installed) =>
             (index < 9 ? $"{index + 1}   " : "") + name + (installed ? "   " + Loc.T("✓ on your drone") : "");
 
-        // An empty string means the choice needs no flight-effect row.
-        public static string FlightEffect(PartChoice choice)
+        /// <summary>Over the choices: what the numbers under them compare with.</summary>
+        public static string EffectHint(string slot)
         {
-            var mass = Delta(choice.massDeltaKg, "Mass", "F2", "kg");
-            var thrust = Delta(choice.thrustDeltaN, "Thrust", "F1", "N");
+            string text = Loc.T("Below each: how it changes your drone, all its pieces together.");
+            // The catalog has one thrust per motor, so another propeller changes only the weight in the game.
+            return slot == "propeller" ? text + "\n" + Loc.T("The thrust stays the same: its maker measured the motor with a propeller of their choice.") : text;
+        }
+
+        /// <summary>What a choice does to the drone (DroneBuild.Effect). Empty when it needs no row.</summary>
+        public static string FlightEffect((double? massKg, double? thrustN) effect)
+        {
+            var mass = effect.massKg is double kg && System.Math.Abs(kg) < 1
+                ? Delta(kg * 1000, "Mass", "F0", "g") : Delta(effect.massKg, "Mass", "F2", "kg");
+            var thrust = Delta(effect.thrustN, "Thrust", "F1", "N");
             if (mass.Length == 0) return thrust;
             if (thrust.Length == 0) return mass;
             return $"{mass}   ·   {thrust}";
         }
 
-        static string Delta(Measurement delta, string label, string format, string unit)
+        static string Delta(double? change, string label, string format, string unit)
         {
-            if (!delta.known) return Loc.F("{0} unknown", Loc.T(label));
-            // Hide a delta that would print as zero ("+0.00 kg" says nothing).
-            if (System.Math.Abs(delta.value) < 0.5 * System.Math.Pow(10, -int.Parse(format.Substring(1)))) return "";
-            var sign = delta.value > 0 ? "+" : "−";
-            var number = Loc.Number(System.Math.Abs(delta.value), format);
-            return $"{Loc.T(label)} " + Loc.Isolate($"{sign}{number} {unit}");
+            if (!(change is double delta)) return Loc.F("{0} unknown", Loc.T(label));
+            // Hide a delta that would print as zero ("+0 g" says nothing).
+            if (System.Math.Abs(delta) < 0.5 * System.Math.Pow(10, -int.Parse(format.Substring(1)))) return "";
+            var sign = delta > 0 ? "+" : "−";
+            var number = Loc.Number(System.Math.Abs(delta), format);
+            return $"{Loc.T(label)} " + Loc.Isolate($"{sign}{number} {Loc.T(unit)}");
         }
     }
 }

@@ -6,6 +6,7 @@
     "propeller": "apc-10x4-5-mr",
     "battery": "tattu-5200mah-4s-35c",
     "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm07",
     "camera": null,
     "receiver": "radiomaster-rp1-v2",
     "companionComputer": null,
@@ -40,13 +41,26 @@
           "hobbywing-xrotor-15a",
           "tmotor-mn4014-kv400"
         ]
+      },
+      {
+        "ruleId": "power-board-current",
+        "severity": "error",
+        "message": "The four MN4014 KV400 motors can draw 120 A together. The PM07 Power Module with PDB can carry 90 A continuously. That is too little.",
+        "slots": [
+          "powerBoard",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-pm07",
+          "tmotor-mn4014-kv400"
+        ]
       }
     ],
     "metrics": {
-      "allUpWeightG": 1869.3,
+      "allUpWeightG": 1909.6,
       "totalMaxThrustG": 12080,
-      "thrustToWeight": 6.462,
-      "hoverThrottle": 0.155,
+      "thrustToWeight": 6.326,
+      "hoverThrottle": 0.158,
       "flightTimeMin": 9.75,
       "payloadPowerW": 0
     }

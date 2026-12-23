@@ -93,7 +93,7 @@
 }
 
 /* The row that the arrow keys change. */
-.settings-row.is-current, .settings-language.is-current {
+.settings-row.is-current, .settings-language.is-current, .controller-row.is-current, .controller-reset.is-current {
     border-color: #f5c66b;
 }
 
@@ -229,13 +229,14 @@
 
 .settings-action {
     margin: 0 0 0 10px;
-    padding: 11px 22px;
+    padding: 8px 19px;
     font-size: 20px;
     border-radius: 10px;
     color: #f2f8fc;
     background-color: #28506a;
     background-image: none;
-    border-width: 0;
+    border-width: 3px;
+    border-color: rgba(0, 0, 0, 0);
 }
 
 .settings-action:hover {
@@ -250,6 +251,11 @@
 
 .settings-primary:hover {
     background-color: #7ceba6;
+}
+
+/* The button that Enter presses. White, because the rows' yellow is hard to see on the green one. */
+.settings-action.is-current {
+    border-color: #ffffff;
 }
 
 #settings #set-quit, #settings.is-in-garage #set-defaults {
@@ -272,4 +278,186 @@
 /* Joins the letters of "العربية" in every language. */
 #lang-ar {
     -unity-text-generator: advanced;
+}
+
+/* Controller page (issue #173). */
+.controller-status {
+    color: #9fb6c6;
+    font-size: 17px;
+    min-height: 26px;
+    margin: 0 0 8px;
+    padding: 0 6px;
+    white-space: normal;
+}
+
+.controller-status.is-listening {
+    color: #f5c66b;
+    -unity-font-style: bold;
+}
+
+.controller-row {
+    flex-direction: row;
+    align-items: center;
+    height: 46px;
+    padding: 4px 10px;
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    margin-bottom: 4px;
+}
+
+.controller-label {
+    width: 170px;
+    flex-shrink: 0;
+    color: #f2f8fc;
+    font-size: 17px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+}
+
+.controller-meter {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 12px;
+}
+
+.controller-bar {
+    position: relative;
+    flex-grow: 1;
+    height: 14px;
+    border-radius: 7px;
+    background-color: #17303f;
+    overflow: hidden;
+}
+
+.controller-bar-mid {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background-color: rgba(255, 255, 255, 0.35);
+}
+
+.controller-bar-fill {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    background-color: #f5c66b;
+}
+
+.controller-bar-fill.is-throttle {
+    left: 0;
+    background-color: #54e18a;
+}
+
+.controller-value {
+    width: 56px;
+    flex-shrink: 0;
+    margin: 0 0 0 8px;
+    padding: 0;
+    color: #9fb6c6;
+    font-size: 15px;
+    -unity-text-align: middle-right;
+}
+
+.controller-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    background-color: #17303f;
+    border-width: 1px;
+    border-color: #28506a;
+}
+
+.controller-dot.is-pressed {
+    background-color: #54e18a;
+    border-color: #54e18a;
+}
+
+.controller-binding {
+    width: 128px;
+    flex-shrink: 0;
+    margin: 0 10px 0 0;
+    padding: 0;
+    color: #c9d6df;
+    font-size: 16px;
+    -unity-text-align: middle-right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.controller-binding.is-listening {
+    color: #f5c66b;
+    -unity-font-style: bold;
+}
+
+.controller-set, .controller-invert {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 16px;
+    border-radius: 8px;
+    color: #f2f8fc;
+    background-color: #17303f;
+    background-image: none;
+    border-width: 0;
+    flex-shrink: 0;
+}
+
+.controller-set {
+    width: 96px;
+    margin: 0 8px 0 0;
+}
+
+.controller-invert {
+    width: 110px;
+    margin: 0;
+    color: #c9d6df;
+}
+
+.controller-invert-gap {
+    width: 110px;
+    flex-shrink: 0;
+}
+
+.controller-set:hover, .controller-invert:hover, .controller-reset:hover {
+    background-color: #28506a;
+}
+
+.controller-set.is-listening {
+    background-color: #f5a524;
+    color: #0c1d2b;
+    -unity-font-style: bold;
+}
+
+.controller-invert.is-selected {
+    color: #0c1d2b;
+    background-color: #f5c66b;
+    -unity-font-style: bold;
+}
+
+.controller-footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 10px;
+    padding: 0 10px;
+}
+
+.controller-reset {
+    margin: 0;
+    padding: 8px 18px;
+    font-size: 17px;
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    color: #f2f8fc;
+    background-color: #17303f;
+    background-image: none;
 }

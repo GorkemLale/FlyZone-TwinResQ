@@ -33,6 +33,10 @@ namespace FlyZone.EditorTools
         internal const float LidarDrop = 36;
         const float LidarZ = 82;
         const float StackZ = 46;
+        internal const float PowerBoardZ = -8;
+        // How far forward of the power board's place a power module without ESC outputs sits (mm): its battery lead then ends
+        // in front of the 4-in-1 ESC at StackZ, and the module behind the FPV camera.
+        const float PowerModuleForward = 28;
 
         // Placed so that the largest catalog parts neither overlap nor enter a propeller disc (a test checks it):
         // the top deck carries the flight controller, receiver and GNSS mast; on the rails under the frame hang
@@ -54,7 +58,10 @@ namespace FlyZone.EditorTools
             }
             yield return ("battery", MountLevel.Hang, Vector3.up * Zd550.hang, Quaternion.identity, Anchor.Hang);
             // The arrow on the flight controller points forward (-Z).
-            yield return ("flightController", MountLevel.Top, new Vector3(0, Zd550.top, -10), Quaternion.Euler(0, 180, 0), Anchor.Sit);
+            yield return ("flightController", MountLevel.Top, new Vector3(0, Zd550.top, HangarPartModels.ControllerZ), Quaternion.Euler(0, 180, 0), Anchor.Sit);
+            // On the bottom plate between the plates, battery lead to the rear: the single ESCs' power wires reach it from
+            // the arms, and the flight controller's power plug from above (#199).
+            yield return ("powerBoard", MountLevel.Inner, new Vector3(0, Zd550.inner, PowerBoardZ), Quaternion.identity, Anchor.Sit);
             // Between the plates, lens out at the front.
             yield return ("camera", MountLevel.Inner, new Vector3(0, Zd550.inner, -62), Quaternion.identity, Anchor.Sit);
             yield return ("receiver", MountLevel.Top, new Vector3(56, Zd550.top, -42), Quaternion.Euler(0, -90, 0), Anchor.Sit);
@@ -92,6 +99,8 @@ namespace FlyZone.EditorTools
                 case "camera": return (new Vector3(0, SourceOneSpec.DeckTop, SourceOneSpec.CameraScrewZ), Quaternion.identity, false);
                 // Between the camera and the stack; behind the stack the battery plug would lie on it. Its antenna points to the side.
                 case "receiver": return (new Vector3(0, SourceOneSpec.DeckTop, -33), Quaternion.Euler(0, 90, 0), false);
+                // A 5-inch rarely needs one (its 4-in-1 shares the battery): behind the stack, under the battery's plate.
+                case "powerBoard": return (new Vector3(0, SourceOneSpec.DeckTop, 40), Quaternion.identity, false);
                 case "gnss": return (OnTop(0, 70), tilt, true);
                 case "lidar": return (new Vector3(0, 0, 48), Quaternion.identity, false);
                 case "gimbalCamera": return (new Vector3(0, 0, -45), Quaternion.identity, false);
@@ -123,6 +132,7 @@ namespace FlyZone.EditorTools
             bench.Configure(drone, StartFrameId);
             _ = bench.Build; // parse once so the saved scene shows the start state
             var camera = view("Bench View", ViewAt, ViewTurn, ViewAngle);
+            camera.gameObject.AddComponent<FlyZone.Hangar.Cameras.BenchOrbitCamera>().Configure(camera, bench, ViewAt, ViewTurn);
             // The close-up that MountingWorkshop aims at the part being mounted.
             var focus = view("Bench Focus View", ViewAt, ViewTurn, ViewAngle);
             return (bench, camera, focus);
@@ -179,7 +189,9 @@ namespace FlyZone.EditorTools
                         // No published size, and the model does not know it either: scaled as the mass suggests.
                         float scale = HasSize(p) || HangarPartModels.HasOwnModels(slot) || HangarPartModels.StatorSize(p).HasValue ? 1 : PartScale.Of(p, catalog.Parts.First(q => q.Id == part.id)).x;
                         var (own, ownTop) = Visual(mount, "Visual_" + p.Id, Data(p), turn, anchor, clockwise, scale);
-                        return new PartVariant { partId = p.Id, visual = own, topMm = ownTop };
+                        // A power module without ESC outputs goes with a 4-in-1 ESC: forward, so its battery lead stays clear of it.
+                        var shift = slot == "powerBoard" && p.EscOutputs == 0 ? new Vector3(0, 0, -PowerModuleForward) : Vector3.zero;
+                        return new PartVariant { partId = p.Id, visual = own, topMm = ownTop, shift = shift };
                     })
                     // Every frame has its own model, at real size; an FPV frame also has its own places for the parts.
                     .Concat(catalog.Parts
@@ -272,6 +284,7 @@ namespace FlyZone.EditorTools
             float top = mount.InverseTransformPoint(HangarPartModels.WorldBounds(model, envelopeOnly: true).max).y;
             if (part.slot == "lidar") HangarPartModels.LidarBracket(visual, model, part.dimensionsMm, LidarDrop);
             if (part.slot == "companionComputer") HangarPartModels.Hanger(visual, model);
+            if (part.slot == "gimbalCamera") HangarPartModels.GimbalHanger(visual, model, -HangarPartModels.RailHalfLength - mount.localPosition.z);
             return (visual.gameObject, top);
         }
 

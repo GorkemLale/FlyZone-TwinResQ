@@ -1,16 +1,77 @@
 import type { buildPrompt } from './contract';
 
+const PROVIDERS = ['gemini', 'openai', 'anthropic', 'cloudflare', 'ollama'] as const;
+
 export interface Settings {
-  provider: 'gemini' | 'openai' | 'anthropic';
+  provider: (typeof PROVIDERS)[number];
   key: string;
   model: string;
+  /** Where a model on this computer listens (ollama only). */
+  url: string;
+  /** The Cloudflare account that runs the model (cloudflare only). */
+  account: string;
+  /** How many questions one internet address may ask in a minute. A school often has a single address for everybody. */
+  perMinute: number;
 }
 
-export async function generate({ provider, key, model }: Settings, prompt: ReturnType<typeof buildPrompt>) {
+const OLLAMA = 'http://127.0.0.1:11434';
+// The web builder waits 20 s for an answer and the game 25 s; a small model on a laptop needs most of that.
+const TIMEOUT_MS = { hosted: 15000, local: 19000 };
+
+/** The provider chosen by the environment; null when the assistant is off or not completely set up. */
+export function settings(env: Record<string, string | undefined>): Settings | null {
+  const provider = PROVIDERS.find(p => p === env.LLM_PROVIDER);
+  const key = env.LLM_API_KEY?.trim() ?? '', model = env.LLM_MODEL?.trim() ?? '';
+  const url = env.LLM_URL?.trim() || OLLAMA;
+  const account = env.LLM_ACCOUNT_ID?.trim() ?? '';
+  if (!provider || !model) return null;
+  // The account is part of the address, so it must be an account id and nothing else.
+  if (provider === 'cloudflare' && !/^[0-9a-f]{32}$/i.test(account)) return null;
+  // A model on this computer needs no key, and its questions must not leave the computer in plain text.
+  if (!(provider === 'ollama' ? onThisComputer(url) : key)) return null;
+  return { provider, key, model, url, account, perMinute: perMinute(env.LLM_PER_MINUTE) };
+}
+
+/** Ten unless the setting is a whole number from 1 to 1000: a slip must not take the limit away. */
+function perMinute(value = '') {
+  const wanted = /^\d{1,4}$/.test(value.trim()) ? Number(value) : 0;
+  return wanted >= 1 && wanted <= 1000 ? wanted : 10;
+}
+
+function onThisComputer(url: string) {
+  if (!URL.canParse(url)) return false;
+  const { protocol, hostname } = new URL(url);
+  return protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(hostname);
+}
+
+// A small model keeps to a shape better than to a request for one: it can only name parts that are allowed.
+function replyShape({ candidates, field }: ReturnType<typeof buildPrompt>) {
+  const ids = candidates && [...candidates.keys()];
+  return {
+    type: 'object',
+    properties: {
+      [field]: field === 'steps'
+        ? { type: 'array', minItems: 1, maxItems: 4, items: { type: 'string', minLength: 15 } }
+        : { type: 'string', minLength: 40 },
+      suggestions: {
+        type: 'array',
+        maxItems: ids ? Math.min(ids.length, 3) : 3,
+        items: {
+          type: 'object',
+          properties: { partId: ids?.length ? { type: 'string', enum: ids } : { type: 'string' }, reason: { type: 'string' } },
+          required: ['partId', 'reason'],
+        },
+      },
+    },
+    required: [field, 'suggestions'],
+  };
+}
+
+export async function generate({ provider, key, model, url, account }: Settings, prompt: ReturnType<typeof buildPrompt>) {
   const { system, user } = prompt;
   const messages = [{ role: 'user', content: user }];
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
+  const timer = setTimeout(() => controller.abort(), provider === 'ollama' ? TIMEOUT_MS.local : TIMEOUT_MS.hosted);
 
   async function post(url: string, headers: Record<string, string>, body: unknown) {
     const response = await fetch(url, {
@@ -45,6 +106,26 @@ export async function generate({ provider, key, model }: Settings, prompt: Retur
           response_format: { type: 'json_object' }, max_completion_tokens: 1500,
         });
       return result.choices[0].message.content as string;
+    }
+    if (provider === 'cloudflare') {
+      const result = await post(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`,
+        { Authorization: 'Bearer ' + key },
+        {
+          model, messages: [{ role: 'system', content: system }, ...messages],
+          response_format: { type: 'json_schema', json_schema: { name: 'reply', schema: replyShape(prompt) } },
+          // Thinking first is on by default there and would use up the free daily allowance and the time.
+          chat_template_kwargs: { enable_thinking: false },
+          temperature: 0.2, max_completion_tokens: 700,
+        });
+      return result.choices[0].message.content as string;
+    }
+    if (provider === 'ollama') {
+      const result = await post(new URL('/api/chat', url).href, {}, {
+        model, messages: [{ role: 'system', content: system }, ...messages],
+        format: replyShape(prompt), stream: false, think: false, keep_alive: '30m',
+        options: { temperature: 0.2, num_ctx: 8192, num_predict: 700 },
+      });
+      return result.message.content as string;
     }
     const result = await post('https://api.anthropic.com/v1/messages',
       { 'x-api-key': key, 'anthropic-version': '2023-06-01' },

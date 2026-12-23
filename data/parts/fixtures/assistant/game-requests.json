@@ -1,0 +1,6 @@
+[
+{"ask":"why","build":{"battery":"tattu-10000mah-6s-25c","esc":"tmotor-air-40a","flightController":"holybro-pixhawk-6c","frame":"readytosky-zd550","powerBoard":"holybro-pm07","propeller":"tmotor-p14x4-8-cf"},"language":"en"},
+{"ask":"fix","build":{"battery":"tattu-10000mah-6s-25c","esc":"tmotor-air-40a","flightController":"holybro-pixhawk-6c","frame":"readytosky-zd550","powerBoard":"holybro-pm07","propeller":"tmotor-p14x4-8-cf"},"language":"tr"},
+{"ask":"part","part":"unitree-l2","language":"ar"},
+{"ask":"quiz","quiz":{"id":"battery-c","picked":3},"language":"tr"}
+]

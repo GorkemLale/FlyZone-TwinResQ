@@ -1,13 +1,13 @@
 // Best effort per warm function instance. Fixed windows expire in insertion order.
 export function createLimiter() {
   const windows = new Map<string, { expires: number; count: number }>();
-  return (ip: string, now: number) => {
+  return (ip: string, now: number, perMinute = 10) => {
     for (const [address, entry] of windows) {
       if (entry.expires > now) break;
       windows.delete(address);
     }
     const entry = windows.get(ip);
-    if (entry) return ++entry.count <= 10;
+    if (entry) return ++entry.count <= perMinute;
     if (windows.size >= 10000) return false;
     windows.set(ip, { expires: now + 60000, count: 1 });
     return true;

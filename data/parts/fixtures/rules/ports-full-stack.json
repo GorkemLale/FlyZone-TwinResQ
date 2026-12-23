@@ -1,0 +1,50 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn3508-kv380",
+    "esc": "speedybee-bls-50a-4in1",
+    "propeller": "tmotor-p14x4-8-cf",
+    "battery": "tattu-10000mah-6s-25c",
+    "flightController": "speedybee-f7-v3",
+    "powerBoard": null,
+    "receiver": "tbs-crossfire-nano-rx",
+    "companionComputer": "raspberry-pi-5",
+    "gnss": "holybro-m10-gps-v2",
+    "gimbalCamera": "siyi-a8-mini",
+    "lidar": "livox-mid-360"
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "unknown-ports",
+        "severity": "info",
+        "message": "We need the number of free serial ports on the Raspberry Pi 5 to check that every part gets one.",
+        "slots": [
+          "companionComputer"
+        ],
+        "partIds": [
+          "raspberry-pi-5"
+        ]
+      },
+      {
+        "ruleId": "unknown-mass",
+        "severity": "info",
+        "message": "We need the mass of the Raspberry Pi 5 to calculate total weight.",
+        "slots": [
+          "companionComputer"
+        ],
+        "partIds": [
+          "raspberry-pi-5"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": null,
+      "totalMaxThrustG": 6920,
+      "thrustToWeight": null,
+      "hoverThrottle": null,
+      "flightTimeMin": 36.12,
+      "payloadPowerW": 37.5
+    }
+  }
+}

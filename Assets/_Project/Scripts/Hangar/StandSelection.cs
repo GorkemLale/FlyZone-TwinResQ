@@ -78,7 +78,8 @@ namespace FlyZone.Hangar.Stands
             // From afar a click means the shelf; only at the shelf does it mean the part.
             Hold(asked ? asked : can && stand && stand == selected ? part : null);
             if (!pressed || !can || !hovered) return;
-            if (held && !asked) PartPicked?.Invoke(held);
+            // A click takes the part it lands on, also while a panel holds up another one (that one goes back).
+            if (part && stand == selected) PartPicked?.Invoke(part);
             else Select(hovered);
         }
 

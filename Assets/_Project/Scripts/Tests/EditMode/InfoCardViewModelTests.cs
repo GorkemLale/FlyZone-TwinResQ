@@ -16,34 +16,28 @@ namespace FlyZone.Tests.EditMode
         }
 
         [TestCase(0, 0, "")]
-        [TestCase(0.12, -4, "Mass +0.12 kg   ·   Thrust −4.0 N")]
-        [TestCase(-0.1, 0, "Mass −0.10 kg")]
+        [TestCase(0.12, -4, "Mass +120 g   ·   Thrust −4.0 N")]
+        [TestCase(1.517, 0, "Mass +1.52 kg")]
+        [TestCase(0.0015, 0, "Mass +2 g")]
+        [TestCase(-0.1, 0, "Mass −100 g")]
         [TestCase(0, 4, "Thrust +4.0 N")]
         [SetCulture("tr-TR")]
         public void EffectOmitsZerosAndUsesInvariantUnits(double kg, double newtons, string expected)
         {
-            var choice = new PartChoice
-            {
-                massDeltaKg = new Measurement(kg),
-                thrustDeltaN = new Measurement(newtons)
-            };
-            Assert.That(InfoCardViewModel.FlightEffect(choice), Is.EqualTo(expected));
+            Assert.That(InfoCardViewModel.FlightEffect((kg, newtons)), Is.EqualTo(expected));
         }
 
         [Test]
         public void UnknownMeasurementsRemainVisible()
         {
-            var choice = new PartChoice { massDeltaKg = new Measurement(0) };
-            Assert.That(InfoCardViewModel.FlightEffect(choice), Is.EqualTo("Thrust unknown"));
-            choice.massDeltaKg = new Measurement(null);
-            Assert.That(InfoCardViewModel.FlightEffect(choice), Is.EqualTo("Mass unknown   ·   Thrust unknown"));
+            Assert.That(InfoCardViewModel.FlightEffect((0, null)), Is.EqualTo("Thrust unknown"));
+            Assert.That(InfoCardViewModel.FlightEffect((null, null)), Is.EqualTo("Mass unknown   ·   Thrust unknown"));
         }
-    
+
         [Test]
         public void HidesADeltaThatRoundsToZero()
         {
-            var choice = new PartChoice { massDeltaKg = new Measurement(0.001), thrustDeltaN = new Measurement(0) };
-            Assert.AreEqual("", InfoCardViewModel.FlightEffect(choice));
+            Assert.AreEqual("", InfoCardViewModel.FlightEffect((0.0004, 0)));
         }
-}
+    }
 }

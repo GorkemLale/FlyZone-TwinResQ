@@ -1,0 +1,63 @@
+{
+  "build": {
+    "frame": "holybro-x500-v2",
+    "motor": "tmotor-air2216-ii-kv920",
+    "esc": "holybro-tekko32-f4-45a",
+    "propeller": "apc-10x4-5-mr",
+    "battery": "tattu-5200mah-4s-35c",
+    "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm02-v3",
+    "receiver": "radiomaster-rp1-v2"
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "power-board-current",
+        "severity": "error",
+        "message": "The four AIR2216 II KV920 motors can draw 68 A together. The PM02 V3 12S Power Module can carry 60 A continuously. That is too little.",
+        "slots": [
+          "powerBoard",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-pm02-v3",
+          "tmotor-air2216-ii-kv920"
+        ]
+      },
+      {
+        "ruleId": "power-distribution",
+        "severity": "error",
+        "message": "Single ESCs like the Tekko32 F4 45A Single ESC need a power distribution board to share the battery current. A 4-in-1 ESC does not.",
+        "slots": [
+          "esc",
+          "powerBoard"
+        ],
+        "partIds": [
+          "holybro-tekko32-f4-45a",
+          "holybro-pm02-v3"
+        ]
+      },
+      {
+        "ruleId": "battery-cells-vs-powerBoard",
+        "severity": "info",
+        "message": "We need the cell range for PM02 V3 12S Power Module to check whether these parts work together.",
+        "slots": [
+          "battery",
+          "powerBoard"
+        ],
+        "partIds": [
+          "tattu-5200mah-4s-35c",
+          "holybro-pm02-v3"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": 1442.5,
+      "totalMaxThrustG": 5328,
+      "thrustToWeight": 3.694,
+      "hoverThrottle": 0.271,
+      "flightTimeMin": 17.333,
+      "payloadPowerW": 0
+    }
+  }
+}

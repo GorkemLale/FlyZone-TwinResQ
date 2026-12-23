@@ -319,7 +319,8 @@ namespace FlyZone.EditorTools
             k.Solid("ArmTop", $"Gimbal arm top {key}", () => PartMeshes.Box(Mm(armX + armT, topH, depth), Mathf.Min(depth * .45f, 6), 1), M.PlasticGrey, Mm(armX / 2, armTop - topH, 0));
             k.Solid("Arm", $"Gimbal arm {key}", () => PartMeshes.Plate(PartMeshes.RoundedRect(armTop - camY + depth * .5f, depth, depth * .48f, 8), armT, 1), M.PlasticGrey,
                 Mm(armX + armT / 2, (camY - depth * .5f + armTop) / 2, 0), Quaternion.Euler(0, 0, 90));
-            k.Solid("PitchMotor", $"Gimbal pitch motor {key}", () => Drum(Mathf.Max(24, camR * 1.2f), armT * .5f), M.PlasticGraphite, Mm(armX - armT * .1f, camY, 0), Quaternion.Euler(0, 0, 90));
+            // From inside the arm to the camera's flat end, which turns on it.
+            k.Solid("PitchMotor", $"Gimbal pitch motor v2 {key}", () => Drum(Mathf.Max(24, camR * 1.2f), .08f * camR + .4f * armT + .2f), M.PlasticGraphite, Mm(armX - armT * .1f, camY, 0), Quaternion.Euler(0, 0, 90));
             // The camera is a short drum on the pitch axis with a flat face for the lens.
             k.Solid("Camera", $"Gimbal camera {key}", () => PartMeshes.Lathe(40, new Vector2(camR * .8f, -camR * .92f), new Vector2(camR * .95f, -camR * .78f), new Vector2(camR, -camR * .6f), new Vector2(camR, camR * .6f),
                 new Vector2(camR * .95f, camR * .78f), new Vector2(camR * .8f, camR * .92f)), M.PlasticDark, Mm(camX, camY, 0), Quaternion.Euler(0, 0, 90));
@@ -434,6 +435,34 @@ namespace FlyZone.EditorTools
                 k.Solid("Standoff", $"Hanger standoff {length}", () => PartMeshes.Plate(PartMeshes.Circle(5, 6), length, .3f), M.Aluminium, Mm(h.x, -HangerPlate - length, h.z), parent: hanger);
                 k.Solid("Screw", "Screw 5.5", () => Screw(5.5f), M.Steel, h, Quaternion.Euler(180, 0, 0), screws);
             }
+        }
+
+        /// The gimbal's upper damping plate: its dampers press on it from below and a clamp at each end of it closes round
+        /// each rail (mm, under parent, whose y = 0 is the underside of the rails). The gimbal comes down by the plate.
+        /// <paramref name="railFront"/> is where the rails end in front of the mount: the front clamps stay on them.
+        internal static void GimbalHanger(Transform parent, Transform model, float railFront)
+        {
+            const float plate = 1.5f, clampDepth = 6, clampHalfHeight = 6.3f, railY = RailDiameter / 2;
+            float under = railY - clampHalfHeight; // the clamps' underside, where the plate's top is
+            var k = new Kit(parent);
+            var hanger = k.Group(RiserName);
+            var dampers = model.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "Damper")
+                .Select(f => WorldBounds(f.transform)).Select(b => (min: parent.InverseTransformPoint(b.min), max: parent.InverseTransformPoint(b.max))).ToArray();
+            float reachX = dampers.Max(b => Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)));
+            float reachZ = dampers.Max(b => Mathf.Max(Mathf.Abs(b.min.z), Mathf.Abs(b.max.z)));
+            model.localPosition += Vector3.down * (dampers.Max(b => b.max.y) - (under - plate));
+            float halfX = Mathf.Max(RailX + 8, reachX + 3), halfZ = Mathf.Max(20, reachZ + 4);
+            string key = $"{halfX:0.0}x{halfZ:0.0}";
+            k.Solid("HangerPlate", "Gimbal hanger plate " + key, () => PartMeshes.Plate(PartMeshes.RoundedRect(2 * halfX, 2 * halfZ, 6), plate, .2f,
+                PartMeshes.Move(PartMeshes.RoundedRect(halfX * .6f, halfZ * .5f, 4), Vector2.zero)), M.CarbonWeave, Mm(0, under - plate, 0), parent: hanger);
+            float front = Mathf.Max(-halfZ + clampDepth / 2 + 1, railFront + clampDepth / 2 + 3), rear = halfZ - clampDepth / 2 - 1;
+            foreach (int side in new[] { -1, 1 })
+                foreach (float z in new[] { front, rear })
+                {
+                    k.Solid("RailClamp", "LiDAR rail clamp 10", () => PartMeshes.Plate(PartMeshes.RoundedRect(16, 12.6f, 2.5f), clampDepth, .2f, PartMeshes.Circle(10, 20)),
+                        M.AnodBlack, Mm(side * RailX, railY, z - clampDepth / 2), Quaternion.Euler(90, 0, 0), hanger);
+                    k.Solid("Screw", "Screw 5", () => Screw(5), M.Steel, Mm(side * (RailX + 5.5f), under - plate, z), Quaternion.Euler(180, 0, 0), hanger);
+                }
         }
 
         /// An under-body carbon bracket clamped to the rear ends of the payload rails, dropping a LiDAR clear of the

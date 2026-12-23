@@ -6,6 +6,7 @@
     "propeller": "apc-12x4-5-mr",
     "battery": "tattu-5200mah-4s-35c",
     "flightController": "ardupilot-apm-2-8",
+    "powerBoard": "holybro-pm02-v3",
     "camera": null,
     "receiver": "radiomaster-rp1-v2",
     "companionComputer": null,
@@ -15,6 +16,19 @@
   },
   "expected": {
     "findings": [
+      {
+        "ruleId": "power-board-current",
+        "severity": "error",
+        "message": "The four AIR2216 II KV920 motors can draw 68 A together. The PM02 V3 12S Power Module can carry 60 A continuously. That is too little.",
+        "slots": [
+          "powerBoard",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-pm02-v3",
+          "tmotor-air2216-ii-kv920"
+        ]
+      },
       {
         "ruleId": "propeller-diameter",
         "severity": "error",
@@ -39,6 +53,41 @@
         "partIds": [
           "ardupilot-apm-2-8",
           "speedybee-bls-50a-4in1"
+        ]
+      },
+      {
+        "ruleId": "receiver-link",
+        "severity": "error",
+        "message": "The APM 2.8 cannot read the RP1 V2 ExpressLRS 2.4GHz Nano Receiver: the receiver sends CRSF, and the flight controller reads PWM, PPM.",
+        "slots": [
+          "receiver"
+        ],
+        "partIds": [
+          "radiomaster-rp1-v2"
+        ]
+      },
+      {
+        "ruleId": "battery-cells-vs-powerBoard",
+        "severity": "info",
+        "message": "We need the cell range for PM02 V3 12S Power Module to check whether these parts work together.",
+        "slots": [
+          "battery",
+          "powerBoard"
+        ],
+        "partIds": [
+          "tattu-5200mah-4s-35c",
+          "holybro-pm02-v3"
+        ]
+      },
+      {
+        "ruleId": "flight-controller-power",
+        "severity": "info",
+        "message": "We need to know how the APM 2.8 is powered to check its power supply.",
+        "slots": [
+          "flightController"
+        ],
+        "partIds": [
+          "ardupilot-apm-2-8"
         ]
       },
       {

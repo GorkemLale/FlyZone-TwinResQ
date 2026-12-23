@@ -1,0 +1,108 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fdd281defc4a54ae901b78c5e9e19f8, type: 3}
+  m_Name: powerBoard
+  m_EditorClassIdentifier: FlyZone.Hangar::FlyZone.Hangar.Parts.PartDefinition
+  data:
+    slot: powerBoard
+    id: holybro-pm07
+    displayName: HaloWorks PowerHub 8
+    description: Shares the battery's current between the ESCs and powers the flight
+      controller.
+    specs:
+    - label: Mass
+      value: 40.3
+      unit: g
+    - label: ESC outputs
+      value: 8
+      unit: 
+    - label: Continuous current
+      value: 90
+      unit: A
+    - label: Most cells
+      value: 12
+      unit: 
+    dimensionsMm:
+      length:
+        known: 1
+        value: 68
+      width:
+        known: 1
+        value: 50
+      height:
+        known: 1
+        value: 10
+    socketName: 
+    cameraDistanceM: 0.25
+    cameraAngleDeg: 45
+    choices:
+    - id: holybro-pm07
+      displayName: HaloWorks PowerHub 8
+      specs:
+      - label: Mass
+        value: 40.3
+        unit: g
+      - label: ESC outputs
+        value: 8
+        unit: 
+      - label: Continuous current
+        value: 90
+        unit: A
+      - label: Most cells
+        value: 12
+        unit: 
+    - id: holybro-pm02-v3
+      displayName: HaloWorks PowerSense 12S
+      specs:
+      - label: Mass
+        value: 20
+        unit: g
+      - label: ESC outputs
+        value: 0
+        unit: 
+      - label: Continuous current
+        value: 60
+        unit: A
+      - label: Most cells
+        value: 12
+        unit: 
+    - id: holybro-pm03d
+      displayName: HaloWorks PowerHub Digital
+      specs:
+      - label: Mass
+        value: 59
+        unit: g
+      - label: ESC outputs
+        value: TODO(human)
+        unit: 
+      - label: Continuous current
+        value: 60
+        unit: A
+      - label: Most cells
+        value: 6
+        unit: 
+    - id: matek-pdb-hex
+      displayName: VoltNest Hex Hub
+      specs:
+      - label: Mass
+        value: 12
+        unit: g
+      - label: ESC outputs
+        value: 6
+        unit: 
+      - label: Continuous current
+        value: 140
+        unit: A
+      - label: Most cells
+        value: 12
+        unit: 
+  prefab: {fileID: 0}

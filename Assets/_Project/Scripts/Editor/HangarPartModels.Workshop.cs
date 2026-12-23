@@ -1,3 +1,4 @@
+using System.Linq;
 using FlyZone.Hangar.Cameras;
 using UnityEngine;
 
@@ -67,6 +68,41 @@ namespace FlyZone.EditorTools
             k.Solid("Post", "Workshop stand post", () => PartMeshes.Lathe(28, V2(17, 0), V2(10, 12), V2(8, 120), V2(13, 148)), M.Aluminium, Mm(0, -152, 0), parent: stand);
             k.Solid("Pad", "Workshop stand pad", () => PartMeshes.Box(Mm(34, 4, 34), 5, .8f), M.Foam, Mm(0, -4, 0), parent: stand);
 
+            // A roll of polyimide tape, 50 mm wide, lying across the plate: its zero is where the tape leaves it. "Spin" turns.
+            const float TapeRollDiameter = WorkshopTools.TapeRollDiameter, TapeRollWidth = WorkshopTools.TapeRollWidth;
+            var roll = k.Group("TapeRoll");
+            var spin = k.Group("Spin", parent: roll);
+            spin.localPosition = Mm(0, TapeRollDiameter / 2, 0);
+            k.Solid("Wound", "Workshop tape wound", () => PartMeshes.Plate(PartMeshes.Circle(TapeRollDiameter, 40), TapeRollWidth, .4f,
+                PartMeshes.Circle(24, 32)), M.Kapton, Mm(0, 0, -TapeRollWidth / 2), Quaternion.Euler(90, 0, 0), spin);
+            k.Solid("Core", "Workshop tape core", () => PartMeshes.Plate(PartMeshes.Circle(24.5f, 32), TapeRollWidth + 1, .3f,
+                PartMeshes.Circle(20, 32)), M.Cardboard, Mm(0, 0, -TapeRollWidth / 2 - .5f), Quaternion.Euler(90, 0, 0), spin);
+
+            // Scissors lying flat, the blades along +z from the pivot at zero; "BladeA" and "BladeB" turn about y to open.
+            var scissors = k.Group("Scissors");
+            foreach (int side in new[] { -1, 1 })
+            {
+                var half = k.Group(side < 0 ? "BladeA" : "BladeB", parent: scissors);
+                half.localPosition = Mm(0, side < 0 ? 0 : 1.3f, 0);
+                // Mirrored for the other blade, and walked the other way round so the outline keeps its winding.
+                var blade = new[] { V2(-2.6f, -6), V2(3.4f, -6), V2(3.2f, 18), V2(.6f, 56), V2(-.4f, 56), V2(-2.6f, 10) }
+                    .Select(v => new Vector2(v.x * side, v.y)).ToArray();
+                if (side < 0) System.Array.Reverse(blade);
+                k.Solid("Blade", $"Workshop scissor blade {side}", () => PartMeshes.Plate(blade, 1.2f, .15f), M.Steel, parent: half);
+                // The handle is across the pivot from its blade: a shank from the pivot straight to the ring, which it runs into.
+                var ring = V2(-side * 13, -34);
+                var along = (Vector2.zero - ring).normalized;
+                var across = new Vector2(along.y, -along.x) * side;
+                var meets = ring + along * 9.5f;
+                var shank = new[] { V2(0, -3) - across * 2.4f, meets - across * 3, meets + across * 3, V2(0, -3) + across * 2.4f };
+                if (side < 0) System.Array.Reverse(shank); // counter-clockwise, like the blade's outline
+                k.Solid("Shank", $"Workshop scissor shank {side}", () => PartMeshes.Plate(shank, 3, .4f), M.Orange, Mm(0, -.5f, 0), parent: half);
+                k.Solid("Ring", $"Workshop scissor ring {side}", () => PartMeshes.Plate(PartMeshes.Circle(22, 28), 4, .6f, PartMeshes.Circle(14, 24)),
+                    M.Orange, Mm(ring.x, -.5f, ring.y), parent: half);
+            }
+            k.Solid("Pivot", "Workshop scissor pivot", () => PartMeshes.Plate(PartMeshes.Circle(4.6f, 16), 3.6f, .3f), M.Steel, Mm(0, -.4f, 0), parent: scissors);
+
+            (tools.tapeRoll, tools.scissors) = (roll.gameObject, scissors.gameObject);
             (tools.screw, tools.nut, tools.connector, tools.hexDriver, tools.nutDriver) =
                 (screw.gameObject, nut.gameObject, plug.gameObject, driver.gameObject, socket.gameObject);
             (tools.frontArrow, tools.turnArrow, tools.stand) = (front.gameObject, turn.gameObject, stand.gameObject);

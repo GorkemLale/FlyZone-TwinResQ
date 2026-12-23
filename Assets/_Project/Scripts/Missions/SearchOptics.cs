@@ -53,6 +53,16 @@ namespace FlyZone.Missions
             return Mathf.Abs(local.y) <= half && Mathf.Abs(local.x) <= half * aspect;
         }
 
+        /// <summary>
+        /// How high above somebody a level camera that looks <paramref name="uptiltDeg"/> above the horizon can fly and still
+        /// recognise them: from higher up, the ones near enough are below the picture and the ones in it too far away.
+        /// </summary>
+        public static float HighestAbove(float verticalFovDeg, float uptiltDeg)
+        {
+            float below = Mathf.Atan(Mathf.Tan(verticalFovDeg * .5f * Mathf.Deg2Rad) * Frame) - uptiltDeg * Mathf.Deg2Rad;
+            return Range(verticalFovDeg) * Mathf.Sin(Mathf.Clamp(below, 0f, Mathf.PI * .5f));
+        }
+
         /// <summary>Bearing of a place seen from the drone in degrees, 0 ahead, positive to the right.</summary>
         public static float Bearing(Vector3 from, Quaternion attitude, Vector3 to)
         {

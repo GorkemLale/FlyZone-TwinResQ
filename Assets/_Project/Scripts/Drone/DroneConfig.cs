@@ -60,6 +60,11 @@ namespace FlyZone.Drone
         public const float DefaultWindDirectionWobbleDeg = 25f; // TODO(human): tune
         public const float DefaultWindVerticalTurbulenceMps = 0.2f; // TODO(human): tune
 
+        // Heading hold (angle mode, yaw stick centred): it takes the heading once a turn is slower than this, and takes a new
+        // one when something has knocked the drone further round than this.
+        public const float HeadingHoldMaxRateDegPerSec = 10f; // TODO(human): tune
+        public const float HeadingHoldMaxErrorDeg = 45f; // TODO(human): tune
+
         private static readonly PidGains DefaultAttitudeRollPid = new PidGains(4.5f, 0f, 0f, 0f); // TODO(human): tune
         private static readonly PidGains DefaultAttitudePitchPid = new PidGains(4.5f, 0f, 0f, 0f); // TODO(human): tune
         private static readonly PidGains DefaultAttitudeYawPid = new PidGains(2.0f, 0f, 0f, 0f); // TODO(human): tune

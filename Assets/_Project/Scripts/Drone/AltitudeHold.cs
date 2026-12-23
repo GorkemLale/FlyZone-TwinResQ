@@ -17,6 +17,9 @@ namespace FlyZone.Drone
         const float TouchdownSpeed = 0.5f, TouchdownGain = 0.5f;
         // Throttle is corrected for tilt only down to this cosine (about 60°), so a hard bank cannot ask for full power.
         const float MinTiltCosine = 0.5f;
+        // Throttle this far down, on the ground and no longer sinking fast: the drone has landed and the motors idle,
+        // as a flight controller's land detector does. Otherwise the climb loop would hold them near hover on the ground.
+        internal const float LandStick = -0.95f, LandedSinkSpeed = 0.3f;
 
         private readonly Pid climbRate = new Pid();
         private float? target;
@@ -35,12 +38,19 @@ namespace FlyZone.Drone
         /// <param name="verticalSpeed">Upward speed (m/s).</param>
         /// <param name="tiltCosine">Cosine of the tilt from level (1 when level).</param>
         /// <param name="clearance">Height above what is below the drone (m); slows the descent near the ground.</param>
+        /// <param name="onGround">The drone stands on something: with the throttle right down it has landed.</param>
         /// <returns>Throttle in [0, 1].</returns>
         public float Step(float climb, float altitude, float verticalSpeed, float tiltCosine, float dt, DroneConfig config,
-            float clearance = float.PositiveInfinity)
+            float clearance = float.PositiveInfinity, bool onGround = false)
         {
             if (!(dt > 0f)) return Mathf.Clamp01(config.HoverThrottle);
             climb = float.IsFinite(climb) ? Mathf.Clamp(climb, -1f, 1f) : 0f;
+
+            if (onGround && climb <= LandStick && verticalSpeed > -LandedSinkSpeed)
+            {
+                Reset();
+                return 0f;
+            }
 
             float targetSpeed;
             if (climb != 0f)

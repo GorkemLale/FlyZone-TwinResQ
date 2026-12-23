@@ -1,3 +1,5 @@
+using FlyZone.Core;
+using FlyZone.Core.Assistant;
 using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
@@ -16,6 +18,10 @@ namespace FlyZone.UI.Hangar
         VisualElement card;
         PartDefinition shown;
         string described;
+        Learning.AssistantBox assistant;
+
+        /// <summary>The single-part helper, also used to make the choice rows (#203).</summary>
+        internal Learning.AssistantBox Assistant => assistant;
 
         public void Configure(HangarCameraController source, AssemblyBench target = null)
         {
@@ -29,18 +35,29 @@ namespace FlyZone.UI.Hangar
             card.Q("specs").RegisterCallback<GeometryChangedEvent>(KeepHeight);
             controller.ViewChanged += Bind;
             controller.HeldChanged += Mark;
-            // On the list, not on its rows: they are made anew whenever the build changes.
-            card.Q("choices").RegisterCallback<PointerLeaveEvent>(LetGo);
+            // Keep the preview while moving within the card, including between a choice and its helper.
+            card.RegisterCallback<PointerLeaveEvent>(LetGo);
             if (bench) bench.Changed += Rebind;
             Loc.Changed += Rebind;
+            AddAssistant(AssistantService.Shared);
             Bind(controller.CurrentPart);
+        }
+
+        // What the part on the card does, in the helper's words: right under its values, where it is seen without scrolling.
+        internal void AddAssistant(AssistantService service)
+        {
+            assistant?.Root.RemoveFromHierarchy();
+            assistant = new Learning.AssistantBox(service, _ => null, true, false,
+                (() => Learning.AssistantText.Part, () => described == null ? null : AssistantRequest.Part(described, Loc.Current)));
+            var specs = card.Q("specs");
+            specs.parent.Insert(specs.parent.IndexOf(specs) + 1, assistant.Root);
         }
 
         void OnDisable()
         {
             controller.ViewChanged -= Bind;
             controller.HeldChanged -= Mark;
-            card.Q("choices").UnregisterCallback<PointerLeaveEvent>(LetGo);
+            card.UnregisterCallback<PointerLeaveEvent>(LetGo);
             card.Q("specs").UnregisterCallback<GeometryChangedEvent>(KeepHeight);
             if (bench) bench.Changed -= Rebind;
             Loc.Changed -= Rebind;
@@ -55,6 +72,7 @@ namespace FlyZone.UI.Hangar
             card.EnableInClassList("is-visible", part != null);
             card.Q<Label>("title").text = InfoCardViewModel.Title;
             card.Q<Label>("controls").text = InfoCardViewModel.Controls;
+            assistant?.Relabel();
             if (!part) return; // Keep the content during slide-out.
 
             var data = part.data;
@@ -62,40 +80,76 @@ namespace FlyZone.UI.Hangar
             if (part != shown) card.Q<ScrollView>().scrollOffset = Vector2.zero;
             shown = part;
             card.Q<Label>("description").text = InfoCardViewModel.Description(data);
+            ShowLessons(data.slot);
             card.Q("specs").style.minHeight = StyleKeyword.Null;
             described = null;
 
             var choices = card.Q("choices");
             choices.Clear();
+            // A shelf with choices has a helper next to each one. A single part uses the one under the specs.
+            assistant.Show(!(data.choices?.Length > 0));
             if (data.choices == null || data.choices.Length == 0)
             {
                 Describe(null);
                 return;
             }
 
-            bool blocked = bench && !bench.Build.CanMount(data.slot);
-            if (blocked) card.Q<Label>("controls").text = Loc.T("Mount the motors first");
+            // Some choices can still fit. Explain the blocked ones once, where the keys are.
+            string why = null;
             choices.Add(new Label(InfoCardViewModel.ChoicesTitle(bench)) { name = "choices-title" });
+            var effectHint = new Label(InfoCardViewModel.EffectHint(data.slot)) { name = "effect-hint" };
+            effectHint.style.display = DisplayStyle.None; // until a choice changes something
+            choices.Add(effectHint);
             for (int i = 0; i < data.choices.Length; i++)
             {
                 var choice = data.choices[i];
                 bool installed = bench && bench.Build[data.slot] == choice.id;
-                var button = new Button(() => BenchInput.Choose(controller, bench, data.slot, choice.id))
+                var blocker = bench ? InfoCardViewModel.MountBlocker(bench.Build, data.slot, choice.id) : null;
+                why ??= blocker;
+                // A button keeps the keyboard focus under a menu: Enter there must not change the build (#201).
+                var button = new Button(() => { if (Menus.GameHasInput) BenchInput.Choose(controller, bench, data.slot, choice.id); })
                 {
                     text = InfoCardViewModel.ChoiceLabel(i, choice.displayName, installed), userData = choice.id
                 };
-                // The card and the shelf go together: the choice under the pointer (or with the keyboard focus) is held up.
-                button.RegisterCallback<PointerEnterEvent>(_ => controller.LookAt(choice.id));
-                button.RegisterCallback<FocusInEvent>(_ => controller.LookAt(choice.id));
-                button.RegisterCallback<FocusOutEvent>(_ => controller.LookAt(null));
                 button.EnableInClassList("is-installed", installed);
-                button.SetEnabled(bench && !blocked);
-                choices.Add(button);
-                var effect = InfoCardViewModel.FlightEffect(choice);
+                button.SetEnabled(bench && blocker == null);
+                choices.Add(assistant.ForChoice(button, choice.id, controller.LookAt).Root);
+                var effect = bench ? InfoCardViewModel.FlightEffect(bench.Build.Effect(data.slot, choice.id)) : "";
                 if (effect.Length > 0)
+                {
                     choices.Add(new Label(effect) { name = "effect" });
+                    effectHint.style.display = DisplayStyle.Flex;
+                }
+                if (installed)
+                    choices.Add(new Button(() => { if (Menus.GameHasInput) bench.Remove(data.slot); })
+                        { name = "remove", text = InfoCardViewModel.RemoveLabel(choice.displayName) });
             }
+            if (why != null) card.Q<Label>("controls").text = why;
             Mark(controller.HeldPart);
+        }
+
+        // What the shelf teaches (#201), under the description; the quiz asks about it.
+        void ShowLessons(string slot)
+        {
+            var lessons = card.Q("lessons");
+            if (lessons == null)
+            {
+                lessons = new VisualElement { name = "lessons" };
+                // Below the values of the part, which the lessons speak about (and the helper's box), above the choices.
+                var above = assistant != null && assistant.Root.parent != null ? assistant.Root : card.Q("specs");
+                above.parent.Insert(above.parent.IndexOf(above) + 1, lessons);
+            }
+            lessons.Clear();
+            foreach (var lesson in Learning.Lessons.For(slot))
+            {
+                if (lessons.childCount == 0) lessons.Add(new Label(Learning.Lessons.Heading) { name = "lessons-title" });
+                var box = new VisualElement();
+                box.AddToClassList("lesson");
+                box.Add(new Label(Loc.T(lesson.Title)) { name = "lesson-title" });
+                box.Add(new Label(Loc.T(lesson.Text)) { name = "lesson-text" });
+                lessons.Add(box);
+            }
+            lessons.style.display = lessons.childCount > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // The name and the values of the part that is held up, as the shelf shows it.
@@ -105,6 +159,7 @@ namespace FlyZone.UI.Hangar
             var part = InfoCardViewModel.Shown(shown.data, held, bench ? bench.Build[shown.data.slot] : null);
             if (part.id == described) return;
             described = part.id;
+            assistant?.About(described + "/" + Loc.Current);
             card.Q<Label>("part-name").text = part.displayName;
             var specs = card.Q("specs");
             specs.Clear();
@@ -119,14 +174,16 @@ namespace FlyZone.UI.Hangar
             if (change.newRect.height > specs.resolvedStyle.minHeight.value + .5f) specs.style.minHeight = change.newRect.height;
         }
 
-        // The part that is held up on the shelf, marked in the list.
+        // The part that is held up on the shelf, marked in the list; the chosen one, about to fly to the bench, stands out.
         void Mark(ShelfPart held)
         {
             Describe(held ? held.Id : null);
+            var chosen = controller.ChosenPart;
             foreach (var button in card.Q("choices").Query<Button>().ToList())
             {
                 bool here = held && (string)button.userData == held.Id;
                 button.EnableInClassList("is-held", here);
+                button.EnableInClassList("is-chosen", chosen && (string)button.userData == chosen.Id);
                 if (here) card.Q<ScrollView>().ScrollTo(button);
             }
         }

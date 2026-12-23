@@ -63,10 +63,10 @@ namespace FlyZone.Tests.EditMode
         [Test]
         public void TheMenuGoesRoundAndSaysWhichDroneFlies()
         {
-            CollectionAssert.AreEqual(new[] { StartItem.Build, StartItem.Fly, StartItem.Settings, StartItem.Quit }, StartMenu.Items);
+            CollectionAssert.AreEqual(new[] { StartItem.Build, StartItem.Fly, StartItem.Quiz, StartItem.Settings, StartItem.Quit }, StartMenu.Items);
             Assert.AreEqual(1, StartMenu.Step(0, 1));
-            Assert.AreEqual(3, StartMenu.Step(0, -1));
-            Assert.AreEqual(0, StartMenu.Step(3, 1));
+            Assert.AreEqual(4, StartMenu.Step(0, -1));
+            Assert.AreEqual(0, StartMenu.Step(4, 1));
             Assert.AreEqual("with a ready-made drone", StartMenu.Note(StartItem.Fly, false));
             Assert.AreEqual("with the drone you built", StartMenu.Note(StartItem.Fly, true));
             Assert.AreEqual("Build your drone", StartMenu.Text(StartItem.Build));
@@ -93,8 +93,10 @@ namespace FlyZone.Tests.EditMode
             Assert.IsNotNull(settings);
             float front = start.GetComponent<UIDocument>().sortingOrder;
             Assert.Greater(settings.GetComponent<UIDocument>().sortingOrder, front, "the settings open over the start screen");
+            // The quiz (#201) opens from the start screen, over it.
+            var quiz = Object.FindFirstObjectByType<QuizPresenter>(FindObjectsInactive.Include);
             foreach (var document in Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (document.gameObject != start.gameObject && document.gameObject != settings.gameObject)
+                if (document.gameObject != start.gameObject && document.gameObject != settings.gameObject && document.gameObject != quiz.gameObject)
                     Assert.Less(document.sortingOrder, front, document.name);
             foreach (var target in new Object[] { start, Object.FindFirstObjectByType<BenchPanelPresenter>(), Object.FindFirstObjectByType<StartStage>() })
             {

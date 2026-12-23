@@ -61,10 +61,10 @@ describe('DroneBuilder', () => {
     expect(within(getSlotCard('battery')).getByText('Fixture 4S 5000 mAh')).toBeInTheDocument();
 
     const metrics = screen.getByRole('region', { name: 'Build Metrics' });
-    expect(within(metrics).getByText('1,700 g')).toBeInTheDocument();
+    expect(within(metrics).getByText('1,720 g')).toBeInTheDocument();
     expect(within(metrics).getByText('6,000 g')).toBeInTheDocument();
-    expect(within(metrics).getByText('3.53:1')).toBeInTheDocument();
-    expect(within(metrics).getByText('28%')).toBeInTheDocument();
+    expect(within(metrics).getByText('3.49:1')).toBeInTheDocument();
+    expect(within(metrics).getByText('29%')).toBeInTheDocument();
     expect(within(metrics).getByText('15.0 min')).toBeInTheDocument();
 
     expect(screen.getByText(/all compatibility checks passed/i)).toBeInTheDocument();

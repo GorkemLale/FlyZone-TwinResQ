@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using FlyZone.Core;
 using FlyZone.Drone;
 using FlyZone.Drone.Input;
 using NUnit.Framework;
@@ -42,6 +43,7 @@ namespace FlyZone.Tests.EditMode
             readonly AltitudeHold hold = new AltitudeHold();
             float thrust;
             public float Altitude, Speed, Throttle;
+            public bool OnGround => Altitude <= Rest + 1e-4f;
 
             public Sim(DroneConfig config, float altitude)
             {
@@ -55,7 +57,7 @@ namespace FlyZone.Tests.EditMode
                 Speed += kick;
                 for (float t = 0; t < seconds - 1e-4f; t += Dt)
                 {
-                    Throttle = hold.Step(climb, Altitude, Speed, 1f, Dt, config);
+                    Throttle = hold.Step(climb, Altitude, Speed, 1f, Dt, config, Altitude - Rest, OnGround);
                     float target = Throttle * 4 * config.MotorMaxThrust;
                     thrust += (target - thrust) * Mathf.Clamp01(Dt / config.MotorTimeConstant);
                     float accel = thrust / config.TotalMass - DroneConfigMath.StandardGravityMps2;
@@ -99,6 +101,31 @@ namespace FlyZone.Tests.EditMode
             sim.Run(10f, -1f);
             Assert.AreEqual(Rest, sim.Altitude, 1e-4f, "reaches the ground");
             Assert.Less(sim.Throttle, config.HoverThrottle, "and stays down while S is held");
+        }
+
+        // Issue #188: with the throttle right down the drone lands and its motors idle; before, the assist held them
+        // near hover on the ground and the drone never quite settled.
+        [Test]
+        public void WithTheThrottleRightDownItLandsAndTheMotorsIdle()
+        {
+            var config = Config();
+            var sim = new Sim(config, 3f);
+            sim.Run(12f, -1f);
+            Assert.IsTrue(sim.OnGround, "it comes all the way down");
+            Assert.AreEqual(0f, sim.Throttle, "on the ground with the stick down the motors idle");
+
+            sim.Run(1f, -.5f);
+            Assert.Greater(sim.Throttle, 0f, "a stick only part way down still flies: it may be a hover close to the ground");
+            sim.Run(.5f, -1f);
+            Assert.AreEqual(0f, sim.Throttle);
+
+            sim.Run(2f, 1f);
+            Assert.IsFalse(sim.OnGround, "and it takes off again straight away");
+            Assert.Greater(sim.Speed, 1f);
+
+            var hold = new AltitudeHold();
+            Assert.Greater(hold.Step(-1f, Rest, -1.5f, 1f, Dt, config, 0f, onGround: true), 0f,
+                "still sinking fast as it touches: the motors catch it");
         }
 
         [Test]
@@ -164,6 +191,39 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(.57f, input.Throttle, 1e-5f, "the keyboard throttle carries on from the assist's");
             pilot.ToggleAltitudeHold();
             Assert.IsTrue(pilot.AltitudeHoldOn);
+        }
+
+        // The QA plan's UI-03: after "Defaults" the menu said ON while the drone still flew without the assist.
+        [Test]
+        public void DefaultsPutTheFlyingDroneBackToo([Values] bool byDefault)
+        {
+            var before = GameSettings.UseStore(new MemorySettingsStore());
+            try
+            {
+                var config = Config();
+                config.AltHoldOnByDefault = byDefault;
+                var go = new GameObject("Drone");
+                created.Add(go);
+                go.AddComponent<Rigidbody>();
+                var quad = go.AddComponent<QuadBody>();
+                typeof(QuadBody).GetField("config", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(quad, config);
+                go.AddComponent<FlightInput>();
+                go.AddComponent<FlightController>();
+                var pilot = go.AddComponent<DronePilot>();
+                pilot.Init();
+                pilot.ToggleAltitudeHold();
+                Assert.AreEqual(!byDefault, pilot.AltitudeHoldOn);
+                Assert.AreEqual(!byDefault, GameSettings.AltitudeHoldOn);
+
+                GameSettings.ResetToDefaults();
+                Assert.AreEqual(byDefault, GameSettings.AltitudeHoldOn);
+                Assert.AreEqual(byDefault, pilot.AltitudeHoldOn, "the drone does what the menu shows");
+                Assert.IsNull(GameSettings.AltitudeHoldChoice, "going back to the default is not a choice of its own");
+            }
+            finally
+            {
+                GameSettings.UseStore(before);
+            }
         }
 
         [Test]

@@ -104,6 +104,24 @@ namespace FlyZone.Tests.EditMode
             Assert.Less(fc.max.y, FramePieces("TopPlate").Single().min.y, "and under the top plate");
         }
 
+        // The QA plan's MD-04: without a 4-in-1 ESC under it the controller hung 7.8 mm above the deck.
+        [Test]
+        public void WithoutA4In1TheFlightControllerStandsOnTheDeck(
+            [Values("holybro-pixhawk-6c", "holybro-pixhawk-6x", "speedybee-f7-v3", "ardupilot-apm-2-8")] string controller, [Values(null, "tmotor-air-40a")] string esc)
+        {
+            Assert.IsTrue(Put("frame", SourceOne));
+            Assert.IsTrue(Put("motor", "tmotor-velox-v2207-v3-kv1950"));
+            Assert.IsTrue(Put("flightController", controller));
+            if (esc == null) bench.Remove("esc");
+            else Assert.IsTrue(Put("esc", esc));
+            var mount = bench.Mounts.Single(m => m.slot == "flightController");
+            float Bottom() => mount.mount.GetComponentsInChildren<Renderer>().Where(r => !r.name.Contains("Wire") && !r.name.Contains("Cable") && !r.name.Contains("Lead") && !r.name.Contains("Screw") && !r.name.Contains("Bolt"))
+                .Min(r => mount.mount.parent.InverseTransformPoint(r.bounds.min).y);
+            Assert.AreEqual(SourceOneSpec.DeckTop, Bottom(), .5f, "on the deck");
+            Assert.IsTrue(Put("esc", "speedybee-bls-50a-4in1"));
+            Assert.AreEqual(SourceOneSpec.DeckTop + HangarBenchBuilder.FpvEscHeight, Bottom(), .5f, "on the nuts of a 4-in-1 when there is one");
+        }
+
         [Test]
         public void TheReceiverLiesWhereNothingCoversIt([Values("radiomaster-rp1-v2", "frsky-r-xsr", "tbs-crossfire-nano-rx")] string receiver)
         {

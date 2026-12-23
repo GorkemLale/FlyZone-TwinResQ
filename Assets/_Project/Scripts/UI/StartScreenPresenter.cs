@@ -23,6 +23,7 @@ namespace FlyZone.UI.Hangar
         [SerializeField] StartStage stage;
         [SerializeField] AssemblyBench bench;
         [SerializeField] SettingsPresenter settings;
+        [SerializeField] QuizPresenter quiz;
 
         static bool seen;
 
@@ -38,8 +39,8 @@ namespace FlyZone.UI.Hangar
         /// <summary>The item that Enter opens.</summary>
         public int Current { get; private set; }
 
-        public void Configure(StartStage behind, AssemblyBench target, SettingsPresenter settingsMenu) =>
-            (stage, bench, settings) = (behind, target, settingsMenu);
+        public void Configure(StartStage behind, AssemblyBench target, SettingsPresenter settingsMenu, QuizPresenter quizCard = null) =>
+            (stage, bench, settings, quiz) = (behind, target, settingsMenu, quizCard);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void Forget() => seen = false;
@@ -137,7 +138,7 @@ namespace FlyZone.UI.Hangar
 
         void Update()
         {
-            root.EnableInClassList("is-behind", settings.IsOpen);
+            root.EnableInClassList("is-behind", settings.IsOpen || quiz && quiz.IsOpen);
             var keys = Keyboard.current;
             if (keys == null || leaving || !Menus.HasInput(this)) return;
             if (keys.downArrowKey.wasPressedThisFrame) Choose(StartMenu.Step(Current, 1));
@@ -148,6 +149,7 @@ namespace FlyZone.UI.Hangar
             else if (keys.digit2Key.wasPressedThisFrame || keys.numpad2Key.wasPressedThisFrame) Activate(1);
             else if (keys.digit3Key.wasPressedThisFrame || keys.numpad3Key.wasPressedThisFrame) Activate(2);
             else if (keys.digit4Key.wasPressedThisFrame || keys.numpad4Key.wasPressedThisFrame) Activate(3);
+            else if (keys.digit5Key.wasPressedThisFrame || keys.numpad5Key.wasPressedThisFrame) Activate(4);
         }
 
         internal void Choose(int index)
@@ -165,6 +167,7 @@ namespace FlyZone.UI.Hangar
             {
                 case StartItem.Build: Leave(); break;
                 case StartItem.Fly: bench.FlyNow(); break;
+                case StartItem.Quiz: if (quiz) quiz.Open(); break;
                 case StartItem.Settings: settings.Open(); break;
                 case StartItem.Quit: quit.Click(); break;
             }
@@ -208,6 +211,7 @@ namespace FlyZone.UI.Hangar
     {
         Build,
         Fly,
+        Quiz,
         Settings,
         Quit,
     }
@@ -220,12 +224,13 @@ namespace FlyZone.UI.Hangar
         public static int Step(int from, int step) => (from + step + Items.Length) % Items.Length;
 
         public static string Tagline => Loc.T("Build a drone. Fly it. Find the missing people.");
-        public static string Hint => Loc.T("↑ ↓  Choose     Enter  Open") + "     " + Loc.SwitchHint;
+        public static string Hint => Loc.Keys("↑ ↓  Choose     Enter  Open") + "     " + Loc.SwitchHint;
 
         public static string Text(StartItem item) => item switch
         {
             StartItem.Build => Loc.T("Build your drone"),
             StartItem.Fly => Loc.T("Fly now"),
+            StartItem.Quiz => Loc.T("Quiz"),
             StartItem.Settings => Loc.T("Settings"),
             _ => QuitButton.Text(false),
         };

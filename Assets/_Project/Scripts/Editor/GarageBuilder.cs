@@ -6,6 +6,7 @@ using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
 using FlyZone.Hangar.Parts;
 using FlyZone.Hangar.Stands;
+using UnityEditor;
 using UnityEngine;
 using static FlyZone.EditorTools.HangarLook;
 
@@ -19,25 +20,25 @@ namespace FlyZone.EditorTools
     internal static class GarageBuilder
     {
         internal static readonly Vector3 RoomSize = new Vector3(5.7f, 2.75f, 5.4f);
-        internal const float WallZ = .95f;
-        const float Left = -2.85f, Right = 2.85f, FrontZ = WallZ - 5.4f;
+        internal const float WallZ = .95f, BenchFrontZ = -.5f;
+        internal const float Left = -2.85f, Right = 2.85f, FrontZ = WallZ - 5.4f;
 
         // The shelves stand clear of the largest propellers on the bench (a test checks it).
         internal const float ShelfFrontZ = .68f, ShelfLeft = -1.12f, ShelfWidth = 1.66f;
         internal static readonly float[] Boards = { 1.14f, 1.425f, 1.635f, 1.865f };
-        const float Board = .022f, Rail = .036f;
+        const float Board = .022f, Rail = .044f;
 
         // From the bottom up: heavy things low. The propellers hang on the pegboard, over the shelves.
         static readonly string[][] Rows =
         {
             new[] { "battery", "gimbalCamera", "lidar" },
             new[] { "motor", "esc", "flightController" },
-            new[] { "camera", "receiver", "gnss", "companionComputer" },
+            new[] { "powerBoard", "camera", "receiver", "gnss", "companionComputer" },
             new[] { "propeller" },
         };
 
         // Flat boards lean on a ledge, so their faces can be read.
-        static readonly string[] Leaning = { "esc", "flightController", "receiver", "companionComputer" };
+        static readonly string[] Leaning = { "esc", "powerBoard", "flightController", "receiver", "companionComputer" };
         const float LeanDegrees = 62, LedgeHeight = .085f, MatThick = .003f;
 
         static Material Wood => Patterned("Plywood", new Color(.8f, .66f, .48f), .25f, 1, 1024, GarageTextures.Planks, .004f);
@@ -89,6 +90,8 @@ namespace FlyZone.EditorTools
                 light.range = 5;
             }
             Door(root, midZ);
+            // Behind the learner: the front wall with the sectional door and its opener (#195).
+            GarageDoorBuilder.Build(root, FrontZ, Left, Right, height, blocks, lower, trim);
             Window(root);
             Clutter(root);
         }
@@ -188,7 +191,7 @@ namespace FlyZone.EditorTools
             var card = Surface("Cardboard", new Color(.68f, .5f, .32f), .1f);
             var blue = Surface("Tray", new Color(.1f, .45f, .7f), .4f);
 
-            const float thick = .05f, front = -.5f, back = WallZ;
+            const float thick = .05f, front = BenchFrontZ, back = WallZ;
             var root = Group(bench, "Workbench", Vector3.zero);
             Metric(Box(root, "TableTop", new Vector3(0, top - thick / 2, (front + back) / 2), new Vector3(2.5f, thick, back - front), wood));
             Metric(Box(root, "LowerShelf", new Vector3(0, .17f, .2f), new Vector3(2.36f, .025f, 1.1f), wood));
@@ -207,6 +210,11 @@ namespace FlyZone.EditorTools
             Box(root, "Crate", new Vector3(-.15f, .28f, -.12f), new Vector3(.42f, .19f, .36f), blue);
 
             Mat(root, top);
+            // Spare vibration dampers for cased flight controllers (#194): they come with the controller, not from the shelves.
+            var dampers = Group(root, "DamperBox", new Vector3(-.6f, top, .42f));
+            dampers.localRotation = Quaternion.Euler(0, -8, 0);
+            dampers.localScale = Vector3.one * .001f;
+            HangarPartModels.DamperBox(dampers);
             Lamp(bench, root, top);
             Soldering(root, top);
             Tools(root, top);
@@ -410,10 +418,10 @@ namespace FlyZone.EditorTools
 
             var tags = parts.SelectMany(p => p.data.choices.Select((c, i) => (i + 1, c.displayName))).ToArray();
             if (tags.Length > GarageTextures.TagColumns * GarageTextures.TagRows) throw new System.InvalidOperationException("More parts than the label sheet holds.");
-            var paper = Picture("ShelfTags", () => GarageTextures.Tags(tags));
+            var paper = CrispPicture("ShelfTagsV2", () => GarageTextures.Tags(tags), .22f);
             var slots = parts.Select(p => p.data.slot).ToArray();
-            var english = Picture("ShelfSignsEn", () => Painted(Language.English, slots));
-            var turkish = Picture("ShelfSignsTr", () => Painted(Language.Turkish, slots));
+            var english = CrispPicture("ShelfSignsEnV2", () => Painted(Language.English, slots));
+            var turkish = CrispPicture("ShelfSignsTrV2", () => Painted(Language.Turkish, slots));
 
             var arabic = GameTextBuilder.SignSheet(root, slots, GarageTextures.SignColumns, GarageTextures.SignRows);
 
@@ -432,7 +440,7 @@ namespace FlyZone.EditorTools
                 float front = lightsAll ? place.min.z : WallZ - .02f;
                 float signWidth = GarageTextures.SignMm.x / 1000, signHeight = GarageTextures.SignMm.y / 1000;
                 signs[i] = Sheet(stand.transform, "Sign", new Vector3(place.center.x, signTop - signHeight / 2, front - .004f), GarageTextures.SignMm,
-                    $"Garage sign {i}", GarageTextures.Uv(i, GarageTextures.SignColumns, GarageTextures.SignRows), english);
+                    $"Garage sign v2 {i}", GarageTextures.Uv(i, GarageTextures.SignColumns, GarageTextures.SignRows), english);
                 Box(stand.transform, "SignBack", new Vector3(place.center.x, signTop - signHeight / 2, front), new Vector3(signWidth, signHeight, .006f), steel);
                 var strip = NoShadow(Box(stand.transform, "Light", new Vector3(place.center.x, signTop + .003f, front + .004f), new Vector3(lightsAll ? place.size.x - .012f : signWidth, .005f, .012f), led));
                 var (eye, _, angle) = ViewOf(place);
@@ -490,6 +498,8 @@ namespace FlyZone.EditorTools
                 var line = Rows[row].SelectMany(s => items[s]).ToArray();
                 // The places share the board in proportion to what stands on them.
                 float stretch = ShelfWidth / line.Sum(i => i.Cell), x = ShelfLeft;
+                // A crowded board gets smaller tags, so neighbours never cover each other.
+                float tagScale = Mathf.Min(1, stretch);
                 foreach (var slot in Rows[row])
                 {
                     float from = x;
@@ -514,7 +524,7 @@ namespace FlyZone.EditorTools
                         float low = floor + (top ? .05f : MatThick);
                         if (top) Rod(root, "Peg", new Vector3(x + cell / 2, low + item.Size.y / 2, WallZ), new Vector3(x + cell / 2, low + item.Size.y / 2, behind), .006f, steel);
                         Settle(item, new Vector3(x + cell / 2, low, behind), new Vector3(cell, ceiling - floor, depth),
-                            paper, new Vector3(x + cell / 2, floor - Rail / 2, ShelfFrontZ - .0135f), leansAt: leans ? low : (float?)null);
+                            paper, new Vector3(x + cell / 2, floor - Rail / 2, ShelfFrontZ - .0135f), labelScale: tagScale, leansAt: leans ? low : (float?)null);
                         x += cell;
                         // A low lip between neighbours.
                         if (!top && item != items[slot].Last())
@@ -538,7 +548,7 @@ namespace FlyZone.EditorTools
                 {
                     float cell = item.Cell * stretch, low = level + (tall - item.Size.y) / 2;
                     // Between the rear arms, or under a frame that is no larger than its label.
-                    float labelled = item.Size.y < .3f ? low - .035f : low + item.Size.y * .13f;
+                    float labelled = item.Size.y < .3f ? low - .04f : low + item.Size.y * .13f;
                     Settle(item, new Vector3(x + cell / 2, low, WallZ - .02f - item.Size.z / 2), new Vector3(cell, tall + .05f, Mathf.Max(.06f, item.Size.z + .02f)),
                         paper, new Vector3(x + cell / 2, labelled, WallZ - .024f - item.Size.z), level, 1.6f);
                     float peg = low + item.Size.y * .5f;
@@ -594,8 +604,11 @@ namespace FlyZone.EditorTools
             copy.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             copy.gameObject.SetActive(true);
             foreach (var glow in copy.GetComponentsInChildren<LightGlow>(true)) Object.DestroyImmediate(glow);
-            foreach (var riser in copy.GetComponentsInChildren<Transform>(true).Where(t => t.name == HangarPartModels.RiserName).ToArray())
-                if (riser) Object.DestroyImmediate(riser.gameObject);
+            // A part on the shelf is as it comes from the shop: the insulating tape under a power board and the damper under a
+            // flight controller are fitted on the bench (#199, #194), so the shelf (and the quiz, which copies it) shows neither.
+            var bare = new[] { HangarPartModels.RiserName, DroneBuildView.InsulationName, DroneBuildView.DamperName };
+            foreach (var extra in copy.GetComponentsInChildren<Transform>(true).Where(t => bare.Contains(t.name)).ToArray())
+                if (extra) Object.DestroyImmediate(extra.gameObject);
             // Wires between a motor and its ESC belong to the drone: they follow both parts and make no sense alone.
             foreach (var lead in copy.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(s => s.gameObject)
                 .Concat(copy.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Hole" && t.Find("Bullet")).Select(t => t.gameObject))
@@ -636,7 +649,7 @@ namespace FlyZone.EditorTools
             float low = from ?? at.y;
             hit.center = new Vector3(0, low + cell.y / 2 - at.y, 0);
             hit.size = new Vector3(cell.x - .004f, cell.y, Mathf.Min(cell.z, .2f));
-            Sheet(item.Part.transform, "Label", label - at, GarageTextures.TagMm * labelScale, $"Garage label {item.Tag} {labelScale}",
+            Sheet(item.Part.transform, "Label", label - at, GarageTextures.TagMm * labelScale, $"Garage label v2 {item.Tag} {labelScale}",
                 GarageTextures.Uv(item.Tag, GarageTextures.TagColumns, GarageTextures.TagRows), paper);
         }
 
@@ -696,6 +709,27 @@ namespace FlyZone.EditorTools
                 return b;
             });
             return Model(parent, name, mesh, material, at).GetComponent<Renderer>();
+        }
+
+        // Printed signs and labels need full resolution and high-quality compression so small lettering stays crisp.
+        static Material CrispPicture(string name, System.Func<PartCanvas> paint, float smoothness = .35f)
+        {
+            var material = Picture(name, paint, smoothness);
+            string path = AssetDatabase.GetAssetPath(material.GetTexture("_BaseMap"));
+            if (!string.IsNullOrEmpty(path) && AssetImporter.GetAtPath(path) is TextureImporter importer)
+            {
+                if (importer.maxTextureSize < 4096 || importer.textureCompression != TextureImporterCompression.CompressedHQ
+                    || importer.filterMode != FilterMode.Trilinear || importer.anisoLevel < 16)
+                {
+                    importer.maxTextureSize = 4096;
+                    importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                    importer.filterMode = FilterMode.Trilinear;
+                    importer.anisoLevel = 16;
+                    importer.SaveAndReimport();
+                    material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+                }
+            }
+            return material;
         }
     }
 }

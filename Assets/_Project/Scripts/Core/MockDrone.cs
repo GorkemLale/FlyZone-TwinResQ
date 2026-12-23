@@ -21,6 +21,8 @@ namespace FlyZone.Core
         public Vector3 Velocity => _finished || _path == null ? Vector3.zero : _path.Velocity;
         public Quaternion Attitude => transform.rotation;
         public float AltitudeAgl => _path?.AltitudeAgl ?? Mathf.Max(0f, Position.y);
+        /// <summary>It has no physics, so touching the ground means that its path comes down to it.</summary>
+        public bool OnGround => AltitudeAgl <= LandingHeight;
         public event Action Crashed;
         public event Action Landed;
 

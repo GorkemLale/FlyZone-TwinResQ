@@ -18,10 +18,11 @@
     border-top-color: #4cc3ff;
 }
 
+/* Between the help on the left and the objectives on the right, above the sticks: it covers none of them. */
 #search-hud.is-large {
-    left: 440px;
+    left: 570px;
     bottom: 262px;
-    width: 1040px;
+    width: 890px;
 }
 
 #search-hud.is-warning {
@@ -57,8 +58,8 @@
 }
 
 #search-hud.is-large #picture {
-    width: 1016px;
-    height: 635px;
+    width: 866px;
+    height: 541px;
 }
 
 #cross-h, #cross-v {

@@ -31,6 +31,7 @@ namespace FlyZone.Drone
 
         /// <summary>The altitude-hold assist: W/S (or the stick around its middle) climb and descend, neutral holds.</summary>
         public bool AltitudeHoldOn { get; private set; }
+        private bool holdByDefault = DroneConfig.DefaultAltHoldOn;
 
         /// <summary>The height the assist holds, or null (also while acro mode pauses it).</summary>
         public float? HeldAltitude => AssistActive ? altitudeHold.TargetAltitude : null;
@@ -43,11 +44,15 @@ namespace FlyZone.Drone
 
         private float lastRoll, lastPitch, lastYaw;
         private bool lastArmed;
+        private Menus.GamePress assistKey, modeKey;
 
-        float IPilotSticks.Throttle => lastThrottle;
-        float IPilotSticks.Roll => lastRoll;
-        float IPilotSticks.Pitch => lastPitch;
-        float IPilotSticks.Yaw => lastYaw;
+        // The sticks as the pilot holds them, armed or not: a disarmed drone still shows a throttle left up.
+        float IPilotSticks.Throttle => input != null ? input.Throttle : 0f;
+        float IPilotSticks.MotorThrottle => lastThrottle;
+        float IPilotSticks.ArmThrottleThreshold => input != null ? input.ArmThrottleThreshold : InputCalibration.DefaultArmThrottleThreshold;
+        float IPilotSticks.Roll => input != null ? input.Roll : 0f;
+        float IPilotSticks.Pitch => input != null ? input.Pitch : 0f;
+        float IPilotSticks.Yaw => input != null ? input.Yaw : 0f;
         bool IPilotSticks.Armed => lastArmed;
         bool IPilotSticks.AssistFliesThrottle => lastArmed && AssistActive;
 
@@ -71,9 +76,9 @@ namespace FlyZone.Drone
             body = GetComponent<Rigidbody>();
             spawnPosition = transform.position;
             spawnRotation = transform.rotation;
-            bool configDefault = quad != null && quad.Config != null ? quad.Config.AltHoldOnByDefault : DroneConfig.DefaultAltHoldOn;
-            GameSettings.AltitudeHoldDefault = configDefault;
-            AltitudeHoldOn = GameSettings.AltitudeHold(configDefault);
+            holdByDefault = quad != null && quad.Config != null ? quad.Config.AltHoldOnByDefault : DroneConfig.DefaultAltHoldOn;
+            GameSettings.AltitudeHoldDefault = holdByDefault;
+            AltitudeHoldOn = GameSettings.AltitudeHold(holdByDefault);
             // Subscribed here (not OnEnable), so EditMode tests see it too; a destroyed pilot ignores the event.
             GameSettings.Changed -= OnSettingsChanged;
             GameSettings.Changed += OnSettingsChanged;
@@ -85,7 +90,9 @@ namespace FlyZone.Drone
         internal void OnSettingsChanged()
         {
             if (this == null) return;
-            if (GameSettings.AltitudeHold(AltitudeHoldOn) != AltitudeHoldOn) ToggleAltitudeHold();
+            // Without a choice (after "Defaults") the drone's own default counts, as the menu's switch shows.
+            bool wanted = GameSettings.AltitudeHold(holdByDefault);
+            if (wanted != AltitudeHoldOn) SwitchAltitudeHold(wanted);
             if (Mode == FlightMode.Acro && !AcroAllowed) ToggleFlightMode();
         }
 
@@ -94,8 +101,14 @@ namespace FlyZone.Drone
         private void Update()
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.gKey.wasPressedThisFrame) ToggleAltitudeHold();
-            if (keyboard != null && keyboard.mKey.wasPressedThisFrame) ToggleFlightMode();
+            if (keyboard != null && keyboard.gKey.wasPressedThisFrame) assistKey.Record();
+            if (keyboard != null && keyboard.mKey.wasPressedThisFrame) modeKey.Record();
+        }
+
+        private void LateUpdate()
+        {
+            if (assistKey.Consume()) ToggleAltitudeHold();
+            if (modeKey.Consume()) ToggleFlightMode();
         }
 
         /// <summary>
@@ -113,10 +126,15 @@ namespace FlyZone.Drone
         /// <summary>Switches the assist (G). Switching off hands the keyboard the throttle in use, so nothing jumps.</summary>
         public void ToggleAltitudeHold()
         {
-            AltitudeHoldOn = !AltitudeHoldOn;
+            SwitchAltitudeHold(!AltitudeHoldOn);
+            GameSettings.SetAltitudeHold(AltitudeHoldOn); // G is remembered, like the menu's switch
+        }
+
+        private void SwitchAltitudeHold(bool on)
+        {
+            AltitudeHoldOn = on;
             if (!AltitudeHoldOn && Mode == FlightMode.Angle && input != null && input.Armed) input.SetKeyboardThrottle(lastThrottle);
             altitudeHold.Reset();
-            GameSettings.SetAltitudeHold(AltitudeHoldOn); // G is remembered, like the menu's switch
         }
 
         private void OnEnable()
@@ -166,7 +184,7 @@ namespace FlyZone.Drone
                 float climb = AltitudeHoldInput.Climb(input.UsingKeyboardThrottle, input.ThrottleKeys, input.Throttle,
                     quad.Config.AltHoldStickDeadband);
                 throttle = altitudeHold.Step(climb, body.position.y, body.linearVelocity.y,
-                    Vector3.Dot(transform.up, Vector3.up), Time.fixedDeltaTime, quad.Config, quad.AltitudeAgl);
+                    Vector3.Dot(transform.up, Vector3.up), Time.fixedDeltaTime, quad.Config, quad.AltitudeAgl, quad.OnGround);
             }
             else
             {

@@ -92,6 +92,102 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(MountStage.Explain, job.Stage);
         }
 
+        // Issue #193: the first propeller may go either way; the motors are set to turn its way and the others follow,
+        // diagonals the same way and neighbours the other way.
+        [Test]
+        public void TheFirstPropellerGoesEitherWayAndTheOthersFollowIt([Values] bool propsOut)
+        {
+            // Places in order around the drone, every other one clockwise as drawn.
+            var job = new MountingJob(AssemblyGuide.Step("propeller", false), 4, i => i % 2 == 1, freeFirst: true);
+            Assert.IsNull(job.Flipped, "nothing decided yet");
+            Bring(job);
+            Assert.IsTrue(job.Choose(propsOut), "the first one is never wrong");
+            Assert.AreEqual(propsOut, job.Flipped);
+            Assert.AreEqual(propsOut, job.Clockwise, "its motor turns its way");
+            FastenOne(job);
+            var turns = new List<bool> { propsOut };
+            for (int i = 1; i < 4; i++)
+            {
+                Bring(job);
+                bool right = job.Clockwise;
+                turns.Add(right);
+                Assert.IsFalse(job.Choose(!right), $"place {i}: the other hand");
+                Assert.IsTrue(job.WrongChoice);
+                Assert.IsTrue(job.Choose(right));
+                FastenOne(job);
+            }
+            Assert.AreEqual(MountStage.Explain, job.Stage);
+            Assert.AreEqual(turns[0], turns[2], "diagonals turn the same way");
+            Assert.AreEqual(turns[1], turns[3]);
+            Assert.AreNotEqual(turns[0], turns[1], "neighbours turn the other way");
+        }
+
+        [Test]
+        public void ThePropellerPatternIsSaidOnTheCard()
+        {
+            var step = AssemblyGuide.Step("propeller", false);
+            Loc.Missing.Clear();
+            foreach (var language in new[] { Language.English, Language.Turkish, Language.Arabic })
+            {
+                Loc.Set(language);
+                string free = MountingViewModel.Action(step, MountStage.Choose, true, false, null);
+                string outward = MountingViewModel.Action(step, MountStage.Choose, true, false, true);
+                string inward = MountingViewModel.Action(step, MountStage.Choose, true, false, false);
+                Assert.AreNotEqual(free, outward);
+                Assert.AreNotEqual(outward, inward);
+                StringAssert.StartsWith(MountingViewModel.Pattern(true), outward);
+                StringAssert.StartsWith(MountingViewModel.Pattern(false), MountingViewModel.Action(step, MountStage.Fasten, true, false, false));
+                StringAssert.Contains(MountingViewModel.Pattern(true), MountingViewModel.Action(step, MountStage.Choose, true, true, true), "a wrong pick says the pattern");
+            }
+            Loc.Set(Language.English);
+            StringAssert.Contains("either way", MountingViewModel.Action(step, MountStage.Choose, true, false, null));
+            StringAssert.StartsWith("Props out", MountingViewModel.Pattern(true));
+            CollectionAssert.IsEmpty(Loc.Missing);
+        }
+
+        [Test]
+        public void TheFirstPropellerSetsThePatternOfTheWholeDroneUntilThePropellersComeOff()
+        {
+            var bench = BenchFixture.Create(created);
+            bench.Install("frame", "readytosky-zd550");
+            foreach (var (slot, id) in Zd550.Where(p => p.slot == "motor" || p.slot == "esc" || p.slot == "propeller"))
+                Assert.IsTrue(bench.Install(slot, id), id);
+            Assert.IsFalse(bench.PropsOut);
+            var props = bench.Mounts.Where(m => m.slot == "propeller" && m.Shows).ToArray();
+            Assert.AreEqual(4, props.Length);
+
+            var workshop = Workshop(bench);
+            workshop.Begin(new[] { "propeller" });
+            bool first = true;
+            for (int i = 0; workshop.Active && i < 20000; i++)
+            {
+                var job = workshop.Job;
+                if (job.Stage == MountStage.Choose)
+                {
+                    // The first one the other way from the usual pattern: props out.
+                    workshop.Choose(first ? !job.Clockwise : job.Clockwise);
+                    if (first) Assert.IsTrue(bench.PropsOut, "decided by the first propeller");
+                    first = false;
+                }
+                else if (job.Stage == MountStage.Explain) workshop.Continue();
+                else workshop.Step(.05f, true);
+            }
+            Assert.IsFalse(workshop.Active);
+            Assert.IsTrue(bench.PropsOut);
+            foreach (var m in props) Assert.AreEqual(new Vector3(-1, 1, 1), m.mount.localScale, "each propeller is the other hand");
+
+            var loadout = new DroneLoadout(3, 20, .275f, bench.Build.Slots.ToDictionary(p => p.Key, p => p.Value), 6, 10000);
+            Assert.IsFalse(loadout.PropsOut);
+            Assert.IsTrue(loadout.WithPropsOut(true).PropsOut);
+            Assert.AreEqual(loadout.TotalMassKg, loadout.WithPropsOut(true).TotalMassKg);
+
+            Assert.IsTrue(bench.Remove("propeller"));
+            Assert.IsFalse(bench.PropsOut, "new propellers start again");
+            Assert.IsTrue(bench.Install("propeller", "tmotor-p14x4-8-cf"));
+            Assert.IsFalse(bench.PropsOut);
+            foreach (var m in props) Assert.AreEqual(Vector3.one, m.mount.localScale);
+        }
+
         [Test]
         public void TheGuideCoversEverySlotInBuildingOrder()
         {
@@ -109,6 +205,44 @@ namespace FlyZone.Tests.EditMode
             CollectionAssert.AreEqual(new[] { "frame", "motor", "esc", "flightController", "receiver", "camera", "propeller", "battery" }, asked);
             Assert.Less(System.Array.IndexOf(AssemblyGuide.Order, "motor"), System.Array.IndexOf(AssemblyGuide.Order, "propeller"));
             Assert.AreEqual("battery", AssemblyGuide.Order.Last(), "power comes last");
+        }
+
+        // Found by playing: with single ESCs the guide ended while the drone still had no power board and could not fly.
+        [Test]
+        public void TheGuideAsksForAPowerBoardWhenTheDroneNeedsOne()
+        {
+            var build = new DroneBuild(Catalog.Parse(File.ReadAllText("data/parts/catalog.json")));
+            string Next() => AssemblyGuide.Next(s => build[s] != null, build.NeedsPowerBoard);
+            void Put(string slot, string id) => Assert.IsTrue(build.Install(slot, id), id);
+            Put("frame", "readytosky-zd550");
+            Put("motor", "tmotor-mn3508-kv380");
+            Assert.AreEqual("esc", Next());
+            Put("esc", "tmotor-air-40a");
+            Assert.AreEqual("powerBoard", Next(), "four single ESCs share the battery through a board");
+
+            // Following the guide to its end gives a drone without errors.
+            foreach (var part in new Dictionary<string, string>
+            {
+                ["powerBoard"] = "holybro-pm07", ["flightController"] = "holybro-pixhawk-6c", ["receiver"] = "radiomaster-rp1-v2",
+                ["camera"] = "caddx-ratel-2", ["propeller"] = "tmotor-p14x4-8-cf", ["battery"] = "tattu-10000mah-6s-25c",
+            })
+            {
+                Assert.AreEqual(part.Key, Next());
+                Assert.IsTrue(build.OnlyMissesParts);
+                Put(part.Key, part.Value);
+            }
+            Assert.IsNull(Next());
+            Assert.IsFalse(build.HasErrors, string.Join("\n", build.Findings.Select(f => f.Message)));
+
+            // A 4-in-1 shares the battery itself; this controller still wants a power module, and one fits beside the ESC.
+            build.Remove("powerBoard");
+            Put("esc", "speedybee-bls-50a-4in1");
+            Assert.AreEqual("powerBoard", Next());
+            Put("powerBoard", "holybro-pm02-v3");
+            Assert.IsNull(Next());
+            build.Remove("powerBoard");
+            Put("flightController", "speedybee-f7-v3");
+            Assert.IsNull(Next(), "this one runs from the 4-in-1");
         }
 
         static IEnumerable<MountingStep> Steps() =>
@@ -143,8 +277,8 @@ namespace FlyZone.Tests.EditMode
         static readonly (string slot, string id)[] Zd550 =
         {
             ("motor", "tmotor-mn3508-kv380"), ("esc", "tmotor-air-40a"), ("propeller", "tmotor-p14x4-8-cf"), ("battery", "tattu-10000mah-6s-25c"),
-            ("flightController", "holybro-pixhawk-6c"), ("receiver", "radiomaster-rp1-v2"), ("gnss", "holybro-m10-gps-v2"), ("camera", "caddx-ratel-2"),
-            ("companionComputer", "modalai-voxl-2"), ("gimbalCamera", "siyi-zr10"), ("lidar", "unitree-l2"),
+            ("flightController", "holybro-pixhawk-6c"), ("powerBoard", "holybro-pm07"), ("receiver", "radiomaster-rp1-v2"), ("gnss", "holybro-m10-gps-v2"),
+            ("camera", "caddx-ratel-2"), ("companionComputer", "modalai-voxl-2"), ("gimbalCamera", "siyi-zr10"), ("lidar", "unitree-l2"),
         };
 
         MountingWorkshop Workshop(AssemblyBench bench)
@@ -156,6 +290,40 @@ namespace FlyZone.Tests.EditMode
             var workshop = go.AddComponent<MountingWorkshop>();
             workshop.Configure(null, bench, null, null, null, HangarPartModels.Workshop(parent.transform), null);
             return workshop;
+        }
+
+        // Issue #192: the mounting camera never goes into the table, even at the biggest gimbal under the lowest frame.
+        [Test]
+        public void TheMountingCameraStaysAboveTheTable(
+            [Values("readytosky-zd550", "holybro-x500-v2", "holybro-s500-v2", "tarot-iron-man-650-tl65b01", "tbs-source-one-v5")] string frame,
+            [Values("siyi-zr30", "siyi-a8-mini")] string gimbal)
+        {
+            var bench = BenchFixture.Create(created);
+            bench.Install("frame", frame);
+            Assert.IsTrue(bench.Install("gimbalCamera", gimbal));
+            var parent = new GameObject("Tools");
+            created.Add(parent);
+            var focus = new GameObject("Focus").AddComponent<Unity.Cinemachine.CinemachineCamera>();
+            var view = new GameObject("View").AddComponent<Unity.Cinemachine.CinemachineCamera>();
+            created.Add(focus.gameObject);
+            created.Add(view.gameObject);
+            view.transform.SetPositionAndRotation(bench.transform.position + new Vector3(0, 1.3f, -1), Quaternion.Euler(30, 0, 0));
+            var settings = ScriptableObject.CreateInstance<HangarCameraSettings>();
+            created.Add(settings);
+            var go = new GameObject("Workshop");
+            created.Add(go);
+            var workshop = go.AddComponent<MountingWorkshop>();
+            workshop.Configure(null, bench, focus, view, settings, HangarPartModels.Workshop(parent.transform), null);
+            workshop.Begin(new[] { "gimbalCamera" });
+            float table = bench.transform.TransformPoint(0, bench.RestHeight, 0).y;
+            int looked = 0;
+            Work(workshop, w =>
+            {
+                if (w.CameraTarget == Vector3.zero) return;
+                looked++;
+                Assert.GreaterOrEqual(w.CameraTarget.y, table + MountingWorkshop.CameraAboveTable - 1e-4f, $"{gimbal} on {frame}, {w.Job.Stage}");
+            });
+            Assert.Greater(looked, 0);
         }
 
         static void Work(MountingWorkshop workshop, System.Action<MountingWorkshop> look = null)
@@ -200,7 +368,10 @@ namespace FlyZone.Tests.EditMode
                 foreach (var m in bench.Mounts.Where(m => m.slot == slot && m.Shows))
                     Assert.Greater(m.mount.GetComponentsInChildren<Renderer>().Min(r => r.bounds.min.y), table - .004f, slot + " goes through the table");
             });
-            CollectionAssert.AreEqual(AssemblyGuide.Order.Where(s => s != "frame"), order);
+            // The Pixhawk 6C brings its vibration damper, which goes on just before it (#194); the power board goes on
+            // insulating tape, laid just before it (#199).
+            CollectionAssert.AreEqual(AssemblyGuide.Order.Where(s => s != "frame").SelectMany(s => s == "flightController" ? new[] { AssemblyGuide.Damper, s }
+                : s == "powerBoard" ? new[] { AssemblyGuide.Insulation, s } : new[] { s }), order);
             Assert.AreEqual(droneAt, drone.localPosition);
             CollectionAssert.AreEqual(before, Poses());
             Assert.AreEqual(children, drone.childCount, "no tools or screws stay behind");
@@ -276,9 +447,11 @@ namespace FlyZone.Tests.EditMode
             int checkedParts = 0;
             Work(workshop, w =>
             {
-                if (w.Job.Stage != MountStage.Explain || w.Job.Step.Fixing == Fixing.Press || w.Job.Step.Fixing == Fixing.Strap) return;
+                if (w.Job.Stage != MountStage.Explain || w.Job.Step.Fixing is Fixing.Press or Fixing.Strap or Fixing.Tape) return;
                 checkedParts++;
-                var mount = bench.Mounts.Last(m => m.slot == w.Job.Step.Slot && m.Shows);
+                // The vibration damper is part of the flight controller's model (#194).
+                string slot = w.Job.Step.Slot == AssemblyGuide.Damper ? "flightController" : w.Job.Step.Slot;
+                var mount = bench.Mounts.Last(m => m.slot == slot && m.Shows);
                 var box = new Bounds(drone.InverseTransformPoint(mount.mount.GetComponentInChildren<Renderer>().bounds.center), Vector3.zero);
                 foreach (var r in mount.mount.GetComponentsInChildren<Renderer>())
                     box.Encapsulate(new Bounds(drone.InverseTransformPoint(r.bounds.center), r.bounds.size * 1000));
@@ -286,7 +459,149 @@ namespace FlyZone.Tests.EditMode
                 foreach (var (at, _) in w.Points) Assert.IsTrue(box.Contains(at), $"{w.Job.Step.Slot}: {at} is off {box}");
                 Assert.AreEqual(w.Job.Step.Fasteners, w.Points.Count, w.Job.Step.Slot);
             });
-            Assert.AreEqual(5, checkedParts, "motors, ESCs, camera, companion computer and propellers");
+            Assert.AreEqual(7, checkedParts, "motors, ESCs, the power board, the damper, camera, companion computer and propellers");
+        }
+
+        // The meshes under root, as a box in space's own coordinates.
+        static Bounds Box(Transform root, Transform space)
+        {
+            Bounds? box = null;
+            foreach (var f in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var b = f.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = b.center + Vector3.Scale(b.extents, new Vector3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * 2 - Vector3.one);
+                    var p = space.InverseTransformPoint(f.transform.TransformPoint(corner));
+                    if (box is Bounds known) { known.Encapsulate(p); box = known; } else box = new Bounds(p, Vector3.zero);
+                }
+            }
+            return box ?? default;
+        }
+
+        // Issue #199: the learner lays the insulating tape under the power board: pulled off its roll and cut with scissors
+        // beside the drone, then laid on the plate.
+        [Test]
+        public void TheTapeIsCutBesideTheDroneThenLaidOnThePlate()
+        {
+            var bench = BenchFixture.Create(created);
+            bench.Install("frame", "readytosky-zd550");
+            foreach (var (slot, id) in new[] { ("motor", "tmotor-mn3508-kv380"), ("esc", "tmotor-air-40a"), ("powerBoard", "holybro-pm07") })
+                Assert.IsTrue(bench.Install(slot, id), id);
+            var board = bench.Mounts.Single(m => m.slot == "powerBoard" && m.Shows);
+            var tape = DroneBuildView.Insulation(board);
+            Assert.IsNotNull(tape, "the board sits on tape over the carbon plate");
+            var (tapeAt, tapeScale) = (tape.localPosition, tape.localScale);
+            var drone = board.mount.parent;
+            int children = drone.childCount;
+            var workshop = Workshop(bench);
+            workshop.Begin(new[] { "powerBoard" });
+
+            Transform Tool(string name) => drone.Cast<Transform>().FirstOrDefault(t => t.name == name);
+            var order = new List<string>();
+            float lastPulled = 0, lastAway = 1;
+            bool pulled = false, cut = false, laid = false, sawRoll = false;
+            float ringsOpen = 0, ringsClosed = 0, closest = -1;
+            float Off() => (drone.InverseTransformPoint(tape.parent.TransformPoint(tapeAt)) - drone.InverseTransformPoint(tape.position)).magnitude;
+            Work(workshop, w =>
+            {
+                var job = w.Job;
+                if (order.LastOrDefault() != job.Step.Slot) order.Add(job.Step.Slot);
+                if (job.Step.Slot != AssemblyGuide.Insulation) return;
+                Assert.AreEqual((Fixing.Tape, 3), (job.Step.Fixing, job.Step.Fasteners));
+                Assert.IsFalse(board.mount.GetComponentsInChildren<Renderer>().Any(r => !r.transform.IsChildOf(tape)), "the board waits");
+                if (job.Stage == MountStage.Fasten && job.Fastener == 0)
+                {
+                    Assert.GreaterOrEqual(w.TapePulled, lastPulled, "the strip only grows");
+                    lastPulled = w.TapePulled;
+                    Assert.IsTrue(Tool("TapeRoll") && Tool("TapeRoll").gameObject.activeSelf, "the roll lays it");
+                    Assert.IsFalse(Tool("Scissors").gameObject.activeSelf, "no scissors yet");
+                    Assert.AreEqual(tapeScale.x * Mathf.Max(.002f, w.TapePulled), tape.localScale.x, 1e-4f);
+                    Assert.AreEqual(1, w.TapeAway, "pulled off beside the drone");
+                    sawRoll = true;
+                    if (job.Progress > 0) Assert.AreEqual(SoundFx.TapePull, WorkshopSound.TickSound(job));
+                    pulled |= w.TapePulled > .5f;
+                    StringAssert.Contains("pull", MountingViewModel.HoldButton(Fixing.Tape, 0));
+                }
+                if (job.Stage == MountStage.Fasten && job.Fastener == 1)
+                {
+                    Assert.AreEqual(1, w.TapePulled, "all down before the cut");
+                    Assert.IsTrue(Tool("Scissors").gameObject.activeSelf, "the scissors cut it");
+                    Assert.IsNull(WorkshopSound.TickSound(job), "one snip, not a crackle");
+                    Assert.AreEqual(1, w.TapeAway, "cut beside the drone");
+                    Assert.Greater(Off(), 60, "clear of the plate");
+                    StringAssert.Contains("cut", MountingViewModel.HoldButton(Fixing.Tape, 1));
+                    var scissors = Tool("Scissors");
+                    var (ringA, ringB) = (scissors.Find("BladeA/Ring"), scissors.Find("BladeB/Ring"));
+                    float rings = Vector3.Distance(ringA.position, ringB.position);
+                    if (job.Progress < .1f) ringsOpen = rings;
+                    // The work moves on as the cut ends: check the scissors at the most closed moment seen.
+                    if (job.Progress >= closest)
+                    {
+                        closest = job.Progress;
+                        ringsClosed = rings;
+                        // In the strip's own frame: x along it, z across it, y up.
+                        var strip = Box(tape, tape);
+                        var lower = Box(scissors.Find("BladeA/Blade"), tape);
+                        var upper = Box(scissors.Find("BladeB/Blade"), tape);
+                        Assert.LessOrEqual(Mathf.Min(lower.min.z, upper.min.z), strip.min.z, "from its near edge");
+                        Assert.GreaterOrEqual(Mathf.Max(lower.max.z, upper.max.z), strip.max.z, "past its far edge");
+                        Assert.LessOrEqual(lower.max.y, strip.max.y + .01f, "one blade under the tape");
+                        Assert.GreaterOrEqual(upper.min.y, strip.min.y - .01f, "the other over it");
+                        // The pivot is on the line where the strip as long as the board ends; the rest is the tail.
+                        float kept = (tape.InverseTransformPoint(scissors.position).x - strip.min.x) / strip.size.x;
+                        Assert.AreEqual(tapeScale.x / tape.localScale.x, kept, .02f, "cut where the strip the board needs ends");
+                    }
+                    cut = true;
+                }
+                if (job.Stage == MountStage.Fasten && job.Fastener == 2)
+                {
+                    Assert.AreEqual(SoundFx.ScissorSnip, WorkshopSound.SeatSound(job), "the snip as the cut ends");
+                    Assert.IsFalse(Tool("TapeRoll").gameObject.activeSelf || Tool("Scissors").gameObject.activeSelf, "roll and scissors put down");
+                    Assert.AreEqual(tapeScale, tape.localScale, "a strip as long as the plate needs");
+                    Assert.LessOrEqual(w.TapeAway, lastAway, "carried towards the plate");
+                    lastAway = w.TapeAway;
+                    StringAssert.Contains("lay", MountingViewModel.HoldButton(Fixing.Tape, 2));
+                    laid |= w.TapeAway < .5f;
+                }
+                if (job.Stage == MountStage.Explain)
+                {
+                    Assert.AreEqual(SoundFx.PropPress, WorkshopSound.SeatSound(job));
+                    Assert.Less(Off(), .01f, "on the plate");
+                    Assert.IsFalse(Tool("TapeRoll").gameObject.activeSelf || Tool("Scissors").gameObject.activeSelf, "tools put away");
+                    Assert.AreEqual(tapeScale, tape.localScale, "the whole strip is down");
+                }
+            });
+            CollectionAssert.AreEqual(new[] { AssemblyGuide.Insulation, "powerBoard" }, order);
+            Assert.IsTrue(sawRoll && pulled && cut && laid);
+            Assert.Greater(closest, .7f, "the scissors were seen nearly closed");
+            Assert.Greater(ringsOpen, ringsClosed * 1.3f, "the finger rings spread as the blades open, and come together as they close");
+            Assert.AreEqual(tapeAt, tape.localPosition, "back as the bench shows it");
+            Assert.AreEqual(tapeScale, tape.localScale);
+            Assert.AreEqual(children, drone.childCount, "the roll and scissors are gone");
+        }
+
+        [Test]
+        public void TheTapeCardSaysWhatToDoInEveryLanguage()
+        {
+            var step = AssemblyGuide.Step(AssemblyGuide.Insulation, false);
+            StringAssert.Contains("scissors", step.Action);
+            var pull = MountingViewModel.HoldButton(Fixing.Tape, 0);
+            var cut = MountingViewModel.HoldButton(Fixing.Tape, 1);
+            var lay = MountingViewModel.HoldButton(Fixing.Tape, 2);
+            Loc.Missing.Clear();
+            foreach (var language in new[] { Language.Turkish, Language.Arabic })
+            {
+                Loc.Set(language);
+                foreach (var text in new[] { step.Action, step.How, step.Why, step.Mistake })
+                    Assert.AreNotEqual(text, Loc.T(text), $"{language}: {text}");
+                Assert.AreNotEqual(pull, MountingViewModel.HoldButton(Fixing.Tape, 0), language.ToString());
+                Assert.AreNotEqual(cut, MountingViewModel.HoldButton(Fixing.Tape, 1), language.ToString());
+                Assert.AreNotEqual(lay, MountingViewModel.HoldButton(Fixing.Tape, 2), language.ToString());
+            }
+            Loc.Set(Language.English);
+            Assert.AreEqual("Insulating tape", MountingViewModel.Title(AssemblyGuide.Insulation, 0, 1));
+            CollectionAssert.IsEmpty(Loc.Missing);
         }
 
         // Issue #152: where the model has no hole, a screw would go into solid carbon.
@@ -340,6 +655,122 @@ namespace FlyZone.Tests.EditMode
                 }
             Assert.Greater(holes, 100);
             CollectionAssert.IsEmpty(faults.Distinct().Take(1), string.Join("\n", faults.Distinct().Take(30)));
+        }
+
+        // A nut used to turn from 12 mm above its seat: in the air over a stack's bolt end of 2 mm or a propeller shaft of 3.
+        // A screw or a nut turns only on its thread: a screw from where its tip enters the hole, a nut from the end of the
+        // bolt or shaft it goes on, which shows (or, where none stands out, on its seat).
+        [Test]
+        public void NothingIsTurnedInTheAir([Values("tbs-source-one-v5", "readytosky-zd550")] string frame)
+        {
+            var bench = BenchFixture.Create(created);
+            bench.Install("frame", frame);
+            var build = frame == "tbs-source-one-v5"
+                ? new[] { ("motor", "tmotor-velox-v2207-v3-kv1950"), ("esc", "speedybee-bls-50a-4in1"), ("flightController", "speedybee-f7-v3"), ("propeller", "hqprop-ethix-s5-5x4x3"), ("camera", "caddx-ratel-2") }
+                : new[] { ("motor", "tmotor-air2216-ii-kv920"), ("esc", "speedybee-bls-50a-4in1"), ("flightController", "speedybee-f7-v3"), ("propeller", "apc-10x4-5-mr"), ("companionComputer", "modalai-voxl-2") };
+            foreach (var (slot, id) in build) Assert.IsTrue(bench.Install(slot, id), id);
+            var drone = bench.Mounts[0].mount.parent;
+            var workshop = Workshop(bench);
+            workshop.Begin(build.Select(p => p.Item1));
+            var faults = new List<string>();
+            var nuts = new HashSet<string>();
+            int seen = 0;
+            Work(workshop, w =>
+            {
+                if (w.Job.Stage != MountStage.Fasten || w.Job.Step.Fixing != Fixing.Screws && w.Job.Step.Fixing != Fixing.Nuts) return;
+                for (int i = w.Job.Fastener; i < w.FastenerModels.Count; i++)
+                {
+                    seen++;
+                    var (at, axis) = w.Points[i];
+                    float up = Vector3.Dot(w.FastenerModels[i].localPosition - at, axis);
+                    string what = $"{w.Job.Step.Slot} {i} on {frame}";
+                    if (w.Job.Step.Fixing == Fixing.Screws)
+                    {
+                        if (up - w.Lengths[i] > .05f) faults.Add($"{what}: its tip is {up - w.Lengths[i]:0.0} mm above the hole");
+                        continue;
+                    }
+                    float thread = Thread(bench, drone, at, axis);
+                    if (up > thread + .05f) faults.Add($"{what}: it is {up:0.0} mm up, the bolt or shaft only {thread:0.0}");
+                    if (thread > 1) nuts.Add(w.Job.Step.Slot);
+                }
+            });
+            Assert.Greater(seen, 20);
+            CollectionAssert.IsEmpty(faults.Distinct(), string.Join("\n", faults.Distinct()));
+            CollectionAssert.AreEquivalent(new[] { "esc", "flightController", "propeller" }, nuts, "each nut runs down a thread that shows");
+        }
+
+        // Issue #189: an MN motor's propeller is screwed into the bell's holes; on any other motor a nut holds it.
+        [Test]
+        public void OnAnMnMotorThePropellerIsScrewedIntoTheBell(
+            [Values("tmotor-mn3508-kv380", "tmotor-mn4014-kv400")] string motor)
+        {
+            var bench = BenchFixture.Create(created);
+            Assert.IsTrue(bench.Install("frame", "tarot-iron-man-650-tl65b01"));
+            Assert.IsTrue(bench.Install("motor", motor));
+            Assert.IsTrue(bench.Install("propeller", "tmotor-p14x4-8-cf"));
+            var drone = bench.Mounts[0].mount.parent;
+            Vector2 Flat(Transform t) { var p = drone.InverseTransformPoint(t.position); return new Vector2(p.x, p.z); }
+            var props = bench.Mounts.Where(m => m.slot == "propeller" && m.Shows).ToArray();
+            Assert.AreEqual(4, props.Length);
+            foreach (var prop in props)
+            {
+                var model = DroneBuildView.ShownModel(prop).transform;
+                var bell = DroneBuildView.ShownModel(bench.Mounts[prop.restsOn]).GetComponentsInChildren<Transform>(true)
+                    .Single(t => t.name == DroneBuildView.BellScrewsName);
+                var screws = model.GetComponentsInChildren<Transform>(true).Single(t => t.name == DroneBuildView.PropScrewsName);
+                Assert.IsTrue(screws.gameObject.activeInHierarchy, "the screws show");
+                Assert.IsFalse(model.GetComponentsInChildren<Transform>(true).Single(t => t.name == DroneBuildView.PropNutName).gameObject.activeSelf, "no nut");
+                var holes = bell.Cast<Transform>().Select(Flat).ToArray();
+                Assert.AreEqual(4, holes.Length);
+                foreach (Transform seat in screws)
+                    Assert.Less(holes.Min(h => Vector2.Distance(h, Flat(seat))), .05f, "each screw over a hole of the bell");
+            }
+
+            var workshop = Workshop(bench);
+            workshop.Begin(new[] { "propeller" });
+            int checkedPlaces = 0;
+            Work(workshop, w =>
+            {
+                if (w.Job.Stage != MountStage.Fasten || w.Job.Fastener != 0 || w.Points.Count == 0) return;
+                Assert.AreEqual(Fixing.Screws, w.Job.Step.Fixing);
+                Assert.AreEqual("Tighten the four screws into the motor's bell.", w.Job.Step.Action);
+                Assert.AreEqual(4, w.Points.Count);
+                for (int i = 0; i < 4; i++)
+                {
+                    var (at, axis) = w.Points[i];
+                    Assert.Greater(Vector3.Dot(axis, Vector3.up), .99f, "driven from above");
+                    Assert.LessOrEqual(Vector3.Dot(w.FastenerModels[i].localPosition - at, axis) - w.Lengths[i], .05f, "it starts in its hole");
+                }
+                checkedPlaces++;
+            });
+            Assert.Greater(checkedPlaces, 0);
+
+            Assert.IsTrue(bench.Install("motor", "tmotor-air2216-ii-kv920"));
+            foreach (var prop in bench.Mounts.Where(m => m.slot == "propeller" && m.Shows))
+            {
+                var model = DroneBuildView.ShownModel(prop).transform;
+                Assert.IsTrue(model.GetComponentsInChildren<Transform>(true).Single(t => t.name == DroneBuildView.PropNutName).gameObject.activeSelf, "a nut on the AIR's shaft");
+                Assert.IsFalse(model.GetComponentsInChildren<Transform>(true).Single(t => t.name == DroneBuildView.PropScrewsName).gameObject.activeSelf);
+            }
+            Assert.AreEqual(Fixing.Nuts, AssemblyGuide.Step("propeller", false).Fixing);
+        }
+
+        // How far a bolt or shaft that shows on the axis stands out of the seat (drone mm).
+        static float Thread(AssemblyBench bench, Transform drone, Vector3 at, Vector3 axis)
+        {
+            float top = 0;
+            foreach (var f in bench.Mounts.SelectMany(m => m.mount.GetComponentsInChildren<MeshFilter>()))
+            {
+                if (f.name != "Bolt" && f.name != "Shaft" || !f.sharedMesh) continue;
+                var box = f.sharedMesh.bounds;
+                if (Vector3.ProjectOnPlane(drone.InverseTransformPoint(f.transform.TransformPoint(box.center)) - at, axis).magnitude > 2.5f) continue;
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = box.center + Vector3.Scale(box.extents, new Vector3((c & 1) * 2 - 1, (c & 2) - 1, (c & 4) / 2 - 1));
+                    top = Mathf.Max(top, Vector3.Dot(drone.InverseTransformPoint(f.transform.TransformPoint(corner)) - at, axis));
+                }
+            }
+            return top;
         }
 
         static bool PartScaleTooBig(Part motor) => HangarPartModels.StatorSize(motor)?.x > 33;

@@ -35,6 +35,12 @@
     font-size: 21px;
 }
 
+#info-card #effect-hint {
+    color: #b9cbd8;
+    font-size: 18px;
+    margin: 0 0 4px;
+}
+
 #info-card #part-name {
     font-size: 34px;
     /* Two lines, so that the list below stays where it is when another part is held up. */
@@ -76,6 +82,13 @@
     border-color: #54e18a;
 }
 
+#choices #remove {
+    margin-top: 4px;
+    font-size: 19px;
+    color: #ffd27a;
+    border-left-width: 0;
+}
+
 /* Held up on the shelf now, by the pointer over it or over this row. */
 #choices Button.is-held {
     background-color: #2f6a87;
@@ -86,6 +99,13 @@
     background-color: #1f6b4a;
 }
 
+/* Chosen: it is about to fly to the bench and be mounted. */
+#choices Button.is-chosen {
+    background-color: #7a5212;
+    border-left-color: #ffc24a;
+    -unity-font-style: bold;
+}
+
 #info-card #controls {
     margin-top: 20px;
     color: #bbcedc;
@@ -93,4 +113,134 @@
     /* It names the next language in its own script, so Arabic letters must join here too. */
     -unity-text-generator: advanced;
     white-space: pre-wrap;
+}
+
+/* What the shelf teaches (#201): short lessons, which the quiz asks about. */
+#lessons {
+    margin: 0 0 16px;
+}
+
+#info-card #lessons-title {
+    color: #f5c66b;
+    font-size: 21px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+}
+
+#lessons .lesson {
+    margin: 8px 0 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border-left-width: 5px;
+    border-color: #f5c66b;
+    background-color: #1a3142;
+}
+
+#info-card #lesson-title {
+    margin: 0 0 2px;
+    color: #f5c66b;
+    font-size: 21px;
+    -unity-font-style: bold;
+}
+
+#info-card #lesson-text {
+    margin: 0;
+    font-size: 19px;
+    color: #d6e4ee;
+}
+
+/* The helper (#203), under the specs or beside each choice. */
+#info-card #assistant {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border-left-width: 5px;
+    border-color: #8fb8ff;
+    background-color: #1a3142;
+    transition-property: border-color;
+    transition-duration: 0.4s;
+}
+
+/* It glows in time with the dots while the helper thinks. */
+#info-card #assistant.is-lit {
+    border-color: #f5c66b;
+}
+
+#info-card #assistant-title {
+    color: #8fb8ff;
+    font-size: 19px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+}
+
+#info-card .assistant-button {
+    align-self: flex-start;
+    margin: 6px 0 2px;
+    padding: 8px 14px;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: #28506a;
+    background-image: none;
+    color: #f2f8fc;
+    font-size: 20px;
+}
+
+#info-card .assistant-button:hover {
+    background-color: #2f6a87;
+}
+
+#info-card .assistant-button:disabled {
+    opacity: 0.5;
+}
+
+#info-card #assistant-answer {
+    font-size: 19px;
+    color: #d6e4ee;
+}
+
+#info-card #assistant-answer.is-problem,
+#info-card #assistant-note {
+    color: #a9c3d4;
+    font-size: 16px;
+}
+
+.rtl #info-card .assistant-button {
+    align-self: flex-end;
+}
+
+/* Keep each choice and its question on the same row, including when the name wraps. */
+#choices #assistant {
+    padding: 0;
+    margin: 0;
+    border-left-width: 0;
+    background-color: transparent;
+}
+
+#choices #assistant-title {
+    display: none;
+}
+
+#choices #assistant-buttons {
+    flex-direction: row-reverse;
+}
+
+.rtl #choices #assistant-buttons {
+    flex-direction: row;
+}
+
+#choices #assistant-buttons Button {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+#info-card #choices .assistant-button {
+    flex-grow: 0;
+    flex-basis: 154px;
+    align-self: stretch;
+    margin: 10px 4px 0;
+    padding: 6px;
+    font-size: 17px;
+    white-space: normal;
+    -unity-text-align: middle-center;
 }

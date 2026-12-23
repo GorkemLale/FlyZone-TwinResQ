@@ -1,0 +1,61 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn3508-kv380",
+    "esc": "holybro-tekko32-f4-45a",
+    "propeller": "apc-12x4-5-mr",
+    "battery": "tattu-5200mah-4s-35c",
+    "flightController": "holybro-pixhawk-6x",
+    "powerBoard": "holybro-pm03d",
+    "receiver": "radiomaster-rp1-v2"
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "power-board-current",
+        "severity": "warning",
+        "message": "The four MN3508 KV380 motors can draw 56 A together. The PM03D Digital Power Module with PDB can carry 60 A continuously. That leaves less than 20% extra capacity.",
+        "slots": [
+          "powerBoard",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-pm03d",
+          "tmotor-mn3508-kv380"
+        ]
+      },
+      {
+        "ruleId": "battery-cells-vs-powerBoard",
+        "severity": "info",
+        "message": "We need the cell range for PM03D Digital Power Module with PDB to check whether these parts work together.",
+        "slots": [
+          "battery",
+          "powerBoard"
+        ],
+        "partIds": [
+          "tattu-5200mah-4s-35c",
+          "holybro-pm03d"
+        ]
+      },
+      {
+        "ruleId": "unknown-ports",
+        "severity": "info",
+        "message": "We need the number of ESC outputs on the PM03D Digital Power Module with PDB to check that every ESC gets one.",
+        "slots": [
+          "powerBoard"
+        ],
+        "partIds": [
+          "holybro-pm03d"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": 1725.3,
+      "totalMaxThrustG": 6920,
+      "thrustToWeight": 4.011,
+      "hoverThrottle": 0.249,
+      "flightTimeMin": 21.517,
+      "payloadPowerW": 0
+    }
+  }
+}
