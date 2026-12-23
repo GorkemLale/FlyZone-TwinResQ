@@ -1,6 +1,6 @@
 # Developer setup
 
-For the two developers (Ubuntu 24.04 or Windows). Rules for working in the repo are in `AGENTS.md`.
+For the two developers (Ubuntu 24.04 or Windows). Rules for working in the repo are in `AGENTS.md`. Moving to another laptop: `docs/NEW_LAPTOP.md`.
 
 1. Install Unity Hub and editor **6000.3.30f1** (see `ProjectSettings/ProjectVersion.txt`) with the Windows Build Support (Mono) module.
 2. Clone the repo, then once: `tools/setup-git.sh` (registers UnityYAMLMerge for scenes and prefabs; on Windows run it from Git Bash).

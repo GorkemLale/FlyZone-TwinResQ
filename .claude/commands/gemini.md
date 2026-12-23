@@ -8,7 +8,7 @@ Delegate `$ARGUMENTS` to Antigravity (Gemini) through the `agy` CLI (`~/.gemini/
 1. If the argument is an issue number: `gh issue view <N> --json number,title,body,labels`. Stop if it has an `agent:*` label other than `agent:antigravity`; otherwise add `agent:antigravity`. Branch: `<type>/<N>-<slug>`.
    For a free-form task that does not change code (research, concept-art prompts, texture/icon briefs, doc drafts), skip the worktree and run in a scratch directory instead; ask me where the output should go.
 2. Create the worktree from an up-to-date main:
-   `git fetch origin && git worktree add ../enegrco-unicef-oyun-demo.worktrees/<branch> -b <branch> origin/main`
+   `git fetch origin && git worktree add ../energco-unicef-oyun-demo.worktrees/<branch> -b <branch> origin/main`
 3. Write the brief to a temp file: the issue body (acceptance criteria verbatim), plus
    "Follow AGENTS.md and docs/PROJECT_BRIEF.md. Do not touch .unity/.prefab/.asset/.meta files by hand; use editor scripts. Add EditMode tests. Commit with Conventional Commits. Do not push."
 4. Run, in the background, from inside the worktree:

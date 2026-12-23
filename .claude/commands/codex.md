@@ -7,7 +7,7 @@ Delegate `$ARGUMENTS` to Codex. Codex works in its own worktree; you supervise.
 
 1. If the argument is an issue number: `gh issue view <N> --json number,title,body,labels`. Stop if it has an `agent:*` label other than `agent:codex`; otherwise add `agent:codex` (`gh issue edit <N> --add-label agent:codex`). Branch: `<type>/<N>-<slug>`. For a free-form task without an issue, ask me whether to open an issue first.
 2. Create the worktree from an up-to-date main:
-   `git fetch origin && git worktree add ../enegrco-unicef-oyun-demo.worktrees/<branch> -b <branch> origin/main`
+   `git fetch origin && git worktree add ../energco-unicef-oyun-demo.worktrees/<branch> -b <branch> origin/main`
 3. Write the brief to a temp file: the issue body (acceptance criteria verbatim), plus
    "Follow AGENTS.md and docs/PROJECT_BRIEF.md. Do not touch .unity/.prefab/.asset/.meta files by hand; use editor scripts. Add EditMode tests. Commit with Conventional Commits. Do not push."
 4. Run, in the background:
