@@ -189,3 +189,108 @@
 #start-ar {
     -unity-text-generator: advanced;
 }
+
+/* Who plays (#213). The languages stay in reach, so that everybody can read the card. */
+#start-root.is-asking-who #start-menu {
+    visibility: hidden;
+}
+
+#start-who {
+    margin-right: 20px;
+    -unity-text-generator: advanced;
+}
+
+#learner-card {
+    position: absolute;
+    left: 110px;
+    top: 150px;
+    width: 640px;
+    padding: 34px 40px 30px;
+    border-radius: 10px;
+    background-color: #f4f1e8;
+}
+
+#learner-card Label {
+    margin: 0;
+    padding: 0;
+    color: #14202a;
+    white-space: normal;
+}
+
+#learner-card #learner-title {
+    font-size: 38px;
+    -unity-font-style: bold;
+}
+
+#learner-card .learner-label {
+    margin-top: 20px;
+    margin-bottom: 6px;
+    font-size: 21px;
+}
+
+.learner-field {
+    margin: 0;
+    height: 54px;
+    font-size: 26px;
+}
+
+.learner-field .unity-text-field__input {
+    padding: 0 14px;
+    border-width: 2px;
+    border-color: #a9b4bb;
+    border-radius: 6px;
+    background-color: #ffffff;
+    color: #14202a;
+    -unity-text-align: middle-left;
+    -unity-text-generator: advanced;
+    --unity-cursor-color: #14202a;
+    /* Drawn over the words, so it must let them through. */
+    --unity-selection-color: rgba(245, 180, 0, 0.35);
+}
+
+.learner-field:focus .unity-text-field__input {
+    border-color: #f5b400;
+}
+
+#learner-card #learner-problem {
+    margin-top: 14px;
+    color: #a3200f;
+    font-size: 21px;
+    -unity-font-style: bold;
+}
+
+#learner-buttons {
+    flex-direction: row;
+    margin-top: 26px;
+}
+
+.learner-button {
+    margin: 0 14px 0 0;
+    padding: 12px 24px;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: #ddd8c8;
+    background-image: none;
+    color: #14202a;
+    font-size: 22px;
+}
+
+.learner-button:hover, .learner-button:focus {
+    background-color: #cfc8b2;
+}
+
+#learner-play {
+    background-color: #14202a;
+    color: #ffffff;
+    -unity-font-style: bold;
+}
+
+#learner-play:hover, #learner-play:focus {
+    background-color: #28506a;
+}
+
+#learner-card #learner-note {
+    margin-top: 22px;
+    color: #4a5a66;
+    font-size: 18px;
+}

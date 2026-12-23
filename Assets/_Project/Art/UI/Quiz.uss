@@ -273,7 +273,10 @@
     font-size: 19px;
 }
 
-#quiz-root #assistant-answer.is-problem,
+#quiz-root #assistant-answer.is-problem {
+    color: #4a5a66;
+}
+
 #quiz-root #assistant-note {
     color: #4a5a66;
     font-size: 15px;

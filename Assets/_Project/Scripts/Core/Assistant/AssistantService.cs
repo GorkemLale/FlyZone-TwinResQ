@@ -97,6 +97,12 @@ namespace FlyZone.Core.Assistant
         NotRunning,
         /// <summary>Too many questions in a minute.</summary>
         Busy,
+        /// <summary>The class wants to know who asks, and nobody typed a name.</summary>
+        NoName,
+        /// <summary>The server does not know the class code that was typed.</summary>
+        WrongCode,
+        /// <summary>This learner has had all answers for today.</summary>
+        UsedUp,
         /// <summary>The server or its AI could not answer.</summary>
         Unavailable,
     }
@@ -163,13 +169,16 @@ namespace FlyZone.Core.Assistant
                 foreach (var callback in callbacks) callback(reply, problem);
             }
 
-            try { transport.Post(endpoint, request, Complete); }
+            // Who asks travels beside the question; the answers known here stay the same for everybody.
+            try { transport.Post(endpoint, Learner.Current?.Sign(request) ?? request, Complete); }
             catch (Exception) { Complete(0, null); }
         }
 
         public static AssistantProblem Problem(long status) =>
             status == 0 ? AssistantProblem.Offline
             : status == 429 ? AssistantProblem.Busy
+            : status == 401 ? (Learner.Current == null ? AssistantProblem.NoName : AssistantProblem.WrongCode)
+            : status == 403 ? AssistantProblem.UsedUp
             : status >= 200 && status < 300 ? AssistantProblem.None
             : AssistantProblem.Unavailable;
 
@@ -208,6 +217,12 @@ namespace FlyZone.Core.Assistant
         public static bool Safe(string url) =>
             Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var uri) &&
             (uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback));
+
+        /// <summary>
+        /// The game asks for a name when it opens only if the helper is on the internet. Without a helper a name is of no
+        /// use, and the helper of this computer is for development.
+        /// </summary>
+        public static bool AsksWhoPlays(string endpoint) => Safe(endpoint) && !OnThisComputer(endpoint);
 
         public static bool OnThisComputer(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsLoopback;
     }
