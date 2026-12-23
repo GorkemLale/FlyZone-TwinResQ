@@ -18,8 +18,8 @@ export default async function assistant(req: Request, context?: { ip: string }):
     return error(503, 'The assistant is unavailable right now. Compatibility checks still work.');
   }
   const ip = context?.ip || req.headers.get('x-nf-client-connection-ip') || 'unknown';
-  // The limit keeps a paid account from being used up; a model on this computer costs nothing.
-  if (llm.provider !== 'ollama' && !allow(ip, Date.now())) return error(429, 'Please wait a minute before asking again.');
+  // The limit keeps an account from being used up by one address; a model on this computer costs nothing.
+  if (llm.provider !== 'ollama' && !allow(ip, Date.now(), llm.perMinute)) return error(429, 'Please wait a minute before asking again.');
 
   let input: unknown;
   try {

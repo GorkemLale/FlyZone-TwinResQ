@@ -31,9 +31,13 @@ If the game fails to start, its log is in `%USERPROFILE%\AppData\LocalLow\FlyZon
 2. Grant the Netlify GitHub app access to this repository (it is private).
 3. Deploy previews are on by default: every PR touching `web/` or `data/` gets a preview URL in its checks.
 4. Assistant variables (only after #23 is merged), under **Site configuration → Environment variables**, scope "Functions":
-   - `LLM_PROVIDER`: `gemini`, `openai` or `anthropic`
+   - `LLM_PROVIDER`: `gemini`, `openai`, `anthropic` or `cloudflare`
    - `LLM_API_KEY`: the provider key (never commit it)
    - `LLM_MODEL`: the model id
+   - `LLM_ACCOUNT_ID`: only for `cloudflare`, see [Free of charge: Cloudflare](#free-of-charge-cloudflare)
+   - `LLM_PER_MINUTE`: how many questions one internet address may ask in a minute; 10 when empty. A school often has one address for everybody, so set it for the class, for example `100` for 100 learners
+
+   Read the provider's rules about children first. The [Gemini API terms](https://aistudio.google.com/docs/terms) (March 23, 2026) do not allow apps that people under 18 are likely to use, so do not use `gemini` for a class.
 5. Put the production URL in `README.md` (replace `TODO(human): live demo URL`).
 
 ## In-game helper (#203)
@@ -44,6 +48,23 @@ The game's helper (bench panel, part card, quiz) asks the same function, `https:
 - for one run: `FlyZone-TwinResQ.exe -assistant-url https://<site>/api/assistant`, or the environment variable `FLYZONE_ASSISTANT_URL`.
 
 Only `https://` addresses are used (plain `http://` only to this computer, for testing). Without an address the game does not show the helper; offline the helper says so. Everything else works.
+
+### Free of charge: Cloudflare
+
+Cloudflare Workers AI runs open models and gives 10,000 "neurons" a day for free. On its free plan a question beyond that fails and costs nothing; the count starts again at 00:00 UTC. A question about a part or the quiz takes about 465 tokens and its answer 64 (measured with `gemma4:e4b`), which is about 6 neurons with the model below: some 1,600 questions a day, fewer when learners ask on the bench.
+
+1. Make a free account at [dash.cloudflare.com](https://dash.cloudflare.com) and stay on the Workers Free plan.
+2. Open **Workers AI → Use REST API → Create a Workers AI API Token**, create the token and copy it. Copy the **Account ID** on the same page.
+3. Enter these on Netlify (step 4 above), then deploy again:
+   - `LLM_PROVIDER`: `cloudflare`
+   - `LLM_API_KEY`: the token
+   - `LLM_ACCOUNT_ID`: the account ID
+   - `LLM_MODEL`: `@cf/google/gemma-4-26b-a4b-it`
+   - `LLM_PER_MINUTE`: for the class, for example `100`
+
+To try it on one computer first, write the same lines into `web/.env` (git ignores it), run `npm run dev` in `web/` and start the game with `-assistant-url http://127.0.0.1:5173/api/assistant`.
+
+Cloudflare says that it [does not train models with the questions and does not keep them](https://developers.cloudflare.com/workers-ai/platform/data-usage/). The game sends only a build, a part or a quiz answer and the language: no names and no text of the learner.
 
 ### Without an account: a model on this computer
 
