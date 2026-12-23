@@ -87,7 +87,7 @@ namespace FlyZone.UI.Hangar
             var choices = card.Q("choices");
             choices.Clear();
             // A shelf with choices has a helper next to each one. A single part uses the one under the specs.
-            assistant.Root.style.display = data.choices?.Length > 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            assistant.Show(!(data.choices?.Length > 0));
             if (data.choices == null || data.choices.Length == 0)
             {
                 Describe(null);

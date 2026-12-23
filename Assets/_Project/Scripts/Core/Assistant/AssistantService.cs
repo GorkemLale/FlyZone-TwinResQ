@@ -186,7 +186,7 @@ namespace FlyZone.Core.Assistant
     /// </summary>
     public static class AssistantSettings
     {
-        // TODO(human): the deployed site's address, https://<site>/api/assistant. Empty: the helper says it is not set up.
+        // TODO(human): the deployed site's address, https://<site>/api/assistant. Empty: the game does not show the helper.
         public const string DefaultEndpoint = "";
         /// <summary>Where tools/helper.sh puts a helper with a small model on this computer.</summary>
         public const string LocalEndpoint = "http://127.0.0.1:5173/api/assistant";

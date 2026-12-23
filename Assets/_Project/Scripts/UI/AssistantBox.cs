@@ -87,7 +87,19 @@ namespace FlyZone.UI.Learning
             pulse = Root.schedule.Execute(Pulse).Every(PulseMs);
             Relabel();
             Clear();
+            if (Ready) return;
+            title.style.display = DisplayStyle.None;
+            foreach (var button in buttons) button.style.display = DisplayStyle.None;
         }
+
+        /// <summary>
+        /// False while no address is set: then the game does not offer the helper. In a class without one, every learner
+        /// would press a button that only says it does not work.
+        /// </summary>
+        public bool Ready => service.SetUp;
+
+        /// <summary>Shows the box where it is wanted, if there is a helper to ask.</summary>
+        public void Show(bool wanted) => Root.style.display = wanted && Ready ? DisplayStyle.Flex : DisplayStyle.None;
 
         /// <summary>The answer shown, or the reason there is none; empty before a press.</summary>
         public string Shown => answer.text;
@@ -139,7 +151,7 @@ namespace FlyZone.UI.Learning
 
         void Ask(string request)
         {
-            if (Busy || request == null) return;
+            if (Busy || request == null || !Ready) return;
             int token = ++asked;
             suggestions.Clear();
             note.style.display = DisplayStyle.None;

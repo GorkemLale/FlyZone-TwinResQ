@@ -446,6 +446,39 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual("", quiz.Assistant.Shown, "a new question: the old answer goes");
         }
 
+        // A class without internet: no button that only says it does not work.
+        [Test]
+        public void WithoutAnAddressTheGameDoesNotOfferTheHelper()
+        {
+            var transport = new FakeTransport();
+            var none = new AssistantService("", transport);
+            var box = new AssistantBox(none, _ => null, true, false, (() => AssistantText.Part, () => "{}"));
+            box.Show(true);
+            Assert.AreEqual(DisplayStyle.None, box.Root.style.display.value);
+
+            var choice = new Button();
+            var row = box.ForChoice(choice, "tmotor-air-40a", _ => { }).Root;
+            Assert.AreNotEqual(DisplayStyle.None, row.style.display.value, "the part can still be chosen");
+            var seen = row.Query<Button>().ToList().Where(b => b.style.display.value != DisplayStyle.None);
+            CollectionAssert.AreEqual(new[] { choice }, seen.ToArray());
+
+            var go = new GameObject("Quiz");
+            created.Add(go);
+            var quiz = go.AddComponent<QuizPresenter>();
+            quiz.Configure(BenchFixture.Create(created), null);
+            var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/_Project/Art/UI/Quiz.uxml").Instantiate();
+            quiz.Bind(tree);
+            quiz.AddAssistant(none);
+            Loc.Set(Language.English);
+            quiz.Open();
+            quiz.Pick(0);
+            quiz.Assistant.Press(0);
+            Assert.AreEqual(DisplayStyle.None, quiz.Assistant.Root.style.display.value);
+            Assert.AreEqual(DisplayStyle.None, tree.Q("quiz-side").style.display.value, "no picture here, so no empty box beside the card");
+            StringAssert.DoesNotContain("Helper", tree.Q<Label>("quiz-hint").text);
+            Assert.IsEmpty(transport.Sent);
+        }
+
         [Test]
         public void TheHelpersWordsAreTranslated([Values(Language.Turkish, Language.Arabic)] Language language)
         {

@@ -229,7 +229,7 @@ namespace FlyZone.UI.Hangar
             {
                 assistant.Relabel();
                 assistant.About(Request(AssistantRequest.Why));
-                assistant.Root.style.display = Learning.AssistantText.Worth(build.Findings) ? DisplayStyle.Flex : DisplayStyle.None;
+                assistant.Show(Learning.AssistantText.Worth(build.Findings));
             }
             var resting = BenchPanelViewModel.RestingNote(bench.RestingSlot, bench.LiftMm);
             if (resting != null)
