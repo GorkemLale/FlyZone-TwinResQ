@@ -51,7 +51,7 @@ Only `https://` addresses are used (plain `http://` only to this computer, for t
 
 ### Free of charge: Cloudflare
 
-Cloudflare Workers AI runs open models and gives 10,000 "neurons" a day for free. On its free plan a question beyond that fails and costs nothing; the count starts again at 00:00 UTC. A question about a part or the quiz takes about 465 tokens and its answer 64 (measured with `gemma4:e4b`), which is about 6 neurons with the model below: some 1,600 questions a day, fewer when learners ask on the bench.
+Cloudflare Workers AI runs open models and gives 10,000 "neurons" a day for free. On its free plan a question beyond that fails and costs nothing; the count starts again at 00:00 UTC. With the model below a question costs about 8 neurons (measured on 2026-12-23 over all the game's buttons in three languages), so the free allowance is about 1,200 questions a day for everybody together: 12 each for 100 learners.
 
 1. Make a free account at [dash.cloudflare.com](https://dash.cloudflare.com) and stay on the Workers Free plan.
 2. Open **Workers AI → Use REST API → Create a Workers AI API Token**, create the token and copy it. Copy the **Account ID** on the same page.
