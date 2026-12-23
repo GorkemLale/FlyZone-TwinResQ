@@ -49,6 +49,26 @@ The game's helper (bench panel, part card, quiz) asks the same function, `https:
 
 Only `https://` addresses are used (plain `http://` only to this computer, for testing). Without an address the game does not show the helper; offline the helper says so. Everything else works.
 
+### For a class: who asked how much (#213)
+
+With a class code set, the helper answers only learners who typed their name (with the first letter of the surname), their school number and that code in the game. There is no account and no password. Enter these on Netlify beside the `LLM_*` values, scope "Functions", then deploy again:
+
+- `CLASS_CODE`: a word for the class, for example `TURNA-482`. Capitals, spaces and the dash do not matter. Empty: learners ask without a name and nothing is counted
+- `CLASS_QUESTIONS_PER_DAY`: answers a day for one learner; 12 when empty. The day starts at 00:00 UTC (03:00 in Türkiye), like the free allowance below
+- `CLASS_TEACHER_PASSWORD`: eight characters or more; opens the teacher's page. Without it the page stays closed
+
+In the game the card opens by itself at the start when the helper is on the internet; **N** on the start screen opens it again for the next learner, and **Esc** plays without a name. Only the class code stays on the computer; name and number are gone when the game closes.
+
+The teacher's page is `https://<site>/ogretmen` (or `/teacher`): number, name, answers today and in 30 days, questions without an answer, what the learner asks most, and the last question. It can delete everything at once. What to know about it:
+
+- A number and a name are only what somebody typed. A learner can type those of another, so the table is not for marks. Two names in one row mean that two learners typed the same number.
+- A question that gets no answer does not count. If the records cannot be reached, the helper still answers, without counting.
+- The website's assistant has no names; all its visitors together have 100 answers a day while a class code is set.
+- The records hold name, number, time and the kind of question, not its words. They are in Netlify Blobs, on Netlify's servers, and a daily job deletes what is older than 30 days. Name and number do not go to the AI provider or into our logs.
+- Get the permission of the school and the parents before you set a class code: these are personal data of children.
+
+To try it on one computer, write the same lines into `web/.env` and run `npm run dev`; the records are then only in memory and are gone when it stops.
+
 ### Free of charge: Cloudflare
 
 Cloudflare Workers AI runs open models and gives 10,000 "neurons" a day for free. On its free plan a question beyond that fails and costs nothing; the count starts again at 00:00 UTC. With the model below a question costs about 8 neurons (measured on 2026-12-23 over all the game's buttons in three languages), so the free allowance is about 1,200 questions a day for everybody together: 12 each for 100 learners.
@@ -64,7 +84,7 @@ Cloudflare Workers AI runs open models and gives 10,000 "neurons" a day for free
 
 To try it on one computer first, write the same lines into `web/.env` (git ignores it), run `npm run dev` in `web/` and start the game with `-assistant-url http://127.0.0.1:5173/api/assistant`.
 
-Cloudflare says that it [does not train models with the questions and does not keep them](https://developers.cloudflare.com/workers-ai/platform/data-usage/). The game sends only a build, a part or a quiz answer and the language: no names and no text of the learner.
+Cloudflare says that it [does not train models with the questions and does not keep them](https://developers.cloudflare.com/workers-ai/platform/data-usage/). It gets only a build, a part or a quiz answer and the language: no names and no text of the learner. With a class code set, the game also sends name and number to our own function, which takes them off first (see above).
 
 ### Without an account: a model on this computer
 

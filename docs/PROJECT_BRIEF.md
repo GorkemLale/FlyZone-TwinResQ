@@ -121,7 +121,7 @@ Out of scope for the demo (do not build, even if it seems easy):
 
 - avatar or shopkeeper characters;
 - VR/WebXR;
-- a free-form AI tutor or chat in the Unity app. In scope instead (#203): an optional in-game helper behind buttons only (no typing), on the bench, the part card and the quiz. Like the web builder's assistant (section 2a) it is advisory, grounded in rule results, shows parts only under their game names, goes through the same serverless function (no key in the game), and the game works the same without it;
+- a free-form AI tutor or chat in the Unity app. In scope instead (#203): an optional in-game helper behind buttons only (no typing), on the bench, the part card and the quiz. Like the web builder's assistant (section 2a) it is advisory, grounded in rule results, shows parts only under their game names, goes through the same serverless function (no key in the game), and the game works the same without it. For a class (#213) the game may ask who plays, on one card that can be skipped: name with the first letter of the surname, school number, class code. No account and no password. It gives each learner a daily share of questions and shows the teacher who asked how much; name and number never reach the AI provider, and are deleted after 30 days;
 - audio detection;
 - multiplayer;
 - PX4 coupling (that is Tier B);
@@ -157,4 +157,5 @@ Definition of done for any task:
 - Final names and owners for developer roles A and B.
 - The exact bill of materials of the reference ZD550-class aircraft (motor, ESC, propeller, battery models).
 - LLM provider, account and monthly budget for the assistant (the web builder and the in-game helper share it), and the deployed address the game uses.
+- Permission of the school and the parents for storing names and school numbers (#213), and which rules apply to it (KVKK). Until that is settled, leave `CLASS_CODE` empty on the live site.
 - When the repository becomes public.
