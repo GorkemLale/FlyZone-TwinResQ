@@ -16,8 +16,8 @@ Agents: Claude Code (`claude`), Codex (`npm i -g @openai/codex`, then `codex log
 ## Playing without Unity (Windows build)
 
 1. Close the editor and run `tools/build-player.sh` (on Windows from Git Bash), or use **FlyZone → Build → Player (Windows x64)** in the open editor. The first build compiles every shader for Windows and can take half an hour; later ones are much faster.
-2. The script leaves `Builds/FlyZone-TwinResQ-windows.zip` (needs `zip`; otherwise zip the folder `Builds/Windows` yourself, without its `…DoNotShip` folder). `Builds/` is not committed.
-3. On the Windows laptop: unpack the whole zip, then start `FlyZone-TwinResQ.exe` in the folder `FlyZone-TwinResQ`. A one-page teacher's guide in Turkish lies next to it (source: `docs/classroom/ogretmen-kilavuzu.html`, printed to PDF with Chrome). The exe does not run without the files next to it.
+2. The script leaves `Builds/School/` with everything a class needs: `FlyZone-TwinResQ.exe`, the whole game in one file, and a one-page teacher's guide in Turkish (source: `docs/classroom/ogretmen-kilavuzu.html`, printed to PDF with Chrome). Packing needs [NSIS](https://nsis.sourceforge.io) (`makensis`) or Docker. `Builds/` is not committed.
+3. On the Windows laptop: copy the .exe to the desktop and double-click it. The first start unpacks the game into `%LOCALAPPDATA%\FlyZone TwinResQ` (about 280 MB, no administrator needed) and opens it; later starts open it at once, and a newer .exe replaces it. To remove the game, delete that folder. Where that does not work, unpack `Builds/FlyZone-TwinResQ-windows.zip` and start `FlyZone-TwinResQ.exe` in its folder; that one does not run without the files next to it.
 4. The game is not signed, so Windows may warn about an unknown publisher: **More info → Run anyway**.
 5. To leave: **Quit game** in the Hangar overview, or Esc → **Quit game** in flight.
 
