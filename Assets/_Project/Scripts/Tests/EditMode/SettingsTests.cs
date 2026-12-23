@@ -444,10 +444,43 @@ namespace FlyZone.Tests.EditMode
             }
         }
 
+        [TestCase("Intel(R) UHD Graphics 620", PictureQuality.Fast)]
+        [TestCase("Intel(R) HD Graphics 4400", PictureQuality.Fast)]
+        [TestCase("Intel(R) Iris(R) Xe Graphics", PictureQuality.Fast)]
+        [TestCase("AMD Radeon(TM) Vega 8 Graphics", PictureQuality.Fast)]
+        [TestCase("AMD Radeon(TM) Graphics", PictureQuality.Fast)]
+        [TestCase("Microsoft Basic Render Driver", PictureQuality.Fast)]
+        [TestCase("Intel(R) Arc(TM) A750 Graphics", PictureQuality.Beautiful)]
+        [TestCase("AMD Radeon RX 6600", PictureQuality.Beautiful)]
+        [TestCase("NVIDIA GeForce RTX 4060 Laptop GPU", PictureQuality.Beautiful)]
+        [TestCase("", PictureQuality.Beautiful)]
+        public void ASchoolLaptopStartsWithTheFastPictureUntilItsPlayerChooses(string graphics, PictureQuality first)
+        {
+            var before = Picture.Graphics;
+            Picture.Graphics = () => graphics;
+            try
+            {
+                Assert.AreEqual(first, GameSettings.Quality);
+                GameSettings.SetQuality(PictureQuality.Balanced);
+                Assert.AreEqual(PictureQuality.Balanced, GameSettings.Quality);
+                GameSettings.ResetToDefaults();
+                Assert.AreEqual(first, GameSettings.Quality);
+                // A choice stays, also after another graphics card.
+                GameSettings.SetQuality(first);
+                Picture.Graphics = () => first == PictureQuality.Fast ? "NVIDIA" : "Intel(R) UHD Graphics";
+                Assert.AreEqual(first, GameSettings.Quality);
+            }
+            finally
+            {
+                Picture.Graphics = before;
+            }
+        }
+
         [Test]
         public void PictureSettingsAreKeptAndResetWithTheOthers()
         {
-            var (isFull, makeFull) = (Picture.IsFullScreen, Picture.MakeFullScreen);
+            var (isFull, makeFull, graphics) = (Picture.IsFullScreen, Picture.MakeFullScreen, Picture.Graphics);
+            Picture.Graphics = () => "NVIDIA";
             bool full = true;
             Picture.IsFullScreen = () => full;
             Picture.MakeFullScreen = f => full = f;
@@ -467,7 +500,7 @@ namespace FlyZone.Tests.EditMode
             }
             finally
             {
-                (Picture.IsFullScreen, Picture.MakeFullScreen) = (isFull, makeFull);
+                (Picture.IsFullScreen, Picture.MakeFullScreen, Picture.Graphics) = (isFull, makeFull, graphics);
             }
             float scale = 0, shadows = 0;
             foreach (PictureQuality quality in System.Enum.GetValues(typeof(PictureQuality)))
