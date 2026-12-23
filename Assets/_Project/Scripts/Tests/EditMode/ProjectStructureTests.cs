@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FlyZone.EditorTools;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -163,6 +164,14 @@ namespace FlyZone.Tests.EditMode
         public void TemplateTutorialContent_IsRemoved(string path)
         {
             Assert.That(AssetDatabase.LoadMainAssetAtPath(path), Is.Null, $"{path} should be deleted");
+        }
+
+        [Test]
+        public void ThePlayerSendsNothingToUnity()
+        {
+            PlayerBuilder.ApplySettings();
+            Assert.IsFalse(PlayerBuilder.SendsStatistics, "hardware statistics");
+            Assert.IsFalse(UnityEditor.EngineDiagnostics.EngineDiagnosticsSettings.enabled, "engine diagnostics");
         }
     }
 }
