@@ -17,7 +17,7 @@ Agents: Claude Code (`claude`), Codex (`npm i -g @openai/codex`, then `codex log
 
 1. Close the editor and run `tools/build-player.sh` (on Windows from Git Bash), or use **FlyZone → Build → Player (Windows x64)** in the open editor. The first build compiles every shader for Windows and can take half an hour; later ones are much faster.
 2. The script leaves `Builds/FlyZone-TwinResQ-windows.zip` (needs `zip`; otherwise zip the folder `Builds/Windows` yourself, without its `…DoNotShip` folder). `Builds/` is not committed.
-3. On the Windows laptop: unpack the whole zip, then start `FlyZone-TwinResQ.exe`. The exe does not run without the files next to it.
+3. On the Windows laptop: unpack the whole zip, then start `FlyZone-TwinResQ.exe` in the folder `FlyZone-TwinResQ`. A one-page teacher's guide in Turkish lies next to it (source: `docs/classroom/ogretmen-kilavuzu.html`, printed to PDF with Chrome). The exe does not run without the files next to it.
 4. The game is not signed, so Windows may warn about an unknown publisher: **More info → Run anyway**.
 5. To leave: **Quit game** in the Hangar overview, or Esc → **Quit game** in flight.
 
@@ -43,7 +43,7 @@ The game's helper (bench panel, part card, quiz) asks the same function, `https:
 - for everyone: put it in `AssistantSettings.DefaultEndpoint` (`Assets/_Project/Scripts/Core/Assistant/AssistantService.cs`), then build the player;
 - for one run: `FlyZone-TwinResQ.exe -assistant-url https://<site>/api/assistant`, or the environment variable `FLYZONE_ASSISTANT_URL`.
 
-Only `https://` addresses are used (plain `http://` only to this computer, for testing). Without an address, or offline, the helper says so and everything else works.
+Only `https://` addresses are used (plain `http://` only to this computer, for testing). Without an address the game does not show the helper; offline the helper says so. Everything else works.
 
 ### Without an account: a model on this computer
 
