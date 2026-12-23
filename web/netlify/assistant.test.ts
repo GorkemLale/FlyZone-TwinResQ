@@ -9,6 +9,7 @@ import {
   type GameRequest,
 } from './functions/lib/contract';
 import { createLimiter } from './functions/lib/limits';
+import { settings } from './functions/lib/provider';
 import type { AssistantRequest } from '../src/assistant/askAssistant';
 import { translators } from '../src/i18n/translate';
 
@@ -71,6 +72,23 @@ it('limits each IP independently and expires the window', () => {
   expect(allow('a', 60000)).toBe(true);
 });
 
+it('takes the questions a minute from the settings, and ten when the setting is not a sensible number', () => {
+  const limit = (LLM_PER_MINUTE?: string) =>
+    settings({ LLM_PROVIDER: 'openai', LLM_MODEL: 'm', LLM_API_KEY: 'k', LLM_PER_MINUTE })?.perMinute;
+  expect([limit('100'), limit(' 1 '), limit('1000')]).toEqual([100, 1, 1000]);
+  for (const slip of [undefined, '', '0', '-5', '1.5', '1001', '1e3', 'many']) expect(limit(slip), slip).toBe(10);
+});
+
+it('lets a whole class behind one address ask when the limit is set for it', async () => {
+  configure();
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ choices: [{ message: { content: reply } }] })));
+  const ask = async (ip: string) => (await assistant(new Request('https://example.org/api/assistant',
+    { method: 'POST', body: JSON.stringify(input) }), { ip })).status;
+  vi.stubEnv('LLM_PER_MINUTE', '30');
+  for (let i = 0; i < 30; i++) expect(await ask('school')).toBe(200);
+  expect(await ask('school')).toBe(429);
+});
+
 function configure(provider = 'openai') {
   vi.stubEnv('LLM_PROVIDER', provider);
   vi.stubEnv('LLM_MODEL', 'test-model');
@@ -111,6 +129,52 @@ it('rejects disabled, malformed and oversized requests before fetch', async () =
   expect((await request('{}')).status).toBe(400);
   expect((await request('é'.repeat(11000))).status).toBe(413);
   expect(mock).not.toHaveBeenCalled();
+});
+
+describe('Cloudflare Workers AI', () => {
+  const account = '0123456789abcdef0123456789abcdef';
+
+  it('asks the account for a short answer in our shape, without thinking first', async () => {
+    configure('cloudflare');
+    vi.stubEnv('LLM_ACCOUNT_ID', account);
+    const content = JSON.stringify({ steps: ['Pick a battery.'], suggestions: [] });
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ choices: [{ message: { content } }] }));
+    vi.stubGlobal('fetch', mock);
+    const fix = gameRequests.find(r => r.ask === 'fix') as GameRequest;
+    expect(await (await request(JSON.stringify(fix))).json()).toEqual({ answer: 'Pick a battery.', suggestions: [] });
+    const [url, options] = mock.mock.calls[0];
+    expect(url).toBe(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`);
+    expect(new Headers(options?.headers).get('Authorization')).toBe('Bearer test-secret');
+    expect(options?.body).not.toContain('test-secret');
+    const body = JSON.parse(String(options?.body));
+    expect(body).toMatchObject({ model: 'test-model', chat_template_kwargs: { enable_thinking: false } });
+    expect(body.messages.map((m: { role: string }) => m.role)).toEqual(['system', 'user']);
+    const { name, schema } = body.response_format.json_schema;
+    expect(name).toBeTruthy();
+    expect(schema.properties.suggestions.items.properties.partId.enum)
+      .toEqual([...rulesFor(fix.build!, catalog.parts, true).candidates.keys()]);
+  });
+
+  it('stays off without a key or a real account id, so the key goes to no other address', async () => {
+    configure('cloudflare');
+    const mock = vi.fn();
+    vi.stubGlobal('fetch', mock);
+    for (const wrong of ['', 'my-account', account + '/../x', account.slice(1)]) {
+      vi.stubEnv('LLM_ACCOUNT_ID', wrong);
+      expect((await request()).status, wrong).toBe(503);
+    }
+    vi.stubEnv('LLM_ACCOUNT_ID', account);
+    vi.stubEnv('LLM_API_KEY', '');
+    expect((await request()).status).toBe(503);
+    expect(mock).not.toHaveBeenCalled();
+  });
+
+  it('says that it cannot answer when the free daily allowance is used up', async () => {
+    configure('cloudflare');
+    vi.stubEnv('LLM_ACCOUNT_ID', account);
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ errors: [{ code: 3036 }] }, { status: 429 })));
+    expect((await request()).status).toBe(502);
+  });
 });
 
 describe('a model on this computer (ollama)', () => {
