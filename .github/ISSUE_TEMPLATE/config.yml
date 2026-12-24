@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Security problem, personal data, or conduct
+    url: https://github.com/GorkemLale/FlyZone-TwinResQ/security/advisories/new
+    about: Please tell us privately, not in a public issue.

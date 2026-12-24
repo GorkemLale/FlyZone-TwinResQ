@@ -12,7 +12,7 @@ This repository has three goals, in this order:
 2. **The demo (next).** A short Unity demo (about 3 minutes) that proves the team can build the training simulator.
 3. **The platform (later).** The Unity learner app grows into Tier A1 of the full system described in the project proposal, prepared for the UNICEF Venture Fund.
 
-Everything we build is released under open licences. Build nothing that cannot be open-sourced.
+Everything we build is released under open licences: code under MIT, content and data under CC BY 4.0, hardware documents under CERN-OHL-P-2.0 (`README.md`, Licences). Build nothing that cannot be open-sourced.
 
 ## 2a. The EOI prototype: Drone Builder (web)
 

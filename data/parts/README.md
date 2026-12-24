@@ -1,8 +1,8 @@
 # FlyZone-TwinResQ Parts Catalog
 
-`catalog.json` is the single shared catalog of real, purchasable drone parts used by both the web Drone Builder (`web/`) and, later, the Unity hangar (`PartDefinition` ScriptableObjects). Its structure is enforced by `catalog.schema.json` and mirrored in `web/src/domain/types.ts`.
+`catalog.json` is the single shared catalog of real, purchasable drone parts used by both the web Drone Builder (`web/`) and the workshop of the game. Its structure is enforced by `catalog.schema.json` and mirrored in `web/src/domain/types.ts`.
 
-The catalog covers six required slots (`frame`, `motor`, `esc`, `propeller`, `battery`, `flightController`), two optional flight slots (`camera`, `receiver`) and four optional mission slots (`companionComputer`, `gnss`, `gimbalCamera`, `lidar`), plus `referenceBuilds`. Most parts target a coherent 450–650 mm multirotor class (matching the ~3 kg ZD550-class PX4 reference aircraft), with a handful of parts from other classes (such as a 5-inch FPV frame, a 6S-only motor, a 15 A ESC, oversized 16-inch propellers, and PWM-only / DShot-only flight controllers) so the compatibility rules engine can be tested against real mismatches.
+The catalog covers six required slots (`frame`, `motor`, `esc`, `propeller`, `battery`, `flightController`), three optional flight slots (`powerBoard`, `camera`, `receiver`) and four optional mission slots (`companionComputer`, `gnss`, `gimbalCamera`, `lidar`), plus `referenceBuilds`. Most parts target a coherent 450–650 mm multirotor class (matching the ~3 kg ZD550-class PX4 reference aircraft), with a handful of parts from other classes (such as a 5-inch FPV frame, a 6S-only motor, a 15 A ESC, oversized 16-inch propellers, and PWM-only / DShot-only flight controllers) so the compatibility rules engine can be tested against real mismatches.
 
 ## Sourcing rule: every value must be on the source page
 
@@ -46,7 +46,7 @@ So the pairings the makers sell fly here too: T-Motor matches the MN4014 with an
 
 ## Reference builds
 
-- **`zd550-class-reference`** — Stand-in build for a ~3 kg, 550 mm, PX4-on-Pixhawk quadcopter (~2.76 kg before wiring, GPS or payload; ~6.92 kg total max thrust). Marked `TODO(human)` until the exact BOM of the FlyZone-TwinResQ reference aircraft is finalised (see `docs/PROJECT_BRIEF.md` §10).
+- **`zd550-class-reference`** — Stand-in build for a ~3 kg, 550 mm, PX4-on-Pixhawk quadcopter (~2.80 kg before wiring, GNSS or payload; ~6.92 kg total max thrust). Marked `TODO(human)` until the exact BOM of the FlyZone-TwinResQ reference aircraft is finalised (see `docs/PROJECT_BRIEF.md` §10).
 - **`starter-compatible`** — Complete 500 mm 4S quadcopter (`holybro-x500-v2`, `tmotor-air2216-ii-kv920`, `holybro-tekko32-f4-45a`, `apc-10x4-5-mr`, `tattu-5200mah-4s-35c`, `holybro-pixhawk-6c`, `radiomaster-rp1-v2`) with all required specs populated; intended to pass every compatibility rule.
 
 ## Deliberately incompatible combinations
@@ -74,3 +74,7 @@ and Unity EditMode tests. Both compare ordered findings including messages
 and metrics rounded to three decimal places. Since all mission parts currently
 have power ratings, `unknownPowerPartId` clears that part's power only in
 the fixture's private catalog copy.
+
+## Licence
+
+The catalog and the files beside it are licensed under [CC BY 4.0](../../LICENSES/CC-BY-4.0.txt): name "FlyZone-TwinResQ contributors" and link to this repository. The values come from the pages named in `source`. Product names belong to their owners and only say which part is meant.

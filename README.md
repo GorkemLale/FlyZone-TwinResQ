@@ -1,102 +1,106 @@
 # FlyZone-TwinResQ
 
-FlyZone-TwinResQ is an open-source platform that teaches young people to simulate, build, and safely operate drones for disaster response. It also develops an open, reproducible quadcopter intended to support responders where satellite positioning (GNSS) is degraded or unavailable. Everything created for the project is released under open licences. This repository contains the early prototype and documentation being prepared for the UNICEF Venture Fund expression of interest (EOI), alongside the learner training simulator.
+FlyZone-TwinResQ teaches young people how a drone works: they build one from real parts, check it, and fly it on a search-and-rescue mission. It is free and open source, runs offline on a Windows laptop, and speaks Turkish, English and Arabic.
 
-**Play the game (Windows 10 or 11):** [download FlyZone-TwinResQ.exe](https://github.com/GorkemLale/FlyZone-TwinResQ/releases/latest/download/FlyZone-TwinResQ.exe) and double-click it. No installation, no internet. While this repository is private, the link works only for people signed in to GitHub with access to it. What changed: [latest release](https://github.com/GorkemLale/FlyZone-TwinResQ/releases/latest).
+![The start screen: build your drone, fly now, quiz, settings](docs/screenshots/readme-start.jpg)
 
-**Live demo (web Drone Builder):** `TODO(human): live demo URL`
+## Try it
+
+- **Game (Windows 10 or 11):** [download FlyZone-TwinResQ.exe](https://github.com/GorkemLale/FlyZone-TwinResQ/releases/latest/download/FlyZone-TwinResQ.exe) and double-click it. No installer, no account, no internet. While this repository is private, the link works only for people signed in to GitHub with access to it.
+- **Drone Builder (any browser):** https://energcodronesuriyetest.netlify.app
+- **For a class:** a one-page [teacher's guide](docs/classroom/ogretmen-kilavuzu.pdf) in Turkish.
+
+## What a learner does
+
+1. **Build.** 51 real parts of 13 kinds lie on the shelves of a garage workshop, each with its values and short lessons. The learner mounts them by hand: motors, speed controllers (ESCs), propellers that must turn the right way, battery, flight controller.
+2. **Check.** A rules engine looks at every change: battery against motor and ESC, currents, propeller size, connections, thrust, flight time. It says what does not fit and why.
+3. **Fly.** After a pre-flight check comes a training course, or the search for three missing people with the drone's camera. The drone flies the way it was built: weight, thrust and battery come from the chosen parts. It takes a keyboard, a gamepad or an RC transmitter.
+4. **Answer.** A quiz of 28 questions goes with the lessons.
+
+An optional AI helper explains in simple words what the rules found. It never decides, and everything else works without it.
+
+| Workshop | Search and rescue | Drone Builder in the browser |
+|---|---|---|
+| ![A frame on the workbench in front of shelves full of parts](docs/screenshots/readme-workshop.jpg) | ![The drone over the training field, with its camera picture](docs/screenshots/readme-flight.jpg) | ![A build with its weight, thrust, flight time and one warning](docs/screenshots/readme-web-builder.jpg) |
 
 ## What is in this repository
 
-- **Web Drone Builder (`web/`, in progress):** A browser app (Vite, React, TypeScript, tested with Vitest) for exploring real drone parts and assembling a build with drag-and-drop or click/keyboard controls. A deterministic rules engine checks compatibility (voltage ratings, ESC current vs motor peak current, propeller clearance, thrust-to-weight ratio, and estimated hover throttle and flight time). An optional AI assistant runs behind a serverless function to explain rule findings in plain language; it never overrides the rules engine, and the builder works when the assistant is unavailable.
-- **Shared parts catalog (`data/parts/`, in progress):** A single JSON catalog (`data/parts/catalog.json`) validated by a JSON schema, used by the web builder and planned for reuse by the Unity simulator.
-- **Unity learner simulator (`Assets/`, `ProjectSettings/`, in progress):** A Unity 6.3 LTS (URP) desktop project bootstrapped for Tier A1 (hangar inspection, part configuration linked to flight behaviour, pre-flight check, and a basic mission). Unity feature development follows the EOI sprint.
-- **Documentation (`docs/`):**
-  - [Project brief](docs/PROJECT_BRIEF.md) — goals, architecture, flight model design, scope rules, and roadmap.
-  - [Developer setup](docs/SETUP.md) — Unity Hub, Git merge driver, and tooling setup.
-  - [Third-party assets register](docs/ASSETS.md) — every imported asset or package and its licence.
-- **Helper scripts (`tools/`):** Shell scripts for configuring the Unity merge driver ([`tools/setup-git.sh`](tools/setup-git.sh)), running headless compile checks ([`tools/compile-check.sh`](tools/compile-check.sh)), running tests ([`tools/run-tests.sh`](tools/run-tests.sh)), and running the in-game helper with a model on this computer ([`tools/helper.sh`](tools/helper.sh)).
+| Folder | What |
+|---|---|
+| `Assets/_Project/` | The game: C# scripts by area (`Core`, `Drone`, `Hangar`, `Missions`, `UI`), their tests, scenes, textures and models |
+| `web/` | The Drone Builder (React, TypeScript) and the server functions behind the AI helper |
+| `data/parts/` | The [parts catalog](data/parts/README.md), a JSON file with a schema, shared by the game and the website. Every part names its source |
+| `data/quiz/` | Quiz questions and lessons in three languages |
+| `docs/` | [Project brief](docs/PROJECT_BRIEF.md), [setup](docs/SETUP.md), [hardware](docs/hardware/BOM.md), [open source checklist](docs/OPEN_SOURCE_CHECKLIST.md), teacher's guide |
+| `tools/` | Scripts that test, check and build |
 
-## Architecture
+## How it fits into the whole project
 
-| Tier | What | Status |
+| Part | What | State |
 |---|---|---|
-| **W** — Drone Builder (web) | Browser app: part catalog, drag-and-drop builder, compatibility rules engine, and advisory AI assistant. Needs internet only for the assistant. | This repo (`web/`), in progress (EOI sprint) |
-| **A1** — Learner app | Unity desktop app: hangar, assembly, basic flight, scenarios, and scoring. Own flight model. Runs offline on Windows laptops. | This repo, in progress |
-| **A2** — Engineering sim | PX4 SITL, Gazebo Harmonic, and QGroundControl with the tuned ZD550-class model for advanced missions and GNSS-loss scenarios. | Separate workspace |
-| **B** — Digital twin | Unity renders and simulates; PX4 SITL acts as the flight controller via its simulator MAVLink interface. | Phase 4, not yet started |
+| Drone Builder | The website above | Live |
+| Learner app | The Windows game above | Trial version |
+| Engineering simulation | PX4, Gazebo and QGroundControl with a model of the real aircraft | Separate workspace |
+| Digital twin | Unity draws, PX4 flies | Not started |
 
-## Safety boundary
+The [project brief](docs/PROJECT_BRIEF.md) describes all four, and the reference aircraft: a quadcopter of the 550 mm class with a weight of about 3 kg.
 
-**Nothing in this repository flies a real aircraft.**
+## Run it yourself
 
-For the real-aircraft architecture described in the project brief, flight-critical control stays on the Pixhawk running PX4. AI and navigation code on a companion computer may advise, but never replaces RC override or failsafes.
+### Website
 
-## Quick start
-
-### Web Drone Builder (`web/`)
-
-Requires Node.js and npm. (Available once the `web/` scaffold is merged.)
+You need Node.js 22 or newer.
 
 ```bash
 cd web
 npm ci
-npm run dev
+npm run dev       # http://localhost:5173
+npm run typecheck && npm run lint && npm test && npm run build
 ```
 
-To run checks and build:
+### Game
 
-```bash
-cd web
-npm run typecheck
-npm run lint
-npm test
-npm run build
-```
+1. Install Unity **6000.3.30f1** with the module **Windows Build Support (Mono)**.
+2. Run `tools/setup-git.sh` once in your clone (on Windows from Git Bash).
+3. Open the folder in Unity Hub. The first import takes several minutes.
+4. With the editor closed:
 
-The AI assistant is optional and calls an LLM provider from a Netlify serverless function. Environment variables are documented in `web/.env.example`. API keys must never be committed or exposed to the browser; `.env` is git-ignored.
-
-### Unity simulator (Tier A1)
-
-Developed on Ubuntu 24.04 and Windows, targeting Windows x64 (Mono scripting backend).
-
-1. Install Unity Hub and Unity **6000.3.30f1** (6.3 LTS — see [`ProjectSettings/ProjectVersion.txt`](ProjectSettings/ProjectVersion.txt)) with the **Windows Build Support (Mono)** module.
-2. Clone the repository and register the UnityYAMLMerge driver once (use Git Bash on Windows):
-   ```bash
-   tools/setup-git.sh
-   ```
-3. Open the repository folder in Unity Hub and wait for the initial import to finish.
-4. With the editor closed, verify compilation and EditMode tests:
    ```bash
    tools/compile-check.sh
-   tools/run-tests.sh
+   tools/run-tests.sh          # all EditMode tests
+   tools/build-player.sh       # Windows .exe in Builds/School; "linux" for Linux
    ```
 
-See [docs/SETUP.md](docs/SETUP.md) for full instructions, including optional MCP for Unity setup.
+[docs/SETUP.md](docs/SETUP.md) has the details, also for the AI helper.
 
-## Status and roadmap
+On 24 December 2026 all 1051 EditMode tests of the game and all 261 tests of the website passed. The website's checks run on every pull request that touches it; the game's tests run on a developer's computer.
 
-The repository is in its **EOI sprint** (a 2-week sprint focused on the live web Drone Builder, CAD/BOM documentation for the reference ZD550-class quadcopter, and a public-ready repository).
+## Built with
 
-Planned relative milestones (from [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md)):
+Open source: [React](https://react.dev), [Vite](https://vite.dev), [TypeScript](https://www.typescriptlang.org), [Vitest](https://vitest.dev), [Testing Library](https://testing-library.com), [Oxlint](https://oxc.rs), [Ajv](https://ajv.js.org), [NSIS](https://nsis.sourceforge.io), [Noto Sans Arabic](https://github.com/googlei18n/noto-fonts), [MCP for Unity](https://github.com/CoplayDev/unity-mcp), and [Ollama](https://ollama.com) for a helper on your own computer.
 
-1. **EOI sprint (2 weeks, current):** Rules engine, assistant function, parts catalog, builder UI, CAD/BOM documentation, and README/licence.
-2. **Setup (2–3 days):** Repository ruleset, merge driver, board, and templates so the project opens cleanly on all developer machines.
-3. **Phase 1 (weeks 1–2):** Unity thrust model, angle-mode PID, gamepad and RC input, cameras, hangar greybox, info cards, part data, and mission skeleton.
-4. **Phase 2 (weeks 3–4):** Acro mode, wind, crash/landing detection, hangar models and lighting, part choice affecting flight, takeoff–gate–landing mission, and scoring.
-5. **Phase 3 (weeks 5–6):** Performance on the target PC, control settings menu, main menu, audio, visual polish, and demo build (`v1.0-demo`). No new features.
+Not open source: the Unity engine with its packages, and Netlify, which hosts the website. The checklist says [what could replace them](docs/OPEN_SOURCE_CHECKLIST.md#what-is-not-open-source-and-what-could-replace-it). Versions and licences are in [docs/ASSETS.md](docs/ASSETS.md).
 
-Unity phases start after the EOI sprint.
+## Safety and privacy
 
-## How we work
+- Nothing in this repository flies a real aircraft.
+- The game has no account, no advertising and no statistics. It opens no internet connection unless somebody sets up the AI helper. [PRIVACY.md](PRIVACY.md) says what the helper and the website send.
 
-Working rules, folder layout, coding standards, Git flow, and definition of done are documented in [AGENTS.md](AGENTS.md). Key points:
+## Take part
 
-- Work starts from a GitHub issue with acceptance criteria, on a dedicated branch (`feat/<issue>-<slug>`, `fix/…`, `docs/…`, etc.) using Conventional Commits.
-- Unity scenes, prefabs, and assets are never edited by hand; they are generated by idempotent editor scripts under `Assets/_Project/Scripts/Editor/` or saved through the Unity editor.
-- Pure logic (flight maths, scoring, web compatibility rules) is covered by automated tests (EditMode tests in Unity, Vitest in `web/`).
-- Pull requests are reviewed and must be tested and merged by a human.
+Read [how to contribute](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Report security problems [privately](SECURITY.md), not in a public issue. The [changelog](CHANGELOG.md) says what is new.
 
-## Licence
+## Licences
 
-Released under the [MIT License](LICENSE). Third-party packages and assets are listed with their respective licences in [docs/ASSETS.md](docs/ASSETS.md).
+| What | Licence |
+|---|---|
+| Code: the game's scripts, the website, the server functions, the tools | [MIT](LICENSE) |
+| Content and data: texts, lessons, pictures, models, sounds, documents, `data/` | [CC BY 4.0](LICENSES/CC-BY-4.0.txt) |
+| Hardware documents and design files in `docs/hardware/` | [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt) |
+| Packages, fonts and Unity's own files | Their own, see [docs/ASSETS.md](docs/ASSETS.md) |
+
+When you use our content or data, name "FlyZone-TwinResQ contributors" and link to this repository. Product names in the catalog belong to their owners and only say which part is meant.
+
+## UNICEF
+
+We are preparing this repository for an application to the UNICEF Venture Fund. UNICEF has not funded, reviewed or endorsed the project. The [open source checklist](docs/OPEN_SOURCE_CHECKLIST.md) shows what the fund asks of an open source project and where to find it here.

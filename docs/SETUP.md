@@ -28,9 +28,9 @@ If the game fails to start, its log is in `%USERPROFILE%\AppData\LocalLow\FlyZon
 ## Web Drone Builder on Netlify (one-time, human)
 
 1. In Netlify: **Add new site → Import an existing project → GitHub →** `GorkemLale/FlyZone-TwinResQ`. Netlify reads `netlify.toml` (base `web/`); leave the build settings as detected.
-2. Grant the Netlify GitHub app access to this repository (it is private).
+2. Grant the Netlify GitHub app access to this repository.
 3. Deploy previews are on by default: every PR touching `web/` or `data/` gets a preview URL in its checks.
-4. Assistant variables (only after #23 is merged), under **Site configuration → Environment variables**, scope "Functions":
+4. Assistant variables, under **Site configuration → Environment variables**, scope "Functions":
    - `LLM_PROVIDER`: `gemini`, `openai`, `anthropic` or `cloudflare`
    - `LLM_API_KEY`: the provider key (never commit it)
    - `LLM_MODEL`: the model id
@@ -38,7 +38,8 @@ If the game fails to start, its log is in `%USERPROFILE%\AppData\LocalLow\FlyZon
    - `LLM_PER_MINUTE`: how many questions one internet address may ask in a minute; 10 when empty. A school often has one address for everybody, so set it for the class, for example `100` for 100 learners
 
    Read the provider's rules about children first. The [Gemini API terms](https://aistudio.google.com/docs/terms) (March 23, 2026) do not allow apps that people under 18 are likely to use, so do not use `gemini` for a class.
-5. Put the production URL in `README.md` (replace `TODO(human): live demo URL`).
+5. The website's address stands in `README.md`; change it there when it changes.
+6. When the repository is public, anybody can open a pull request from a fork, and its deploy preview runs code that nobody has read and that could reach the keys. Keep Netlify's [untrusted deploys policy](https://docs.netlify.com/deploy/deploy-overview/#untrusted-deploys-policy) on **Require approval**, which is the default, and approve a preview only after reading the change.
 
 ## In-game helper (#203)
 

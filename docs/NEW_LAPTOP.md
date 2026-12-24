@@ -6,7 +6,7 @@ For a developer who moves this project, and the Claude Code workflow, to another
 
 | What | Where it lives | On the new laptop |
 |---|---|---|
-| Code, scenes, prefabs, assets with their `.meta` files, the parts catalog, docs | GitHub, `GorkemLale/FlyZone-TwinResQ` (private) | clone it (section 4) |
+| Code, scenes, prefabs, assets with their `.meta` files, the parts catalog, docs | GitHub, `GorkemLale/FlyZone-TwinResQ` | clone it (section 4) |
 | Claude Code's project rules: `CLAUDE.md`, `AGENTS.md`, `.claude/agents/`, `.claude/commands/`, `.claude/agy-settings.json` | GitHub | they come with the clone |
 | Branches with work on them | GitHub, **only once pushed** | `git fetch` (section 2 first) |
 | `Library/`, `Temp/`, `Logs/`, `Builds/`, `TestResults/`, `web/node_modules/` | not committed | Unity and `npm ci` make them again |
