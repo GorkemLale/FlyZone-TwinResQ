@@ -12,19 +12,6 @@
   "expected": {
     "findings": [
       {
-        "ruleId": "power-board-current",
-        "severity": "warning",
-        "message": "The four MN3508 KV380 motors can draw 56 A together. The PM03D Digital Power Module with PDB can carry 60 A continuously. That leaves less than 20% extra capacity.",
-        "slots": [
-          "powerBoard",
-          "motor"
-        ],
-        "partIds": [
-          "holybro-pm03d",
-          "tmotor-mn3508-kv380"
-        ]
-      },
-      {
         "ruleId": "battery-cells-vs-powerBoard",
         "severity": "info",
         "message": "We need the cell range for PM03D Digital Power Module with PDB to check whether these parts work together.",

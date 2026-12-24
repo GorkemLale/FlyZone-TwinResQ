@@ -1,7 +1,7 @@
 import { QUAD_MOTOR_COUNT } from '../domain/types';
 import type {
   BatteryPart, EscPart, Finding, FlightControllerPart, FramePart, MotorPart,
-  Part, PowerBoardPart, PropellerPart, Severity,
+  Part, PowerBoardPart, PropellerPart, Severity, ThrottleRow,
 } from '../domain/types';
 import { fill } from './template';
 import type { TemplateArg } from './template';
@@ -50,10 +50,53 @@ export function checkCells(battery: BatteryPart, part: MotorPart | EscPart | Pow
   return [finding(id, 'info', 'We need the cell range for {0} to check whether these parts work together.', [part.name], battery, part)];
 }
 
-export function checkCurrent(esc: EscPart, motor: MotorPart): Finding[] {
+/** An ESC and a motor that no battery suits: one needs more cells than the other takes. */
+export function checkCellOverlap(esc: EscPart, motor: MotorPart): Finding[] {
+  const tooFew = (low: EscPart | MotorPart, high: EscPart | MotorPart) =>
+    low.specs.maxCells !== null && high.specs.minCells !== null && low.specs.maxCells < high.specs.minCells;
+  const [high, low] = tooFew(esc, motor) ? [motor, esc] : tooFew(motor, esc) ? [esc, motor] : [];
+  if (!high || !low) return [];
+  return [finding('esc-cells-vs-motor', 'error', 'The {0} needs at least {1} cells, but the {2} takes at most {3}. No battery suits both.',
+    [high.name, high.specs.minCells!, low.name, low.specs.maxCells!], esc, motor)];
+}
+
+/** What one motor draws at most, and the biggest propeller its maker tested when the build's is bigger still. */
+export interface MotorLoad {
+  amps: number | null;
+  biggestTested: ThrottleRow | null;
+}
+
+/**
+ * The most current one motor draws at full throttle in this build. Every row measured with a propeller at least as big,
+ * on at least as many cells, is an upper limit; on fewer cells the motor draws less, at least in proportion to the
+ * voltage. The motor's own limit counts while nothing was measured, or when the propeller is bigger than any the maker
+ * tested. A part that is not chosen yet counts as in the row of the motor's highest thrust, on a battery the ESC takes.
+ */
+export function motorLoad(motor: MotorPart, esc?: EscPart, prop?: PropellerPart, battery?: BatteryPart): MotorLoad {
+  const { fullThrottle, maxCurrentA, maxThrustG } = motor.specs;
+  const rows = fullThrottle ?? [];
+  const usual = rows.find(row => row.thrustG === maxThrustG);
+  if (!usual) return { amps: maxCurrentA, biggestTested: null };
+  const cells = battery?.specs.cells ?? Math.min(usual.cells, esc?.specs.maxCells ?? usual.cells);
+  const size = prop?.specs.diameterIn ?? usual.propIn;
+  const enoughCells = rows.filter(row => row.cells >= cells);
+  const limits = enoughCells.filter(row => row.propIn >= size).map(row => row.currentA * cells / row.cells);
+  if (limits.length) return { amps: Math.round(Math.min(...limits) * 100) / 100, biggestTested: null };
+  const biggest = Math.max(...enoughCells.map(row => row.propIn));
+  return { amps: maxCurrentA, biggestTested: enoughCells.find(row => row.propIn === biggest) ?? null };
+}
+
+/** A propeller bigger than the maker tested: the ESC and the power board then have to carry the motor's own limit. */
+export function checkPropellerLoad(motor: MotorPart, prop: PropellerPart, { biggestTested }: MotorLoad): Finding[] {
+  if (!biggestTested) return [];
+  return [finding('motor-propeller', 'warning',
+    'The maker tested the {0} on {1} cells with propellers of up to {2} inches. The {3} is bigger, so the motor draws more current and can overheat. Choose a smaller propeller.',
+    [motor.name, biggestTested.cells, biggestTested.propIn, prop.name], motor, prop)];
+}
+
+export function checkCurrent(esc: EscPart, motor: MotorPart, peak: number | null): Finding[] {
   const id = 'esc-current';
   const rated = esc.specs.continuousCurrentA;
-  const peak = motor.specs.maxCurrentA;
   if (rated === null || peak === null) {
     return [finding(id, 'info', 'We need both current ratings to compare the {0} and the {1}.', [esc.name, motor.name], esc, motor)];
   }
@@ -98,11 +141,13 @@ export function checkThrust(motor: MotorPart, ratio: number, parts: Part[]): Fin
     [motor.name, ratio, THRUST_WARNING], ...parts)];
 }
 
-/** The power board carries the current of all four motors. */
-export function checkBoardCurrent(board: PowerBoardPart, motor: MotorPart): Finding[] {
+/**
+ * The power board carries the current of all four motors. Full throttle lasts seconds, so the board's rating for up to
+ * a minute counts; its continuous rating is for the hover, which draws far less.
+ */
+export function checkBoardCurrent(board: PowerBoardPart, motor: MotorPart, each: number | null): Finding[] {
   const id = 'power-board-current';
-  const rated = board.specs.continuousCurrentA;
-  const each = motor.specs.maxCurrentA;
+  const rated = boardRating(board);
   if (rated === null || each === null) {
     return [finding(id, 'info', 'We need both current ratings to compare the {0} and the {1}.', [board.name, motor.name], board, motor)];
   }
@@ -110,10 +155,14 @@ export function checkBoardCurrent(board: PowerBoardPart, motor: MotorPart): Find
   if (rated >= total * (1 + ESC_MARGIN)) return [];
   const low = rated < total;
   return [low
-    ? finding(id, 'error', 'The four {0} motors can draw {1} A together. The {2} can carry {3} A continuously. That is too little.',
+    ? finding(id, 'error', 'The four {0} motors can draw {1} A together. The {2} can carry {3} A at most. That is too little.',
       [motor.name, total, board.name, rated], board, motor)
-    : finding(id, 'warning', 'The four {0} motors can draw {1} A together. The {2} can carry {3} A continuously. That leaves less than {4}% extra capacity.',
+    : finding(id, 'warning', 'The four {0} motors can draw {1} A together. The {2} can carry {3} A at most. That leaves less than {4}% extra capacity.',
       [motor.name, total, board.name, rated, ESC_MARGIN * 100], board, motor)];
+}
+
+function boardRating(board: PowerBoardPart): number | null {
+  return board.specs.burstCurrentA ?? board.specs.continuousCurrentA;
 }
 
 /** A board with ESC outputs shares the battery among single ESCs; an unknown count still means it has some. */
@@ -129,17 +178,16 @@ export function checkEscBoard(esc: EscPart, board: PowerBoardPart): Finding[] {
     [esc.name, board.name], esc, board)];
 }
 
-/** The battery lead a board comes with can be rated lower than the board itself. */
-export function checkBoardLead(board: PowerBoardPart, motor: MotorPart): Finding[] {
-  const lead = board.specs.leadCurrentA;
-  const each = motor.specs.maxCurrentA;
-  if (lead === undefined || lead === null || each === null) return [];
+/** The battery lead a board comes with can be rated lower than the board itself. As for the board, up to a minute counts. */
+export function checkBoardLead(board: PowerBoardPart, motor: MotorPart, each: number | null): Finding[] {
+  const lead = board.specs.leadBurstCurrentA ?? board.specs.leadCurrentA ?? null;
+  if (lead === null || each === null) return [];
   const total = each * QUAD_MOTOR_COUNT;
   // A board too small for the motors is already an error: the lead adds nothing to that.
-  const rated = board.specs.continuousCurrentA;
+  const rated = boardRating(board);
   if (lead >= total || (rated !== null && rated < total)) return [];
   return [finding('power-board-lead', 'warning',
-    'The battery lead and plug that come with the {0} are rated {1} A, but the four {2} motors can draw {3} A. Fit thicker wire and a bigger plug.',
+    'The battery lead and plug that come with the {0} carry {1} A at most, but the four {2} motors can draw {3} A. Fit thicker wire and a bigger plug.',
     [board.name, lead, motor.name, total], board, motor)];
 }
 

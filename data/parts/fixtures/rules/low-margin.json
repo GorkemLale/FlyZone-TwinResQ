@@ -43,6 +43,19 @@
         ]
       },
       {
+        "ruleId": "esc-cells-vs-motor",
+        "severity": "error",
+        "message": "The AIR2216 II KV920 needs at least 4 cells, but the XRotor 15A ESC takes at most 3. No battery suits both.",
+        "slots": [
+          "esc",
+          "motor"
+        ],
+        "partIds": [
+          "hobbywing-xrotor-15a",
+          "tmotor-air2216-ii-kv920"
+        ]
+      },
+      {
         "ruleId": "esc-current",
         "severity": "error",
         "message": "The AIR2216 II KV920 can draw 17 A. The XRotor 15A ESC can supply 15 A continuously. That is too little.",
@@ -58,7 +71,7 @@
       {
         "ruleId": "power-board-lead",
         "severity": "warning",
-        "message": "The battery lead and plug that come with the PM07 Power Module with PDB are rated 30 A, but the four AIR2216 II KV920 motors can draw 68 A. Fit thicker wire and a bigger plug.",
+        "message": "The battery lead and plug that come with the PM07 Power Module with PDB carry 60 A at most, but the four AIR2216 II KV920 motors can draw 68 A. Fit thicker wire and a bigger plug.",
         "slots": [
           "powerBoard",
           "motor"

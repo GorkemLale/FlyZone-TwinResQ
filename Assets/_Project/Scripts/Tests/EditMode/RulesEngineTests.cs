@@ -64,6 +64,129 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(severity, result.Findings.SingleOrDefault(f => f.RuleId == "esc-current")?.Severity);
         }
 
+        // A maker's table: 1500 g is the highest thrust, 20 A the motor's own limit.
+        private static Part Measured() => new Part
+        {
+            Slot = "motor", Id = "m", Name = "Motor", MaxCurrentA = 20, MaxThrustG = 1500,
+            FullThrottle = new[] { Row(3, 12, 10, 900), Row(3, 13, 12, 1000), Row(4, 11, 13, 1200), Row(4, 12, 15, 1500) },
+        };
+
+        private static ThrottleRow Row(double cells, double inches, double amps, double grams) =>
+            new ThrottleRow { Cells = cells, PropIn = inches, CurrentA = amps, ThrustG = grams };
+
+        [TestCase(4, 12, 15, null)] // measured just so
+        [TestCase(4, 10, 13, null)] // no more than the 11-inch propeller
+        [TestCase(3, 12, 10, null)]
+        [TestCase(3, 13, 12, null)]
+        [TestCase(2, 12, 6.67, null)] // on fewer cells less, in proportion to the voltage
+        [TestCase(4, 13, 20, 12)] // bigger than any the maker tested on 4S: the limit
+        [TestCase(3, 14, 20, 13)]
+        [TestCase(6, 12, 20, null)] // more cells than were measured: the limit
+        public void AMotorDrawsWhatItsMakerMeasured(double cells, double inches, double amps, double? biggest)
+        {
+            var load = RulesEngine.MotorLoad(Measured(), null, new Part { Slot = "propeller", DiameterIn = inches }, new Part { Slot = "battery", Cells = cells });
+            Assert.AreEqual(amps, load.Amps);
+            Assert.AreEqual(biggest, load.BiggestTested?.PropIn);
+        }
+
+        [Test]
+        public void WhatIsNotChosenYetCountsAsInTheRowOfTheHighestThrust()
+        {
+            Assert.AreEqual(15, RulesEngine.MotorLoad(Measured()).Amps);
+            Assert.AreEqual(15, RulesEngine.MotorLoad(Measured(), new Part { Slot = "esc", MaxCells = 6 }).Amps);
+            Assert.AreEqual(10, RulesEngine.MotorLoad(Measured(), new Part { Slot = "esc", MaxCells = 3 }).Amps, "the ESC takes no more than 3S");
+            Assert.AreEqual(20, RulesEngine.MotorLoad(new Part { Slot = "motor", MaxCurrentA = 20, MaxThrustG = 1500 }).Amps, "nothing measured");
+        }
+
+        [TestCase(14, "error")]
+        [TestCase(15, "warning")]
+        [TestCase(18, null)]
+        public void TheEscCarriesWhatTheMotorWasMeasuredToDraw(double amps, string severity)
+        {
+            var findings = Evaluate(Measured(), new Part { Slot = "esc", Id = "e", Name = "ESC", ContinuousCurrentA = amps }).Findings;
+            Assert.AreEqual(severity, findings.SingleOrDefault(f => f.RuleId == "esc-current")?.Severity);
+        }
+
+        [Test]
+        public void WarnsAboutAPropellerBiggerThanTheMakerTested()
+        {
+            Finding Warning(double inches) => Evaluate(Measured(), new Part { Slot = "propeller", Id = "p", Name = "Prop", DiameterIn = inches },
+                new Part { Slot = "battery", Id = "b", Name = "Pack", Cells = 4 }).Findings.SingleOrDefault(f => f.RuleId == "motor-propeller");
+            Assert.IsNull(Warning(12));
+            var warning = Warning(14);
+            Assert.AreEqual("warning", warning.Severity);
+            Assert.AreEqual(new[] { "m", "p" }, warning.PartIds);
+            Assert.AreEqual("The maker tested the Motor on 4 cells with propellers of up to 12 inches. The Prop is bigger, so the motor " +
+                "draws more current and can overheat. Choose a smaller propeller.", warning.Message);
+        }
+
+        [TestCase(4, 8, 2, 3, "The Motor needs at least 4 cells, but the ESC takes at most 3. No battery suits both.")]
+        [TestCase(2, 2, 3, 6, "The ESC needs at least 3 cells, but the Motor takes at most 2. No battery suits both.")]
+        [TestCase(4, 8, 2, 4, null)]
+        public void SaysAtOnceWhenNoBatterySuitsTheEscAndTheMotor(double motorMin, double motorMax, double escMin, double escMax, string message)
+        {
+            var finding = Evaluate(
+                new Part { Slot = "motor", Id = "m", Name = "Motor", MinCells = motorMin, MaxCells = motorMax },
+                new Part { Slot = "esc", Id = "e", Name = "ESC", MinCells = escMin, MaxCells = escMax }).Findings.SingleOrDefault(f => f.RuleId == "esc-cells-vs-motor");
+            Assert.AreEqual(message, finding?.Message);
+            if (message != null) Assert.AreEqual("error", finding.Severity);
+        }
+
+        // Four motors of 20 A. Full throttle lasts seconds, so what the board and its lead carry for up to a minute counts.
+        [TestCase(60, 79, null, null, "power-board-current error")]
+        [TestCase(60, 80, null, null, "power-board-current warning")]
+        [TestCase(60, 96, null, null, "")]
+        [TestCase(96, null, null, null, "")]
+        [TestCase(79, null, null, null, "power-board-current error")]
+        [TestCase(60, 96, 30, null, "power-board-lead warning")]
+        [TestCase(60, 96, 30, 79, "power-board-lead warning")]
+        [TestCase(60, 96, 30, 80, "")]
+        public void ThePowerBoardCarriesFullThrottleForAShortTime(double steady, double? burst, double? lead, double? leadBurst, string expected)
+        {
+            var findings = Evaluate(
+                new Part { Slot = "motor", Id = "m", Name = "Motor", MaxCurrentA = 20 },
+                new Part
+                {
+                    Slot = "powerBoard", Id = "b", Name = "Board", ContinuousCurrentA = steady, BurstCurrentA = burst,
+                    LeadCurrentA = lead, LeadBurstCurrentA = leadBurst,
+                }).Findings;
+            Assert.AreEqual(expected, string.Join(", ", findings.Where(f => f.RuleId is "power-board-current" or "power-board-lead")
+                .Select(f => f.RuleId + " " + f.Severity)));
+        }
+
+        // A learner who picked single ESCs could not make most motors fly, although the makers sell them as sets.
+        [TestCase("tmotor-air-40a", "tmotor-mn3508-kv380", true)]
+        [TestCase("tmotor-air-40a", "tmotor-mn3508-kv700", true)]
+        [TestCase("tmotor-air-40a", "tmotor-air2216-ii-kv920", true)]
+        [TestCase("tmotor-air-40a", "tmotor-mn4014-kv400", true)]
+        [TestCase("holybro-tekko32-f4-45a", "tmotor-mn3508-kv380", true)]
+        [TestCase("holybro-tekko32-f4-45a", "tmotor-mn3508-kv700", true)]
+        [TestCase("holybro-tekko32-f4-45a", "tmotor-air2216-ii-kv920", true)]
+        [TestCase("holybro-tekko32-f4-45a", "tmotor-mn4014-kv400", true)]
+        [TestCase("holybro-blheli-s-20a", "tmotor-mn3508-kv380", true)]
+        [TestCase("holybro-blheli-s-20a", "tmotor-mn3508-kv700", true)]
+        [TestCase("holybro-blheli-s-20a", "tmotor-air2216-ii-kv920", true)]
+        [TestCase("holybro-blheli-s-20a", "tmotor-mn4014-kv400", true)] // on 4S: this ESC takes no more
+        [TestCase("hobbywing-xrotor-15a", "tmotor-mn3508-kv380", true)]
+        [TestCase("hobbywing-xrotor-15a", "tmotor-mn3508-kv700", true)]
+        [TestCase("hobbywing-xrotor-15a", "tmotor-air2216-ii-kv920", false)] // 3S at most: too few cells for these two
+        [TestCase("hobbywing-xrotor-15a", "tmotor-mn4014-kv400", false)]
+        public void SingleEscsFlyTheMotorsTheyCanCarry(string esc, string motor, bool flies)
+        {
+            var catalog = Real;
+            string[] Of(string slot) => catalog.Parts.Where(p => p.Slot == slot).Select(p => p.Id).ToArray();
+            foreach (var controller in new[] { "holybro-pixhawk-6c", "holybro-pixhawk-6x" })
+            {
+                var builds = from frame in Of("frame") from propeller in Of("propeller") from battery in Of("battery") from board in Of("powerBoard")
+                    select new Dictionary<string, string>
+                    {
+                        ["frame"] = frame, ["motor"] = motor, ["esc"] = esc, ["propeller"] = propeller, ["battery"] = battery,
+                        ["flightController"] = controller, ["powerBoard"] = board,
+                    };
+                Assert.AreEqual(flies, builds.Any(b => RulesEngine.Evaluate(b, catalog).Findings.All(f => f.Severity != "error")), controller);
+            }
+        }
+
         [Test]
         public void ZeroMassAndCurrentAreHandledIndependently()
         {

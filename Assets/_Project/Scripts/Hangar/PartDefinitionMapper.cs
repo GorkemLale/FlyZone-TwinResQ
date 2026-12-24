@@ -62,7 +62,8 @@ namespace FlyZone.Hangar.Parts
                     return Create("Holds the drone together and spaces the motors apart.", 1.2f, 35);
                 case "motor":
                     Add("kv", "Speed constant", "rpm/V");
-                    Add("maxCurrentA", "Peak current", "A");
+                    // What the motor draws at full throttle: the number the bench holds against the ESC.
+                    specs.Add(Spec("Peak current", part.PeakCurrentA, "A"));
                     Add("maxThrustG", "Peak thrust", "gf");
                     return Create("Spins a propeller to produce thrust.", .2f, 25);
                 case "esc":
@@ -89,6 +90,7 @@ namespace FlyZone.Hangar.Parts
                 case "powerBoard":
                     Add("escOutputs", "ESC outputs");
                     Add("continuousCurrentA", "Continuous current", "A");
+                    Add("burstCurrentA", "Burst current", "A");
                     Add("maxCells", "Most cells");
                     return Create("Shares the battery's current between the ESCs and powers the flight controller.", .25f, 45);
                 case "camera":

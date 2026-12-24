@@ -1,0 +1,53 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn4014-kv400",
+    "esc": "tmotor-air-40a",
+    "propeller": "tmotor-p14x4-8-cf",
+    "battery": "tattu-10000mah-6s-25c",
+    "flightController": "holybro-pixhawk-6x",
+    "powerBoard": "holybro-pm03d",
+    "camera": null,
+    "receiver": "radiomaster-rp1-v2",
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "battery-cells-vs-powerBoard",
+        "severity": "info",
+        "message": "We need the cell range for PM03D Digital Power Module with PDB to check whether these parts work together.",
+        "slots": [
+          "battery",
+          "powerBoard"
+        ],
+        "partIds": [
+          "tattu-10000mah-6s-25c",
+          "holybro-pm03d"
+        ]
+      },
+      {
+        "ruleId": "unknown-ports",
+        "severity": "info",
+        "message": "We need the number of ESC outputs on the PM03D Digital Power Module with PDB to check that every ESC gets one.",
+        "slots": [
+          "powerBoard"
+        ],
+        "partIds": [
+          "holybro-pm03d"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": 3130.2,
+      "totalMaxThrustG": 12080,
+      "thrustToWeight": 3.859,
+      "hoverThrottle": 0.259,
+      "flightTimeMin": 18.75,
+      "payloadPowerW": 0
+    }
+  }
+}

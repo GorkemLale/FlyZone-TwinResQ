@@ -1,0 +1,28 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn3508-kv700",
+    "esc": "hobbywing-xrotor-15a",
+    "propeller": "apc-12x4-5-mr",
+    "battery": "tattu-1300mah-3s-45c",
+    "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm07",
+    "camera": null,
+    "receiver": "radiomaster-rp1-v2",
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [],
+    "metrics": {
+      "allUpWeightG": 1372.5,
+      "totalMaxThrustG": 5440,
+      "thrustToWeight": 3.964,
+      "hoverThrottle": 0.252,
+      "flightTimeMin": 4.105,
+      "payloadPowerW": 0
+    }
+  }
+}

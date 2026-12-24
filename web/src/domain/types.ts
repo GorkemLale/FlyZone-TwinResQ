@@ -70,11 +70,22 @@ export interface FrameSpecs {
 /** Firmware versions such as "4.3" or "3.2.1", per firmware. */
 export type FirmwareVersions = Partial<Record<FirmwareName, string>>;
 
+/** What one motor draws and lifts at full throttle on a battery of so many LiPo cells, with a propeller of this diameter. */
+export interface ThrottleRow {
+  cells: number;
+  propIn: number;
+  currentA: number;
+  thrustG: number;
+}
+
 export interface MotorSpecs {
   kv: Maybe<number>;
   minCells: Maybe<number>;
   maxCells: Maybe<number>;
+  /** The motor's own limit from its datasheet (T-Motor: continuous for 180 s). */
   maxCurrentA: Maybe<number>;
+  /** The maker's thrust table at 100% throttle; `maxThrustG` is one of these rows. */
+  fullThrottle?: Maybe<ThrottleRow[]>;
   /** Max thrust of one motor in grams with its recommended propeller. */
   maxThrustG: Maybe<number>;
   /** Current of one motor at hover, from the manufacturer's thrust table. */
@@ -130,6 +141,7 @@ export interface PowerBoardSpecs {
   escOutputs: Maybe<number>;
   /** Total continuous current through the board. */
   continuousCurrentA: Maybe<number>;
+  /** Total current for a short time (under a minute). */
   burstCurrentA?: Maybe<number>;
   minCells: Maybe<number>;
   maxCells: Maybe<number>;
@@ -137,6 +149,8 @@ export interface PowerBoardSpecs {
   fcPower: FcPower[];
   /** Continuous rating of the battery lead and connector it comes with, when lower than the board's. */
   leadCurrentA?: Maybe<number>;
+  /** Rating of the same lead for a short time (under a minute). */
+  leadBurstCurrentA?: Maybe<number>;
 }
 
 export type OptionalSpecs = Record<string, unknown>;

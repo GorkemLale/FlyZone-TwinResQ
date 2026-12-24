@@ -12,19 +12,6 @@
   "expected": {
     "findings": [
       {
-        "ruleId": "power-board-current",
-        "severity": "error",
-        "message": "The four Velox V2207 V3 1950KV motors can draw 180 A together. The PDB-HEX 12S Power Distribution Board can carry 140 A continuously. That is too little.",
-        "slots": [
-          "powerBoard",
-          "motor"
-        ],
-        "partIds": [
-          "matek-pdb-hex",
-          "tmotor-velox-v2207-v3-kv1950"
-        ]
-      },
-      {
         "ruleId": "esc-board-clash",
         "severity": "error",
         "message": "The BLS 50A 30x30 4-in-1 ESC shares the battery among the four motors itself, so it cannot be fitted with the PDB-HEX 12S Power Distribution Board, a distribution board for single ESCs. Leave the board out, or use a power module without ESC outputs.",

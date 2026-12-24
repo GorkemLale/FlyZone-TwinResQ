@@ -15,21 +15,7 @@
     "lidar": null
   },
   "expected": {
-    "findings": [
-      {
-        "ruleId": "power-board-lead",
-        "severity": "warning",
-        "message": "The battery lead and plug that come with the PM07 Power Module with PDB are rated 30 A, but the four MN3508 KV380 motors can draw 56 A. Fit thicker wire and a bigger plug.",
-        "slots": [
-          "powerBoard",
-          "motor"
-        ],
-        "partIds": [
-          "holybro-pm07",
-          "tmotor-mn3508-kv380"
-        ]
-      }
-    ],
+    "findings": [],
     "metrics": {
       "allUpWeightG": 2797.9,
       "totalMaxThrustG": 6920,

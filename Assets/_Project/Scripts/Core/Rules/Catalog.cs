@@ -48,8 +48,9 @@ namespace FlyZone.Core.Rules
                 CapacityMah = specs.Number("capacityMah"),
                 MinCells = specs.Number("minCells"), MaxCells = specs.Number("maxCells"),
                 MaxCurrentA = specs.Number("maxCurrentA"), HoverCurrentA = specs.Number("hoverCurrentA"),
+                FullThrottle = Rows(specs, "fullThrottle"),
                 MaxThrustG = specs.Number("maxThrustG"), Channels = specs.Number("channels"),
-                ContinuousCurrentA = specs.Number("continuousCurrentA"),
+                ContinuousCurrentA = specs.Number("continuousCurrentA"), BurstCurrentA = specs.Number("burstCurrentA"),
                 MaxPropIn = specs.Number("maxPropIn"), DiameterIn = specs.Number("diameterIn"),
                 Protocols = specs.Strings("protocols"), EscProtocols = specs.Strings("escProtocols"),
                 // Connection specs: a missing key means "not modelled" (no limit), null means unknown.
@@ -61,6 +62,7 @@ namespace FlyZone.Core.Rules
                 Outputs = List(specs, "outputs"), Links = List(specs, "links"),
                 Host = specs.TryGetValue("host", out var host) ? host as string : null,
                 LeadCurrentA = specs.TryGetValue("leadCurrentA", out var lead) ? lead as double? : null,
+                LeadBurstCurrentA = specs.Number("leadBurstCurrentA"),
                 FirmwareMin = Versions(specs, "firmwareMin"), FirmwareMax = Versions(specs, "firmwareMax")
             };
         }
@@ -73,10 +75,25 @@ namespace FlyZone.Core.Rules
         static string[] List(JsonObject specs, string key) =>
             specs.TryGetValue(key, out var value) && value is List<object> items ? items.OfType<string>().ToArray() : null;
 
+        static ThrottleRow[] Rows(JsonObject specs, string key) =>
+            specs.TryGetValue(key, out var value) && value is List<object> rows
+                ? rows.OfType<JsonObject>().Select(row => new ThrottleRow
+                {
+                    Cells = row.Number("cells").Value, PropIn = row.Number("propIn").Value,
+                    CurrentA = row.Number("currentA").Value, ThrustG = row.Number("thrustG").Value,
+                }).ToArray()
+                : System.Array.Empty<ThrottleRow>();
+
         static IReadOnlyDictionary<string, string> Versions(JsonObject specs, string key) =>
             specs.TryGetValue(key, out var value) && value is JsonObject map
                 ? map.Where(pair => pair.Value is string).ToDictionary(pair => pair.Key, pair => (string)pair.Value)
                 : null;
+    }
+
+    /// <summary>What one motor draws and lifts at full throttle on a battery of so many LiPo cells, with a propeller of this diameter.</summary>
+    public sealed class ThrottleRow
+    {
+        public double Cells, PropIn, CurrentA, ThrustG;
     }
 
     public sealed class Part
@@ -88,6 +105,15 @@ namespace FlyZone.Core.Rules
         public string Id, Slot, Chemistry, RealName, GameName, GameBrand, Manufacturer;
         public double? MassG, PowerW, Cells, CapacityMah, MinCells, MaxCells;
         public double? MaxCurrentA, HoverCurrentA, MaxThrustG, Channels, ContinuousCurrentA;
+        /// <summary>A motor's thrust table at full throttle, as its maker measured it; empty when unknown. MaxCurrentA is
+        /// something else: the motor's own limit, which is higher.</summary>
+        public ThrottleRow[] FullThrottle = System.Array.Empty<ThrottleRow>();
+        /// <summary>The row MaxThrustG comes from; null when nothing was measured.</summary>
+        public ThrottleRow UsualRow => FullThrottle.FirstOrDefault(row => row.ThrustG == MaxThrustG);
+        /// <summary>The current to show beside MaxThrustG; the motor's limit when nothing was measured.</summary>
+        public double? PeakCurrentA => UsualRow?.CurrentA ?? MaxCurrentA;
+        /// <summary>What an ESC or a power board carries for a short time.</summary>
+        public double? BurstCurrentA;
         public double? MaxPropIn, DiameterIn;
         public string[] Protocols = System.Array.Empty<string>(), EscProtocols = System.Array.Empty<string>();
 
@@ -102,8 +128,8 @@ namespace FlyZone.Core.Rules
         public string[] FcPower, RcInputs, SerialRc, Outputs, Links;
         /// <summary>A LiDAR's reader: flightController or companionComputer.</summary>
         public string Host;
-        /// <summary>Rating of the battery lead a power board comes with, when lower than the board's.</summary>
-        public double? LeadCurrentA;
+        /// <summary>Rating of the battery lead a power board comes with, when lower than the board's: continuous, and for a short time.</summary>
+        public double? LeadCurrentA, LeadBurstCurrentA;
         /// <summary>Oldest firmware versions a part needs, and newest a flight controller runs; null = no limit.</summary>
         public IReadOnlyDictionary<string, string> FirmwareMin, FirmwareMax;
     }
