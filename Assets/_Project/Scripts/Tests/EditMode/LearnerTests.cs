@@ -50,14 +50,14 @@ namespace FlyZone.Tests.EditMode
         public void SetUp()
         {
             Menus.Reset();
-            Learner.SignOut();
+            Learner.Forget();
             before = GameSettings.UseStore(store = new RecordingStore());
         }
 
         [TearDown]
         public void TearDown()
         {
-            Learner.SignOut();
+            Learner.Forget();
             Menus.Reset();
             GameSettings.UseStore(before);
             Loc.Set(Language.English);
@@ -130,12 +130,32 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(AssistantProblem.None, problem, "a refusal is not remembered");
         }
 
-        // Offline and without a helper the game never asks: a name would be of no use.
+        // The helper is on everywhere, but only a class wants names. Offline and without a helper a name would be of no use.
         [TestCase("", false)]
         [TestCase("http://127.0.0.1:5173/api/assistant", false)]
         [TestCase("https://example.org/api/assistant", true)]
-        public void TheGameAsksWhoPlaysOnlyForAHelperOnTheInternet(string endpoint, bool asks) =>
-            Assert.AreEqual(asks, AssistantSettings.AsksWhoPlays(endpoint));
+        public void TheGameAsksWhoPlaysOnlyInAClassWithAHelperOnTheInternet(string endpoint, bool asks)
+        {
+            Assert.IsFalse(AssistantSettings.AsksWhoPlays(endpoint), "nobody has asked for a name on this computer");
+            Learner.SignIn("Ayşe K.", "123", "TURNA-482");
+            Learner.Forget();
+            Assert.AreEqual(asks, AssistantSettings.AsksWhoPlays(endpoint), "the class code is still there when the game opens again");
+        }
+
+        [Test]
+        public void AHelperThatWantsANameMakesTheGameAskForOne()
+        {
+            var transport = new Transport();
+            var service = new AssistantService("https://example.org/api/assistant", transport);
+            int told = 0;
+            Learner.Asked += () => told++;
+            service.Ask("{\"a\":1}", (_, _) => { });
+            Assert.IsFalse(Learner.Wanted, "an answer without a name: no class");
+            transport.Status = 401;
+            service.Ask("{\"a\":2}", (_, _) => { });
+            Assert.IsTrue(Learner.Wanted);
+            Assert.AreEqual(1, told, "the start screen shows its button");
+        }
 
         static VisualElement StartScreen() =>
             AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/_Project/Art/UI/StartScreen.uxml").CloneTree();

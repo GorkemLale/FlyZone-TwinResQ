@@ -52,6 +52,7 @@ namespace FlyZone.UI.Hangar
             Bind(GetComponent<UIDocument>().rootVisualElement);
             Loc.Changed += Redraw;
             GameSettings.Changed += Redraw;
+            Learner.Asked += Redraw;
             if (seen) Hide();
             else
             {
@@ -64,6 +65,7 @@ namespace FlyZone.UI.Hangar
         {
             Loc.Changed -= Redraw;
             GameSettings.Changed -= Redraw;
+            Learner.Asked -= Redraw;
             who.Close();
             Menus.Close(this);
             IsOpen = false;
@@ -94,7 +96,6 @@ namespace FlyZone.UI.Hangar
             who = new LearnerCard(root.Q("learner-card"), Redraw);
             var whoPlays = root.Q<Button>("start-who");
             whoPlays.focusable = false;
-            whoPlays.style.display = AssistantService.Shared.SetUp ? DisplayStyle.Flex : DisplayStyle.None;
             whoPlays.clicked += AskWho;
             foreach (var (name, language) in Languages)
             {
@@ -104,10 +105,13 @@ namespace FlyZone.UI.Hangar
             }
         }
 
-        // The next learner at the same computer, or a slip to put right. Without a helper nobody needs a name.
+        // Only a class with a helper needs names.
+        static bool NamesCount => AssistantService.Shared.SetUp && Learner.Wanted;
+
+        // The next learner at the same computer, or a slip to put right.
         internal void AskWho()
         {
-            if (!leaving && AssistantService.Shared.SetUp) who.Open();
+            if (!leaving && NamesCount) who.Open();
         }
 
         public void Open()
@@ -210,6 +214,7 @@ namespace FlyZone.UI.Hangar
             root.EnableInClassList("is-asking-who", who.IsOpen);
             who.Redraw();
             root.Q<Button>("start-who").text = LearnerText.Button(Learner.Current);
+            root.Q("start-who").style.display = NamesCount ? DisplayStyle.Flex : DisplayStyle.None;
             foreach (var (name, language) in Languages)
                 root.Q<Button>(name).EnableInClassList("is-selected", language == Loc.Current);
         }
