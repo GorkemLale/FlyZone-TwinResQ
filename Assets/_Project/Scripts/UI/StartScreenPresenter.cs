@@ -1,5 +1,6 @@
 using System;
 using FlyZone.Core;
+using FlyZone.Core.Assistant;
 using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
@@ -33,6 +34,7 @@ namespace FlyZone.UI.Hangar
         VisualElement root;
         readonly Button[] items = new Button[StartMenu.Items.Length];
         QuitButton quit;
+        LearnerCard who;
         bool leaving;
 
         public bool IsOpen { get; private set; }
@@ -51,13 +53,18 @@ namespace FlyZone.UI.Hangar
             Loc.Changed += Redraw;
             GameSettings.Changed += Redraw;
             if (seen) Hide();
-            else Open();
+            else
+            {
+                Open();
+                if (AssistantSettings.AsksWhoPlays(AssistantSettings.Endpoint)) who.Open();
+            }
         }
 
         void OnDisable()
         {
             Loc.Changed -= Redraw;
             GameSettings.Changed -= Redraw;
+            who.Close();
             Menus.Close(this);
             IsOpen = false;
         }
@@ -84,12 +91,23 @@ namespace FlyZone.UI.Hangar
                 else item.clicked += () => Activate(index);
                 list.Add(item);
             }
+            who = new LearnerCard(root.Q("learner-card"), Redraw);
+            var whoPlays = root.Q<Button>("start-who");
+            whoPlays.focusable = false;
+            whoPlays.style.display = AssistantService.Shared.SetUp ? DisplayStyle.Flex : DisplayStyle.None;
+            whoPlays.clicked += AskWho;
             foreach (var (name, language) in Languages)
             {
                 var button = root.Q<Button>(name);
                 button.focusable = false;
                 button.clicked += () => Loc.SetAndSave(language);
             }
+        }
+
+        // The next learner at the same computer, or a slip to put right. Without a helper nobody needs a name.
+        internal void AskWho()
+        {
+            if (!leaving && AssistantService.Shared.SetUp) who.Open();
         }
 
         public void Open()
@@ -145,6 +163,7 @@ namespace FlyZone.UI.Hangar
             else if (keys.upArrowKey.wasPressedThisFrame) Choose(StartMenu.Step(Current, -1));
             else if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) Activate(Current);
             else if (keys.lKey.wasPressedThisFrame) Loc.ToggleAndSave();
+            else if (keys.nKey.wasPressedThisFrame) AskWho();
             else if (keys.digit1Key.wasPressedThisFrame || keys.numpad1Key.wasPressedThisFrame) Activate(0);
             else if (keys.digit2Key.wasPressedThisFrame || keys.numpad2Key.wasPressedThisFrame) Activate(1);
             else if (keys.digit3Key.wasPressedThisFrame || keys.numpad3Key.wasPressedThisFrame) Activate(2);
@@ -188,6 +207,9 @@ namespace FlyZone.UI.Hangar
                 items[i].EnableInClassList("is-current", i == Current);
             }
             quit.Redraw();
+            root.EnableInClassList("is-asking-who", who.IsOpen);
+            who.Redraw();
+            root.Q<Button>("start-who").text = LearnerText.Button(Learner.Current);
             foreach (var (name, language) in Languages)
                 root.Q<Button>(name).EnableInClassList("is-selected", language == Loc.Current);
         }

@@ -32,6 +32,9 @@ namespace FlyZone.UI.Learning
             AssistantProblem.Offline => Loc.T("The helper needs the internet and cannot be reached. Everything else works without it."),
             AssistantProblem.NotRunning => Loc.T("The helper of this computer is not running. Everything else works without it."),
             AssistantProblem.Busy => Loc.T("The helper has had many questions. Ask again in a minute."),
+            AssistantProblem.NoName => Loc.T("The helper wants to know who asks. Write your name on the start screen (key N)."),
+            AssistantProblem.WrongCode => Loc.T("The class code is not right. Correct it on the start screen (key N)."),
+            AssistantProblem.UsedUp => Loc.T("You have had all your answers for today. Tomorrow you can ask again. Everything else works."),
             _ => Loc.T("The helper could not answer this time. Try again later."),
         };
 

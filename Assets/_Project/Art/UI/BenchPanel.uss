@@ -342,7 +342,10 @@
     font-size: 18px;
 }
 
-#bench-panel #assistant-answer.is-problem,
+#bench-panel #assistant-answer.is-problem {
+    color: #a9c3d4;
+}
+
 #bench-panel #assistant-note {
     color: #a9c3d4;
     font-size: 15px;

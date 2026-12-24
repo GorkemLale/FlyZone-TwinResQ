@@ -198,7 +198,10 @@
     color: #d6e4ee;
 }
 
-#info-card #assistant-answer.is-problem,
+#info-card #assistant-answer.is-problem {
+    color: #a9c3d4;
+}
+
 #info-card #assistant-note {
     color: #a9c3d4;
     font-size: 16px;

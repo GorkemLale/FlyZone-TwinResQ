@@ -670,6 +670,22 @@ namespace FlyZone.Core.Text
             ["The helper of this computer is not running. Everything else works without it."] = "المساعد على هذا الحاسوب لا يعمل الآن. كل ما عداه يعمل من دونه.",
             ["The helper has had many questions. Ask again in a minute."] = "تلقّى المساعد أسئلة كثيرة. اسأل مرة أخرى بعد دقيقة.",
             ["The helper could not answer this time. Try again later."] = "لم يستطع المساعد الإجابة هذه المرة. حاول مرة أخرى لاحقًا.",
+
+            // Who plays (#213)
+            ["Hello! Who is playing?"] = "مرحبًا! مَن يلعب؟",
+            ["Your name and the first letter of your surname"] = "اسمك والحرف الأول من اسم عائلتك",
+            ["Your school number"] = "رقمك المدرسي",
+            ["Class code (your teacher has it)"] = "رمز الصف (لدى معلّمك)",
+            ["Start   (Enter)"] = "ابدأ   (Enter)",
+            ["Play without a name   (Esc)"] = "العب من دون اسم   (Esc)",
+            ["Your name and number are sent only when you ask the helper. Your teacher sees how much you ask. The AI does not see your name. Without a name you can do everything except ask the helper."] = "يُرسَل اسمك ورقمك فقط عندما تسأل المساعد. يرى معلّمك كم مرة تسأل. لا يرى الذكاء الاصطناعي اسمك. من دون اسم يمكنك فعل كل شيء إلا سؤال المساعد.",
+            ["Write your name with letters, for example Ayşe K."] = "اكتب اسمك بالحروف، مثل: ليلى ك.",
+            ["Write your school number with digits only."] = "اكتب رقمك المدرسي بالأرقام فقط.",
+            ["Write the class code. Your teacher has it."] = "اكتب رمز الصف. تجده لدى معلّمك.",
+            ["Write your name"] = "اكتب اسمك",
+            ["The helper wants to know who asks. Write your name on the start screen (key N)."] = "يريد المساعد أن يعرف مَن يسأل. اكتب اسمك في شاشة البداية (المفتاح N).",
+            ["The class code is not right. Correct it on the start screen (key N)."] = "رمز الصف غير صحيح. صحّحه في شاشة البداية (المفتاح N).",
+            ["You have had all your answers for today. Tomorrow you can ask again. Everything else works."] = "انتهت إجاباتك لهذا اليوم. يمكنك أن تسأل غدًا من جديد. كل ما عدا ذلك يعمل.",
         };
     }
 }

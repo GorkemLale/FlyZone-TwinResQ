@@ -13,6 +13,7 @@
 .rtl #search-hud Label,
 .rtl #settings Label,
 .rtl #start-menu Label,
+.rtl #learner-card Label,
 .rtl #quiz-card Label,
 .rtl #flight-help Label {
     -unity-text-align: upper-right;
@@ -48,6 +49,7 @@
 .rtl .quiz-option,
 .rtl #quiz-buttons,
 .rtl #start-languages,
+.rtl #learner-buttons,
 .rtl #flight-help .help-row {
     flex-direction: row-reverse;
 }
@@ -300,4 +302,23 @@
 
 .rtl #quiz-root #quiz-hint {
     margin: 8px 0 0;
+}
+
+/* Who plays (#213): the card stands on the side of the menu. */
+.rtl #learner-card {
+    left: auto;
+    right: 110px;
+}
+
+.rtl .learner-field .unity-text-field__input {
+    -unity-text-align: middle-right;
+}
+
+.rtl .learner-button {
+    margin: 0 0 0 14px;
+}
+
+.rtl #start-who {
+    margin-right: 0;
+    margin-left: 20px;
 }

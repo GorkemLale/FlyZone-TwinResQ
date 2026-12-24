@@ -677,6 +677,22 @@ namespace FlyZone.Core.Text
             ["The helper of this computer is not running. Everything else works without it."] = "Bu bilgisayardaki yardımcı şu an çalışmıyor. Oyunun geri kalanı onsuz da çalışır.",
             ["The helper has had many questions. Ask again in a minute."] = "Yardımcıya çok soru geldi. Bir dakika sonra yeniden sor.",
             ["The helper could not answer this time. Try again later."] = "Yardımcı bu kez cevap veremedi. Biraz sonra yeniden dene.",
+
+            // Who plays (#213)
+            ["Hello! Who is playing?"] = "Merhaba! Kim oynuyor?",
+            ["Your name and the first letter of your surname"] = "Adın ve soyadının ilk harfi",
+            ["Your school number"] = "Okul numaran",
+            ["Class code (your teacher has it)"] = "Sınıf kodu (öğretmeninde var)",
+            ["Start   (Enter)"] = "Başla   (Enter)",
+            ["Play without a name   (Esc)"] = "Adımı yazmadan oyna   (Esc)",
+            ["Your name and number are sent only when you ask the helper. Your teacher sees how much you ask. The AI does not see your name. Without a name you can do everything except ask the helper."] = "Adın ve numaran yalnızca yardımcıya soru sorduğunda gönderilir. Öğretmenin ne kadar sorduğunu görür. Yapay zekâ adını görmez. Adını yazmazsan yardımcıya sormak dışında her şeyi yapabilirsin.",
+            ["Write your name with letters, for example Ayşe K."] = "Adını harflerle yaz, örneğin Ayşe K.",
+            ["Write your school number with digits only."] = "Okul numaranı yalnızca rakamlarla yaz.",
+            ["Write the class code. Your teacher has it."] = "Sınıf kodunu yaz. Öğretmeninde var.",
+            ["Write your name"] = "Adını yaz",
+            ["The helper wants to know who asks. Write your name on the start screen (key N)."] = "Yardımcı kimin sorduğunu bilmek istiyor. Başlangıç ekranında adını yaz (N tuşu).",
+            ["The class code is not right. Correct it on the start screen (key N)."] = "Sınıf kodu yanlış. Başlangıç ekranında düzelt (N tuşu).",
+            ["You have had all your answers for today. Tomorrow you can ask again. Everything else works."] = "Bugünkü cevap hakkın bitti. Yarın yeniden sorabilirsin. Oyunun geri kalanı çalışır.",
         };
     }
 }

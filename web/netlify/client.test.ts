@@ -38,7 +38,7 @@ for (const root of ['src', 'dist']) {
       const path = join(file.parentPath, file.name);
       const content = readFileSync(path, 'utf8');
       for (const token of ['LLM_API_KEY', 'generativelanguage.googleapis.com', 'api.openai.com',
-        'api.anthropic.com', 'api.cloudflare.com', 'LLM_ACCOUNT_ID', 'bundle-test-secret']) {
+        'api.anthropic.com', 'api.cloudflare.com', 'LLM_ACCOUNT_ID', 'CLASS_CODE', 'CLASS_TEACHER_PASSWORD', 'bundle-test-secret']) {
         expect(content.includes(token), path).toBe(false);
       }
     }
