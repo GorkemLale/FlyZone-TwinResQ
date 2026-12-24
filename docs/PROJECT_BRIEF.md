@@ -58,7 +58,7 @@ The optional in-game helper uses buttons only and needs internet.
 - UI: UI Toolkit (UXML/USS) for cards, HUD and menus.
 - Scripting backend for demo builds: Mono (either developer can build Windows from Linux or Windows).
 - Target: Windows x64 laptop; developed on Ubuntu 24.04 and Windows.
-- Web Drone Builder: Vite + React + TypeScript, tests with Vitest. Hosted on Netlify (static site plus one serverless function for the assistant). The LLM provider is chosen by an environment variable; API keys live only in the hosting environment, never in the repo or the browser.
+- Web Drone Builder: Vite + React + TypeScript, tests with Vitest. Hosted on Netlify (static site plus one serverless function for the assistant). The same site and function also run as one Cloudflare Worker, where the model answers inside the account and no key exists; the game's helper uses that one. The LLM provider is chosen by an environment variable; API keys live only in the hosting environment, never in the repo or the browser.
 
 ## 5. Code and data design
 

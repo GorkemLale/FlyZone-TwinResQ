@@ -2,6 +2,16 @@
 
 What changed for players, teachers and developers. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the version numbers [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- The website and the helper can run on Cloudflare: the AI model answers inside the same account, so there is no API key, and once deployed the helper is always on.
+
+### Changed
+
+- The game asks for a name only where a class plays: after a class code was typed on the computer, or when the helper wants to know who asks.
+
 ## [0.1.0] - 2026-12-24
 
 The first version for a classroom.

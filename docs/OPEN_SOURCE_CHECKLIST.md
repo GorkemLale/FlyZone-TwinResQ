@@ -42,5 +42,5 @@ The nine indicators of the [standard](https://github.com/DPGAlliance/DPG-Standar
 | Closed part | Needed for | Open way |
 |---|---|---|
 | Unity engine and its packages | The game | Building and checking a drone works without Unity, in the Drone Builder. The game's rules engine is plain C# without Unity, and its flight control uses little more of Unity than the maths types. An open engine with C#, such as Godot, could take them over; scenes, input and screens would have to be made again |
-| Netlify: hosting, functions, storage | The website | The site is static files for any web server. The functions take a standard `Request` and return a `Response`; storage is behind one small interface, `web/netlify/functions/lib/store.ts` |
+| Cloudflare or Netlify: hosting, functions, storage | The website and the helper's function | The same code already runs on both. The site is static files for any web server, the functions take a standard `Request` and return a `Response`, and storage is behind one small interface, `web/netlify/functions/lib/store.ts` |
 | A hosted AI provider | The optional helper | `tools/helper.sh` runs an open model with Ollama on your own computer |

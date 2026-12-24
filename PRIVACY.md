@@ -20,14 +20,14 @@ The helper exists only where somebody has set it up. It works with buttons; the 
 - Our function takes the name and the number off before it asks the AI provider. They do not go into our logs.
 - With a class code, the function records for each question: name, number, time, which kind of question, and whether an answer came. It does not record the question or the answer.
 - The class's teacher can see these records behind a password and can delete them all at once. A daily job deletes what is older than 30 days.
-- The records are stored with Netlify, the company that hosts the website.
+- The records are stored with the company that hosts the website: Cloudflare or Netlify.
 - A learner can skip the name card and play everything except the helper.
 
 ## The website (Drone Builder)
 
 - No account, no cookies of ours, no tracking. The browser remembers the chosen language.
 - The assistant has a text field. What a visitor writes there goes to the AI provider together with the build. We do not store it. The page asks visitors not to write personal details.
-- To limit the questions per minute, the assistant's function keeps a visitor's internet address in memory for a short time. It is not written down. Like any web host, Netlify also sees it.
+- To limit the questions per minute, the assistant's function keeps a visitor's internet address in memory for a short time. It is not written down. Like any web host, the company that hosts the website also sees it.
 
 ## Which AI provider
 
