@@ -4,7 +4,7 @@
     "motor": "tmotor-mn4014-kv400",
     "esc": "hobbywing-xrotor-15a",
     "propeller": "apc-10x4-5-mr",
-    "battery": "tattu-5200mah-4s-35c",
+    "battery": "tattu-10000mah-6s-25c",
     "flightController": "holybro-pixhawk-6c",
     "powerBoard": "holybro-pm07",
     "camera": null,
@@ -19,20 +19,20 @@
       {
         "ruleId": "battery-cells-vs-esc",
         "severity": "error",
-        "message": "The G-Tech 5200mAh 14.8V 35C 4S1P LiPo battery has 4 cells, but the XRotor 15A ESC supports 2–3 cells.",
+        "message": "The Plus 10000mAh 22.2V 25C 6S1P LiPo battery has 6 cells, but the XRotor 15A ESC supports 2–3 cells.",
         "slots": [
           "battery",
           "esc"
         ],
         "partIds": [
-          "tattu-5200mah-4s-35c",
+          "tattu-10000mah-6s-25c",
           "hobbywing-xrotor-15a"
         ]
       },
       {
-        "ruleId": "esc-current",
+        "ruleId": "esc-cells-vs-motor",
         "severity": "error",
-        "message": "The MN4014 KV400 can draw 30 A. The XRotor 15A ESC can supply 15 A continuously. That is too little.",
+        "message": "The MN4014 KV400 needs at least 4 cells, but the XRotor 15A ESC takes at most 3. No battery suits both.",
         "slots": [
           "esc",
           "motor"
@@ -43,9 +43,22 @@
         ]
       },
       {
-        "ruleId": "power-board-current",
+        "ruleId": "esc-current",
         "severity": "error",
-        "message": "The four MN4014 KV400 motors can draw 120 A together. The PM07 Power Module with PDB can carry 90 A continuously. That is too little.",
+        "message": "The MN4014 KV400 can draw 18.7 A. The XRotor 15A ESC can supply 15 A continuously. That is too little.",
+        "slots": [
+          "esc",
+          "motor"
+        ],
+        "partIds": [
+          "hobbywing-xrotor-15a",
+          "tmotor-mn4014-kv400"
+        ]
+      },
+      {
+        "ruleId": "power-board-lead",
+        "severity": "warning",
+        "message": "The battery lead and plug that come with the PM07 Power Module with PDB carry 60 A at most, but the four MN4014 KV400 motors can draw 74.8 A. Fit thicker wire and a bigger plug.",
         "slots": [
           "powerBoard",
           "motor"
@@ -57,11 +70,11 @@
       }
     ],
     "metrics": {
-      "allUpWeightG": 1909.6,
+      "allUpWeightG": 2990.1,
       "totalMaxThrustG": 12080,
-      "thrustToWeight": 6.326,
-      "hoverThrottle": 0.158,
-      "flightTimeMin": 9.75,
+      "thrustToWeight": 4.04,
+      "hoverThrottle": 0.248,
+      "flightTimeMin": 18.75,
       "payloadPowerW": 0
     }
   }

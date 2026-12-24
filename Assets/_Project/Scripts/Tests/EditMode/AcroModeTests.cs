@@ -161,10 +161,10 @@ namespace FlyZone.Tests.EditMode
         public void TheHelpListsMAndWarnsInAcro()
         {
             CollectionAssert.Contains(FlyZone.Core.Text.KeyList.Flight, ("M", "flight mode (angle / acro)"));
-            string acro = FlightHelpText.Status(true, .6f, true, 1f, .05f, altitudeHold: true, acro: true);
+            string acro = FlightHelpText.Assist(on: false, acro: true);
             StringAssert.Contains("ACRO mode (M)", acro);
-            StringAssert.DoesNotContain("Altitude hold", acro, "the paused assist line gives way");
-            StringAssert.DoesNotContain("ACRO", FlightHelpText.Status(true, .6f, true, 1f, .05f, altitudeHold: true));
+            StringAssert.DoesNotContain("Hover assist", acro, "the paused assist line gives way");
+            StringAssert.DoesNotContain("ACRO", FlightHelpText.Assist(on: true, acro: false));
         }
     }
 }

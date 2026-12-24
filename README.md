@@ -2,6 +2,8 @@
 
 FlyZone-TwinResQ is an open-source platform that teaches young people to simulate, build, and safely operate drones for disaster response. It also develops an open, reproducible quadcopter intended to support responders where satellite positioning (GNSS) is degraded or unavailable. Everything created for the project is released under open licences. This repository contains the early prototype and documentation being prepared for the UNICEF Venture Fund expression of interest (EOI), alongside the learner training simulator.
 
+**Play the game (Windows 10 or 11):** [download FlyZone-TwinResQ.exe](https://github.com/GorkemLale/FlyZone-TwinResQ/releases/latest/download/FlyZone-TwinResQ.exe) and double-click it. No installation, no internet. While this repository is private, the link works only for people signed in to GitHub with access to it. What changed: [latest release](https://github.com/GorkemLale/FlyZone-TwinResQ/releases/latest).
+
 **Live demo (web Drone Builder):** `TODO(human): live demo URL`
 
 ## What is in this repository

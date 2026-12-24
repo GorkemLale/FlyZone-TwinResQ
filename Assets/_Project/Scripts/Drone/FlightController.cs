@@ -17,6 +17,10 @@ namespace FlyZone.Drone
         public bool Armed { get; set; }
         public FlightMode Mode { get; set; }
 
+        /// <summary>The drone stands on the ground: all four motors turn alike at <see cref="Throttle"/>, and the control loops
+        /// rest instead of winding up against a ground that does not give way.</summary>
+        public bool Idle { get; set; }
+
         private void Awake()
         {
             quad = GetComponent<QuadBody>();
@@ -28,6 +32,13 @@ namespace FlyZone.Drone
             if (!Armed || quad.Config == null)
             {
                 StopMotors();
+                return;
+            }
+
+            if (Idle)
+            {
+                controller.Reset();
+                quad.SetMotorCommands(Throttle, Throttle, Throttle, Throttle);
                 return;
             }
 

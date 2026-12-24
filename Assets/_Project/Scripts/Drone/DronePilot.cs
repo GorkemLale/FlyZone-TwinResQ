@@ -24,25 +24,25 @@ namespace FlyZone.Drone
         /// <summary>When false, input is ignored and the controller's setpoints are left to another driver (tests, demos).</summary>
         public bool PilotEnabled { get; set; } = true;
 
-        private readonly AltitudeHold altitudeHold = new AltitudeHold();
+        private readonly HoverAssist hoverAssist = new HoverAssist();
         private float lastThrottle;
         public bool NearEdge { get; private set; }
         public bool NearCeiling { get; private set; }
 
-        /// <summary>The altitude-hold assist: W/S (or the stick around its middle) climb and descend, neutral holds.</summary>
+        /// <summary>The hover assist: W/S (or the stick around its middle) climb and descend, the arrows fly, and with
+        /// everything let go the drone keeps its height and its place.</summary>
         public bool AltitudeHoldOn { get; private set; }
         private bool holdByDefault = DroneConfig.DefaultAltHoldOn;
 
         /// <summary>The height the assist holds, or null (also while acro mode pauses it).</summary>
-        public float? HeldAltitude => AssistActive ? altitudeHold.TargetAltitude : null;
+        public float? HeldAltitude => AssistActive ? hoverAssist.TargetAltitude : null;
 
         /// <summary>Angle (self-level) or acro (rate) mode; M switches.</summary>
         public FlightMode Mode { get; private set; } = FlightMode.Angle;
 
-        /// <summary>The assist flies the throttle only in angle mode; acro leaves the throttle to the pilot.</summary>
+        /// <summary>The assist flies only in angle mode; acro leaves everything to the pilot.</summary>
         private bool AssistActive => AltitudeHoldOn && Mode == FlightMode.Angle;
 
-        private float lastRoll, lastPitch, lastYaw;
         private bool lastArmed;
         private Menus.GamePress assistKey, modeKey;
 
@@ -54,7 +54,9 @@ namespace FlyZone.Drone
         float IPilotSticks.Pitch => input != null ? input.Pitch : 0f;
         float IPilotSticks.Yaw => input != null ? input.Yaw : 0f;
         bool IPilotSticks.Armed => lastArmed;
-        bool IPilotSticks.AssistFliesThrottle => lastArmed && AssistActive;
+        bool IPilotSticks.HoverAssistOn => AssistActive;
+        bool IPilotSticks.Acro => Mode == FlightMode.Acro;
+        float IPilotSticks.Climb => input == null ? 0f : input.UsingKeyboardThrottle ? hoverAssist.Climb : input.Throttle * 2f - 1f;
 
         float IPilotSticks.HoverThrottle
         {
@@ -84,7 +86,11 @@ namespace FlyZone.Drone
             GameSettings.Changed += OnSettingsChanged;
         }
 
-        private void OnDestroy() => GameSettings.Changed -= OnSettingsChanged;
+        private void OnDestroy()
+        {
+            GameSettings.Changed -= OnSettingsChanged;
+            GameSettings.ForgetAltitudeHold();
+        }
 
         /// <summary>The settings menu changed something: follow the assist choice and leave acro if it is no longer allowed.</summary>
         internal void OnSettingsChanged()
@@ -120,21 +126,21 @@ namespace FlyZone.Drone
             if (Mode == FlightMode.Angle && !AcroAllowed) return;
             if (Mode == FlightMode.Angle && AssistActive && input != null && input.Armed) input.SetKeyboardThrottle(lastThrottle);
             Mode = Mode == FlightMode.Angle ? FlightMode.Acro : FlightMode.Angle;
-            altitudeHold.Reset();
+            hoverAssist.Reset();
         }
 
         /// <summary>Switches the assist (G). Switching off hands the keyboard the throttle in use, so nothing jumps.</summary>
         public void ToggleAltitudeHold()
         {
             SwitchAltitudeHold(!AltitudeHoldOn);
-            GameSettings.SetAltitudeHold(AltitudeHoldOn); // G is remembered, like the menu's switch
+            GameSettings.SetAltitudeHold(AltitudeHoldOn); // the menu's switch shows the same
         }
 
         private void SwitchAltitudeHold(bool on)
         {
             AltitudeHoldOn = on;
             if (!AltitudeHoldOn && Mode == FlightMode.Angle && input != null && input.Armed) input.SetKeyboardThrottle(lastThrottle);
-            altitudeHold.Reset();
+            hoverAssist.Reset();
         }
 
         private void OnEnable()
@@ -178,29 +184,27 @@ namespace FlyZone.Drone
             if (quad != null && quad.HasCrashed && input.Armed) OnCrashed();
 
             PilotCommand command = PilotMapping.Map(input.Throttle, input.Roll, input.Pitch, input.Yaw, input.Armed);
-            float throttle = command.Throttle;
-            if (command.Armed && AssistActive && quad != null && quad.Config != null)
+            bool assisted = command.Armed && AssistActive && quad != null && quad.Config != null;
+            if (assisted)
             {
-                float climb = AltitudeHoldInput.Climb(input.UsingKeyboardThrottle, input.ThrottleKeys, input.Throttle,
-                    quad.Config.AltHoldStickDeadband);
-                throttle = altitudeHold.Step(climb, body.position.y, body.linearVelocity.y,
-                    Vector3.Dot(transform.up, Vector3.up), Time.fixedDeltaTime, quad.Config, quad.AltitudeAgl, quad.OnGround);
+                bool keys = input.UsingKeyboardThrottle;
+                float climb = AltitudeHoldInput.Climb(keys, input.ThrottleKeys, input.Throttle, quad.Config.AltHoldStickDeadband);
+                command = hoverAssist.Step(command, climb, keys, body.position, body.linearVelocity, body.rotation,
+                    quad.AltitudeAgl, quad.OnGround, Time.fixedDeltaTime, quad.Config);
             }
             else
             {
-                altitudeHold.Reset();
+                hoverAssist.Reset();
             }
 
-            lastThrottle = command.Armed ? throttle : 0f;
-            lastRoll = command.Armed ? -command.Roll : 0f; // the pilot's stick, before the controller's sign flip
-            lastPitch = command.Armed ? command.Pitch : 0f;
-            lastYaw = command.Armed ? command.Yaw : 0f;
+            lastThrottle = command.Throttle;
             lastArmed = command.Armed;
-            controller.Throttle = throttle;
+            controller.Throttle = command.Throttle;
             controller.Roll = command.Roll;
             controller.Pitch = command.Pitch;
             controller.Yaw = command.Yaw;
             controller.Armed = command.Armed;
+            controller.Idle = assisted && hoverAssist.Landed;
             controller.Mode = Mode;
         }
 
@@ -209,12 +213,12 @@ namespace FlyZone.Drone
         {
             if (input != null) input.Disarm();
             controller.Armed = false;
-            lastThrottle = lastRoll = lastPitch = lastYaw = 0f;
+            lastThrottle = 0f;
             lastArmed = false;
             NearEdge = NearCeiling = false;
             Mode = FlightMode.Angle; // back on the pad, the drone levels itself again
             controller.Mode = Mode;
-            altitudeHold.Reset();
+            hoverAssist.Reset();
             if (quad != null) quad.ResetDetection();
             body.position = spawnPosition;
             body.rotation = spawnRotation;

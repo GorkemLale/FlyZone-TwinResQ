@@ -40,6 +40,7 @@ namespace FlyZone.Hangar.Cameras
         readonly List<string> waiting = new List<string>();
         readonly Dictionary<Transform, (Vector3 at, Quaternion turn)> home = new Dictionary<Transform, (Vector3, Quaternion)>();
         readonly Dictionary<Transform, Vector3> strapSize = new Dictionary<Transform, Vector3>();
+        readonly List<(Transform blade, Vector3 at, Vector3 size, float middle)> blades = new List<(Transform, Vector3, Vector3, float)>();
         readonly List<GameObject> loose = new List<GameObject>(); // tools and screws of the current place
         readonly List<Renderer> lid = new List<Renderer>(); // the frame's top plate while it is off
         readonly List<Transform> fasteners = new List<Transform>();
@@ -68,6 +69,7 @@ namespace FlyZone.Hangar.Cameras
         Vector3 droneHome, coming;
         float offset, yaw, ticked, startOffset;
         bool setOut; // the screws or nuts of the current place are out
+        PropellerSwing swing; // null for all other parts
         int shownPlace = -1;
         MountStage shownStage;
         Vector3 cameraAt;
@@ -387,7 +389,52 @@ namespace FlyZone.Hangar.Cameras
             yaw = Job.QuarterTurns * 90;
             foreach (var strap in Here.mount.GetComponentsInChildren<Transform>().Where(t => t.name == "Strap"))
                 strapSize[strap] = strap.localScale;
+            StartSwing();
             Pose();
+        }
+
+        // ---- a propeller, which comes in two turning directions ----
+
+        void StartSwing()
+        {
+            if (!Job.Step.Handed) return;
+            float angle = 0;
+            foreach (var mesh in Here.mount.GetComponentsInChildren<MeshFilter>().Where(m => m.name == "Blade"))
+            {
+                var blade = mesh.transform;
+                var middle = mesh.sharedMesh.bounds.center;
+                blades.Add((blade, blade.localPosition, blade.localScale, middle.y * blade.localScale.y));
+                // In the mount's own axes, as the model for this place is drawn.
+                var at = Here.mount.InverseTransformPoint(blade.TransformPoint(middle));
+                angle = Mathf.Atan2(at.x, at.z) * Mathf.Rad2Deg;
+            }
+            swing = new PropellerSwing(TurnsClockwise(Here) ? angle : -angle, blades.Count);
+        }
+
+        // What the learner picked, right or wrong; null before that.
+        bool? Picked => Job.Stage switch
+        {
+            MountStage.Bring => null,
+            MountStage.Choose => Job.WrongChoice ? !Job.Clockwise : (bool?)null,
+            _ => Job.Clockwise,
+        };
+
+        // Flat blades keep their height on the hub.
+        void PoseBlades(float twist)
+        {
+            foreach (var (blade, at, size, middle) in blades)
+            {
+                if (!blade) continue;
+                blade.localScale = new Vector3(size.x, size.y * twist, size.z);
+                blade.localPosition = at + Vector3.up * (middle * (1 - twist));
+            }
+        }
+
+        void EndSwing()
+        {
+            PoseBlades(1);
+            blades.Clear();
+            swing = null;
         }
 
         // ---- the vibration damper (#194), and the same way the insulating tape under a power board (#199) ----
@@ -627,6 +674,7 @@ namespace FlyZone.Hangar.Cameras
             runs.Clear();
             tool = arrow = roll = scissors = null;
             EndDamper();
+            EndSwing();
             foreach (var pair in strapSize)
                 if (pair.Key) pair.Key.localScale = pair.Value;
             strapSize.Clear();
@@ -913,6 +961,7 @@ namespace FlyZone.Hangar.Cameras
                     sound?.PlayTick();
                 }
             }
+            swing?.Step(Picked, dt);
             float was = offset;
             offset = Mathf.MoveTowards(offset, TargetOffset(), MoveMmPerSecond * dt);
             if (was > 0 && offset <= 0) sound?.PlayThud();
@@ -937,6 +986,8 @@ namespace FlyZone.Hangar.Cameras
         {
             MountStage.Bring => Mathf.Lerp(startOffset, Mathf.Min(HoverMm, startOffset), Mathf.SmoothStep(0, 1, Job.Brought)),
             MountStage.Turn or MountStage.Choose => Mathf.Min(HoverMm, startOffset),
+            // A propeller turns the picked way before it comes down.
+            MountStage.Fasten when swing != null && !swing.Arrived => Mathf.Min(HoverMm, startOffset),
             MountStage.Fasten when Job.Step.Fixing == Fixing.Press => 5 * (1 - Job.Progress),
             _ => 0,
         };
@@ -945,9 +996,10 @@ namespace FlyZone.Hangar.Cameras
         {
             var (at, turn) = home[Here.mount];
             Here.mount.localPosition = at + coming * offset;
-            Here.mount.localRotation = turn * Quaternion.Euler(0, yaw, 0);
-            // The wrong propeller is the right one's mirror image.
-            Here.mount.localScale = Vector3.Scale(bench.MountScale(Here.mount), new Vector3(Job.WrongChoice ? -1 : 1, 1, 1));
+            Here.mount.localRotation = turn * Quaternion.Euler(0, swing?.Yaw ?? yaw, 0);
+            // The model at each place is the one for its motor as drawn; the propeller of the other hand is its mirror image.
+            Here.mount.localScale = swing == null ? bench.MountScale(Here.mount) : new Vector3(swing.Clockwise == TurnsClockwise(Here) ? 1 : -1, 1, 1);
+            if (swing != null) PoseBlades(swing.Twist);
             HoldDamper();
             if (InsulationJob) PoseTape();
             // A strap is wide until it is pulled tight.

@@ -5,6 +5,7 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.EngineDiagnostics;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace FlyZone.EditorTools
 {
@@ -25,8 +26,8 @@ namespace FlyZone.EditorTools
         public static void Linux() => Build(BuildTarget.StandaloneLinux64, LinuxPath);
 
         /// <summary>
-        /// The player settings kept in ProjectSettings: the game's name, a window that fits the screen, and nothing sent to
-        /// Unity. Children play this game, so it collects no statistics or diagnostics about them or their computer.
+        /// The player settings kept in ProjectSettings: the game's name, a window that fits the screen, the graphics
+        /// interface on Windows, and nothing sent to Unity. Children play this game, so it collects no statistics or diagnostics about them or their computer.
         /// </summary>
         [MenuItem("FlyZone/Build/Player Settings")]
         public static void ApplySettings()
@@ -37,12 +38,20 @@ namespace FlyZone.EditorTools
             PlayerSettings.defaultIsNativeResolution = true;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, WindowsGraphics);
             EngineDiagnosticsSettings.enabled = false;
             var settings = PlayerSettingsObject();
             settings.FindProperty(StatisticsProperty).boolValue = false;
             settings.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssets();
         }
+
+        /// <summary>
+        /// Only Direct3D 11. Left to itself Unity takes Direct3D 12 on most computers since about 2015, where the old
+        /// drivers of a school computer are the least reliable; every Windows 10 and 11 has Direct3D 11.
+        /// </summary>
+        internal static readonly GraphicsDeviceType[] WindowsGraphics = { GraphicsDeviceType.Direct3D11 };
 
         // Unity has no public property for its hardware statistics, only this field of the player settings.
         const string StatisticsProperty = "submitAnalytics";

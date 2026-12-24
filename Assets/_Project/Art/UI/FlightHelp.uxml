@@ -2,6 +2,8 @@
     <Style src="FlightHelp.uss" />
     <ui:VisualElement name="flight-help" picking-mode="Ignore">
         <ui:Label name="help-status" picking-mode="Ignore" />
+        <ui:Label name="help-assist" picking-mode="Ignore" />
         <ui:VisualElement name="help-keys" picking-mode="Ignore" />
+        <ui:Label name="help-hidden" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

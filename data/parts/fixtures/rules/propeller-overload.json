@@ -1,0 +1,90 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn3508-kv700",
+    "esc": "holybro-blheli-s-20a",
+    "propeller": "tmotor-p14x4-8-cf",
+    "battery": "tattu-5200mah-4s-35c",
+    "flightController": "holybro-pixhawk-6x",
+    "powerBoard": "holybro-pm03d",
+    "camera": null,
+    "receiver": "radiomaster-rp1-v2",
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "esc-current",
+        "severity": "error",
+        "message": "The MN3508 KV700 can draw 23 A. The BLHeli-S 20A Single ESC can supply 20 A continuously. That is too little.",
+        "slots": [
+          "esc",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-blheli-s-20a",
+          "tmotor-mn3508-kv700"
+        ]
+      },
+      {
+        "ruleId": "motor-propeller",
+        "severity": "warning",
+        "message": "The maker tested the MN3508 KV700 on 4 cells with propellers of up to 12 inches. The P14x4.8 CF Propeller is bigger, so the motor draws more current and can overheat. Choose a smaller propeller.",
+        "slots": [
+          "motor",
+          "propeller"
+        ],
+        "partIds": [
+          "tmotor-mn3508-kv700",
+          "tmotor-p14x4-8-cf"
+        ]
+      },
+      {
+        "ruleId": "battery-cells-vs-powerBoard",
+        "severity": "info",
+        "message": "We need the cell range for PM03D Digital Power Module with PDB to check whether these parts work together.",
+        "slots": [
+          "battery",
+          "powerBoard"
+        ],
+        "partIds": [
+          "tattu-5200mah-4s-35c",
+          "holybro-pm03d"
+        ]
+      },
+      {
+        "ruleId": "unknown-ports",
+        "severity": "info",
+        "message": "We need the number of ESC outputs on the PM03D Digital Power Module with PDB to check that every ESC gets one.",
+        "slots": [
+          "powerBoard"
+        ],
+        "partIds": [
+          "holybro-pm03d"
+        ]
+      },
+      {
+        "ruleId": "unknown-mass",
+        "severity": "info",
+        "message": "We need the mass of the BLHeli-S 20A Single ESC to calculate total weight.",
+        "slots": [
+          "esc"
+        ],
+        "partIds": [
+          "holybro-blheli-s-20a"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": null,
+      "totalMaxThrustG": 5440,
+      "thrustToWeight": null,
+      "hoverThrottle": null,
+      "flightTimeMin": 16.421,
+      "payloadPowerW": 0
+    }
+  }
+}

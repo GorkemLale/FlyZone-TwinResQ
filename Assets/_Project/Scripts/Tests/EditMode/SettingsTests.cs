@@ -96,8 +96,9 @@ namespace FlyZone.Tests.EditMode
                 GameSettings.UseStore(new MemorySettingsStore());
                 Assert.AreEqual(WindStrength.Light, GameSettings.Wind, "another store, other values");
                 GameSettings.UseStore(store);
-                Assert.AreEqual(false, GameSettings.AltitudeHoldChoice, "the choices stay in their store");
-                Assert.AreEqual(WindStrength.Strong, GameSettings.Wind);
+                Assert.AreEqual(WindStrength.Strong, GameSettings.Wind, "the choices stay in their store");
+                Assert.IsNull(GameSettings.AltitudeHoldChoice, "but the assist is on again after a new start");
+                Assert.IsTrue(GameSettings.AltitudeHoldOn);
                 Assert.AreEqual(1f, GameSettings.Volume, "volume is clamped to 100%");
                 Assert.AreEqual(GameSettings.MinSensitivity, GameSettings.Sensitivity);
                 Assert.IsFalse(GameSettings.AcroAllowed);
@@ -164,10 +165,15 @@ namespace FlyZone.Tests.EditMode
             GameSettings.SetAltitudeHold(true);
             Assert.IsTrue(fresh.AltitudeHoldOn, "the menu's switch acts at once");
             fresh.ToggleAltitudeHold();
-            Assert.AreEqual(false, GameSettings.AltitudeHoldChoice, "G is remembered");
+            Assert.IsFalse(GameSettings.AltitudeHoldOn, "the menu shows what G did");
 
+            // Play-test of 2026-12-24: a switch left off made the next flight hard, and nobody knew why.
+            typeof(DronePilot).GetMethod("OnDestroy", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(fresh, null);
             var (next, _) = Drone(configAssist: true);
-            Assert.IsFalse(next.AltitudeHoldOn, "the next flight starts with the saved choice");
+            Assert.IsTrue(next.AltitudeHoldOn, "the next flight has the assist on again");
+            GameSettings.SetAltitudeHold(false);
+            var (chosen, _) = Drone(configAssist: true);
+            Assert.IsFalse(chosen.AltitudeHoldOn, "switched off in the workshop's menu, it is off for the flight that follows");
 
             next.ToggleFlightMode();
             Assert.AreEqual(FlightMode.Acro, next.Mode);

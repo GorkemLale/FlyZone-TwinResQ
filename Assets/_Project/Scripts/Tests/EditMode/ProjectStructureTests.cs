@@ -167,6 +167,14 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
+        public void WindowsPlayerUsesDirect3D11()
+        {
+            const BuildTarget windows = BuildTarget.StandaloneWindows64;
+            Assert.IsFalse(PlayerSettings.GetUseDefaultGraphicsAPIs(windows), "Unity would take Direct3D 12 first.");
+            CollectionAssert.AreEqual(PlayerBuilder.WindowsGraphics, PlayerSettings.GetGraphicsAPIs(windows));
+        }
+
+        [Test]
         public void ThePlayerSendsNothingToUnity()
         {
             PlayerBuilder.ApplySettings();

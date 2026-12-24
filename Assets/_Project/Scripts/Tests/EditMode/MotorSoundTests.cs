@@ -108,6 +108,42 @@ namespace FlyZone.Tests.EditMode
             Assert.Less(largest, .1f, "no jump between samples");
         }
 
+        // Play-test of 2026-12-24: the motors went on humming behind the settings menu.
+        [Test]
+        public void TheMotorsFallSilentWhileTheGameIsPausedAndComeBack()
+        {
+            var paused = MotorAudio.Paused;
+            var go = new GameObject("Drone", typeof(Rigidbody), typeof(QuadBody), typeof(AudioSource));
+            try
+            {
+                var source = go.GetComponent<AudioSource>();
+                source.volume = .7f;
+                var motors = go.AddComponent<MotorAudio>();
+                motors.Init();
+                bool stopped = false;
+                MotorAudio.Paused = () => stopped;
+                motors.FollowTheClock(.02f);
+                Assert.AreEqual(.7f, source.volume, 1e-5f, "flying: as loud as before");
+
+                stopped = true;
+                motors.FollowTheClock(MotorAudio.FadeSeconds / 2);
+                Assert.That(source.volume, Is.GreaterThan(0f).And.LessThan(.7f), "a short fade, not a click");
+                motors.FollowTheClock(MotorAudio.FadeSeconds / 2 + .001f);
+                Assert.AreEqual(0f, source.volume);
+                motors.FollowTheClock(10f);
+                Assert.AreEqual(0f, source.volume, "however long the menu is open");
+
+                stopped = false;
+                motors.FollowTheClock(MotorAudio.FadeSeconds + .001f);
+                Assert.AreEqual(.7f, source.volume, 1e-5f);
+            }
+            finally
+            {
+                MotorAudio.Paused = paused;
+                Object.DestroyImmediate(go);
+            }
+        }
+
         [Test]
         public void StereoFramesCarryTheSameSample()
         {

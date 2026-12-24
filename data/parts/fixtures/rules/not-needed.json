@@ -14,7 +14,7 @@
       {
         "ruleId": "power-board-current",
         "severity": "error",
-        "message": "The four Velox V2207 V3 1950KV motors can draw 180 A together. The PM02 V3 12S Power Module can carry 60 A continuously. That is too little.",
+        "message": "The four Velox V2207 V3 1950KV motors can draw 180 A together. The PM02 V3 12S Power Module can carry 100 A at most. That is too little.",
         "slots": [
           "powerBoard",
           "motor"

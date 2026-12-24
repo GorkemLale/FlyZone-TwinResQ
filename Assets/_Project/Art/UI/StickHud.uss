@@ -133,3 +133,7 @@
 #stick-tag.is-assist {
     background-color: #54e18a;
 }
+
+#stick-tag.is-warning {
+    background-color: #f5a524;
+}

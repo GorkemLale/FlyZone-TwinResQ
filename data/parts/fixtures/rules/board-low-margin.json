@@ -1,0 +1,81 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn4014-kv400",
+    "esc": "speedybee-bls-50a-4in1",
+    "propeller": "tmotor-p16x5-4-cf",
+    "battery": "tattu-10000mah-6s-25c",
+    "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm02-v3",
+    "camera": null,
+    "receiver": "radiomaster-rp1-v2",
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "propeller-diameter",
+        "severity": "error",
+        "message": "The P16x5.4 CF Propeller is 16 inches across, but the ZD550 550mm Carbon Fiber Frame fits up to 15 inches.",
+        "slots": [
+          "propeller",
+          "frame"
+        ],
+        "partIds": [
+          "tmotor-p16x5-4-cf",
+          "readytosky-zd550"
+        ]
+      },
+      {
+        "ruleId": "power-board-current",
+        "severity": "warning",
+        "message": "The four MN4014 KV400 motors can draw 90 A together. The PM02 V3 12S Power Module can carry 100 A at most. That leaves less than 20% extra capacity.",
+        "slots": [
+          "powerBoard",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-pm02-v3",
+          "tmotor-mn4014-kv400"
+        ]
+      },
+      {
+        "ruleId": "power-board-lead",
+        "severity": "warning",
+        "message": "The battery lead and plug that come with the PM02 V3 12S Power Module carry 60 A at most, but the four MN4014 KV400 motors can draw 90 A. Fit thicker wire and a bigger plug.",
+        "slots": [
+          "powerBoard",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-pm02-v3",
+          "tmotor-mn4014-kv400"
+        ]
+      },
+      {
+        "ruleId": "battery-cells-vs-powerBoard",
+        "severity": "info",
+        "message": "We need the cell range for PM02 V3 12S Power Module to check whether these parts work together.",
+        "slots": [
+          "battery",
+          "powerBoard"
+        ],
+        "partIds": [
+          "tattu-10000mah-6s-25c",
+          "holybro-pm02-v3"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": 3001.6,
+      "totalMaxThrustG": 12080,
+      "thrustToWeight": 4.025,
+      "hoverThrottle": 0.248,
+      "flightTimeMin": 18.75,
+      "payloadPowerW": 0
+    }
+  }
+}

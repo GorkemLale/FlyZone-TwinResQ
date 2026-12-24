@@ -1,0 +1,53 @@
+{
+  "build": {
+    "frame": "holybro-x500-v2",
+    "motor": "tmotor-air2216-ii-kv920",
+    "esc": "holybro-blheli-s-20a",
+    "propeller": "apc-10x4-5-mr",
+    "battery": "tattu-5200mah-4s-35c",
+    "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm07",
+    "camera": null,
+    "receiver": "radiomaster-rp1-v2",
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "power-board-lead",
+        "severity": "warning",
+        "message": "The battery lead and plug that come with the PM07 Power Module with PDB carry 60 A at most, but the four AIR2216 II KV920 motors can draw 65.48 A. Fit thicker wire and a bigger plug.",
+        "slots": [
+          "powerBoard",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-pm07",
+          "tmotor-air2216-ii-kv920"
+        ]
+      },
+      {
+        "ruleId": "unknown-mass",
+        "severity": "info",
+        "message": "We need the mass of the BLHeli-S 20A Single ESC to calculate total weight.",
+        "slots": [
+          "esc"
+        ],
+        "partIds": [
+          "holybro-blheli-s-20a"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": null,
+      "totalMaxThrustG": 5328,
+      "thrustToWeight": null,
+      "hoverThrottle": null,
+      "flightTimeMin": 17.333,
+      "payloadPowerW": 0
+    }
+  }
+}

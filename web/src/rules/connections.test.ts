@@ -67,6 +67,23 @@ describe('power distribution', () => {
       expect(run({}, catalog).findings.find(f => f.ruleId === 'power-board-current')?.severity).toBe(severity);
     });
 
+  // Full throttle lasts seconds: what the board carries for up to a minute counts, not its continuous rating.
+  it.each([[79, 'error'], [80, 'warning'], [95, 'warning'], [96, undefined]] as const)(
+    'checks a board that carries %i A for a short time against four 20 A motors', (burst, severity) => {
+      const catalog = edit('fixture-pm-pdb', part => {
+        if (part.slot === 'powerBoard') { part.specs.continuousCurrentA = 60; part.specs.burstCurrentA = burst; }
+      });
+      expect(run({}, catalog).findings.find(f => f.ruleId === 'power-board-current')?.severity).toBe(severity);
+    });
+
+  it('holds the board against what the motors were measured to draw', () => {
+    const catalog = edit('fixture-pm-pdb', part => { if (part.slot === 'powerBoard') part.specs.continuousCurrentA = 72; });
+    const motor = catalog.parts.find(part => part.slot === 'motor')!;
+    expect(ids({}, catalog)).toEqual(['error:power-board-current']);
+    motor.specs.fullThrottle = [{ cells: 4, propIn: 12, currentA: 15, thrustG: 1500 }];
+    expect(ids({}, catalog)).toEqual([]);
+  });
+
   it('checks the battery against the board and a flight controller that states a cell range', () => {
     expect(ids({ battery: 'fixture-battery-6s', motor: 'fixture-motor-6s', powerBoard: 'fixture-pm-only',
       flightController: 'fixture-fc-dshot-only', esc: 'fixture-esc-4in1-45a' })).toContain('warning:not-needed');
@@ -226,6 +243,15 @@ describe('scalar checks found in review', () => {
     expect(findings.filter(f => f.ruleId === 'power-board-lead')).toMatchObject([{ severity: 'warning', partIds: ['fixture-pm-pdb', 'fixture-motor-4s'] }]);
     const roomy = edit('fixture-pm-pdb', part => { if (part.slot === 'powerBoard') part.specs.leadCurrentA = 1000; });
     expect(run({}, roomy).findings.filter(f => f.ruleId === 'power-board-lead')).toEqual([]);
+  });
+
+  it.each([[79, 1], [80, 0]] as const)('takes what the lead carries for a short time, %i A, when the maker gives it', (burst, count) => {
+    const catalog = edit('fixture-pm-pdb', part => {
+      if (part.slot === 'powerBoard') { part.specs.leadCurrentA = 30; part.specs.leadBurstCurrentA = burst; }
+    });
+    const findings = run({}, catalog).findings.filter(f => f.ruleId === 'power-board-lead');
+    expect(findings).toHaveLength(count);
+    if (count) expect(findings[0].message).toContain('carry 79 A at most, but the four Fixture 4S motor motors can draw 80 A');
   });
 
   it('flags a part that needs newer firmware than the controller can run', () => {

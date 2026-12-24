@@ -17,19 +17,6 @@
   "expected": {
     "findings": [
       {
-        "ruleId": "power-board-current",
-        "severity": "error",
-        "message": "The four AIR2216 II KV920 motors can draw 68 A together. The PM02 V3 12S Power Module can carry 60 A continuously. That is too little.",
-        "slots": [
-          "powerBoard",
-          "motor"
-        ],
-        "partIds": [
-          "holybro-pm02-v3",
-          "tmotor-air2216-ii-kv920"
-        ]
-      },
-      {
         "ruleId": "propeller-diameter",
         "severity": "error",
         "message": "The 12x4.5MR (LP12045MR) is 12 inches across, but the X500 V2 Carbon Fiber Frame fits up to 10 inches.",
@@ -64,6 +51,32 @@
         ],
         "partIds": [
           "radiomaster-rp1-v2"
+        ]
+      },
+      {
+        "ruleId": "motor-propeller",
+        "severity": "warning",
+        "message": "The maker tested the AIR2216 II KV920 on 4 cells with propellers of up to 10 inches. The 12x4.5MR (LP12045MR) is bigger, so the motor draws more current and can overheat. Choose a smaller propeller.",
+        "slots": [
+          "motor",
+          "propeller"
+        ],
+        "partIds": [
+          "tmotor-air2216-ii-kv920",
+          "apc-12x4-5-mr"
+        ]
+      },
+      {
+        "ruleId": "power-board-lead",
+        "severity": "warning",
+        "message": "The battery lead and plug that come with the PM02 V3 12S Power Module carry 60 A at most, but the four AIR2216 II KV920 motors can draw 68 A. Fit thicker wire and a bigger plug.",
+        "slots": [
+          "powerBoard",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-pm02-v3",
+          "tmotor-air2216-ii-kv920"
         ]
       },
       {
