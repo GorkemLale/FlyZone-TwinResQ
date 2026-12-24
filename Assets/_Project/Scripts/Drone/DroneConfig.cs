@@ -40,9 +40,21 @@ namespace FlyZone.Drone
         public const bool DefaultAltHoldOn = true; // TODO(human): decide (assist on for beginners)
         public const float DefaultAltHoldMaxClimbRateMps = 3.5f; // TODO(human): tune
         public const float DefaultAltHoldMaxDescentRateMps = 2.0f; // TODO(human): tune
-        public const float DefaultAltHoldAltitudeGain = 1.2f; // TODO(human): tune
-        public const float DefaultAltHoldMaxAccelMps2 = 6f; // TODO(human): tune
+        public const float DefaultAltHoldAltitudeGain = 2.0f; // TODO(human): tune
+        public const float DefaultAltHoldMaxAccelMps2 = 8f; // TODO(human): tune
         public const float DefaultAltHoldStickDeadband = 0.1f; // TODO(human): tune
+        // W and S are all or nothing: a tap moves the drone a little, a long press brings the full climb rate.
+        public const float DefaultAltHoldKeyStart = 0.3f; // TODO(human): tune
+        public const float DefaultAltHoldKeyRampSeconds = 1.6f; // TODO(human): tune
+        public const float DefaultPosHoldPositionGain = 1.2f; // TODO(human): tune
+        public const float DefaultPosHoldMaxSpeedMps = 2.0f; // TODO(human): tune
+        public const float DefaultPosHoldMaxTiltDeg = 20f; // TODO(human): tune
+        // Hover assist: after a climb or a flight the drone stops first. It takes the height once it is slower than this, and the
+        // place once it is slow and level, or at the latest after this time.
+        public const float AltHoldTakeSpeedMps = 0.2f; // TODO(human): tune
+        public const float PosHoldTakeSpeedMps = 0.3f; // TODO(human): tune
+        public const float PosHoldTakeTiltDeg = 5f; // TODO(human): tune
+        public const float PosHoldBrakeSeconds = 3f; // TODO(human): tune
         // The rate gains below were tuned on the ZD550 defaults; other builds get them scaled to the same response (#102).
         public const bool DefaultScaleRateGains = true;
         public const bool DefaultAllowAcroMode = true; // TODO(human): decide (instructors may lock acro out)
@@ -71,7 +83,8 @@ namespace FlyZone.Drone
         private static readonly PidGains DefaultRateRollPid = new PidGains(0.004f, 0.001f, 0.00005f, 0.3f); // TODO(human): tune
         private static readonly PidGains DefaultRatePitchPid = new PidGains(0.004f, 0.001f, 0.00005f, 0.3f); // TODO(human): tune
         private static readonly PidGains DefaultRateYawPid = new PidGains(0.2f, 0.1f, 0f, 0.3f); // TODO(human): tune
-        private static readonly PidGains DefaultAltHoldClimbPid = new PidGains(2.5f, 0.8f, 0f, 3f); // TODO(human): tune
+        private static readonly PidGains DefaultAltHoldClimbPid = new PidGains(5f, 0.8f, 0f, 3f); // TODO(human): tune
+        private static readonly PidGains DefaultPosHoldSpeedPid = new PidGains(2.4f, 0.8f, 0f, 1.5f); // TODO(human): tune
 
         [Header("Airframe & Propulsion")]
         [Min(MinMassKg)]
@@ -183,8 +196,8 @@ namespace FlyZone.Drone
         [Tooltip("Let the pilot switch to acro (rate) mode with M. Off keeps every flight in self-level angle mode.")]
         [SerializeField] private bool allowAcroMode = DefaultAllowAcroMode;
 
-        [Header("Altitude Hold Assist")]
-        [Tooltip("Start each flight with the altitude-hold assist on (G toggles it).")]
+        [Header("Hover Assist: Height")]
+        [Tooltip("Start each flight with the hover assist on (G toggles it).")]
         [SerializeField] private bool altHoldOnByDefault = DefaultAltHoldOn;
 
         [Min(0.1f)]
@@ -209,6 +222,31 @@ namespace FlyZone.Drone
         [Range(0f, 0.9f)]
         [Tooltip("Hold band around the throttle stick's middle, as a fraction of its half travel.")]
         [SerializeField] private float altHoldStickDeadband = DefaultAltHoldStickDeadband;
+
+        [Range(0.05f, 1f)]
+        [Tooltip("Share of the climb or descent rate that W or S asks for at the moment it is pressed.")]
+        [SerializeField] private float altHoldKeyStart = DefaultAltHoldKeyStart;
+
+        [Min(0f)]
+        [Tooltip("How long W or S is held until it asks for the full rate (s).")]
+        [SerializeField] private float altHoldKeyRampSeconds = DefaultAltHoldKeyRampSeconds;
+
+        [Header("Hover Assist: Place")]
+        [Min(0f)]
+        [Tooltip("Place loop gain: speed target per metre away from the held place (1/s).")]
+        [SerializeField] private float posHoldPositionGain = DefaultPosHoldPositionGain;
+
+        [Tooltip("Ground-speed PI gains (error in m/s, output horizontal acceleration in m/s^2; Kp in 1/s, Ki in 1/s^2). " +
+                 "The integral leans the drone into a steady wind; Kd is not used.")]
+        [SerializeField] private PidGains posHoldSpeedPid = DefaultPosHoldSpeedPid;
+
+        [Min(0.1f)]
+        [Tooltip("Fastest return to the held place (m/s).")]
+        [SerializeField] private float posHoldMaxSpeed = DefaultPosHoldMaxSpeedMps;
+
+        [Range(1f, MaxAllowedTiltAngleDeg)]
+        [Tooltip("Largest tilt used to brake and to hold the place (deg).")]
+        [SerializeField] private float posHoldMaxTilt = DefaultPosHoldMaxTiltDeg;
 
         [Header("Flight Area")]
         [Tooltip("Distance from the pad to each side (m). TrainingField spans ±60 m.")]
@@ -340,6 +378,12 @@ namespace FlyZone.Drone
         public PidGains AltHoldClimbPid { get => altHoldClimbPid; internal set => altHoldClimbPid = value; }
         public float AltHoldMaxAccel { get => altHoldMaxAccel; internal set => altHoldMaxAccel = value; }
         public float AltHoldStickDeadband { get => altHoldStickDeadband; internal set => altHoldStickDeadband = value; }
+        public float AltHoldKeyStart { get => altHoldKeyStart; internal set => altHoldKeyStart = value; }
+        public float AltHoldKeyRampSeconds { get => altHoldKeyRampSeconds; internal set => altHoldKeyRampSeconds = value; }
+        public float PosHoldPositionGain { get => posHoldPositionGain; internal set => posHoldPositionGain = value; }
+        public PidGains PosHoldSpeedPid { get => posHoldSpeedPid; internal set => posHoldSpeedPid = value; }
+        public float PosHoldMaxSpeed { get => posHoldMaxSpeed; internal set => posHoldMaxSpeed = value; }
+        public float PosHoldMaxTilt { get => posHoldMaxTilt; internal set => posHoldMaxTilt = value; }
 
         public float FieldHalfExtent { get => fieldHalfExtent; internal set => fieldHalfExtent = value; }
         public float FlightCeiling { get => flightCeiling; internal set => flightCeiling = value; }
@@ -417,6 +461,12 @@ namespace FlyZone.Drone
             altHoldClimbPid = DefaultAltHoldClimbPid;
             altHoldMaxAccel = DefaultAltHoldMaxAccelMps2;
             altHoldStickDeadband = DefaultAltHoldStickDeadband;
+            altHoldKeyStart = DefaultAltHoldKeyStart;
+            altHoldKeyRampSeconds = DefaultAltHoldKeyRampSeconds;
+            posHoldPositionGain = DefaultPosHoldPositionGain;
+            posHoldSpeedPid = DefaultPosHoldSpeedPid;
+            posHoldMaxSpeed = DefaultPosHoldMaxSpeedMps;
+            posHoldMaxTilt = DefaultPosHoldMaxTiltDeg;
 
             fieldHalfExtent = DefaultFieldHalfExtent;
             flightCeiling = DefaultFlightCeiling;
@@ -479,6 +529,12 @@ namespace FlyZone.Drone
             altHoldClimbPid.ClampNonNegative();
             altHoldMaxAccel = ClampMin(altHoldMaxAccel, 0.1f);
             altHoldStickDeadband = float.IsFinite(altHoldStickDeadband) ? Mathf.Clamp(altHoldStickDeadband, 0f, 0.9f) : DefaultAltHoldStickDeadband;
+            altHoldKeyStart = float.IsFinite(altHoldKeyStart) ? Mathf.Clamp(altHoldKeyStart, 0.05f, 1f) : DefaultAltHoldKeyStart;
+            altHoldKeyRampSeconds = ClampMin(altHoldKeyRampSeconds, 0f);
+            posHoldPositionGain = ClampMin(posHoldPositionGain, 0f);
+            posHoldSpeedPid.ClampNonNegative();
+            posHoldMaxSpeed = ClampMin(posHoldMaxSpeed, 0.1f);
+            posHoldMaxTilt = float.IsFinite(posHoldMaxTilt) ? Mathf.Clamp(posHoldMaxTilt, 1f, MaxAllowedTiltAngleDeg) : DefaultPosHoldMaxTiltDeg;
 
             fieldHalfExtent = ClampMin(fieldHalfExtent, 0.1f);
             flightCeiling = ClampMin(flightCeiling, 0.1f);

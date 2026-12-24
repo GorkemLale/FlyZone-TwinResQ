@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace FlyZone.Tests.EditMode
 {
-    /// <summary>Issue #91: the altitude-hold assist.</summary>
+    /// <summary>Issue #91: the hover assist, its hold on the height first of all.</summary>
     public sealed class AltitudeHoldTests
     {
         const float Dt = .02f;
@@ -112,20 +112,41 @@ namespace FlyZone.Tests.EditMode
             var sim = new Sim(config, 3f);
             sim.Run(12f, -1f);
             Assert.IsTrue(sim.OnGround, "it comes all the way down");
-            Assert.AreEqual(0f, sim.Throttle, "on the ground with the stick down the motors idle");
+            float idle = AltitudeHold.IdleShare * config.HoverThrottle;
+            Assert.AreEqual(idle, sim.Throttle, "on the ground with the stick down the motors idle");
 
+            sim.Run(1f, 0f);
+            Assert.AreEqual(idle, sim.Throttle, "and they still do when S is let go: near hover the wind would push it along");
             sim.Run(1f, -.5f);
-            Assert.Greater(sim.Throttle, 0f, "a stick only part way down still flies: it may be a hover close to the ground");
-            sim.Run(.5f, -1f);
-            Assert.AreEqual(0f, sim.Throttle);
+            Assert.AreEqual(idle, sim.Throttle);
 
             sim.Run(2f, 1f);
             Assert.IsFalse(sim.OnGround, "and it takes off again straight away");
             Assert.Greater(sim.Speed, 1f);
 
             var hold = new AltitudeHold();
-            Assert.Greater(hold.Step(-1f, Rest, -1.5f, 1f, Dt, config, 0f, onGround: true), 0f,
+            Assert.Greater(hold.Step(-1f, Rest, -1.5f, 1f, Dt, config, 0f, onGround: true), config.HoverThrottle,
                 "still sinking fast as it touches: the motors catch it");
+        }
+
+        [Test]
+        public void ItStandsStillOnThePadUntilItIsToldToClimb()
+        {
+            var config = Config();
+            var hold = new AltitudeHold();
+            float Step(float climb, bool onGround, float clearance = Rest) => hold.Step(climb, clearance, 0f, 1f, Dt, config, clearance, onGround);
+            Assert.Less(Step(0f, true), .5f * config.HoverThrottle, "armed on the pad, nothing pressed");
+            Assert.IsTrue(hold.Landed);
+            Assert.Greater(Step(.3f, true), config.HoverThrottle, "W");
+            Assert.IsFalse(hold.Landed);
+
+            Step(0f, false);
+            for (float t = 0; t < 1f; t += Dt) Step(0f, true, clearance: 3f);
+            Assert.IsFalse(hold.Landed, "touching a wall three metres up is not a landing");
+            Step(-.5f, true);
+            Assert.IsFalse(hold.Landed, "brushing the ground is not one either");
+            for (float t = 0; t < 1f; t += Dt) Step(0f, true);
+            Assert.IsTrue(hold.Landed, "resting on it is");
         }
 
         [Test]
@@ -163,6 +184,56 @@ namespace FlyZone.Tests.EditMode
             Assert.AreEqual(1f, AltitudeHoldInput.Climb(false, 0f, 1f, .1f));
             Assert.AreEqual(-1f, AltitudeHoldInput.Climb(false, 0f, 0f, .1f));
             Assert.AreEqual((.5f - .1f) / .9f, AltitudeHoldInput.Climb(false, 0f, .75f, .1f), 1e-5f);
+        }
+
+        [Test]
+        public void AHeldKeyGrowsToTheFullClimbRate()
+        {
+            var config = Config(.3f); // strong motors, so nothing runs into full throttle
+            var assist = new HoverAssist();
+            var still = PilotMapping.Map(0f, 0f, 0f, 0f, true);
+            float Accel(float key, bool keys = true)
+            {
+                // At rest and level, the throttle above hover is the climb rate that is asked for times the gain.
+                float throttle = assist.Step(still, key, keys, Vector3.up * 10f, Vector3.zero, Quaternion.identity, 10f, false, Dt, config).Throttle;
+                return throttle / config.HoverThrottle - 1f;
+            }
+
+            float tap = Accel(1f), later = 0f;
+            for (float t = 0; t < .3f; t += Dt) later = Accel(1f);
+            Assert.Greater(tap, 0f);
+            Assert.Greater(later, tap, "it grows while W is held");
+            Assert.AreEqual(0f, Accel(0f), 1e-4f, "and is gone when it is let go");
+            Assert.AreEqual(tap, Accel(1f), 1e-4f, "the next press starts gently again");
+            Assert.Less(Accel(-1f), 0f);
+            Assert.Greater(Accel(1f, keys: false), later, "a stick has positions of its own and counts in full at once");
+        }
+
+        [Test]
+        public void OnTheGroundTheArrowsDoNotTipItOver()
+        {
+            var config = Config();
+            var assist = new HoverAssist();
+            var arrows = PilotMapping.Map(0f, 1f, 1f, 1f, true);
+            var on = assist.Step(arrows, 0f, true, Vector3.up * Rest, Vector3.zero, Quaternion.identity, Rest, true, Dt, config);
+            Assert.AreEqual((0f, 0f, 0f), (on.Roll, on.Pitch, on.Yaw));
+            Assert.IsTrue(on.Armed);
+            var up = assist.Step(arrows, 0f, true, Vector3.up * 3f, Vector3.zero, Quaternion.identity, 3f, false, Dt, config);
+            Assert.AreEqual((arrows.Roll, arrows.Pitch, arrows.Yaw), (up.Roll, up.Pitch, up.Yaw), "in the air they fly");
+            Assert.IsNull(assist.TargetPlace);
+        }
+
+        [Test]
+        public void ItLeansAgainstTheDriftWhicheverWayTheNosePoints([Values(0f, 90f, 200f, 315f)] float heading, [Values(0f, 45f, 180f)] float driftTo)
+        {
+            var config = Config();
+            var attitude = Quaternion.Euler(0f, heading, 0f);
+            var drift = Quaternion.Euler(0f, driftTo, 0f) * Vector3.forward * 2f;
+            var (roll, pitch) = new PositionHold().Step(Vector3.up * 5f, drift, attitude, Dt, config);
+            // The controller's signs: roll turns about the nose, pitch about the right wing.
+            var lifts = attitude * Quaternion.Euler(pitch * config.MaxTiltAngle, 0f, 0f) * Quaternion.Euler(0f, 0f, roll * config.MaxTiltAngle) * Vector3.up;
+            Assert.That(Vector3.Angle(new Vector3(lifts.x, 0f, lifts.z), -drift), Is.LessThan(5f));
+            Assert.That(Vector3.Angle(lifts, Vector3.up), Is.LessThan(config.PosHoldMaxTilt + 1f), "and never further than the limit");
         }
 
         [Test]
@@ -236,10 +307,10 @@ namespace FlyZone.Tests.EditMode
             keys.Step(0f, 0f, 0f, 0f, Dt, in tuning);
             Assert.AreEqual(0f, keys.ThrottleKeys);
 
-            StringAssert.Contains("Altitude hold ON (G)", FlightHelpText.Status(true, .6f, true, 1f, .05f, altitudeHold: true));
-            StringAssert.Contains("Altitude hold OFF (G)", FlightHelpText.Status(true, .6f, true, 1f, .05f, altitudeHold: false));
-            StringAssert.DoesNotContain("Altitude hold", FlightHelpText.Status(true, .6f, true, 1f, .05f));
-            CollectionAssert.Contains(FlyZone.Core.Text.KeyList.Flight, ("G", "altitude hold on / off"));
+            StringAssert.Contains("Hover assist ON (G)", FlightHelpText.Status(true, .6f, true, 1f, .05f, altitudeHold: true));
+            StringAssert.Contains("Hover assist OFF (G)", FlightHelpText.Status(true, .6f, true, 1f, .05f, altitudeHold: false));
+            StringAssert.DoesNotContain("Hover assist", FlightHelpText.Status(true, .6f, true, 1f, .05f));
+            CollectionAssert.Contains(FlyZone.Core.Text.KeyList.Flight, ("G", "hover assist on / off"));
         }
     }
 }

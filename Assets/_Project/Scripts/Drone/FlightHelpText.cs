@@ -34,8 +34,8 @@ namespace FlyZone.Drone
             else if (altitudeHold.HasValue)
             {
                 sb.Append('\n').Append(Loc.T(altitudeHold.Value
-                    ? "Altitude hold ON (G): W climbs, S descends, let go to hold."
-                    : "Altitude hold OFF (G): W/S set the throttle."));
+                    ? "Hover assist ON (G): W climbs, S descends. Let go and the drone stays where it is."
+                    : "Hover assist OFF (G): W/S set the throttle, and the wind moves the drone."));
             }
 
             if (crashed)
