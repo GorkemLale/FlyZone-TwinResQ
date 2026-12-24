@@ -96,10 +96,10 @@ namespace FlyZone.Tests.EditMode
             s.Armed = true;
             Assert.AreEqual("", StickHudViewModel.Tag(s));
             s.AssistFliesThrottle = true;
-            Assert.AreEqual("ALT HOLD", StickHudViewModel.Tag(s));
+            Assert.AreEqual("HOVER ASSIST", StickHudViewModel.Tag(s));
 
             Loc.Set(Language.Turkish);
-            Assert.AreEqual("YÜKSEKLİK SABİT", StickHudViewModel.Tag(s));
+            Assert.AreEqual("YERİNDE TUTMA", StickHudViewModel.Tag(s));
             Assert.AreEqual("Gaz · Dönüş  (W/S, A/D)", StickHudViewModel.LeftLabel);
             Assert.AreEqual("Eğim  (oklar)", StickHudViewModel.RightLabel);
             Assert.AreEqual("Gaz %62", StickHudViewModel.ThrottleText(.62f));

@@ -241,7 +241,7 @@ namespace FlyZone.Core.Text
             ["Throttle · Turn  (W/S, A/D)"] = "القوة · الدوران  (W/S, A/D)",
             ["Tilt  (arrows)"] = "الميل  (الأسهم)",
             ["hover"] = "ثابت",
-            ["ALT HOLD"] = "الارتفاع مثبّت",
+            ["HOVER ASSIST"] = "التثبيت في المكان",
             ["(stick)"] = "(العصا)",
             ["Height {0:0.0} m"] = "الارتفاع {0:0.0} م",
             ["Press Space (or Start) to arm, then hold W to climb."] = "اضغط المسافة (أو Start) لتشغيل المحركات، ثم استمر بالضغط على W للصعود.",

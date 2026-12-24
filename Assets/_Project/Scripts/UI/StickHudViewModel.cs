@@ -13,7 +13,7 @@ namespace FlyZone.UI.Flight
         public static string LeftLabel => Loc.T("Throttle · Turn  (W/S, A/D)");
         public static string RightLabel => Loc.T("Tilt  (arrows)");
         public static string HoverLabel => Loc.T("hover");
-        public static string AssistTag => Loc.T("ALT HOLD");
+        public static string AssistTag => Loc.T("HOVER ASSIST");
         public static string DisarmedTag => Loc.T("DISARMED");
 
         /// <summary>Where the dot sits for a stick at (x, y), each −1…1 and clamped: x right, y up.</summary>

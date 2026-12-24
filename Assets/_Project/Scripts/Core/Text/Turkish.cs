@@ -244,7 +244,7 @@ namespace FlyZone.Core.Text
             ["Throttle · Turn  (W/S, A/D)"] = "Gaz · Dönüş  (W/S, A/D)",
             ["Tilt  (arrows)"] = "Eğim  (oklar)",
             ["hover"] = "asılı",
-            ["ALT HOLD"] = "YÜKSEKLİK SABİT",
+            ["HOVER ASSIST"] = "YERİNDE TUTMA",
             ["(stick)"] = "(çubuk)",
             ["Height {0:0.0} m"] = "Yükseklik {0:0.0} m",
             ["Press Space (or Start) to arm, then hold W to climb."] = "Motorları çalıştırmak için Boşluk tuşuna (ya da Start) bas, sonra yükselmek için W tuşunu basılı tut.",
