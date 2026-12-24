@@ -22,9 +22,12 @@ namespace FlyZone.Drone
         private FlightInput _input;
         private QuadBody _body;
         private DronePilot _pilot;
-        private Label _status;
+        private Label _status, _assist, _hidden;
         private VisualElement _keys;
         private Menus.GamePress helpKey, languageKey, hangarKey;
+
+        /// <summary>The panel's contents; empty in the game, where they come from the document. Tests put them here.</summary>
+        internal VisualElement Tree;
 
         /// <summary>Loads the hangar. Tests swap it.</summary>
         internal static System.Action LeaveForHangar = () => CompanionScenes.ReturnToHangar();
@@ -48,8 +51,10 @@ namespace FlyZone.Drone
 
         private void ShowKeys()
         {
-            VisualElement root = document != null ? document.rootVisualElement : null;
+            VisualElement root = Tree ?? (document != null ? document.rootVisualElement : null);
             _status = root?.Q<Label>("help-status");
+            _assist = root?.Q<Label>("help-assist");
+            _hidden = root?.Q<Label>("help-hidden");
             _keys = root?.Q("help-keys");
             if (_keys == null) return;
             _keys.Clear();
@@ -60,8 +65,12 @@ namespace FlyZone.Drone
                 gamepad.AddToClassList("is-long");
                 _keys.Add(gamepad);
             }
-            _keys.style.display = showControls ? DisplayStyle.Flex : DisplayStyle.None;
+            Show(_keys, showControls);
+            Show(_hidden, !showControls);
+            _hidden.text = FlightHelpText.KeysHidden;
         }
+
+        private static void Show(VisualElement element, bool visible) => element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
 
         private static VisualElement Row((string keys, string meaning) text)
         {
@@ -93,15 +102,19 @@ namespace FlyZone.Drone
             if (hangarKey.Consume()) LeaveForHangar();
 
             // The document builds its panel anew when it is switched off and on.
-            if (document != null && (_status == null || _status.panel == null)) ShowKeys();
+            if (Tree == null && document != null && (_status == null || _status.panel == null)) ShowKeys();
             if (_status == null) return;
             float altitude = _body != null ? _body.AltitudeAgl : float.NaN;
             DroneConfig config = _body != null ? _body.Config : null;
             float hover = config != null ? DroneConfigMath.HoverThrottle(config.TotalMass, config.MotorMaxThrust) : 0f;
+            IPilotSticks sticks = _pilot;
+            bool assist = sticks != null && sticks.HoverAssistOn, acro = sticks != null && sticks.Acro;
             _status.text = FlightHelpText.Status(_input.Armed, _input.Throttle, _input.UsingKeyboardThrottle,
                 altitude, _input.ArmThrottleThreshold, hover, _input.ArmingLocked,
-                _body != null && _body.HasCrashed, _pilot != null ? _pilot.AltitudeHoldOn : (bool?)null,
-                _pilot != null && _pilot.Mode == FlightMode.Acro);
+                _body != null && _body.HasCrashed, assist ? sticks.MotorThrottle : (float?)null);
+            Show(_assist, sticks != null);
+            _assist.text = FlightHelpText.Assist(assist, acro);
+            _assist.EnableInClassList("is-off", !assist && !acro);
         }
     }
 }

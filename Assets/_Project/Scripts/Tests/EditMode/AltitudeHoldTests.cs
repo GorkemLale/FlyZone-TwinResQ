@@ -298,7 +298,7 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
-        public void TheKeysReportWOrSAndTheHelpShowsTheAssist()
+        public void TheKeysReportWOrSAndTheHelpSaysWhetherTheAssistIsOn()
         {
             var keys = new KeyboardFlightKeys();
             var tuning = KeyboardTuning.Default();
@@ -307,9 +307,16 @@ namespace FlyZone.Tests.EditMode
             keys.Step(0f, 0f, 0f, 0f, Dt, in tuning);
             Assert.AreEqual(0f, keys.ThrottleKeys);
 
-            StringAssert.Contains("Hover assist ON (G)", FlightHelpText.Status(true, .6f, true, 1f, .05f, altitudeHold: true));
-            StringAssert.Contains("Hover assist OFF (G)", FlightHelpText.Status(true, .6f, true, 1f, .05f, altitudeHold: false));
-            StringAssert.DoesNotContain("Hover assist", FlightHelpText.Status(true, .6f, true, 1f, .05f));
+            StringAssert.Contains("Hover assist ON (G)", FlightHelpText.Assist(on: true, acro: false));
+            StringAssert.StartsWith("Hover assist is OFF: press G to switch it on.", FlightHelpText.Assist(on: false, acro: false));
+
+            // The throttle is the pilot's only without the assist.
+            string flying = FlightHelpText.Status(true, 1f, true, 1f, .05f, motorPower: .47f);
+            StringAssert.Contains("Motor power 47%", flying);
+            StringAssert.DoesNotContain("Throttle", flying);
+            StringAssert.Contains("Throttle 60% (W/S)", FlightHelpText.Status(true, .6f, true, 1f, .05f));
+            StringAssert.DoesNotContain("Hover is near", FlightHelpText.Status(false, 0f, true, 0f, .05f, .6f, motorPower: 0f));
+            StringAssert.Contains("too heavy", FlightHelpText.Status(false, 0f, true, 0f, .05f, 1.2f, motorPower: 0f));
             CollectionAssert.Contains(FlyZone.Core.Text.KeyList.Flight, ("G", "hover assist on / off"));
         }
     }

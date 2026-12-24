@@ -16,11 +16,26 @@
     white-space: normal;
 }
 
-#flight-help #help-keys {
+/* Off is easy to miss and hard to fly with: it stands out. */
+#flight-help #help-assist.is-off {
+    margin: 8px 0 2px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: #f5a524;
+    color: #0c1d2b;
+    -unity-font-style: bold;
+}
+
+#flight-help #help-keys,
+#flight-help #help-hidden {
     margin-top: 8px;
     padding-top: 6px;
     border-top-width: 1px;
     border-top-color: rgba(242, 248, 252, 0.25);
+}
+
+#flight-help #help-hidden {
+    color: #f5c66b;
 }
 
 #flight-help .help-row {

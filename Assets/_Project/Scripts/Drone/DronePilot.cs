@@ -54,7 +54,9 @@ namespace FlyZone.Drone
         float IPilotSticks.Pitch => input != null ? input.Pitch : 0f;
         float IPilotSticks.Yaw => input != null ? input.Yaw : 0f;
         bool IPilotSticks.Armed => lastArmed;
-        bool IPilotSticks.AssistFliesThrottle => lastArmed && AssistActive;
+        bool IPilotSticks.HoverAssistOn => AssistActive;
+        bool IPilotSticks.Acro => Mode == FlightMode.Acro;
+        float IPilotSticks.Climb => input == null ? 0f : input.UsingKeyboardThrottle ? hoverAssist.Climb : input.Throttle * 2f - 1f;
 
         float IPilotSticks.HoverThrottle
         {
@@ -84,7 +86,11 @@ namespace FlyZone.Drone
             GameSettings.Changed += OnSettingsChanged;
         }
 
-        private void OnDestroy() => GameSettings.Changed -= OnSettingsChanged;
+        private void OnDestroy()
+        {
+            GameSettings.Changed -= OnSettingsChanged;
+            GameSettings.ForgetAltitudeHold();
+        }
 
         /// <summary>The settings menu changed something: follow the assist choice and leave acro if it is no longer allowed.</summary>
         internal void OnSettingsChanged()
@@ -127,7 +133,7 @@ namespace FlyZone.Drone
         public void ToggleAltitudeHold()
         {
             SwitchAltitudeHold(!AltitudeHoldOn);
-            GameSettings.SetAltitudeHold(AltitudeHoldOn); // G is remembered, like the menu's switch
+            GameSettings.SetAltitudeHold(AltitudeHoldOn); // the menu's switch shows the same
         }
 
         private void SwitchAltitudeHold(bool on)

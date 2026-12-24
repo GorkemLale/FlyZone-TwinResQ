@@ -19,6 +19,9 @@ namespace FlyZone.Drone
         /// <summary>The place being held (world x and z, m), or null while the drone moves or stands.</summary>
         public Vector2? TargetPlace => place.Target;
 
+        /// <summary>The climb command in use, in [-1, 1]: a key's gentle start included.</summary>
+        public float Climb { get; private set; }
+
         /// <summary>The drone stands on the ground with its motors idling, until the pilot climbs.</summary>
         public bool Landed => height.Landed;
 
@@ -26,7 +29,7 @@ namespace FlyZone.Drone
         {
             height.Reset();
             place.Reset();
-            heldFor = lastKey = 0f;
+            heldFor = lastKey = Climb = 0f;
         }
 
         /// <param name="pilot">The pilot's sticks, already in the controller's signs (<see cref="PilotMapping"/>).</param>
@@ -38,6 +41,7 @@ namespace FlyZone.Drone
             Quaternion attitude, float clearance, bool onGround, float dt, DroneConfig config)
         {
             if (fromKeys) climb = Ramp(climb, onGround, dt, config);
+            Climb = climb;
             float throttle = height.Step(climb, position.y, velocity.y, (attitude * Vector3.up).y, dt, config, clearance, onGround);
             if (height.Landed)
             {
