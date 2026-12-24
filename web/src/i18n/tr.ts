@@ -90,6 +90,7 @@ export const tr = {
   "Ask the assistant": "Asistana sor",
   "An AI explains the checks above in plain words. The checks decide; the assistant only advises.": "Yukarıdaki kontrolleri bir yapay zekâ sade bir dille açıklar. Kararı kontroller verir; asistan yalnızca önerir.",
   "Your question (optional)": "Sorun (isteğe bağlı)",
+  "Do not write your name or other personal details here.": "Buraya adını ya da başka kişisel bilgilerini yazma.",
   "Thinking…": "Düşünüyor…",
   "The assistant is unavailable right now; the compatibility checks above still work.": "Asistan şu anda yanıt veremiyor; yukarıdaki uyumluluk kontrolleri yine de çalışıyor.",
   "Use {0}": "Kullan: {0}",

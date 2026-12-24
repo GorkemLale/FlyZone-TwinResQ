@@ -50,6 +50,8 @@ it('accepts an English, Turkish or Arabic answer language and asks for the chose
   expect(buildPrompt({ ...input, language: 'tr' }, parts).system).toContain('in Turkish (Türkçe)');
   expect(buildPrompt(input, parts).system).toContain('in plain English');
   expect(buildPrompt(input, parts).system).not.toMatch(/Turkish|Arabic/);
+  // The website's question is free text, perhaps from a child: the answer stays on drones and off personal details.
+  expect(buildPrompt(input, parts).system).toMatch(/Talk only about this drone.*Never ask for personal details/s);
 });
 
 it('includes findings verbatim and the allowed ids and names', () => {
