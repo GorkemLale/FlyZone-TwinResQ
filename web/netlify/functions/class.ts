@@ -1,4 +1,5 @@
 import { classroom, forgetEverything, mayTeach, report } from './lib/classroom';
+import type { Host } from './lib/host';
 import { createLimiter, readBody } from './lib/limits';
 import { openStore } from './lib/store';
 
@@ -10,7 +11,7 @@ function error(status: number, message: string) {
   return Response.json({ error: message }, { status });
 }
 
-export default async function teacher(req: Request, context?: { ip: string }): Promise<Response> {
+export default async function teacher(req: Request, context?: Host): Promise<Response> {
   if (req.method !== 'POST') return error(405, 'Please use POST.');
   const room = classroom(process.env);
   if (!room || mayTeach('', process.env) === null) return error(503, 'No class is set up.');
@@ -25,7 +26,7 @@ export default async function teacher(req: Request, context?: { ip: string }): P
   }
   if (!mayTeach(input.password, process.env)) return error(401, 'Wrong password.');
   try {
-    const store = openStore();
+    const store = context?.store ?? openStore();
     if (input.erase === true) await forgetEverything(store);
     return Response.json(await report(store, room, Date.now()), { headers: { 'Cache-Control': 'no-store' } });
   } catch {

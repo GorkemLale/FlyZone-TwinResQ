@@ -2,6 +2,7 @@ import catalog from '../../../data/parts/catalog.json';
 import bank from '../../../data/quiz/bank.json';
 import { answeredToday, classroom, enrolled, record, WEB, WEB_PER_DAY } from './lib/classroom';
 import { buildPrompt, isGame, known, parseReply, validRequest } from './lib/contract';
+import type { Host } from './lib/host';
 import { createLimiter, readBody } from './lib/limits';
 import { generate, settings } from './lib/provider';
 import { openStore } from './lib/store';
@@ -23,9 +24,9 @@ function error(status: number, message: string) {
   return Response.json({ error: message }, { status });
 }
 
-export default async function assistant(req: Request, context?: { ip: string }): Promise<Response> {
+export default async function assistant(req: Request, context?: Host): Promise<Response> {
   if (req.method !== 'POST') return error(405, 'Please use POST.');
-  const llm = settings(process.env);
+  const llm = settings(process.env, context?.ai);
   if (!llm) {
     return error(503, 'The assistant is unavailable right now. Compatibility checks still work.');
   }
@@ -48,15 +49,16 @@ export default async function assistant(req: Request, context?: { ip: string }):
   }
   const room = classroom(process.env);
   const game = isGame(input);
+  const records = () => context?.store ?? openStore();
   const who = room && game ? enrolled(learner, room) : null;
   if (room && game && !who) return error(401, 'Please type your name, your school number and the class code.');
   if (room) {
-    const used = await counting(() => answeredToday(openStore(), who?.number ?? WEB, Date.now()), 0);
+    const used = await counting(() => answeredToday(records(), who?.number ?? WEB, Date.now()), 0);
     if (who && used >= room.perDay) return error(403, 'You have had all your answers for today.');
     if (!who && used >= WEB_PER_DAY) return error(429, 'The assistant has had many questions today.');
   }
   const count = async (answered: boolean) => {
-    if (room) await counting(() => record(openStore(), who, isGame(input) ? input.ask : WEB, answered, Date.now()), undefined);
+    if (room) await counting(() => record(records(), who, isGame(input) ? input.ask : WEB, answered, Date.now()), undefined);
   };
   let reply: ReturnType<typeof parseReply>;
   try {

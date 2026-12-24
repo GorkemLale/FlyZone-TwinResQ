@@ -4,5 +4,5 @@
     "types": ["node", "vitest/globals"],
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.functions.tsbuildinfo"
   },
-  "include": ["netlify", "src/domain/types.ts", "src/rules", "src/assistant/askAssistant.ts", "../data/parts/catalog.json", "../data/quiz/bank.json"]
+  "include": ["netlify", "worker", "src/domain/types.ts", "src/rules", "src/assistant/askAssistant.ts", "../data/parts/catalog.json", "../data/quiz/bank.json"]
 }

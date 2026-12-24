@@ -1,0 +1,31 @@
+// The website, its functions and the helper of the game on Cloudflare: docs/SETUP.md, "Website and helper on Cloudflare".
+// Cloudflare builds and deploys this from GitHub with its default command, `npx wrangler deploy`.
+{
+  "name": "flyzone-twinresq",
+  "main": "web/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "build": { "command": "npm --prefix web ci && npm --prefix web run build" },
+  "alias": { "@netlify/blobs": "./web/worker/no-netlify.ts" },
+  "assets": {
+    "directory": "web/dist",
+    // The website is a single-page app: unknown addresses get its index.html.
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // The model runs in this account, on its free daily allowance. No key.
+  "ai": { "binding": "AI" },
+  "durable_objects": { "bindings": [{ "name": "RECORDS", "class_name": "ClassRecords" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ClassRecords"] }],
+  "triggers": { "crons": ["0 0 * * *"] },
+  // Otherwise Cloudflare keeps every request for days, with the visitor's internet address (PRIVACY.md).
+  "observability": { "enabled": false },
+  "vars": {
+    "LLM_PROVIDER": "cloudflare",
+    "LLM_MODEL": "@cf/google/gemma-4-26b-a4b-it",
+    // Questions a minute from one internet address: a school often has one for everybody.
+    "LLM_PER_MINUTE": "100"
+  },
+  // CLASS_CODE and the like are set in Cloudflare's dashboard; a new deploy leaves them alone.
+  "keep_vars": true
+}

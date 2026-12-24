@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { assistantInDev } from './dev/assistant.ts';
@@ -12,6 +13,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'netlify/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}', 'netlify/**/*.test.ts', 'worker/**/*.test.ts'],
+    alias: { 'cloudflare:workers': fileURLToPath(new URL('./worker/runtime.fake.ts', import.meta.url)) },
   },
 });

@@ -3,6 +3,11 @@ import type { buildPrompt } from './contract';
 
 const PROVIDERS = ['gemini', 'openai', 'anthropic', 'cloudflare', 'ollama'] as const;
 
+/** Workers AI as a Cloudflare Worker sees it: the model runs in the Worker's own account, so there is no key to keep. */
+export interface WorkersAi {
+  run(model: string, input: Record<string, unknown>, options: { signal: AbortSignal }): Promise<unknown>;
+}
+
 export interface Settings {
   provider: (typeof PROVIDERS)[number];
   key: string;
@@ -11,6 +16,8 @@ export interface Settings {
   url: string;
   /** The Cloudflare account that runs the model (cloudflare only). */
   account: string;
+  /** The model's direct line when our function itself runs on Cloudflare: then key and account stay empty. */
+  ai?: WorkersAi;
   /** How many questions one internet address may ask in a minute. A school often has a single address for everybody. */
   perMinute: number;
 }
@@ -20,17 +27,19 @@ const OLLAMA = 'http://127.0.0.1:11434';
 const TIMEOUT_MS = { hosted: 15000, local: 19000 };
 
 /** The provider chosen by the environment; null when the assistant is off or not completely set up. */
-export function settings(env: Record<string, string | undefined>): Settings | null {
+export function settings(env: Record<string, string | undefined>, ai?: WorkersAi): Settings | null {
   const provider = PROVIDERS.find(p => p === env.LLM_PROVIDER);
   const key = env.LLM_API_KEY?.trim() ?? '', model = env.LLM_MODEL?.trim() ?? '';
   const url = env.LLM_URL?.trim() || OLLAMA;
   const account = env.LLM_ACCOUNT_ID?.trim() ?? '';
   if (!provider || !model) return null;
+  const perMinute = whole(env.LLM_PER_MINUTE, 10, 1000);
+  if (provider === 'cloudflare' && ai) return { provider, key: '', model, url, account: '', ai, perMinute };
   // The account is part of the address, so it must be an account id and nothing else.
   if (provider === 'cloudflare' && !/^[0-9a-f]{32}$/i.test(account)) return null;
   // A model on this computer needs no key, and its questions must not leave the computer in plain text.
   if (!(provider === 'ollama' ? onThisComputer(url) : key)) return null;
-  return { provider, key, model, url, account, perMinute: whole(env.LLM_PER_MINUTE, 10, 1000) };
+  return { provider, key, model, url, account, perMinute };
 }
 
 function onThisComputer(url: string) {
@@ -62,7 +71,7 @@ function replyShape({ candidates, field }: ReturnType<typeof buildPrompt>) {
   };
 }
 
-export async function generate({ provider, key, model, url, account }: Settings, prompt: ReturnType<typeof buildPrompt>) {
+export async function generate({ provider, key, model, url, account, ai }: Settings, prompt: ReturnType<typeof buildPrompt>) {
   const { system, user } = prompt;
   const messages = [{ role: 'user', content: user }];
   const controller = new AbortController();
@@ -103,15 +112,17 @@ export async function generate({ provider, key, model, url, account }: Settings,
       return result.choices[0].message.content as string;
     }
     if (provider === 'cloudflare') {
-      const result = await post(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`,
-        { Authorization: 'Bearer ' + key },
-        {
-          model, messages: [{ role: 'system', content: system }, ...messages],
-          response_format: { type: 'json_schema', json_schema: { name: 'reply', schema: replyShape(prompt) } },
-          // Thinking first is on by default there and would use up the free daily allowance and the time.
-          chat_template_kwargs: { enable_thinking: false },
-          temperature: 0.2, max_completion_tokens: 700,
-        });
+      const request = {
+        messages: [{ role: 'system', content: system }, ...messages],
+        response_format: { type: 'json_schema', json_schema: { name: 'reply', schema: replyShape(prompt) } },
+        // Thinking first is on by default there and would use up the free daily allowance and the time.
+        chat_template_kwargs: { enable_thinking: false },
+        temperature: 0.2, max_completion_tokens: 700,
+      };
+      const result = ai
+        ? await ai.run(model, request, { signal: controller.signal }) as { choices: { message: { content: string } }[] }
+        : await post(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`,
+          { Authorization: 'Bearer ' + key }, { model, ...request });
       return result.choices[0].message.content as string;
     }
     if (provider === 'ollama') {
