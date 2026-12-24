@@ -30,6 +30,19 @@
         ]
       },
       {
+        "ruleId": "esc-cells-vs-motor",
+        "severity": "error",
+        "message": "The Velox V2207 V3 1950KV needs at least 6 cells, but the BLHeli-S 20A Single ESC takes at most 4. No battery suits both.",
+        "slots": [
+          "esc",
+          "motor"
+        ],
+        "partIds": [
+          "holybro-blheli-s-20a",
+          "tmotor-velox-v2207-v3-kv1950"
+        ]
+      },
+      {
         "ruleId": "esc-current",
         "severity": "error",
         "message": "The Velox V2207 V3 1950KV can draw 45 A. The BLHeli-S 20A Single ESC can supply 20 A continuously. That is too little.",
@@ -45,7 +58,7 @@
       {
         "ruleId": "power-board-current",
         "severity": "error",
-        "message": "The four Velox V2207 V3 1950KV motors can draw 180 A together. The PM07 Power Module with PDB can carry 90 A continuously. That is too little.",
+        "message": "The four Velox V2207 V3 1950KV motors can draw 180 A together. The PM07 Power Module with PDB can carry 140 A at most. That is too little.",
         "slots": [
           "powerBoard",
           "motor"

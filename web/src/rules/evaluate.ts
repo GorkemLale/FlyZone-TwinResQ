@@ -1,7 +1,7 @@
 import { MISSION_SLOTS, QUAD_MOTOR_COUNT, REQUIRED_SLOTS, SLOTS } from '../domain/types';
 import type { BatteryPart, Evaluate, Finding, MissionPart, Part, Severity } from '../domain/types';
 import {
-  checkBoardCurrent, checkBoardLead, checkCells, checkEscBoard, checkFirmware, checkCurrent, checkDiameter, checkProtocols, checkSupplyVoltage, checkThrust, finding,
+  checkBoardCurrent, checkBoardLead, checkCellOverlap, checkCells, checkEscBoard, checkFirmware, checkCurrent, checkDiameter, checkPropellerLoad, checkProtocols, checkSupplyVoltage, checkThrust, finding, motorLoad,
 } from './checks';
 import { checkConnections } from './connections';
 import { NOMINAL_CELL_VOLTAGE, USABLE_CAPACITY } from './thresholds';
@@ -71,9 +71,13 @@ export const evaluate: Evaluate = (build, catalog) => {
   if (battery && controller && (controller.specs.minCells != null || controller.specs.maxCells != null)) {
     findings.push(...checkCells(battery, controller));
   }
-  if (esc && motor) findings.push(...checkCurrent(esc, motor));
-  if (board && motor) findings.push(...checkBoardCurrent(board, motor));
-  if (board && motor) findings.push(...checkBoardLead(board, motor));
+  if (esc && motor) findings.push(...checkCellOverlap(esc, motor));
+  if (motor) {
+    const load = motorLoad(motor, esc, prop, battery);
+    if (prop) findings.push(...checkPropellerLoad(motor, prop, load));
+    if (esc) findings.push(...checkCurrent(esc, motor, load.amps));
+    if (board) findings.push(...checkBoardCurrent(board, motor, load.amps), ...checkBoardLead(board, motor, load.amps));
+  }
   if (controller) findings.push(...checkFirmware(controller, parts));
   if (prop && frame) findings.push(...checkDiameter(prop, frame));
   if (controller && esc) findings.push(...checkProtocols(controller, esc));

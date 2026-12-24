@@ -236,15 +236,21 @@ namespace FlyZone.Tests.EditMode
             shown.Add(FlightHelpText.Status(true, .6f, false, 1.5f, .05f));
             shown.Add(FlightHelpText.Status(false, 0f, true, 0f, .05f, .6f, armingLocked: true));
             shown.Add(FlightHelpText.Status(false, 0f, true, 0f, .05f, .6f, crashed: true));
-            shown.Add(FlightHelpText.Status(true, .6f, true, 1f, .05f, .6f, altitudeHold: true));
-            shown.Add(FlightHelpText.Status(true, .6f, true, 1f, .05f, .6f, altitudeHold: false));
-            shown.Add(FlightHelpText.Status(true, .6f, true, 1f, .05f, .6f, altitudeHold: true, acro: true));
+            shown.Add(FlightHelpText.Status(true, .6f, true, 1f, .05f, .6f, motorPower: .5f));
+            shown.Add(FlightHelpText.Assist(on: true, acro: false));
+            shown.Add(FlightHelpText.Assist(on: false, acro: false));
+            shown.Add(FlightHelpText.Assist(on: false, acro: true));
+            shown.Add(FlightHelpText.KeysHidden);
             // On-screen sticks.
-            shown.Add(FlyZone.UI.Flight.StickHudViewModel.LeftLabel);
+            foreach (bool on in new[] { true, false })
+            {
+                var sticks = new FakeSticks { HoverAssistOn = on };
+                shown.Add(FlyZone.UI.Flight.StickHudViewModel.LeftLabel(sticks));
+                shown.Add(FlyZone.UI.Flight.StickHudViewModel.ThrottleText(sticks));
+                shown.Add(FlyZone.UI.Flight.StickHudViewModel.Tag(sticks));
+            }
             shown.Add(FlyZone.UI.Flight.StickHudViewModel.RightLabel);
             shown.Add(FlyZone.UI.Flight.StickHudViewModel.HoverLabel);
-            shown.Add(FlyZone.UI.Flight.StickHudViewModel.AssistTag);
-            shown.Add(FlyZone.UI.Flight.StickHudViewModel.ThrottleText(.5f));
             // Settings menu.
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Title);
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Paused);

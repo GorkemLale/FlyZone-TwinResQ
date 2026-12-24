@@ -19,8 +19,8 @@ namespace FlyZone.UI.Missions
     {
         public static string Title => Loc.Upper(Loc.T("Settings"));
         public static string Paused => Loc.T("The game is paused. Esc to go back.");
-        public static string AltitudeHold => Loc.T("Altitude hold (G)");
-        public static string AltitudeHoldNote => Loc.T("W/S climb and descend, letting go holds the height.");
+        public static string AltitudeHold => Loc.T("Hover assist (G)");
+        public static string AltitudeHoldNote => Loc.T("Let go of the keys and the drone stays where it is, even in the wind. On again for the next flight.");
         public static string Acro => Loc.T("Allow acro mode (M)");
         public static string AcroNote => Loc.T("The drone does not level itself. For practised pilots.");
         public static string Wind => Loc.T("Wind");

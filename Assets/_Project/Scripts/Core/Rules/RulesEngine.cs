@@ -76,9 +76,15 @@ namespace FlyZone.Core.Rules
             // A flight controller behind a power module has no cell range of its own: check only a stated one.
             if (battery != null && (controller?.MinCells != null || controller?.MaxCells != null))
                 CheckCells(findings, battery, controller);
-            if (esc != null && motor != null) CheckCurrent(findings, esc, motor);
-            if (board != null && motor != null) CheckBoardCurrent(findings, board, motor);
-            if (board != null && motor != null) CheckBoardLead(findings, board, motor);
+            if (esc != null && motor != null) CheckCellOverlap(findings, esc, motor);
+            if (motor != null)
+            {
+                var (amps, biggestTested) = MotorLoad(motor, esc, prop, battery);
+                if (biggestTested != null) CheckPropellerLoad(findings, motor, prop, biggestTested);
+                if (esc != null) CheckCurrent(findings, esc, motor, amps);
+                if (board != null) CheckBoardCurrent(findings, board, motor, amps);
+                if (board != null) CheckBoardLead(findings, board, motor, amps);
+            }
             if (controller != null) CheckFirmware(findings, controller, parts);
             if (prop != null && frame != null) CheckDiameter(findings, prop, frame);
             if (controller != null && esc != null) CheckProtocols(findings, controller, esc);
@@ -196,10 +202,45 @@ namespace FlyZone.Core.Rules
                     Finding.A(part.Name), battery, part));
         }
 
-        private static void CheckCurrent(List<Finding> findings, Part esc, Part motor)
+        /// <summary>An ESC and a motor that no battery suits: one needs more cells than the other takes.</summary>
+        private static void CheckCellOverlap(List<Finding> findings, Part esc, Part motor)
+        {
+            (Part high, Part low) = esc.MaxCells < motor.MinCells ? (motor, esc) : motor.MaxCells < esc.MinCells ? (esc, motor) : (null, null);
+            if (high == null) return;
+            findings.Add(new Finding("esc-cells-vs-motor", "error",
+                "The {0} needs at least {1} cells, but the {2} takes at most {3}. No battery suits both.",
+                Finding.A(high.Name, high.MinCells, low.Name, low.MaxCells), esc, motor));
+        }
+
+        /// <summary>
+        /// The most current one motor draws at full throttle in this build. Every row measured with a propeller at least as
+        /// big, on at least as many cells, is an upper limit; on fewer cells the motor draws less, at least in proportion to
+        /// the voltage. The motor's own limit counts while nothing was measured, or when the propeller is bigger than any the
+        /// maker tested (BiggestTested is then that row). A part that is not chosen yet counts as in the row of the motor's
+        /// highest thrust, on a battery the ESC takes.
+        /// </summary>
+        internal static (double? Amps, ThrottleRow BiggestTested) MotorLoad(Part motor, Part esc = null, Part prop = null, Part battery = null)
+        {
+            var usual = motor.UsualRow;
+            if (usual == null) return (motor.MaxCurrentA, null);
+            double cells = battery?.Cells ?? Math.Min(usual.Cells, esc?.MaxCells ?? usual.Cells);
+            double size = prop?.DiameterIn ?? usual.PropIn;
+            var enoughCells = motor.FullThrottle.Where(row => row.Cells >= cells).ToArray();
+            var limits = enoughCells.Where(row => row.PropIn >= size).Select(row => row.CurrentA * cells / row.Cells).ToArray();
+            return limits.Length > 0
+                ? (Math.Round(limits.Min() * 100, MidpointRounding.AwayFromZero) / 100, null)
+                : (motor.MaxCurrentA, enoughCells.OrderByDescending(row => row.PropIn).FirstOrDefault());
+        }
+
+        /// <summary>A propeller bigger than the maker tested: the ESC and the power board then have to carry the motor's own limit.</summary>
+        private static void CheckPropellerLoad(List<Finding> findings, Part motor, Part prop, ThrottleRow biggestTested) =>
+            findings.Add(new Finding("motor-propeller", "warning",
+                "The maker tested the {0} on {1} cells with propellers of up to {2} inches. The {3} is bigger, so the motor draws more current and can overheat. Choose a smaller propeller.",
+                Finding.A(motor.Name, biggestTested.Cells, biggestTested.PropIn, prop.Name), motor, prop));
+
+        private static void CheckCurrent(List<Finding> findings, Part esc, Part motor, double? peak)
         {
             var rated = esc.ContinuousCurrentA;
-            var peak = motor.MaxCurrentA;
             if (rated == null || peak == null)
                 findings.Add(new Finding("esc-current", "info",
                     "We need both current ratings to compare the {0} and the {1}.", Finding.A(esc.Name, motor.Name), esc, motor));
@@ -213,11 +254,16 @@ namespace FlyZone.Core.Rules
             }
         }
 
-        /// <summary>The power board carries the current of all four motors.</summary>
-        private static void CheckBoardCurrent(List<Finding> findings, Part board, Part motor)
+        private static double? BoardRating(Part board) => board.BurstCurrentA ?? board.ContinuousCurrentA;
+
+        /// <summary>
+        /// The power board carries the current of all four motors. Full throttle lasts seconds, so the board's rating for
+        /// up to a minute counts; its continuous rating is for the hover, which draws far less.
+        /// </summary>
+        private static void CheckBoardCurrent(List<Finding> findings, Part board, Part motor, double? each)
         {
-            var rated = board.ContinuousCurrentA;
-            var total = motor.MaxCurrentA * Motors;
+            var rated = BoardRating(board);
+            var total = each * Motors;
             if (rated == null || total == null)
                 findings.Add(new Finding("power-board-current", "info",
                     "We need both current ratings to compare the {0} and the {1}.", Finding.A(board.Name, motor.Name), board, motor));
@@ -225,21 +271,21 @@ namespace FlyZone.Core.Rules
             {
                 var low = rated < total;
                 findings.Add(new Finding("power-board-current", low ? "error" : "warning", low
-                        ? "The four {0} motors can draw {1} A together. The {2} can carry {3} A continuously. That is too little."
-                        : "The four {0} motors can draw {1} A together. The {2} can carry {3} A continuously. That leaves less than {4}% extra capacity.",
+                        ? "The four {0} motors can draw {1} A together. The {2} can carry {3} A at most. That is too little."
+                        : "The four {0} motors can draw {1} A together. The {2} can carry {3} A at most. That leaves less than {4}% extra capacity.",
                     Finding.A(motor.Name, total, board.Name, rated, EscMargin * 100), board, motor));
             }
         }
 
-        /// <summary>The battery lead a board comes with can be rated lower than the board itself.</summary>
-        private static void CheckBoardLead(List<Finding> findings, Part board, Part motor)
+        /// <summary>The battery lead a board comes with can be rated lower than the board itself. As for the board, up to a minute counts.</summary>
+        private static void CheckBoardLead(List<Finding> findings, Part board, Part motor, double? each)
         {
-            var lead = board.LeadCurrentA;
-            var total = motor.MaxCurrentA * Motors;
+            var lead = board.LeadBurstCurrentA ?? board.LeadCurrentA;
+            var total = each * Motors;
             // A board too small for the motors is already an error: the lead adds nothing to that.
-            if (lead == null || total == null || lead >= total || board.ContinuousCurrentA < total) return;
+            if (lead == null || total == null || lead >= total || BoardRating(board) < total) return;
             findings.Add(new Finding("power-board-lead", "warning",
-                "The battery lead and plug that come with the {0} are rated {1} A, but the four {2} motors can draw {3} A. Fit thicker wire and a bigger plug.",
+                "The battery lead and plug that come with the {0} carry {1} A at most, but the four {2} motors can draw {3} A. Fit thicker wire and a bigger plug.",
                 Finding.A(board.Name, lead, motor.Name, total), board, motor));
         }
 

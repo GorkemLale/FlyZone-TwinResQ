@@ -1,0 +1,40 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn4014-kv400",
+    "esc": "holybro-blheli-s-20a",
+    "propeller": "tmotor-p14x4-8-cf",
+    "battery": "tattu-5200mah-4s-35c",
+    "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm07",
+    "camera": null,
+    "receiver": "radiomaster-rp1-v2",
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "unknown-mass",
+        "severity": "info",
+        "message": "We need the mass of the BLHeli-S 20A Single ESC to calculate total weight.",
+        "slots": [
+          "esc"
+        ],
+        "partIds": [
+          "holybro-blheli-s-20a"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": null,
+      "totalMaxThrustG": 12080,
+      "thrustToWeight": null,
+      "hoverThrottle": null,
+      "flightTimeMin": 9.75,
+      "payloadPowerW": 0
+    }
+  }
+}

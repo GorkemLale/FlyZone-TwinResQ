@@ -43,6 +43,16 @@ namespace FlyZone.Tests.EditMode
                 flight.Roll = 0f;
                 tick.Invoke(flight, null);
                 Assert.That(commands.GetValue(quad), Is.EqualTo(Vector4.one * 0.5f));
+
+                // Standing on the ground, whatever it leans on: the motors idle alike.
+                drone.GetComponent<Rigidbody>().rotation = Quaternion.Euler(4f, 0f, 3f);
+                flight.Idle = true;
+                flight.Throttle = 0.1f;
+                tick.Invoke(flight, null);
+                Assert.That(commands.GetValue(quad), Is.EqualTo(Vector4.one * 0.1f));
+                flight.Idle = false;
+                tick.Invoke(flight, null);
+                Assert.That(commands.GetValue(quad), Is.Not.EqualTo(Vector4.one * 0.1f), "in the air it levels itself");
             }
             finally
             {

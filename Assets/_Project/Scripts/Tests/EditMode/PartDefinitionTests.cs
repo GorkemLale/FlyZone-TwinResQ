@@ -54,6 +54,18 @@ namespace FlyZone.Tests.EditMode
                     CollectionAssert.AreEqual(each.specs.Select(s => s.label), choice.specs.Select(s => s.label), choice.id);
         }
 
+        // The motor's current belongs to the thrust beside it, and the board shows what it carries for a short time.
+        [Test]
+        public void TheCardsShowTheCurrentsTheRulesCompare()
+        {
+            string Value(string slot, string id, string label) =>
+                InfoCardViewModel.Shown(Card(slot), id, null).specs.Single(s => s.label == label).value;
+            Assert.AreEqual("16.1", Value("motor", "tmotor-mn3508-kv700", "Peak current"));
+            Assert.AreEqual("45", Value("motor", "tmotor-velox-v2207-v3-kv1950", "Peak current"), "nothing measured: its limit");
+            Assert.AreEqual("90", Value("powerBoard", "holybro-pm07", "Continuous current"));
+            Assert.AreEqual("140", Value("powerBoard", "holybro-pm07", "Burst current"));
+        }
+
         [Test]
         public void UsesReferencePropellerAndFirstCamera()
         {

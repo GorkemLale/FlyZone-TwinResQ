@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { cellRange } from './checks';
+import { cellRange, motorLoad } from './checks';
 import { REQUIRED_SLOTS } from '../domain/types';
-import type { Build } from '../domain/types';
+import type { Build, Catalog, ThrottleRow } from '../domain/types';
 import { fixtureCatalog } from '../test/fixtures';
 import { evaluate } from './index';
 
@@ -86,6 +86,92 @@ it.each([[19, 'error'], [20, 'warning'], [23, 'warning'], [24, undefined]] as co
     esc.specs.continuousCurrentA = rating;
     expect(run({}, catalog).findings.find(f => f.ruleId === 'esc-current')?.severity).toBe(severity);
   });
+
+describe('the current a motor draws at full throttle', () => {
+  // The fixture motor lifts 1500 g at most and its own limit is 20 A. The good build has a 12-inch propeller, a 4S
+  // battery and an ESC for 2–6S.
+  const row = (cells: number, propIn: number, currentA: number, thrustG: number) => ({ cells, propIn, currentA, thrustG });
+  const table = [row(3, 12, 10, 900), row(3, 13, 12, 1000), row(4, 11, 13, 1200), row(4, 12, 15, 1500)];
+
+  function catalogWith(fullThrottle: ThrottleRow[] | null, escRating = 30, cells: number | null = 4) {
+    const catalog = structuredClone(fixtureCatalog);
+    catalog.parts.find(part => part.slot === 'motor')!.specs.fullThrottle = fullThrottle;
+    catalog.parts.find(part => part.slot === 'esc')!.specs.continuousCurrentA = escRating;
+    catalog.parts.find(part => part.slot === 'battery')!.specs.cells = cells;
+    return catalog;
+  }
+  function load(change: { cells?: number | null; propIn?: number; escMaxCells?: number; noProp?: boolean; noBattery?: boolean }) {
+    const { parts } = catalogWith(table, 30, change.cells ?? null);
+    const prop = parts.find(part => part.slot === 'propeller')!;
+    const esc = parts.find(part => part.slot === 'esc')!;
+    prop.specs.diameterIn = change.propIn ?? 12;
+    if (change.escMaxCells) esc.specs.maxCells = change.escMaxCells;
+    return motorLoad(parts.find(part => part.slot === 'motor')!, esc, change.noProp ? undefined : prop,
+      change.noBattery ? undefined : parts.find(part => part.slot === 'battery')!);
+  }
+
+  it.each([
+    [4, 12, 15], // measured just so
+    [4, 10, 13], // no more than the 11-inch propeller
+    [3, 12, 10],
+    [3, 13, 12],
+    [2, 12, 6.67], // on fewer cells less, in proportion to the voltage
+  ])('on %iS with a %i-inch propeller is at most %f A', (cells, propIn, amps) => {
+    expect(load({ cells, propIn })).toEqual({ amps, biggestTested: null });
+  });
+
+  it('is the motor\'s own limit with a bigger propeller than was tested, or on more cells', () => {
+    expect(load({ cells: 4, propIn: 13 })).toEqual({ amps: 20, biggestTested: table[3] });
+    expect(load({ cells: 3, propIn: 14 })).toEqual({ amps: 20, biggestTested: table[1] });
+    expect(load({ cells: 6 })).toEqual({ amps: 20, biggestTested: null });
+  });
+
+  it('takes the row of the highest thrust for what is not chosen yet, on a battery the ESC takes', () => {
+    expect(load({ noBattery: true, noProp: true }).amps).toBe(15);
+    expect(load({ cells: null, noProp: true }).amps, 'a battery of unknown size').toBe(15);
+    expect(load({ noBattery: true, noProp: true, escMaxCells: 3 }).amps).toBe(10);
+    expect(load({ noBattery: true, propIn: 10 }).amps).toBe(13);
+  });
+
+  const escVerdict = (catalog: Catalog) => run({}, catalog).findings.find(f => f.ruleId === 'esc-current')?.severity;
+  it.each([[14, 'error'], [15, 'warning'], [17, 'warning'], [18, undefined]] as const)(
+    'holds a %i A ESC against the 15 A the maker measured, not against the limit', (rating, severity) => {
+      expect(escVerdict(catalogWith(table, rating))).toBe(severity);
+    });
+  it.each([[19, 'error'], [23, 'warning'], [24, undefined]] as const)(
+    'holds a %i A ESC against the limit when nothing was measured', (rating, severity) => {
+      expect(escVerdict(catalogWith(null, rating))).toBe(severity);
+    });
+
+  it('warns about a propeller bigger than any the maker tested', () => {
+    const { findings } = run({}, catalogWith([row(4, 10, 12, 1500)], 24));
+    expect(findings).toMatchObject([
+      { ruleId: 'motor-propeller', severity: 'warning', slots: ['motor', 'propeller'], partIds: ['fixture-motor-4s', 'fixture-prop-12'] },
+    ]);
+    expect(findings[0].message).toBe('The maker tested the Fixture 4S motor on 4 cells with propellers of up to 10 inches. '
+      + 'The Fixture 12x4.5 propeller is bigger, so the motor draws more current and can overheat. Choose a smaller propeller.');
+  });
+});
+
+describe('an ESC and a motor that no battery suits', () => {
+  const pair = (motor: [number, number], esc: [number, number]) => {
+    const catalog = structuredClone(fixtureCatalog);
+    Object.assign(catalog.parts.find(part => part.slot === 'motor')!.specs, { minCells: motor[0], maxCells: motor[1] });
+    Object.assign(catalog.parts.find(part => part.slot === 'esc')!.specs, { minCells: esc[0], maxCells: esc[1] });
+    return run({ battery: null }, catalog).findings.filter(f => f.ruleId === 'esc-cells-vs-motor');
+  };
+
+  it('is an error at once, before a battery is chosen', () => {
+    expect(pair([4, 8], [2, 3])).toMatchObject([{ severity: 'error', slots: ['esc', 'motor'], partIds: ['fixture-esc-30a', 'fixture-motor-4s'],
+      message: 'The Fixture 4S motor needs at least 4 cells, but the Fixture 30 A ESC takes at most 3. No battery suits both.' }]);
+    expect(pair([2, 2], [3, 6])).toMatchObject([
+      { message: 'The Fixture 30 A ESC needs at least 3 cells, but the Fixture 4S motor takes at most 2. No battery suits both.' }]);
+  });
+
+  it('says nothing when one battery does', () => {
+    expect(pair([4, 8], [2, 4])).toEqual([]);
+  });
+});
 
 it('rejects oversized propellers and incompatible protocols', () => {
   expect(run({

@@ -28,6 +28,9 @@ MonoBehaviour:
     - label: Continuous current
       value: 90
       unit: A
+    - label: Burst current
+      value: 140
+      unit: A
     - label: Most cells
       value: 12
       unit: 
@@ -57,6 +60,9 @@ MonoBehaviour:
       - label: Continuous current
         value: 90
         unit: A
+      - label: Burst current
+        value: 140
+        unit: A
       - label: Most cells
         value: 12
         unit: 
@@ -71,6 +77,9 @@ MonoBehaviour:
         unit: 
       - label: Continuous current
         value: 60
+        unit: A
+      - label: Burst current
+        value: 100
         unit: A
       - label: Most cells
         value: 12
@@ -87,6 +96,9 @@ MonoBehaviour:
       - label: Continuous current
         value: 60
         unit: A
+      - label: Burst current
+        value: 120
+        unit: A
       - label: Most cells
         value: 6
         unit: 
@@ -101,6 +113,9 @@ MonoBehaviour:
         unit: 
       - label: Continuous current
         value: 140
+        unit: A
+      - label: Burst current
+        value: 264
         unit: A
       - label: Most cells
         value: 12

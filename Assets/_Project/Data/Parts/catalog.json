@@ -87,12 +87,21 @@
       "gameBrand": "Torqon",
       "massG": 103,
       "source": "https://www.robotshop.com/products/tmotor-uav-brushless-motor-mn3508-kv38",
-      "notes": "Weight 103 g including cables (82 g excluding cables). Max continuous current 14 A (180 s). Thrust table on 6S (22.2 V) with 14x4.8 CF propeller: 1730 g at 100% throttle (11.5 A) and 710 g / 2.9 A at 50% throttle.",
+      "notes": "Weight 103 g including cables (82 g excluding cables). Max continuous current 14 A (180 s). Thrust table on 6S (22.2 V) with 14x4.8 CF propeller: 1730 g at 100% throttle (11.5 A) and 710 g / 2.9 A at 50% throttle. fullThrottle: every 100% row of T-Motor's KV380 table (https://store.tmotor.com/goods-354-MN3508.html): 14.8 V = 4 cells, 22.2 V = 6 cells. That page matches the series with an Air 20A single ESC.",
       "specs": {
         "kv": 380,
         "minCells": 3,
         "maxCells": 6,
         "maxCurrentA": 14,
+        "fullThrottle": [
+          { "cells": 4, "propIn": 14, "currentA": 6.3, "thrustG": 940 },
+          { "cells": 4, "propIn": 15, "currentA": 7.5, "thrustG": 1100 },
+          { "cells": 4, "propIn": 16, "currentA": 9, "thrustG": 1220 },
+          { "cells": 6, "propIn": 12, "currentA": 7.1, "thrustG": 1160 },
+          { "cells": 6, "propIn": 13, "currentA": 8.4, "thrustG": 1380 },
+          { "cells": 6, "propIn": 14, "currentA": 11.5, "thrustG": 1730 },
+          { "cells": 6, "propIn": 15, "currentA": 13.3, "thrustG": 1880 }
+        ],
         "maxThrustG": 1730,
         "hoverCurrentA": 2.9
       },
@@ -112,12 +121,18 @@
       "gameBrand": "Torqon",
       "massG": 104,
       "source": "https://www.robotshop.com/products/ligpower-mn3508-kv700-high-performance-uav-motor-for-aerial-photography",
-      "notes": "Weight 104 g including cables (82 g excluding cables). Rated 3–4S only; max continuous current 23 A (180 s). Thrust table on 4S (14.8 V) with 12x4 CF propeller: 1360 g at 100% throttle (16.1 A) and 460 g / 3.8 A at 50% throttle. TODO(human): verify the thrust table rows appear directly on this RobotShop listing (also published on T-Motor's datasheet).",
+      "notes": "Weight 104 g including cables (82 g excluding cables). Rated 3–4S only; max continuous current 23 A (180 s). Thrust table on 4S (14.8 V) with 12x4 CF propeller: 1360 g at 100% throttle (16.1 A) and 460 g / 3.8 A at 50% throttle. fullThrottle: every 100% row of T-Motor's KV700 table (https://store.tmotor.com/goods-354-MN3508.html): 11.1 V = 3 cells, 14.8 V = 4 cells. That page matches the series with an Air 20A single ESC.",
       "specs": {
         "kv": 700,
         "minCells": 3,
         "maxCells": 4,
         "maxCurrentA": 23,
+        "fullThrottle": [
+          { "cells": 3, "propIn": 12, "currentA": 10.2, "thrustG": 860 },
+          { "cells": 3, "propIn": 13, "currentA": 12, "thrustG": 1020 },
+          { "cells": 4, "propIn": 11, "currentA": 12.7, "thrustG": 1110 },
+          { "cells": 4, "propIn": 12, "currentA": 16.1, "thrustG": 1360 }
+        ],
         "maxThrustG": 1360,
         "hoverCurrentA": 3.8
       }
@@ -131,12 +146,15 @@
       "gameBrand": "Torqon",
       "massG": 64,
       "source": "https://store.tmotor.com/goods.php?id=750",
-      "notes": "Weight 64 ± 2 g including cables. Rated 4S (16 V in bench sheet); max continuous current 17 A (180 s). Thrust table with T1045 propeller at 16 V: 1332 g at 100% throttle (16.37 A) and 447 g / 3.6 A at 50% throttle. Equivalent class to the 2216 KV920 motors shipped in Holybro X500/S500 V2 kits. TODO(human): verify whether 3S is officially rated and confirm the thrust table is directly visible on this page.",
+      "notes": "Weight 64 ± 2 g including cables. Rated 4S (16 V in bench sheet); max continuous current 17 A (180 s). Thrust table with T1045 propeller at 16 V: 1332 g at 100% throttle (16.37 A) and 447 g / 3.6 A at 50% throttle. Equivalent class to the 2216 KV920 motors shipped in Holybro X500/S500 V2 kits, which come with BLHeli-S 20A single ESCs (https://docs.holybro.com/drone-development-kit/px4-development-kit-x500v2). The source page did not open on 2026-12-24; T-Motor's Air Gear 450 II set (this motor, an AIR 20A ESC and the T1045 propeller) shows the same row: https://store.tmotor.com/goods.php?id=1220. TODO(human): verify whether 3S is officially rated.",
       "specs": {
         "kv": 920,
         "minCells": 4,
         "maxCells": 4,
         "maxCurrentA": 17,
+        "fullThrottle": [
+          { "cells": 4, "propIn": 10, "currentA": 16.37, "thrustG": 1332 }
+        ],
         "maxThrustG": 1332,
         "hoverCurrentA": 3.6
       }
@@ -150,12 +168,17 @@
       "gameBrand": "Torqon",
       "massG": 171,
       "source": "https://www.robotshop.com/products/ligpower-mn4014-kv400-high-performance-uav-motor-for-aerial-photography",
-      "notes": "Weight 171 g including cables (150 g excluding cables). Max continuous current 30 A (180 s). Thrust table on 6S (22.2 V) with 16x5.4 CF propeller: 3020 g at 100% throttle (22.5 A) and 1410 g / 6.4 A at 50% throttle.",
+      "notes": "Weight 171 g including cables (150 g excluding cables). Max continuous current 30 A (180 s). Thrust table on 6S (22.2 V) with 16x5.4 CF propeller: 3020 g at 100% throttle (22.5 A) and 1410 g / 6.4 A at 50% throttle. fullThrottle: every 100% row of T-Motor's table (https://store.tmotor.com/product/mn4014-kv400-motor-navigator-type.html), measured on 22.2 V = 6 cells only. That page matches the motor with an AIR 40A single ESC.",
       "specs": {
         "kv": 400,
         "minCells": 4,
         "maxCells": 8,
         "maxCurrentA": 30,
+        "fullThrottle": [
+          { "cells": 6, "propIn": 15, "currentA": 18.7, "thrustG": 2620 },
+          { "cells": 6, "propIn": 16, "currentA": 22.5, "thrustG": 3020 },
+          { "cells": 6, "propIn": 17, "currentA": 25.7, "thrustG": 3360 }
+        ],
         "maxThrustG": 3020,
         "hoverCurrentA": 6.4
       }
@@ -169,12 +192,13 @@
       "gameBrand": "Torqon",
       "massG": 37.1,
       "source": "http://www.tmotorhobby.com/goods.php?id=1067",
-      "notes": "Weight 37.1 g including cable. 6S-only 5-inch FPV motor; peak current 45 A (60 s). TODO(human): source page does not publish a single maxThrustG or hoverCurrentA table entry without T-Motor's interactive graph.",
+      "notes": "Weight 37.1 g including cable. 6S-only 5-inch FPV motor; peak current 45 A (60 s). TODO(human): source page does not publish a single maxThrustG, fullThrottle or hoverCurrentA table entry without T-Motor's interactive graph.",
       "specs": {
         "kv": 1950,
         "minCells": 6,
         "maxCells": 6,
         "maxCurrentA": 45,
+        "fullThrottle": null,
         "maxThrustG": null,
         "hoverCurrentA": null
       }
@@ -571,7 +595,7 @@
       "gameBrand": "HaloWorks",
       "massG": 40.3,
       "source": "https://docs.holybro.com/power-module-and-pdb/power-module/pm07-quick-start-guide",
-      "notes": "Analog power module and ESC power/signal distribution board for Pixhawk-style flight controllers: \"integrated ESC power & signal distribution for up to 8 ESCs\". Holybro's quick start guide gives 40.3 g, 68*50*10 mm, PCB continuous 90 A, burst 140 A (<60 s), 2~12S input. \"The XT60 plug and 12AWG wire that PM07 comes with is rated for 30A continuous current\" (60 A for <1 minute): leadCurrentA = 30. PX4's page (https://docs.px4.io/main/en/power_module/holybro_pm07_pixhawk4_power_module.html) lists 36 g and 8 mm for an earlier revision; the maker's figures are used. 45 x 45 mm holes.",
+      "notes": "Analog power module and ESC power/signal distribution board for Pixhawk-style flight controllers: \"integrated ESC power & signal distribution for up to 8 ESCs\". Holybro's quick start guide gives 40.3 g, 68*50*10 mm, PCB continuous 90 A, burst 140 A (<60 s), 2~12S input. \"The XT60 plug and 12AWG wire that PM07 comes with is rated for 30A continuous current\" (60 A for <1 minute): leadCurrentA = 30, leadBurstCurrentA = 60. PX4's page (https://docs.px4.io/main/en/power_module/holybro_pm07_pixhawk4_power_module.html) lists 36 g and 8 mm for an earlier revision; the maker's figures are used. 45 x 45 mm holes.",
       "specs": {
         "escOutputs": 8,
         "continuousCurrentA": 90,
@@ -579,7 +603,8 @@
         "minCells": 2,
         "maxCells": 12,
         "fcPower": ["analogPowerModule", "battery"],
-        "leadCurrentA": 30
+        "leadCurrentA": 30,
+        "leadBurstCurrentA": 60
       },
       "dimensionsMm": {
         "lengthMm": 68,
@@ -605,7 +630,8 @@
         "minCells": null,
         "maxCells": 12,
         "fcPower": ["analogPowerModule"],
-        "leadCurrentA": 30
+        "leadCurrentA": 30,
+        "leadBurstCurrentA": 60
       },
       "dimensionsMm": {
         "lengthMm": null,

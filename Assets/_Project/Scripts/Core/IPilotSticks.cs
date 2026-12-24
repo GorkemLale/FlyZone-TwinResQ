@@ -9,7 +9,7 @@ namespace FlyZone.Core
         /// <summary>Where the pilot's throttle is, 0–1: the stick, or W/S. Armed or not, so a stick left up shows.</summary>
         float Throttle { get; }
 
-        /// <summary>The throttle the motors get, 0–1: the stick's, or the assist's while it flies. 0 when disarmed.</summary>
+        /// <summary>The throttle the motors get, 0–1: the pilot's, or the hover assist's. 0 when disarmed.</summary>
         float MotorThrottle { get; }
 
         /// <summary>The throttle must be below this to arm, 0–1.</summary>
@@ -24,12 +24,20 @@ namespace FlyZone.Core
         /// <summary>Yaw stick, −1 (turn left) … 1 (turn right), armed or not.</summary>
         float Yaw { get; }
 
+        /// <summary>With the hover assist on: what the pilot asks of the height, 1 climb, 0 stay, −1 descend. W and S start
+        /// gently and go back to 0 when they are let go; a stick shows where it is.</summary>
+        float Climb { get; }
+
         /// <summary>The throttle that holds this drone in a hover, 0–1, or NaN when it is unknown.</summary>
         float HoverThrottle { get; }
 
         bool Armed { get; }
 
-        /// <summary>True while the altitude assist flies the throttle.</summary>
-        bool AssistFliesThrottle { get; }
+        /// <summary>The hover assist sets the throttle, and W/S or the stick only climb and descend. Armed or not; false in
+        /// acro mode, which pauses the assist.</summary>
+        bool HoverAssistOn { get; }
+
+        /// <summary>Acro mode (M): the drone does not level itself.</summary>
+        bool Acro { get; }
     }
 }

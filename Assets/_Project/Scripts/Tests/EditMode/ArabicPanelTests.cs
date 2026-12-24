@@ -56,5 +56,16 @@ namespace FlyZone.Tests.EditMode
             CollectionAssert.AreEqual(new[] { "motor", "esc", "battery" }.Select(GarageSigns.Text), root.Query<Label>().ToList().Select(l => l.text));
             CollectionAssert.IsEmpty(Loc.Missing);
         }
+
+        // The buttons at the top of the screen were dead once the game had been in Arabic: the sheet lay over them.
+        [Test]
+        public void TheSignSheetTakesNoClicksFromTheScreen()
+        {
+            Loc.Set(Language.Arabic);
+            var root = new VisualElement();
+            GarageSigns.Draw(root, new[] { "motor", "esc", "battery" }, 3, 4);
+            Assert.AreEqual(PickingMode.Ignore, root.pickingMode);
+            CollectionAssert.IsEmpty(root.Query().Where(e => e.pickingMode != PickingMode.Ignore).ToList());
+        }
     }
 }

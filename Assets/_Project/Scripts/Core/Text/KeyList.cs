@@ -8,11 +8,11 @@ namespace FlyZone.Core.Text
     {
         static readonly (string keys, string meaning)[] InFlight =
         {
-            ("Space", "start / stop the motors (throttle at 0)"),
+            ("Space", "start / stop the motors"),
             ("W / S", "climb / descend (throttle without G)"),
             ("A / D", "turn left / right"),
             ("Arrows", "fly forward, back, left, right"),
-            ("G", "altitude hold on / off"),
+            ("G", "hover assist on / off"),
             ("M", "flight mode (angle / acro)"),
             ("C", "camera (chase / FPV)"),
             ("R", "back to the pad"),

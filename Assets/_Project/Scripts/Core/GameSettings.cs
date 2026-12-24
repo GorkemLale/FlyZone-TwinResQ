@@ -84,7 +84,6 @@ namespace FlyZone.Core
         /// <summary>What suits this computer's graphics.</summary>
         public static PictureQuality DefaultQuality => Picture.Suggested;
 
-        const string AltitudeHoldKey = "FlyZone.AltitudeHold";
         const string AcroKey = "FlyZone.AcroAllowed";
         const string WindKey = "FlyZone.Wind";
         const string VolumeKey = "FlyZone.Volume";
@@ -106,11 +105,15 @@ namespace FlyZone.Core
         {
             ISettingsStore previous = store;
             store = next ?? new PlayerPrefsStore();
+            AltitudeHoldChoice = null;
             return previous;
         }
 
-        /// <summary>The player's altitude-hold choice, or null if they never chose.</summary>
-        public static bool? AltitudeHoldChoice => store.HasKey(AltitudeHoldKey) ? store.GetInt(AltitudeHoldKey, 1) != 0 : (bool?)null;
+        /// <summary>
+        /// Whether the player switched the hover assist on or off for this flight, or null if they did neither. Not saved:
+        /// it is on again for the next flight, also for the next learner at the same computer.
+        /// </summary>
+        public static bool? AltitudeHoldChoice { get; private set; }
 
         /// <summary>The drone config's assist default, set by the drone when it starts (not saved).</summary>
         public static bool AltitudeHoldDefault { get; set; } = true;
@@ -124,9 +127,12 @@ namespace FlyZone.Core
         public static void SetAltitudeHold(bool on)
         {
             if (AltitudeHoldChoice == on) return;
-            store.SetInt(AltitudeHoldKey, on ? 1 : 0);
-            Commit();
+            AltitudeHoldChoice = on;
+            Changed?.Invoke();
         }
+
+        /// <summary>The flight is over: the next one starts with the drone's default. Quiet, because nobody flies any more.</summary>
+        public static void ForgetAltitudeHold() => AltitudeHoldChoice = null;
 
         public static bool AcroAllowed => store.GetInt(AcroKey, DefaultAcroAllowed ? 1 : 0) != 0;
 
@@ -252,7 +258,7 @@ namespace FlyZone.Core
             store.SetFloat(VolumeKey, DefaultVolume);
             store.SetFloat(SensitivityKey, DefaultSensitivity);
             store.DeleteKey(QualityKey);
-            store.DeleteKey(AltitudeHoldKey);
+            AltitudeHoldChoice = null;
             SetFullScreen(true);
             Commit();
         }

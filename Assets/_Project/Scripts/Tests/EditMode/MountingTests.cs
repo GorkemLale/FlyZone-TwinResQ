@@ -123,6 +123,98 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
+        public void TheMiddleLooksTheSameForBothPropellersAndEachTurnsThePickedWay([Values(0, 15, 45, 135, 225)] float bladeAngle, [Values(2, 3)] int blades)
+        {
+            // The blades of an n-bladed propeller look the same again after 360/n degrees.
+            float period = 360f / blades;
+            float Apart(float a, float b) => Mathf.Abs(Mathf.Repeat(a - b + period / 2, period) - period / 2);
+            var swing = new PropellerSwing(bladeAngle, blades);
+            float middle = bladeAngle + swing.Yaw;
+            Assert.Less(swing.Yaw, 0, "clockwise is still to come");
+            Assert.AreEqual(PropellerSwing.Flat, swing.Twist, "its blades say nothing yet");
+            swing.Step(null, 10);
+            Assert.AreEqual(0, swing.Side, "it waits");
+
+            swing.Step(false, 1e-5f);
+            Assert.IsFalse(swing.Clockwise);
+            Assert.AreEqual(0, Apart(-bladeAngle + swing.Yaw, middle), .02f, "the mirror image stands the same in the middle");
+            Assert.Greater(swing.Yaw, 0, "counter-clockwise is still to come");
+            swing.Step(null, 1);
+
+            foreach (bool clockwise in new[] { true, false, true })
+            {
+                float side = swing.Side;
+                swing.Step(clockwise, PropellerSwing.Seconds / 4);
+                Assert.IsFalse(swing.Arrived);
+                Assert.AreEqual(clockwise, swing.Side > side, "it turns the way that was picked");
+                swing.Step(clockwise, 10);
+                Assert.IsTrue(swing.Arrived);
+                Assert.AreEqual((clockwise, 0f, 1f), (swing.Clockwise, swing.Yaw, swing.Twist), "and stands as it goes on");
+            }
+            Assert.GreaterOrEqual(PropellerSwing.Turn(bladeAngle, blades), 20, "a turn that can be seen");
+        }
+
+        // Play-test of 2026-12-24: the propeller hovered over its motor the way it goes on already, so a pick seemed to do nothing.
+        [Test]
+        public void BeforeThePickThePropellerStandsInTheMiddleWhateverIsRight([Values("readytosky-zd550", "tbs-source-one-v5")] string frame)
+        {
+            var bench = BenchFixture.Create(created);
+            bench.Install("frame", frame);
+            foreach (var (slot, id) in Zd550.Where(p => p.slot == "motor" || p.slot == "esc" || p.slot == "propeller"))
+                Assert.IsTrue(bench.Install(slot, id), id);
+            var props = bench.Mounts.Where(m => m.slot == "propeller" && m.Shows).ToArray();
+            Transform[] Blades(PartMount m) => m.mount.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "Blade").Select(f => f.transform).ToArray();
+            var before = props.SelectMany(Blades).ToDictionary(b => b, b => (b.localPosition, b.localScale));
+            Assert.AreEqual(8, before.Count);
+            // Which way a blade points in the drone's axes; two blades look the same after half a turn.
+            float Line(PartMount m)
+            {
+                var blade = Blades(m)[0];
+                var to = m.mount.parent.InverseTransformPoint(blade.TransformPoint(blade.GetComponent<MeshFilter>().sharedMesh.bounds.center)) - m.mount.localPosition;
+                return Mathf.Repeat(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 180);
+            }
+            float Apart(float a, float b) => Mathf.Abs(Mathf.Repeat(a - b + 90, 180) - 90);
+            var home = props.ToDictionary(m => m, m => (m.mount.localRotation, m.mount.localPosition, line: Line(m)));
+
+            var workshop = Workshop(bench);
+            workshop.Begin(new[] { "propeller" });
+            for (int i = 0; i < 4; i++)
+            {
+                var here = props[i];
+                bool drawnClockwise = MountingWorkshop.TurnsClockwise(here);
+                while (workshop.Job.Stage == MountStage.Bring) workshop.Step(.05f, false);
+                workshop.Step(.05f, false);
+                Assert.AreEqual(MountStage.Choose, workshop.Job.Stage);
+                float middle = Line(here);
+                Assert.AreEqual(drawnClockwise ? 1 : -1, here.mount.localScale.x, "the same propeller at every motor: it gives nothing away");
+                foreach (var blade in Blades(here)) Assert.Less(blade.localScale.y, before[blade].localScale.y * .2f, "with flat blades");
+
+                // The first one goes either way; for the others the other pick is wrong and shows itself first.
+                bool right = workshop.Job.Clockwise;
+                if (i > 0)
+                {
+                    workshop.Choose(!right);
+                    for (int n = 0; n < 40; n++) workshop.Step(.05f, true);
+                    Assert.AreEqual(MountStage.Choose, workshop.Job.Stage);
+                    Assert.AreEqual(home[here].line, 180 - Line(here), .1f, "the wrong one is the mirror image");
+                    Assert.Greater(Apart(Line(here), middle), 20, "and can be seen to have turned");
+                }
+                workshop.Choose(right);
+                Assert.AreEqual(MountStage.Fasten, workshop.Job.Stage);
+                for (int n = 0; n < 40; n++) workshop.Step(.05f, false);
+                Assert.AreEqual(home[here].line, Line(here), .1f);
+                Assert.Greater(Apart(Line(here), middle), 20, "the right one has turned too");
+                Assert.AreEqual(home[here].localPosition, here.mount.localPosition, "down on the motor");
+                Assert.Less(Quaternion.Angle(home[here].localRotation, here.mount.localRotation), .01f);
+                while (workshop.Job.Place == i && workshop.Job.Stage == MountStage.Fasten) workshop.Step(.05f, true);
+            }
+            workshop.Continue();
+            Assert.IsFalse(workshop.Active);
+            foreach (var (blade, pose) in before) Assert.AreEqual(pose, (blade.localPosition, blade.localScale), "the blades are as before");
+            foreach (var m in props) Assert.AreEqual(Vector3.one, m.mount.localScale);
+        }
+
+        [Test]
         public void ThePropellerPatternIsSaidOnTheCard()
         {
             var step = AssemblyGuide.Step("propeller", false);

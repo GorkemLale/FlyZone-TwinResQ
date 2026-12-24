@@ -41,6 +41,19 @@
           "speedybee-f7-v3",
           "tmotor-air-40a"
         ]
+      },
+      {
+        "ruleId": "motor-propeller",
+        "severity": "warning",
+        "message": "The maker tested the MN3508 KV380 on 6 cells with propellers of up to 15 inches. The P16x5.4 CF Propeller is bigger, so the motor draws more current and can overheat. Choose a smaller propeller.",
+        "slots": [
+          "motor",
+          "propeller"
+        ],
+        "partIds": [
+          "tmotor-mn3508-kv380",
+          "tmotor-p16x5-4-cf"
+        ]
       }
     ],
     "metrics": {

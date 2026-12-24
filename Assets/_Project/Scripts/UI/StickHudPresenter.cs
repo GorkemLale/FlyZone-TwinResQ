@@ -41,13 +41,13 @@ namespace FlyZone.UI.Flight
 
         void Relabel()
         {
-            if (leftLabel == null) return;
-            leftLabel.text = StickHudViewModel.LeftLabel;
+            if (rightLabel == null) return;
             rightLabel.text = StickHudViewModel.RightLabel;
             hoverLabel.text = StickHudViewModel.HoverLabel;
         }
 
-        void Update()
+        // Late, like the panel at the top left: both then show the same number in the same frame.
+        void LateUpdate()
         {
             if (root == null) return;
             IPilotSticks s = Sticks;
@@ -59,10 +59,11 @@ namespace FlyZone.UI.Flight
 
             Place(leftDot, StickHudViewModel.LeftDot(s));
             Place(rightDot, StickHudViewModel.RightDot(s));
-            fill.style.height = Length.Percent(StickHudViewModel.ThrottleFill(s.Throttle));
+            leftLabel.text = StickHudViewModel.LeftLabel(s);
+            fill.style.height = Length.Percent(StickHudViewModel.ThrottleFill(s));
             throttleText.text = StickHudViewModel.ThrottleText(s);
 
-            float? hover = StickHudViewModel.HoverLine(s);
+            float? hover = StickHudViewModel.HoverLine(s.HoverThrottle);
             hoverLine.style.display = hover.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             if (hover.HasValue) hoverLine.style.bottom = Length.Percent(hover.Value);
 
@@ -72,8 +73,8 @@ namespace FlyZone.UI.Flight
                 ? (area.NearCeiling ? Loc.T("Altitude limit · Descend") : Loc.T("Field boundary · Turn back"))
                 : StickHudViewModel.Tag(s);
             tag.style.display = tag.text.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
-            tag.EnableInClassList("is-assist", !warning && s.Armed && s.AssistFliesThrottle);
-            tag.style.backgroundColor = warning ? new StyleColor(new Color32(245, 165, 36, 255)) : StyleKeyword.Null;
+            tag.EnableInClassList("is-assist", !warning && s.Armed && s.HoverAssistOn);
+            tag.EnableInClassList("is-warning", warning || s.Armed && StickHudViewModel.AssistOff(s));
             root.EnableInClassList("is-disarmed", !s.Armed);
         }
 

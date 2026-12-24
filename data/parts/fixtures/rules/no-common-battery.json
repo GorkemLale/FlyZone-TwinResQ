@@ -1,0 +1,55 @@
+{
+  "build": {
+    "frame": "readytosky-zd550",
+    "motor": "tmotor-mn4014-kv400",
+    "esc": "hobbywing-xrotor-15a",
+    "propeller": "tmotor-p14x4-8-cf",
+    "battery": "tattu-5200mah-4s-35c",
+    "flightController": "holybro-pixhawk-6c",
+    "powerBoard": "holybro-pm07",
+    "camera": null,
+    "receiver": "radiomaster-rp1-v2",
+    "companionComputer": null,
+    "gnss": null,
+    "gimbalCamera": null,
+    "lidar": null
+  },
+  "expected": {
+    "findings": [
+      {
+        "ruleId": "battery-cells-vs-esc",
+        "severity": "error",
+        "message": "The G-Tech 5200mAh 14.8V 35C 4S1P LiPo battery has 4 cells, but the XRotor 15A ESC supports 2–3 cells.",
+        "slots": [
+          "battery",
+          "esc"
+        ],
+        "partIds": [
+          "tattu-5200mah-4s-35c",
+          "hobbywing-xrotor-15a"
+        ]
+      },
+      {
+        "ruleId": "esc-cells-vs-motor",
+        "severity": "error",
+        "message": "The MN4014 KV400 needs at least 4 cells, but the XRotor 15A ESC takes at most 3. No battery suits both.",
+        "slots": [
+          "esc",
+          "motor"
+        ],
+        "partIds": [
+          "hobbywing-xrotor-15a",
+          "tmotor-mn4014-kv400"
+        ]
+      }
+    ],
+    "metrics": {
+      "allUpWeightG": 1929.6,
+      "totalMaxThrustG": 12080,
+      "thrustToWeight": 6.26,
+      "hoverThrottle": 0.16,
+      "flightTimeMin": 9.75,
+      "payloadPowerW": 0
+    }
+  }
+}

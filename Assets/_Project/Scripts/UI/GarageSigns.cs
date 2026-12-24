@@ -35,6 +35,9 @@ namespace FlyZone.UI
         internal static void Draw(VisualElement root, string[] slots, int columns, int rows)
         {
             root.Clear();
+            // For the pointer this panel lies, unseen, over the top left of the screen: its texture's size, in pixels.
+            // Whatever is in it must let clicks through to the menus.
+            root.pickingMode = PickingMode.Ignore;
             root.style.position = Position.Absolute;
             root.style.left = root.style.right = root.style.top = root.style.bottom = 0;
             root.style.flexDirection = FlexDirection.Row;
@@ -42,12 +45,12 @@ namespace FlyZone.UI
             root.style.alignContent = Align.FlexStart;
             foreach (var slot in slots)
             {
-                var cell = new VisualElement();
+                var cell = new VisualElement { pickingMode = PickingMode.Ignore };
                 cell.style.width = Length.Percent(100f / columns);
                 cell.style.height = Length.Percent(100f / rows);
                 cell.style.backgroundColor = new Color(.05f, .12f, .2f);
                 cell.style.paddingLeft = cell.style.paddingRight = cell.style.paddingTop = cell.style.paddingBottom = 9;
-                var sign = new Label(Text(slot)) { languageDirection = LanguageDirection.RTL };
+                var sign = new Label(Text(slot)) { languageDirection = LanguageDirection.RTL, pickingMode = PickingMode.Ignore };
                 sign.style.flexGrow = 1;
                 sign.style.marginLeft = sign.style.marginRight = sign.style.marginTop = sign.style.marginBottom = 0;
                 sign.style.paddingLeft = sign.style.paddingRight = sign.style.paddingTop = sign.style.paddingBottom = 0;

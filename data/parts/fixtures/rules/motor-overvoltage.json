@@ -56,9 +56,9 @@
         ]
       },
       {
-        "ruleId": "power-board-current",
-        "severity": "error",
-        "message": "The four MN3508 KV700 motors can draw 92 A together. The PM07 Power Module with PDB can carry 90 A continuously. That is too little.",
+        "ruleId": "power-board-lead",
+        "severity": "warning",
+        "message": "The battery lead and plug that come with the PM07 Power Module with PDB carry 60 A at most, but the four MN3508 KV700 motors can draw 92 A. Fit thicker wire and a bigger plug.",
         "slots": [
           "powerBoard",
           "motor"
