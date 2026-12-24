@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { Build, Evaluation } from '../domain/types';
 import { useI18n } from '../i18n';
 import { askAssistant, type AssistantReply } from './askAssistant';
@@ -21,6 +21,7 @@ function QuestionForm({ build, evaluation, onSuggest, partName = (id) => id }: P
   const [question, setQuestion] = useState('');
   const [result, setResult] = useState<AssistantReply | 'loading' | 'failed' | null>(null);
   const { t, lang } = useI18n();
+  const privacy = useId();
 
   async function ask() {
     setResult('loading');
@@ -37,8 +38,9 @@ function QuestionForm({ build, evaluation, onSuggest, partName = (id) => id }: P
       <p className="assistant-hint">{t('An AI explains the checks above in plain words. The checks decide; the assistant only advises.')}</p>
       <label className="assistant-label">
         {t('Your question (optional)')}
-        <textarea className="assistant-input" rows={2} maxLength={500} value={question} onChange={e => setQuestion(e.target.value)} />
+        <textarea className="assistant-input" rows={2} maxLength={500} aria-describedby={privacy} value={question} onChange={e => setQuestion(e.target.value)} />
       </label>
+      <p className="assistant-hint" id={privacy}>{t('Do not write your name or other personal details here.')}</p>
       <button type="button" className="assistant-ask" disabled={result === 'loading'} onClick={ask}>
         {t('Ask the assistant')}
       </button>

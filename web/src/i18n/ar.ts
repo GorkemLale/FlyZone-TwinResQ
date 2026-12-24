@@ -92,6 +92,7 @@ export const ar: Readonly<Record<Key, string>> = {
   "Ask the assistant": "اسأل المساعد",
   "An AI explains the checks above in plain words. The checks decide; the assistant only advises.": "ذكاء اصطناعي يشرح الفحوص أعلاه بكلمات بسيطة. القرار للفحوص، والمساعد ينصح فقط.",
   "Your question (optional)": "سؤالك (اختياري)",
+  "Do not write your name or other personal details here.": "لا تكتب هنا اسمك أو أي معلومات شخصية أخرى.",
   "Thinking…": "يفكّر…",
   "The assistant is unavailable right now; the compatibility checks above still work.": "المساعد غير متاح الآن، لكن فحوص التوافق أعلاه ما زالت تعمل.",
   "Use {0}": "استخدم {0}",

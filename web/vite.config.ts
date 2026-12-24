@@ -7,6 +7,8 @@ import { assistantInDev } from './dev/assistant.ts';
 export default defineConfig({
   plugins: [react(), assistantInDev()],
   server: { fs: { allow: ['..'] } },
+  // Minifying drops the licence notices that React and others ask for; this file carries them.
+  build: { license: { fileName: 'licences.txt' } },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

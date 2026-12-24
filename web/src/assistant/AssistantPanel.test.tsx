@@ -22,6 +22,11 @@ it('keeps the panel usable after a failure', async () => {
   expect(button).toBeEnabled();
 });
 
+it('asks the learner to keep personal details out of the question', () => {
+  render(<AssistantPanel build={{}} evaluation={evaluation} onSuggest={vi.fn()} />);
+  expect(screen.getByRole('textbox')).toHaveAccessibleDescription('Do not write your name or other personal details here.');
+});
+
 it('passes a selected suggestion to the builder', async () => {
   const select = vi.fn();
   vi.mocked(askAssistant).mockResolvedValueOnce({

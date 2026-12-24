@@ -1,8 +1,8 @@
 # CAD exports and hardware design files
 
-This document specifies where CAD exports for the ZD550-class reference quadcopter live, which formats to commit, the licence options for team-authored hardware designs, and how CAD files map to [BOM.md](BOM.md) and `data/parts/catalog.json`.
+This document specifies where CAD exports for the ZD550-class reference quadcopter live, which formats to commit, their licence, and how CAD files map to [BOM.md](BOM.md) and `data/parts/catalog.json`.
 
-> **Status:** Draft. No CAD exports have been committed yet, and the hardware licence is still to be decided by the team (`TODO(human)`).
+> **Status:** Draft. No CAD exports have been committed yet.
 
 ## Where CAD files live
 
@@ -34,25 +34,16 @@ Conventions:
 - **Units:** millimetres (mm).
 - **Coordinate frame and origin:** `TODO(human)` specify the assembly origin and axis convention (e.g. forward axis and Z-up vs Y-up) so exports align cleanly with Gazebo/PX4 and Unity imports.
 - **File naming:** use lowercase, hyphens and no spaces:
-  - Cataloged parts: `<catalog-id>.<ext>` (for example, once catalog IDs exist, `<catalog-id>.step`).
+  - Cataloged parts: `<catalog-id>.<ext>` (for example `holybro-pixhawk-6c.step`).
   - Custom parts not in the catalog: `<part-slug>_r<rev>.<ext>` (for example, `lidar-l2-mount_r1.step`, `lidar-l2-mount_r1.stl`).
 
-## Licence options (to be decided)
+## Licence
 
-Everything produced in this repository is released under open licences ([PROJECT_BRIEF.md](../PROJECT_BRIEF.md) §1). The team still needs to choose a licence for **original, team-authored** CAD files in `docs/hardware/cad/` (**`TODO(human)`**).
-
-Once decided, add a `LICENSE` file in `docs/hardware/cad/` (or document it in the repository's root `LICENSE`) and update the table below and [BOM.md](BOM.md).
-
-| Option | SPDX ID | Reference | Summary |
-|---|---|---|---|
-| **CERN-OHL-P v2** (Permissive) | `CERN-OHL-P-2.0` | https://cern-ohl.web.cern.ch/ and https://spdx.org/licenses/CERN-OHL-P-2.0.html | Permissive licence written specifically for open-source hardware. Addresses design sources, making physical products, attribution and patent/design rights without strong copyleft. |
-| **MIT** | `MIT` | https://spdx.org/licenses/MIT.html | Short, widely known permissive licence. Simple to align with a software repository, though written for software rather than hardware manufacturing. |
-
-> Third-party vendor CAD models retain their own licences and must still be redistributable and listed in [ASSETS.md](../ASSETS.md).
+Design files made by the team are licensed under the [CERN-OHL-P v2](../../LICENSES/CERN-OHL-P-2.0.txt) (SPDX: `CERN-OHL-P-2.0`), a permissive licence written for open hardware. [BOM.md](BOM.md#licence) has the notice. Models from makers or other people keep their own licence; they must allow redistribution and be listed in [ASSETS.md](../ASSETS.md).
 
 ## Mapping to catalog IDs
 
-`data/parts/catalog.json` does not exist yet; leave **Catalog ID** as `TODO(human)` until it is created. Once available, every cataloged part's ID must match `data/parts/catalog.json` and [BOM.md](BOM.md) verbatim.
+Every cataloged part's ID matches [`data/parts/catalog.json`](../../data/parts/catalog.json) and [BOM.md](BOM.md) verbatim.
 
 | Part / assembly | Catalog ID | File(s) in `docs/hardware/cad/` | Format | Author / source | Licence | Status |
 |---|---|---|---|---|---|---|
