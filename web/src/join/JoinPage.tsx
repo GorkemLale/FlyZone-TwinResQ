@@ -9,6 +9,9 @@ import drone from './drone.jpg';
 import '../ui/Builder.css';
 import './Join.css';
 
+/** Always the newest version. This repository is public, so learners need no account for it. */
+const GAME_DOWNLOAD = 'https://github.com/GorkemLale/FlyZone-TwinResQ-indir/releases/latest/download/FlyZone-TwinResQ.exe';
+
 const EMPTY = { name: '', number: '', code: '' };
 type Field = keyof typeof EMPTY;
 type Problem = Field | JoinProblem;
@@ -109,7 +112,9 @@ export function JoinPage() {
           <ol className="join-steps">
             <li>
               <h3>{t('Open the game')}</h3>
-              <p>{t('It runs on a Windows computer, not on a phone. Double-click FlyZone-TwinResQ. If you cannot find it, ask your teacher.')}</p>
+              <p>{t('It runs on a Windows computer, not on a phone. At school, double-click FlyZone-TwinResQ. If you cannot find it, ask your teacher.')}</p>
+              <a className="btn btn-secondary" href={GAME_DOWNLOAD}>{t('Download for home')}</a>
+              <p className="join-note">{t('For Windows 10 or 11, about 50 MB. Ask a grown-up first, then double-click the file. If Windows warns you, choose "More info", then "Run anyway": the game is not signed yet.')}</p>
             </li>
             <li>
               <h3>{t('Sign in')}</h3>

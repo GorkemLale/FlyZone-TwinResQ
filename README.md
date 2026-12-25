@@ -6,7 +6,7 @@ FlyZone-TwinResQ teaches young people how a drone works: they build one from rea
 
 ## Try it
 
-- **Game (Windows 10 or 11):** [download FlyZone-TwinResQ.exe](https://github.com/GorkemLale/FlyZone-TwinResQ/releases/latest/download/FlyZone-TwinResQ.exe) and double-click it. No installer and no account. The game runs without the internet; only the AI helper, the class sign-in and the survey need it. While this repository is private, the link works only for people signed in to GitHub with access to it.
+- **Game (Windows 10 or 11):** [download FlyZone-TwinResQ.exe](https://github.com/GorkemLale/FlyZone-TwinResQ-indir/releases/latest/download/FlyZone-TwinResQ.exe) and double-click it. No installer and no account. The game runs without the internet; only the AI helper, the class sign-in and the survey need it. The [download page](https://github.com/GorkemLale/FlyZone-TwinResQ-indir) is a public repository of its own, with the teacher's guide and all licences.
 - **Drone Builder (any browser):** https://flyzone-twinresq.energco-drone-2.workers.dev
 - **For a class:** a one-page [teacher's guide](docs/classroom/ogretmen-kilavuzu.pdf) in Turkish, and a page where [learners register](https://flyzone-twinresq.energco-drone-2.workers.dev/kayit) with their class code.
 
@@ -73,7 +73,7 @@ npm run typecheck && npm run lint && npm test && npm run build
 
 [docs/SETUP.md](docs/SETUP.md) has the details, also for the AI helper.
 
-On 25 December 2026 all 1065 EditMode tests of the game and all 297 tests of the website passed. The website's checks run on every pull request that touches it; the game's tests run on a developer's computer.
+On 25 December 2026 all 1065 EditMode tests of the game and all 319 tests of the website passed. The website's checks run on every pull request that touches it; the game's tests run on a developer's computer.
 
 ## Built with
 

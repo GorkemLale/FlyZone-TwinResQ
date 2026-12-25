@@ -7,6 +7,8 @@ What changed for players, teachers and developers. The format follows [Keep a Ch
 ### Added
 
 - **Registration page** at `/kayit` on the website: learners put themselves on the class's list before the first lesson, from a phone too, and read how to play. They then sign in to the game with the same name, number and class code.
+- **Download without an account:** a public [download page](https://github.com/GorkemLale/FlyZone-TwinResQ-indir) with the game, the teacher's guide and all licences. The registration page links to the game, so that learners can play at home too.
+- **Licences inside the game:** from the next version on, the download carries the licences of all packages in it.
 
 ### Changed
 

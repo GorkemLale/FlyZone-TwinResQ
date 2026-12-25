@@ -32,6 +32,7 @@ The helper and the survey work with buttons; the only things a learner types are
 - The registration page (`/kayit`) sends name, school number and class code to our server function, as the game does. The page says who sees them and when they are deleted.
 - The assistant of the Drone Builder has a text field. What a visitor writes there goes to the AI provider together with the build. We do not store it. The page asks visitors not to write personal details.
 - To limit the questions per minute, the assistant's function keeps a visitor's internet address in memory for a short time. It is not written down. Like any web host, the company that hosts the website also sees it.
+- The game's download lies on GitHub. GitHub sees the internet address of whoever downloads it.
 
 ## Which AI provider
 

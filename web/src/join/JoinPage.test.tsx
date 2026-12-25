@@ -109,7 +109,15 @@ describe('the registration page', () => {
     expect(document.body, 'a phone does not open its keyboard over the page').toHaveFocus();
     const steps = within(screen.getByRole('region', { name: 'Nasıl oynayacaksın?' }));
     expect(steps.getAllByRole('heading', { level: 3 }).map(step => step.textContent)).toEqual(['Oyunu aç', 'Giriş yap', 'Dronunu kur ve uçur']);
-    expect(steps.getByRole('link')).toHaveAttribute('href', '/');
+    expect(steps.getByRole('link', { name: 'FlyZone Dron Atölyesi' })).toHaveAttribute('href', '/');
+  });
+
+  it('gives the game to learners at home, without an account', () => {
+    open();
+    const download = screen.getByRole('link', { name: 'Evde oynamak için indir' });
+    // The code's own repository would ask for a login while it is private.
+    expect(download).toHaveAttribute('href', 'https://github.com/GorkemLale/FlyZone-TwinResQ-indir/releases/latest/download/FlyZone-TwinResQ.exe');
+    expect(download.nextElementSibling).toHaveTextContent(/büyüğüne sor.*Ek bilgi.*Yine de çalıştır/);
   });
 
   it.each(['tr', 'ar', 'en'] as const)('has every text in %s', async lang => {

@@ -142,9 +142,22 @@
   font-weight: 700;
 }
 
+/* Everything stands beside the number, however much a step has to say. */
+.join-steps li > * {
+  grid-column: 2;
+}
+
 .join-steps h3,
 .join-steps p {
   margin: 0;
+}
+
+.join-steps .btn {
+  height: auto;
+  min-height: 44px;
+  margin: 10px 0 8px;
+  padding: 8px 14px;
+  text-align: center;
 }
 
 .join-steps h3 {

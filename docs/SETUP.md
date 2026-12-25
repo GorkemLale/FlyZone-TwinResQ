@@ -25,6 +25,16 @@ Agents: Claude Code (`claude`), Codex (`npm i -g @openai/codex`, then `codex log
 
 If the game fails to start, its log is in `%USERPROFILE%\AppData\LocalLow\FlyZone\FlyZone TwinResQ\Player.log`.
 
+## Publishing a version (maintainers)
+
+Learners get the game from [`GorkemLale/FlyZone-TwinResQ-indir`](https://github.com/GorkemLale/FlyZone-TwinResQ-indir), a public repository with nothing but the download: the game, the teacher's guide and the licences. The registration page and the README link to its newest release.
+
+1. `PlayerBuilder.Version` and the newest version in `CHANGELOG.md` are the same (a test checks it). Build with `tools/build-player.sh` and play the .exe on a real Windows computer.
+2. Make the release here: `gh release create v<version> Builds/School/FlyZone-TwinResQ.exe Builds/School/ogretmen-kilavuzu.pdf`.
+3. Make a release with the same tag and the same .exe in the download repository, with the guide and `Builds/Windows/THIRD-PARTY-NOTICES.txt`. Keep the names of the files: the links depend on them. Update the guide and the licences that lie in that repository too.
+
+Everybody can read that repository and its history. Commit there with your GitHub `noreply` address, and put no names of learners, class codes or keys into it.
+
 ## Website and helper on Cloudflare (one-time, human)
 
 This is the way for the helper: our function and the AI model run in the same Cloudflare account, so there is no key to keep, and once deployed the helper is always on. Everything is set in `wrangler.jsonc`.
