@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using FlyZone.Core;
 using FlyZone.Core.Assistant;
 using FlyZone.Core.Rules;
 using FlyZone.Core.Text;
+using FlyZone.UI;
 using FlyZone.UI.Hangar;
 using FlyZone.UI.Learning;
 using NUnit.Framework;
@@ -447,6 +449,45 @@ namespace FlyZone.Tests.EditMode
             quiz.Next();
             Assert.AreEqual("", quiz.Assistant.Shown, "a new question: the old answer goes");
         }
+
+        // Laid out as on the quiz card, with an answer that is too long for its box.
+        [TestCase(Language.English)]
+        [TestCase(Language.Arabic)]
+        public void ALongAnswerStartsAtItsFirstLineAndKeepsClearOfTheScrollBar(Language language)
+        {
+            Loc.Set(language);
+            const string ui = "Assets/_Project/Art/UI/";
+            var settings = Object.Instantiate(AssetDatabase.LoadAssetAtPath<PanelSettings>("Assets/_Project/Settings/HangarPanel.asset"));
+            var go = new GameObject("Quiz panel");
+            created.AddRange(new Object[] { go, settings });
+            var document = go.AddComponent<UIDocument>();
+            document.panelSettings = settings;
+            var card = new VisualElement { name = "quiz-root" };
+            card.styleSheets.Add(AssetDatabase.LoadAssetAtPath<StyleSheet>(ui + "Quiz.uss"));
+            document.rootVisualElement.Add(card);
+            PanelLanguage.Apply(document.rootVisualElement, AssetDatabase.LoadAssetAtPath<StyleSheet>(ui + "Rtl.uss"));
+
+            string words = string.Concat(Enumerable.Repeat(language == Language.Arabic ? "تغذي البطارية المحركات الأربعة. " : "The battery powers the four motors. ", 40));
+            var box = new AssistantBox(new AssistantService("https://example.org/a", new FakeTransport { Body = "{\"answer\":\"" + words + "\",\"suggestions\":[]}" }),
+                _ => null, true, true, (() => AssistantText.Quiz, () => "{}"));
+            card.Add(box.Root);
+            box.Press(0);
+            LayOut(card);
+            var scroll = box.Root.Q<ScrollView>();
+            box.ShowStart(scroll);
+            LayOut(card);
+
+            Rect view = scroll.contentViewport.worldBound, bar = scroll.verticalScroller.worldBound, answer = box.Root.Q("assistant-answer").worldBound;
+            Assert.Greater(answer.height, view.height, "too long for the box");
+            Assert.AreEqual(view.yMin, answer.yMin, 2f, "the first line is at the top");
+            Assert.Greater(bar.width, 1f, "there is a scroll bar");
+            float gap = language == Language.Arabic ? answer.xMin - bar.xMax : bar.xMin - answer.xMax;
+            Assert.GreaterOrEqual(gap, 8f, "the bar stands where the lines end, with some air");
+        }
+
+        // Nothing draws a panel in a test, so its layout is asked for.
+        static void LayOut(VisualElement element) =>
+            element.panel.GetType().GetMethod("ValidateLayout", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Invoke(element.panel, null);
 
         // A class without internet: no button that only says it does not work.
         [Test]
