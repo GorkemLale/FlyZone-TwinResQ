@@ -1,0 +1,314 @@
+.class-panel {
+  /* The five answers of the scale, from no to yes: two hues that read as opposite, and grey for "so-so". */
+  --rate-1: #b82b2e;
+  --rate-2: #ec8480;
+  --rate-3: #dfe3e8;
+  --rate-4: #6aabf1;
+  --rate-5: #1757ac;
+  --bar: #257de0;
+}
+
+.panel-main {
+  display: grid;
+  gap: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.class-panel .panel {
+  min-width: 0;
+  padding: 20px;
+}
+
+.class-panel h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.class-panel h3 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+}
+
+.panel-login {
+  display: grid;
+  gap: 10px;
+  width: min(360px, 100%);
+  margin: 40px auto;
+}
+
+.panel-login label {
+  font-weight: 600;
+}
+
+.panel-login input {
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.panel-login input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.panel-problem {
+  margin: 0;
+  color: var(--error-fg);
+}
+
+.panel-note {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+/* The numbers at the top */
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+}
+
+.tiles .btn {
+  align-self: center;
+}
+
+.tiles div {
+  flex: 1 1 150px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.tiles dt {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.tiles dd {
+  margin: 2px 0 0;
+  font-size: 1.7rem;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.panel-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.panel-bar h2 {
+  margin-inline-end: auto;
+}
+
+.panel-day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+/* The survey: one bar for each statement, all with the same middle */
+.class-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.legend-average {
+  margin-inline-start: auto;
+}
+
+.legend i,
+.tip i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 6px;
+  border-radius: 2px;
+}
+
+.rate-1 { background: var(--rate-1); }
+.rate-2 { background: var(--rate-2); }
+.rate-3 { background: var(--rate-3); }
+.rate-4 { background: var(--rate-4); }
+.rate-5 { background: var(--rate-5); }
+
+.ratings li {
+  display: grid;
+  grid-template-columns: minmax(180px, 36%) 1fr 3rem;
+  align-items: center;
+  gap: 0 20px;
+}
+
+.rating-bar {
+  position: relative;
+  display: flex;
+  height: 42px;
+  padding-block: 10px;
+  background: linear-gradient(var(--border-strong), var(--border-strong)) no-repeat;
+  background-size: 1px 100%;
+  background-position: var(--middle) 0;
+}
+
+[dir='rtl'] .rating-bar {
+  background-position: calc(100% - var(--middle)) 0;
+}
+
+.rating-bar span {
+  flex: none;
+  padding-inline-end: 2px;
+}
+
+.rating-bar span i {
+  display: block;
+  height: 100%;
+}
+
+.rating-bar span:first-child i {
+  border-start-start-radius: 4px;
+  border-end-start-radius: 4px;
+}
+
+.rating-bar span:nth-last-child(2) i {
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+}
+
+.rating-average {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px 40px;
+  margin: 28px 0 20px;
+}
+
+.choices li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(130px, 45%) 1fr 2.5rem;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 32px;
+}
+
+.choice-bar i {
+  display: block;
+  height: 16px;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+  background: var(--bar);
+}
+
+.choices strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* What a bar stands for, on hover and on keyboard focus. The tables below hold the same numbers. */
+.tip {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 20%;
+  z-index: 1;
+  display: none;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--text-primary);
+  color: #ffffff;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tip p {
+  margin: 0;
+}
+
+.rating-bar:hover .tip,
+.rating-bar:focus-visible .tip,
+.choices li:hover .tip,
+.choices li:focus-visible .tip {
+  display: block;
+}
+
+.class-panel summary {
+  width: fit-content;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.class-panel summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Tables */
+.panel-scroll {
+  overflow-x: auto;
+}
+
+.panel-table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-table th,
+.panel-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.panel-table thead th {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.panel-table .is-full {
+  background: var(--warning-bg);
+}
+
+.panel-erase {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.panel-erase .btn {
+  color: var(--error-fg);
+}
+
+@media (max-width: 640px) {
+  .ratings li {
+    grid-template-columns: 1fr 3rem;
+    padding-block: 6px;
+  }
+
+  .rating-text {
+    grid-column: 1 / -1;
+  }
+}

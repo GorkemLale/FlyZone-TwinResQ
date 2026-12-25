@@ -88,8 +88,12 @@ describe('the class records on Cloudflare', () => {
     expect(await table()).toEqual([]);
   });
 
-  it('deletes everything when the teacher asks', async () => {
-    await post('/api/assistant', { ...quiz, learner });
-    expect(await (await post('/api/class', { password: PASSWORD, erase: true })).json()).toMatchObject({ learners: [] });
+  it('takes sign-ins and survey sheets, and deletes them when the teacher asks', async () => {
+    expect((await post('/api/join', { learner })).status).toBe(200);
+    expect((await post('/api/survey', { code: learner.code, id: 'a'.repeat(32), answers: { fun: '5' } })).status).toBe(200);
+    const wipe = async (erase: string) => await (await post('/api/class', { password: PASSWORD, erase })).json();
+    expect(await wipe('nothing')).toMatchObject({ learners: [{ number: '123', today: 0 }], survey: [{ answers: { fun: '5' } }] });
+    expect(await wipe('learners')).toMatchObject({ learners: [], survey: [{}] });
+    expect(await wipe('survey')).toMatchObject({ learners: [], survey: [] });
   });
 });

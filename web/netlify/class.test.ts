@@ -5,8 +5,12 @@ import { BlobsServer } from '@netlify/blobs/server';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import assistant from './functions/assistant';
 import teacher from './functions/class';
+import joinClass from './functions/join';
+import survey from './functions/survey';
 import bank from '../../data/quiz/bank.json';
-import { classroom, enrolled, forgetOld, KEEP_DAYS, record, report, WEB_PER_DAY, whole } from './functions/lib/classroom';
+import questions from '../../data/survey/questions.json';
+import { classroom, enrolled, forgetOld, KEEP_DAYS, record, report, signIn, WEB_PER_DAY, whole } from './functions/lib/classroom';
+import { SCHOOL_PER_MINUTE } from './functions/lib/limits';
 import { keepInMemory, keepOnNetlify, openStore } from './functions/lib/store';
 
 const PASSWORD = 'open-sesame';
@@ -22,6 +26,10 @@ let callers = 0;
 const post = (body: unknown) => new Request('https://example.org/api', { method: 'POST', body: JSON.stringify(body) });
 const ask = (body: unknown) => assistant(post(body), { ip: `class-${++callers}` });
 const table = async (body: unknown = { password: PASSWORD }, ip = `teacher-${++callers}`) => teacher(post(body), { ip });
+const enter = (learner: unknown, ip = `class-${++callers}`) => joinClass(post({ learner }), { ip });
+const answers = { fun: '5', learned: '4', build: '2', fly: '3', again: '5', best: 'search', change: 'missions' };
+const sheetId = () => (++callers).toString(16).padStart(32, '0');
+const fillIn = (body: Record<string, unknown> = {}, ip = `class-${++callers}`) => survey(post({ code: 'turna 482', id: sheetId(), answers, ...body }), { ip });
 const read = async () => await (await table()).json() as Awaited<ReturnType<typeof report>>;
 
 beforeEach(() => {
@@ -77,7 +85,7 @@ describe.each(['memory', 'netlify'])('the class records in %s', where => {
       port ??= (await server.start()).port;
       const edgeURL = `http://localhost:${port}`;
       vi.stubEnv('NETLIFY_BLOBS_CONTEXT', Buffer.from(JSON.stringify({ edgeURL, uncachedEdgeURL: edgeURL, siteID: 'site', token: 'test' })).toString('base64'));
-      await teacher(post({ password: PASSWORD, erase: true }), { ip: `clean-${++callers}` });
+      for (const erase of ['learners', 'survey']) await teacher(post({ password: PASSWORD, erase }), { ip: `clean-${++callers}` });
     }
     const real = globalThis.fetch;
     vi.stubGlobal('fetch', ((url, init) => String(url).includes('api.openai.com') ? provider(url, init) : real(url, init)) as typeof fetch);
@@ -139,10 +147,106 @@ describe.each(['memory', 'netlify'])('the class records in %s', where => {
     expect((await ask({ ...quiz, learner: ayse })).status, 'the learners keep theirs').toBe(200);
   });
 
-  it('deletes everything when the teacher asks', async () => {
+  it('has a learner on the panel from the sign-in on, before any question', async () => {
+    expect((await enter(ayse)).status).toBe(200);
+    expect((await enter(ayse)).status).toBe(200);
+    expect((await enter(mehmet)).status).toBe(200);
+    await ask({ ...quiz, learner: mehmet });
+    const { learners, code } = await read();
+    expect(code, 'as the teacher wrote it, to read out').toBe('Turna-482');
+    expect(learners).toMatchObject([
+      { number: '45', names: ['Mehmet T.'], today: 1, most: 'quiz' }, { number: '123', names: ['Ayşe K.'], today: 0, total: 0, unanswered: 0, most: '' }]);
+    expect(Math.abs(Date.now() - Date.parse(learners[1].last))).toBeLessThan(60_000);
+  });
+
+  it('forgets a sign-in after 30 days, but not the survey, which names nobody', async () => {
+    const store = openStore(), first = Date.parse('2026-12-01T10:00:00Z'), day = 86_400_000;
+    await signIn(store, ayse, first);
+    await fillIn();
+    await forgetOld(store, first + KEEP_DAYS * day);
+    expect((await read()).learners).toHaveLength(1);
+    await forgetOld(store, first + (KEEP_DAYS + 1) * day);
+    expect(await read()).toMatchObject({ learners: [], survey: [{ answers }] });
+    expect(await store.keys('learner/')).toEqual([]);
+  });
+
+  it('keeps the answers of a survey sheet and its day, nothing else', async () => {
+    const id = sheetId();
+    expect((await fillIn({ id, learner: ayse, name: 'Ayşe K.', number: '123' })).status).toBe(200);
+    expect((await read()).survey).toEqual([{ day: new Date().toISOString().slice(0, 10), answers }]);
+    const [key, ...others] = await openStore().keys('');
+    expect(others).toEqual([]);
+    expect(key).toBe(`survey/${id}/${new Date().toISOString().slice(0, 10)}/fun-5_learned-4_build-2_fly-3_again-5_best-search_change-missions`);
+    expect(await openStore().read(key)).toBe(1);
+  });
+
+  it('counts a sheet once when the game sends it again', async () => {
+    const id = sheetId();
+    for (let i = 0; i < 3; i++) expect((await fillIn({ id })).status).toBe(200);
+    expect((await fillIn({ answers: { fun: '1' } })).status).toBe(200);
+    expect((await read()).survey.map(sheet => sheet.answers.fun).sort()).toEqual(['1', '5']);
+  });
+
+  it('deletes the learners or the survey, whichever the teacher asks for', async () => {
+    const wipe = async (erase: unknown) => await (await table({ password: PASSWORD, erase })).json() as Awaited<ReturnType<typeof read>>;
     await ask({ ...quiz, learner: ayse });
-    expect(await (await table({ password: PASSWORD, erase: true })).json()).toMatchObject({ learners: [] });
-    expect([...await openStore().keys('asked/'), ...await openStore().keys('learner/')]).toEqual([]);
+    await enter(mehmet);
+    await fillIn();
+    expect(await wipe(true), 'neither one nor the other').toMatchObject({ learners: [{}, {}], survey: [{}] });
+    expect(await wipe('learners')).toMatchObject({ learners: [], survey: [{ answers }] });
+    expect((await openStore().keys('')).every(key => key.startsWith('survey/'))).toBe(true);
+    expect(await wipe('survey')).toMatchObject({ learners: [], survey: [] });
+    expect(await openStore().keys('')).toEqual([]);
+  });
+});
+
+describe('the name card and the survey of the game', () => {
+  beforeEach(() => keepInMemory(true));
+
+  it('tells a wrong class code from a school without a class', async () => {
+    for (const wrong of [undefined, { ...ayse, code: 'TURNA-483' }, { ...ayse, number: '1/2' }]) expect((await enter(wrong)).status).toBe(401);
+    for (const code of [undefined, '', 'TURNA-483', 482, 'x'.repeat(61)]) expect((await fillIn({ code })).status).toBe(401);
+    vi.stubEnv('CLASS_CODE', '');
+    expect((await enter(ayse)).status).toBe(404);
+    expect((await fillIn()).status).toBe(404);
+    expect(await openStore().keys('')).toEqual([]);
+  });
+
+  it('takes only answers that can be picked', async () => {
+    const kept = async () => (await read()).survey.at(-1)!.answers;
+    expect((await fillIn({ answers: { ...answers, fun: '6', best: '<b>', age: '12', note: 'Ayşe K.' } })).status).toBe(200);
+    expect(await kept()).toEqual({ learned: '4', build: '2', fly: '3', again: '5', change: 'missions' });
+    for (const bad of [undefined, null, [], 'fun', {}, { fun: 5 }, { fun: '0' }, { best: '1' }]) expect((await fillIn({ answers: bad })).status, JSON.stringify(bad)).toBe(400);
+    for (const id of [undefined, 7, 'short', '../'.repeat(11).slice(0, 32), sheetId() + '0']) expect((await fillIn({ id })).status, String(id)).toBe(400);
+    expect((await read()).survey).toHaveLength(1);
+  });
+
+  it('asks everything in the three languages, with ids that fit into a key', () => {
+    const texts = [questions.scale, ...questions.questions.flatMap(q => [q.text, ...('choices' in q ? q.choices!.map(c => c.text) : [])])];
+    for (const text of texts) expect(Object.keys(text)).toEqual(['en', 'tr', 'ar']);
+    expect([questions.scale.en, questions.scale.tr, questions.scale.ar].map(scale => scale.length)).toEqual([5, 5, 5]);
+    for (const q of questions.questions) for (const { id } of [q, ...('choices' in q ? q.choices! : [])]) expect(id).toMatch(/^[a-z]+$/);
+  });
+
+  it('lets a whole school in from one address, and slows down a flood', async () => {
+    const all = await Promise.all(Array.from({ length: SCHOOL_PER_MINUTE + 1 }, () => enter(ayse, 'one-school')));
+    expect(all.filter(answer => answer.status === 200)).toHaveLength(SCHOOL_PER_MINUTE);
+    expect(all.at(-1)!.status).toBe(429);
+    expect((await fillIn({}, 'one-school')).status, 'the survey has a limit of its own').toBe(200);
+  });
+
+  it('says so when it could not write, so that the game sends it again', async () => {
+    vi.spyOn(openStore(), 'write').mockRejectedValue(new Error('full'));
+    expect((await enter(ayse)).status).toBe(502);
+    expect((await fillIn()).status).toBe(502);
+    vi.restoreAllMocks();
+  });
+
+  it('takes JSON by POST only', async () => {
+    for (const run of [joinClass, survey]) {
+      expect((await run(new Request('https://example.org/api'), { ip: 'get' })).status).toBe(405);
+      expect((await run(new Request('https://example.org/api', { method: 'POST', body: '{' }), { ip: 'json' })).status).toBe(400);
+    }
   });
 });
 
@@ -183,7 +287,7 @@ describe('privacy and faults', () => {
     expect((await table({ password: 'wrong-password' })).status).toBe(401);
     expect((await table({})).status).toBe(401);
     expect((await table(null)).status).toBe(401);
-    expect((await table({ password: 'wrong-password', erase: true })).status).toBe(401);
+    expect((await table({ password: 'wrong-password', erase: 'learners' })).status).toBe(401);
     for (let i = 0; i < 20; i++) await table({ password: 'guess' + i }, 'guesser');
     expect((await table({ password: PASSWORD }, 'guesser')).status).toBe(429);
     vi.stubEnv('CLASS_TEACHER_PASSWORD', 'short');

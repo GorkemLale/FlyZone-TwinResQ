@@ -1,0 +1,13 @@
+{
+  "note": "Written by the game's EditMode test SurveyTests with UPDATE_ASSISTANT=1, from SurveyBank.Questions: do not edit by hand.",
+  "scale": {"en": ["Not at all", "Not really", "So-so", "Yes", "Yes, a lot"], "tr": ["Hiç", "Pek değil", "Şöyle böyle", "Evet", "Evet, çok"], "ar": ["أبدًا", "ليس كثيرًا", "إلى حدٍّ ما", "نعم", "نعم، كثيرًا"]},
+  "questions": [
+    {"id": "fun", "text": {"en": "I enjoyed the game.", "tr": "Oyunu sevdim.", "ar": "استمتعت باللعبة."}},
+    {"id": "learned", "text": {"en": "I learned what the parts of a drone do.", "tr": "Dron parçalarının ne işe yaradığını öğrendim.", "ar": "تعلّمت ما تفعله قطع الدرون."}},
+    {"id": "build", "text": {"en": "Building the drone was easy.", "tr": "Dronu kurmak kolaydı.", "ar": "كان بناء الدرون سهلًا."}},
+    {"id": "fly", "text": {"en": "Flying the drone was easy.", "tr": "Dronu uçurmak kolaydı.", "ar": "كان التحليق بالدرون سهلًا."}},
+    {"id": "again", "text": {"en": "I want to play again.", "tr": "Yine oynamak isterim.", "ar": "أريد أن ألعب مرة أخرى."}},
+    {"id": "best", "text": {"en": "What did you like most?", "tr": "En çok neyi sevdin?", "ar": "ما أكثر شيء أعجبك؟"}, "choices": [{"id": "build", "text": {"en": "Building the drone", "tr": "Dronu kurmayı", "ar": "بناء الدرون"}}, {"id": "fly", "text": {"en": "Flying", "tr": "Uçmayı", "ar": "التحليق"}}, {"id": "search", "text": {"en": "Finding the missing people", "tr": "Kayıp insanları bulmayı", "ar": "العثور على المفقودين"}}, {"id": "quiz", "text": {"en": "The quiz", "tr": "Bilgi testini", "ar": "الاختبار"}}, {"id": "helper", "text": {"en": "Asking the helper", "tr": "Yardımcıya sormayı", "ar": "سؤال المساعد"}}]},
+    {"id": "change", "text": {"en": "What should we change first?", "tr": "Önce neyi değiştirelim?", "ar": "ما أول شيء يجب أن نغيّره؟"}, "choices": [{"id": "easier", "text": {"en": "Make it easier", "tr": "Daha kolay olsun", "ar": "أن تصبح أسهل"}}, {"id": "harder", "text": {"en": "Make it harder", "tr": "Daha zor olsun", "ar": "أن تصبح أصعب"}}, {"id": "missions", "text": {"en": "Add more missions", "tr": "Daha çok görev olsun", "ar": "أن تزيد المهمات"}}, {"id": "faster", "text": {"en": "Make it run faster", "tr": "Daha hızlı çalışsın", "ar": "أن تعمل أسرع"}}, {"id": "nothing", "text": {"en": "Nothing, it is good as it is", "tr": "Hiçbir şeyi, böyle iyi", "ar": "لا شيء، هي جيدة هكذا"}}]}
+  ]
+}
