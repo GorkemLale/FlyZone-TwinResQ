@@ -276,6 +276,12 @@ namespace FlyZone.Tests.EditMode
             shown.Add(StartMenu.Tagline);
             shown.Add(StartMenu.Hint);
             foreach (var item in StartMenu.Items) shown.AddRange(new[] { StartMenu.Text(item), StartMenu.Note(item, true), StartMenu.Note(item, false) });
+            shown.AddRange(new[] { StartMenu.WhichFlight, StartMenu.FlightHint });
+            foreach (var flight in StartMenu.Flights)
+            {
+                shown.Add(StartMenu.Text(flight));
+                if (flight.HasValue) shown.Add(StartMenu.Note(flight.Value));
+            }
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Defaults);
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Hangar);
             shown.Add(FlyZone.UI.Missions.SettingsViewModel.Resume(true));

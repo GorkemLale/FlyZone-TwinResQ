@@ -83,8 +83,9 @@ namespace FlyZone.UI.Hangar
             Loc.T(part == LookPart.Frame ? "Frame" : part == LookPart.Propellers ? "Propellers" : "Front lights"),
             BenchInput.ColourKeys[(int)part].ToString(), Loc.T(DroneLook.Chosen(part).Name));
 
-        public static string MissionButton(MissionChoice mission) =>
-            Loc.F("Mission: {0}   (N)", Loc.T(mission == MissionChoice.SearchRescue ? "Search and rescue" : "Training flight"));
+        public static string MissionName(MissionChoice mission) => Loc.T(mission == MissionChoice.SearchRescue ? "Search and rescue" : "Training flight");
+
+        public static string MissionButton(MissionChoice mission) => Loc.F("Mission: {0}   (N)", MissionName(mission));
 
         /// <summary>For a search: what the build's camera means for it. Null when there is nothing to say.</summary>
         public static string MissionHint(MissionChoice mission, bool gimbal, bool companion)

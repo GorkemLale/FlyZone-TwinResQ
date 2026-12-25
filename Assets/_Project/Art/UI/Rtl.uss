@@ -64,7 +64,9 @@
     margin: 0 0 0 4px;
 }
 
-.rtl #bench-panel #menus {
+.rtl #bench-panel #menus,
+.rtl #start-items,
+.rtl #start-flights {
     align-items: flex-end;
 }
 

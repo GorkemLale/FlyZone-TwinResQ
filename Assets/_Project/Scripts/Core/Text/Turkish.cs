@@ -489,6 +489,10 @@ namespace FlyZone.Core.Text
             ["with the drone you built"] = "kurduğun dronla",
             ["Start screen   (Esc)"] = "Başlangıç ekranı   (Esc)",
             ["↑ ↓  Choose     Enter  Open"] = "↑ ↓  Seç     Enter  Aç",
+            ["Which flight do you want?"] = "Hangi uçuşu istersin?",
+            ["take off, fly through the gates, land"] = "kalk, kapılardan geç, piste in",
+            ["find the missing people with the camera"] = "kamerayla kayıp insanları bul",
+            ["↑ ↓  Choose     Enter  Fly     Esc  Back"] = "↑ ↓  Seç     Enter  Uç     Esc  Geri",
             // Controller settings (issue #173).
             ["Controller"] = "Kumanda",
             ["Throttle"] = "Gaz",
