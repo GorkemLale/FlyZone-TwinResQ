@@ -13,7 +13,7 @@ export function assistantInDev(): Plugin {
     configureServer(server) {
       const variables = loadEnv(server.config.mode, server.config.root, ['LLM_', 'CLASS_']);
       for (const [key, value] of Object.entries(variables)) process.env[key] ??= value;
-      for (const name of ['assistant', 'class']) {
+      for (const name of ['assistant', 'class', 'join', 'survey']) {
         server.middlewares.use('/api/' + name, async (req, res) => {
           const { keepInMemory } = await server.ssrLoadModule('/netlify/functions/lib/store.ts');
           keepInMemory();

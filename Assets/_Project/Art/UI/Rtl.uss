@@ -14,6 +14,7 @@
 .rtl #settings Label,
 .rtl #start-menu Label,
 .rtl #learner-card Label,
+.rtl #survey-card Label,
 .rtl #quiz-card Label,
 .rtl #flight-help Label {
     -unity-text-align: upper-right;
@@ -50,6 +51,11 @@
 .rtl #quiz-buttons,
 .rtl #start-languages,
 .rtl #learner-buttons,
+.rtl #survey-top,
+.rtl #survey-progress,
+.rtl #survey-options.is-scale,
+.rtl .survey-choice,
+.rtl #survey-buttons,
 .rtl #flight-help .help-row {
     flex-direction: row-reverse;
 }
@@ -304,8 +310,8 @@
     margin: 8px 0 0;
 }
 
-/* Who plays (#213): the card stands on the side of the menu. */
-.rtl #learner-card {
+/* Who plays (#213) and the survey: the cards stand on the side of the menu. */
+.rtl #learner-card, .rtl #survey-card {
     left: auto;
     right: 110px;
 }
@@ -318,7 +324,23 @@
     margin: 0 0 0 14px;
 }
 
-.rtl #start-who {
+.rtl .start-extra {
     margin-right: 0;
-    margin-left: 20px;
+    margin-left: 10px;
+}
+
+.rtl #survey-card .survey-rating #answer, .rtl #survey-card .survey-rating #number, .rtl #survey-card .survey-choice #number {
+    -unity-text-align: middle-center;
+}
+
+.rtl #survey-card .survey-choice #answer {
+    -unity-text-align: middle-right;
+}
+
+.rtl #survey-buttons {
+    margin: 20px 0 0 -10px;
+}
+
+.rtl #survey-buttons .learner-button {
+    margin: 0 0 0 10px;
 }

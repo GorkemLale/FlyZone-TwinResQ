@@ -1,15 +1,15 @@
 import { catalog } from './domain/catalog';
 import { LanguageProvider } from './i18n';
-import { TeacherPage } from './teacher/TeacherPage';
+import { ClassPanel } from './panel/ClassPanel';
 import { DroneBuilder } from './ui/DroneBuilder';
 
-// Two pages are not worth a router; the server gives this app for every address (netlify.toml).
-const teacher = () => /^\/(ogretmen|teacher)\/?$/.test(window.location.pathname);
+// Two pages are not worth a router; the server gives this app for every address (netlify.toml, wrangler.jsonc).
+const panel = () => /^\/(panel|ogretmen|teacher)\/?$/.test(window.location.pathname);
 
 export default function App() {
   return (
     <LanguageProvider>
-      {teacher() ? <TeacherPage /> : <DroneBuilder catalog={catalog} />}
+      {panel() ? <ClassPanel /> : <DroneBuilder catalog={catalog} />}
     </LanguageProvider>
   );
 }

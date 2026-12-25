@@ -40,6 +40,7 @@ web/               Drone Builder (Vite + React + TypeScript)
   src/rules/       compatibility rules engine: pure functions, no React, no I/O
   src/ui/          React components
   netlify/functions/  assistant endpoint (server-side LLM call)
+  worker/          the same functions on Cloudflare, without an API key (wrangler.jsonc)
 docs/              brief, setup, assets register, CAD/BOM
 ```
 

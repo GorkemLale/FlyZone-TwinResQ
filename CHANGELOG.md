@@ -2,6 +2,19 @@
 
 What changed for players, teachers and developers. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the version numbers [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- **Class sign-in:** learners sign in to their class inside the game, without an account or a password. The class's list then shows everybody who played, not only who asked the helper.
+- **Survey:** seven questions about the game, answered with buttons and sent without a name. Whoever has played is asked once before leaving. Without the internet the answers wait and go out later.
+- **Class panel** at `/panel`, in place of the teacher's page: the learners, their use of the helper, and the survey's results with a table and a file for Excel.
+- The website and the helper can run on Cloudflare: the AI model answers inside the same account, so there is no API key, and once deployed the helper is always on.
+
+### Changed
+
+- The card that asks for a name opens by itself only where a class plays, that is after somebody has signed in on that computer. It says at once when the class code is wrong.
+
 ## [0.1.0] - 2026-12-24
 
 The first version for a classroom.

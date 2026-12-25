@@ -1,3 +1,6 @@
+/** Sign-ins and survey sheets from one internet address: a whole school often has a single one. */
+export const SCHOOL_PER_MINUTE = 200;
+
 // Best effort per warm function instance. Fixed windows expire in insertion order.
 export function createLimiter() {
   const windows = new Map<string, { expires: number; count: number }>();

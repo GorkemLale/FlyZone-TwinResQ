@@ -6,8 +6,8 @@ Tell us what you found, how to repeat it, and which version you used: the date o
 
 We fix the newest release of the game, the website and the `main` branch. These parts matter most:
 
-- the server functions in `web/netlify/functions`, which hold the key of the AI provider and limit the questions;
-- the class records with names and school numbers, and the teacher's page;
+- the server functions in `web/netlify/functions` and `web/worker`, which stand between the game and the AI: they limit the questions and, on Netlify, hold the provider's key;
+- the class records with names and school numbers, and the class panel that shows them;
 - the Windows `.exe` and what it unpacks.
 
 If you find personal data of a learner anywhere in this project, report it the same way. Please do not copy it or pass it on.

@@ -1,9 +1,11 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { Ask } from './contract';
 import type { Store } from './store';
+import { sheets } from './survey';
+import type { Sheet } from './survey';
 
 /**
- * Who asks the helper how much (#213). A learner is a school number with the name typed beside it: no account, no
+ * Who plays, and who asks the helper how much (#213). A learner is a school number with the name typed beside it: no account, no
  * password. Nothing here reaches the AI provider.
  */
 export interface Learner {
@@ -13,6 +15,8 @@ export interface Learner {
 
 export interface Classroom {
   code: string;
+  /** The code as the teacher wrote it, to read out to the class. */
+  written: string;
   /** Answers a day for one learner. */
   perDay: number;
 }
@@ -41,21 +45,26 @@ function same(a: string, b: string) {
 /** The class set up in the environment; null when learners may ask without a name. */
 export function classroom(env: Record<string, string | undefined>): Classroom | null {
   const code = plainCode(env.CLASS_CODE ?? '');
-  return code ? { code, perDay: whole(env.CLASS_QUESTIONS_PER_DAY, 12, 1000) } : null;
+  return code ? { code, written: env.CLASS_CODE!.trim(), perDay: whole(env.CLASS_QUESTIONS_PER_DAY, 12, 1000) } : null;
+}
+
+export function knowsCode(code: unknown, room: Classroom) {
+  return typeof code === 'string' && code.length <= 60 && same(plainCode(code), room.code);
 }
 
 /** The learner of a request, if the name and number are usable and the code is the class's. */
 export function enrolled(value: unknown, room: Classroom): Learner | null {
   if (!value || typeof value !== 'object') return null;
   const { name, number, code } = value as Record<string, unknown>;
-  if (typeof name !== 'string' || typeof number !== 'string' || typeof code !== 'string' || code.length > 60) return null;
+  if (typeof name !== 'string' || typeof number !== 'string') return null;
   const clean = name.normalize('NFC').trim().replace(/\s+/g, ' ');
   if (clean.length < 2 || clean.length > 30 || !/^\p{L}[\p{L}\p{M} .'’-]*$/u.test(clean) || !/^\d{1,10}$/.test(number)) return null;
-  return same(plainCode(code), room.code) ? { name: clean, number } : null;
+  return knowsCode(code, room) ? { name: clean, number } : null;
 }
 
 // Cloudflare's free allowance starts again at 00:00 UTC, so a learner's share does too.
 const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
+const timeOf = (now: number) => new Date(now).toISOString().slice(11, 19).replaceAll(':', '');
 
 /** How many answers this learner (or the website) had today. */
 export async function answeredToday(store: Store, who: string, now: number) {
@@ -67,10 +76,19 @@ export async function answeredToday(store: Store, who: string, now: number) {
  * questions at the same moment cannot overwrite each other.
  */
 export async function record(store: Store, learner: Learner | null, ask: Ask | 'web', answered: boolean, now: number) {
-  const time = new Date(now).toISOString().slice(11, 19).replaceAll(':', '');
-  await store.write(`asked/${dayOf(now)}/${learner?.number ?? WEB}/${time}-${ask}-${answered ? 'ok' : 'no'}-${randomUUID().slice(0, 8)}`, 1);
-  if (!learner) return;
-  // Two names for one number are both kept: the teacher sees when somebody types the number of another learner.
+  if (learner) await keepName(store, learner);
+  await store.write(`asked/${dayOf(now)}/${learner?.number ?? WEB}/${timeOf(now)}-${ask}-${answered ? 'ok' : 'no'}-${randomUUID().slice(0, 8)}`, 1);
+}
+
+/** The learner has typed the name card of the game. */
+export async function signIn(store: Store, learner: Learner, now: number) {
+  await keepName(store, learner);
+  await store.write(`joined/${dayOf(now)}/${learner.number}/${timeOf(now)}`, 1);
+}
+
+// Written before the entry it belongs to: when the second one fails, the panel has no row without a name. Two names for one
+// number are both kept: the teacher sees when somebody types the number of another learner.
+async function keepName(store: Store, learner: Learner) {
   const names = await namesOf(store, learner.number);
   if (!names.includes(learner.name) && names.length < 5) await store.write(`learner/${learner.number}`, [...names, learner.name]);
 }
@@ -87,55 +105,74 @@ export interface Row {
   total: number;
   /** Questions that got no answer; they do not count as part of the daily share. */
   unanswered: number;
+  /** Empty for a learner who has not asked yet. */
   most: string;
-  /** When the last question came, as an ISO time. */
+  /** The last sign-in or question, as an ISO time. */
   last: string;
 }
 
 export interface Report {
+  code: string;
   perDay: number;
   webPerDay: number;
   keepDays: number;
   learners: Row[];
   web: { today: number; total: number };
+  survey: Sheet[];
 }
 
-/** The teacher's table. */
+/** What the class panel shows. */
 export async function report(store: Store, room: Classroom, now: number): Promise<Report> {
   const rows = new Map<string, Row & { asks: Map<string, number> }>();
+  function seen(who: string, day: string, time: string) {
+    const row = rows.get(who) ?? { number: who, names: [], today: 0, total: 0, unanswered: 0, most: '', last: '', asks: new Map() };
+    rows.set(who, row);
+    const at = `${day}T${time.slice(0, 2)}:${time.slice(2, 4)}:${time.slice(4, 6)}Z`;
+    if (at > row.last) row.last = at;
+    return row;
+  }
+  for (const key of await store.keys('joined/')) {
+    const [, day, who, time] = key.split('/');
+    seen(who, day, time);
+  }
   for (const key of await store.keys('asked/')) {
     const [, day, who, entry] = key.split('/');
     const [time, ask, state] = entry.split('-');
-    const row = rows.get(who) ?? { number: who, names: [], today: 0, total: 0, unanswered: 0, most: '', last: '', asks: new Map() };
-    rows.set(who, row);
+    const row = seen(who, day, time);
     if (state === 'ok') {
       row.total++;
       if (day === dayOf(now)) row.today++;
     } else row.unanswered++;
     row.asks.set(ask, (row.asks.get(ask) ?? 0) + 1);
-    const at = `${day}T${time.slice(0, 2)}:${time.slice(2, 4)}:${time.slice(4, 6)}Z`;
-    if (at > row.last) row.last = at;
   }
   const web = rows.get(WEB);
   rows.delete(WEB);
   const learners = await Promise.all([...rows.values()].map(async ({ asks, ...row }): Promise<Row> => ({
-    ...row, names: await namesOf(store, row.number), most: [...asks].sort((a, b) => b[1] - a[1])[0][0],
+    ...row, names: await namesOf(store, row.number), most: [...asks].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '',
   })));
   learners.sort((a, b) => b.today - a.today || b.total - a.total || a.number.localeCompare(b.number, 'en', { numeric: true }));
-  return { perDay: room.perDay, webPerDay: WEB_PER_DAY, keepDays: KEEP_DAYS, learners, web: { today: web?.today ?? 0, total: web?.total ?? 0 } };
+  return {
+    code: room.written, perDay: room.perDay, webPerDay: WEB_PER_DAY, keepDays: KEEP_DAYS, learners,
+    web: { today: web?.today ?? 0, total: web?.total ?? 0 }, survey: await sheets(store),
+  };
 }
 
-/** Takes away what is older than 30 days, and the names nobody asks under any more. */
+/** Takes away what is older than 30 days, and the names nobody plays under any more. The survey names nobody and stays. */
 export async function forgetOld(store: Store, now: number) {
   const oldest = dayOf(now - KEEP_DAYS * DAY_MS);
-  const asked = await store.keys('asked/');
-  const old = asked.filter(k => k.split('/')[1] < oldest);
-  const active = new Set(asked.filter(k => k.split('/')[1] >= oldest).map(k => k.split('/')[2]));
+  const dated = [...await store.keys('joined/'), ...await store.keys('asked/')];
+  const old = dated.filter(k => k.split('/')[1] < oldest);
+  const active = new Set(dated.filter(k => k.split('/')[1] >= oldest).map(k => k.split('/')[2]));
   await removeAll(store, [...old, ...(await store.keys('learner/')).filter(k => !active.has(k.split('/')[1]))]);
 }
 
-export async function forgetEverything(store: Store) {
-  await removeAll(store, [...await store.keys('asked/'), ...await store.keys('learner/')]);
+const KEPT = { learners: ['joined/', 'asked/', 'learner/'], survey: ['survey/'] };
+export type Kept = keyof typeof KEPT;
+export const isKept = (value: unknown): value is Kept => value === 'learners' || value === 'survey';
+
+/** The learners or the survey, all of it: the teacher can take away one and keep the other. */
+export async function forget(store: Store, kept: Kept) {
+  for (const prefix of KEPT[kept]) await removeAll(store, await store.keys(prefix));
 }
 
 async function removeAll(store: Store, keys: string[]) {

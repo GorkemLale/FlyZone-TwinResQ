@@ -28,9 +28,9 @@ An optional AI helper explains in simple words what the rules found. It never de
 | Folder | What |
 |---|---|
 | `Assets/_Project/` | The game: C# scripts by area (`Core`, `Drone`, `Hangar`, `Missions`, `UI`), their tests, scenes, textures and models |
-| `web/` | The Drone Builder (React, TypeScript) and the server functions behind the AI helper |
+| `web/` | The Drone Builder and the class panel (React, TypeScript), and the server functions behind the AI helper, the class sign-in and the survey |
 | `data/parts/` | The [parts catalog](data/parts/README.md), a JSON file with a schema, shared by the game and the website. Every part names its source |
-| `data/quiz/` | Quiz questions and lessons in three languages |
+| `data/quiz/`, `data/survey/` | Quiz questions, lessons and the survey for learners, in three languages |
 | `docs/` | [Project brief](docs/PROJECT_BRIEF.md), [setup](docs/SETUP.md), [hardware](docs/hardware/BOM.md), [open source checklist](docs/OPEN_SOURCE_CHECKLIST.md), teacher's guide |
 | `tools/` | Scripts that test, check and build |
 
@@ -73,7 +73,7 @@ npm run typecheck && npm run lint && npm test && npm run build
 
 [docs/SETUP.md](docs/SETUP.md) has the details, also for the AI helper.
 
-On 24 December 2026 all 1051 EditMode tests of the game and all 261 tests of the website passed. The website's checks run on every pull request that touches it; the game's tests run on a developer's computer.
+On 25 December 2026 all 1064 EditMode tests of the game and all 297 tests of the website passed. The website's checks run on every pull request that touches it; the game's tests run on a developer's computer.
 
 ## Built with
 
@@ -84,7 +84,7 @@ Not open source: the Unity engine with its packages, and Netlify, which hosts th
 ## Safety and privacy
 
 - Nothing in this repository flies a real aircraft.
-- The game has no account, no advertising and no statistics. It opens no internet connection unless somebody sets up the AI helper. [PRIVACY.md](PRIVACY.md) says what the helper and the website send.
+- The game has no account, no advertising and no statistics. It opens no internet connection unless somebody sets up the server for the AI helper or a class. [PRIVACY.md](PRIVACY.md) says what is sent then.
 
 ## Take part
 

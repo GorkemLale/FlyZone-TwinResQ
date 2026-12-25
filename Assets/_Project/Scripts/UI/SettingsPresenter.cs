@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FlyZone.Core;
+using FlyZone.Core.Assistant;
 using FlyZone.Core.Text;
+using FlyZone.UI.Learning;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -235,7 +237,7 @@ namespace FlyZone.UI.Missions
                 rows[SettingsGroup.Language].Add(new Row { Element = panel.Q(name), Change = _ => Loc.SetAndSave(language) });
             }
 
-            quit = new QuitButton(panel.Q<Button>("set-quit"));
+            quit = new QuitButton(panel.Q<Button>("set-quit"), first: AskSurveyFirst);
             Click("set-defaults", GameSettings.ResetToDefaults);
             Click("set-hangar", BackToTheHangar);
             Click("set-resume", Close);
@@ -244,6 +246,16 @@ namespace FlyZone.UI.Missions
             AddButton("set-defaults", GameSettings.ResetToDefaults);
             if (InFlight) AddButton("set-hangar", BackToTheHangar);
             AddButton("set-resume", Close);
+        }
+
+        // Many a lesson ends in the air; the survey is on the start screen.
+        bool AskSurveyFirst()
+        {
+            var survey = SurveySession.Current;
+            if (!survey.AskBeforeLeaving(ClassService.Shared)) return false;
+            survey.Due = true;
+            BackToTheHangar();
+            return true;
         }
 
         void BackToTheHangar()

@@ -219,10 +219,10 @@ namespace FlyZone.Core.Assistant
             (uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback));
 
         /// <summary>
-        /// The game asks for a name when it opens only if the helper is on the internet. Without a helper a name is of no
-        /// use, and the helper of this computer is for development.
+        /// The game asks for a name when it opens only where a class plays with a server on the internet. The helper of this
+        /// computer is for development.
         /// </summary>
-        public static bool AsksWhoPlays(string endpoint) => Safe(endpoint) && !OnThisComputer(endpoint);
+        public static bool AsksWhoPlays(string endpoint) => Learner.InClass && Safe(endpoint) && !OnThisComputer(endpoint);
 
         public static bool OnThisComputer(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsLoopback;
     }

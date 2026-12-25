@@ -5,9 +5,10 @@ using System.Text.RegularExpressions;
 namespace FlyZone.Core.Assistant
 {
     /// <summary>
-    /// Who asks the helper (#213): the name and school number typed when the game opens. They go to our server with every
-    /// question, which gives each learner a daily share and counts for the teacher; the AI never gets them. They live only
-    /// until the game closes, because the next learner uses the same computer.
+    /// Who plays (#213): the name and school number typed on the start screen. Signing in puts them on the class's list at
+    /// our server (<see cref="ClassService"/>), and every question to the helper takes them along, which gives each learner a
+    /// daily share; the AI never gets them. They live only until the game closes, because the next learner uses the same
+    /// computer.
     /// </summary>
     public sealed class Learner
     {
@@ -26,9 +27,19 @@ namespace FlyZone.Core.Assistant
         /// <summary>The class code typed last on this computer: it is the same for the whole class.</summary>
         public static string SavedCode => GameSettings.Store.GetString(CodeKey, "");
 
-        /// <summary>Takes what was typed; otherwise says which field is not right and changes nothing.</summary>
-        public static Field SignIn(string name, string number, string code)
+        /// <summary>A class plays on this computer: somebody has signed in here with its code.</summary>
+        public static bool InClass => SavedCode.Length > 0;
+
+        /// <summary>Counts the learners who sat down here, with or without a name: each has a survey of their own.</summary>
+        public static int Turn { get; private set; }
+
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+        internal static void Forget() => (Current, Turn) = (null, 0);
+
+        /// <summary>Reads what was typed; otherwise says which field is not right.</summary>
+        public static Field Read(string name, string number, string code, out Learner learner)
         {
+            learner = null;
             // The same rules as enrolled() in web/netlify/functions/lib/classroom.ts.
             name = Regex.Replace((name ?? "").Trim(), @"\s+", " ").Normalize();
             number = Digits((number ?? "").Trim());
@@ -36,13 +47,20 @@ namespace FlyZone.Core.Assistant
             if (name.Length < 2 || name.Length > NameLimit || !Regex.IsMatch(name, @"^\p{L}[\p{L}\p{M} .'’-]*$")) return Field.Name;
             if (!Regex.IsMatch(number, "^[0-9]{1," + NumberLimit + "}$")) return Field.Number;
             if (code.Length > CodeLimit || !code.Any(char.IsLetterOrDigit)) return Field.Code;
-            Current = new Learner { Name = name, Number = number, Code = code };
-            GameSettings.Store.SetString(CodeKey, code);
-            GameSettings.Store.Save();
+            learner = new Learner { Name = name, Number = number, Code = code };
             return Field.None;
         }
 
-        public static void SignOut() => Current = null;
+        /// <summary>This learner plays now.</summary>
+        public void SignIn()
+        {
+            (Current, Turn) = (this, Turn + 1);
+            GameSettings.Store.SetString(CodeKey, Code);
+            GameSettings.Store.Save();
+        }
+
+        /// <summary>Somebody plays without a name.</summary>
+        public static void SignOut() => (Current, Turn) = (null, Turn + 1);
 
         // An Arabic keyboard types ٠-٩.
         static string Digits(string text) =>

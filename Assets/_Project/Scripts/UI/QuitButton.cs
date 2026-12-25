@@ -1,3 +1,4 @@
+using System;
 using FlyZone.Core;
 using FlyZone.Core.Text;
 using UnityEngine.UIElements;
@@ -14,6 +15,7 @@ namespace FlyZone.UI
 
         readonly Button button;
         readonly TextElement label;
+        readonly Func<bool> first;
         IVisualElementScheduledItem forget;
 
         /// <summary>True while the next click leaves the game.</summary>
@@ -22,8 +24,10 @@ namespace FlyZone.UI
         public static string Text(bool asking) => asking ? Loc.T("Click again to quit") : Loc.T("Quit game");
 
         /// <param name="words">Where the text goes when the button is more than its text.</param>
-        public QuitButton(Button target, TextElement words = null)
+        /// <param name="first">Something that comes before leaving: true if it did, and the click then does nothing else.</param>
+        public QuitButton(Button target, TextElement words = null, Func<bool> first = null)
         {
+            this.first = first;
             button = target;
             label = words ?? target;
             button.focusable = false; // Space and Enter belong to the game
@@ -45,6 +49,7 @@ namespace FlyZone.UI
                 GameExit.Quit();
                 return;
             }
+            if (first != null && first()) return;
             Asking = true;
             forget?.Pause();
             forget = button.schedule.Execute(Reset);
