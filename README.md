@@ -8,7 +8,7 @@ FlyZone-TwinResQ teaches young people how a drone works: they build one from rea
 
 - **Game (Windows 10 or 11):** [download FlyZone-TwinResQ.exe](https://github.com/GorkemLale/FlyZone-TwinResQ/releases/latest/download/FlyZone-TwinResQ.exe) and double-click it. No installer and no account. The game runs without the internet; only the AI helper, the class sign-in and the survey need it. While this repository is private, the link works only for people signed in to GitHub with access to it.
 - **Drone Builder (any browser):** https://flyzone-twinresq.energco-drone-2.workers.dev
-- **For a class:** a one-page [teacher's guide](docs/classroom/ogretmen-kilavuzu.pdf) in Turkish.
+- **For a class:** a one-page [teacher's guide](docs/classroom/ogretmen-kilavuzu.pdf) in Turkish, and a page where [learners register](https://flyzone-twinresq.energco-drone-2.workers.dev/kayit) with their class code.
 
 ## What a learner does
 
@@ -28,7 +28,7 @@ An optional AI helper explains in simple words what the rules found. It never de
 | Folder | What |
 |---|---|
 | `Assets/_Project/` | The game: C# scripts by area (`Core`, `Drone`, `Hangar`, `Missions`, `UI`), their tests, scenes, textures and models |
-| `web/` | The Drone Builder and the class panel (React, TypeScript), and the server functions behind the AI helper, the class sign-in and the survey |
+| `web/` | The Drone Builder, the registration page and the class panel (React, TypeScript), and the server functions behind the AI helper, the class sign-in and the survey |
 | `data/parts/` | The [parts catalog](data/parts/README.md), a JSON file with a schema, shared by the game and the website. Every part names its source |
 | `data/quiz/`, `data/survey/` | Quiz questions, lessons and the survey for learners, in three languages |
 | `docs/` | [Project brief](docs/PROJECT_BRIEF.md), [setup](docs/SETUP.md), [hardware](docs/hardware/BOM.md), [open source checklist](docs/OPEN_SOURCE_CHECKLIST.md), teacher's guide |

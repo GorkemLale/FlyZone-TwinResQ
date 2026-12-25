@@ -9,6 +9,7 @@ export interface ClassReport {
   learners: {
     number: string;
     names: string[];
+    played: boolean;
     today: number;
     total: number;
     unanswered: number;

@@ -4,6 +4,14 @@ What changed for players, teachers and developers. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Added
+
+- **Registration page** at `/kayit` on the website: learners put themselves on the class's list before the first lesson, from a phone too, and read how to play. They then sign in to the game with the same name, number and class code.
+
+### Changed
+
+- The class panel shows who has registered but not played yet. "ayse k" and "Ayşe K." no longer count as two names.
+
 ## [0.1.1] - 2026-12-25
 
 ### Added

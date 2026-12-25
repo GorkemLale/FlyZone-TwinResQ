@@ -1,4 +1,5 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { CODE_LIMIT, readName, readNumber } from '../../../src/domain/learner';
 import type { Ask } from './contract';
 import type { Store } from './store';
 import { sheets } from './survey';
@@ -32,8 +33,8 @@ export function whole(value: string | undefined, fallback: number, max: number) 
   return wanted >= 1 && wanted <= max ? wanted : fallback;
 }
 
-// However a learner types the code: "turna 482", "TURNA-482", with a Turkish ı or İ.
-function plainCode(value: string) {
+// However a learner types it: "turna 482", "TURNA-482", with a Turkish ı or İ; "Ayşe K.", "ayse k".
+function plain(value: string) {
   return value.normalize('NFKD').replace(/\p{M}/gu, '').replace(/ı/g, 'i').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 }
 
@@ -44,22 +45,20 @@ function same(a: string, b: string) {
 
 /** The class set up in the environment; null when learners may ask without a name. */
 export function classroom(env: Record<string, string | undefined>): Classroom | null {
-  const code = plainCode(env.CLASS_CODE ?? '');
+  const code = plain(env.CLASS_CODE ?? '');
   return code ? { code, written: env.CLASS_CODE!.trim(), perDay: whole(env.CLASS_QUESTIONS_PER_DAY, 12, 1000) } : null;
 }
 
 export function knowsCode(code: unknown, room: Classroom) {
-  return typeof code === 'string' && code.length <= 60 && same(plainCode(code), room.code);
+  return typeof code === 'string' && code.length <= CODE_LIMIT && same(plain(code), room.code);
 }
 
 /** The learner of a request, if the name and number are usable and the code is the class's. */
 export function enrolled(value: unknown, room: Classroom): Learner | null {
   if (!value || typeof value !== 'object') return null;
-  const { name, number, code } = value as Record<string, unknown>;
-  if (typeof name !== 'string' || typeof number !== 'string') return null;
-  const clean = name.normalize('NFC').trim().replace(/\s+/g, ' ');
-  if (clean.length < 2 || clean.length > 30 || !/^\p{L}[\p{L}\p{M} .'’-]*$/u.test(clean) || !/^\d{1,10}$/.test(number)) return null;
-  return knowsCode(code, room) ? { name: clean, number } : null;
+  const typed = value as Record<string, unknown>;
+  const name = readName(typed.name), number = readNumber(typed.number);
+  return name && number && knowsCode(typed.code, room) ? { name, number } : null;
 }
 
 // Cloudflare's free allowance starts again at 00:00 UTC, so a learner's share does too.
@@ -80,17 +79,17 @@ export async function record(store: Store, learner: Learner | null, ask: Ask | '
   await store.write(`asked/${dayOf(now)}/${learner?.number ?? WEB}/${timeOf(now)}-${ask}-${answered ? 'ok' : 'no'}-${randomUUID().slice(0, 8)}`, 1);
 }
 
-/** The learner has typed the name card of the game. */
-export async function signIn(store: Store, learner: Learner, now: number) {
+/** The learner has registered on the website, or has typed the name card of the game. */
+export async function signIn(store: Store, learner: Learner, now: number, from: 'web' | 'game') {
   await keepName(store, learner);
-  await store.write(`joined/${dayOf(now)}/${learner.number}/${timeOf(now)}`, 1);
+  await store.write(`joined/${dayOf(now)}/${learner.number}/${timeOf(now)}${from === 'web' ? '-web' : ''}`, 1);
 }
 
 // Written before the entry it belongs to: when the second one fails, the panel has no row without a name. Two names for one
-// number are both kept: the teacher sees when somebody types the number of another learner.
+// number are both kept: the teacher sees when somebody types the number of another learner. "ayse k" is Ayşe K. again.
 async function keepName(store: Store, learner: Learner) {
   const names = await namesOf(store, learner.number);
-  if (!names.includes(learner.name) && names.length < 5) await store.write(`learner/${learner.number}`, [...names, learner.name]);
+  if (names.length < 5 && !names.some(name => plain(name) === plain(learner.name))) await store.write(`learner/${learner.number}`, [...names, learner.name]);
 }
 
 async function namesOf(store: Store, number: string) {
@@ -101,6 +100,8 @@ async function namesOf(store: Store, number: string) {
 export interface Row {
   number: string;
   names: string[];
+  /** Has signed in to the game; false for a learner who has only registered on the website. */
+  played: boolean;
   today: number;
   total: number;
   /** Questions that got no answer; they do not count as part of the daily share. */
@@ -125,7 +126,7 @@ export interface Report {
 export async function report(store: Store, room: Classroom, now: number): Promise<Report> {
   const rows = new Map<string, Row & { asks: Map<string, number> }>();
   function seen(who: string, day: string, time: string) {
-    const row = rows.get(who) ?? { number: who, names: [], today: 0, total: 0, unanswered: 0, most: '', last: '', asks: new Map() };
+    const row = rows.get(who) ?? { number: who, names: [], played: false, today: 0, total: 0, unanswered: 0, most: '', last: '', asks: new Map() };
     rows.set(who, row);
     const at = `${day}T${time.slice(0, 2)}:${time.slice(2, 4)}:${time.slice(4, 6)}Z`;
     if (at > row.last) row.last = at;
@@ -133,12 +134,14 @@ export async function report(store: Store, room: Classroom, now: number): Promis
   }
   for (const key of await store.keys('joined/')) {
     const [, day, who, time] = key.split('/');
-    seen(who, day, time);
+    const row = seen(who, day, time);
+    if (!time.endsWith('-web')) row.played = true;
   }
   for (const key of await store.keys('asked/')) {
     const [, day, who, entry] = key.split('/');
     const [time, ask, state] = entry.split('-');
     const row = seen(who, day, time);
+    row.played = true;
     if (state === 'ok') {
       row.total++;
       if (day === dayOf(now)) row.today++;
@@ -150,7 +153,8 @@ export async function report(store: Store, room: Classroom, now: number): Promis
   const learners = await Promise.all([...rows.values()].map(async ({ asks, ...row }): Promise<Row> => ({
     ...row, names: await namesOf(store, row.number), most: [...asks].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '',
   })));
-  learners.sort((a, b) => b.today - a.today || b.total - a.total || a.number.localeCompare(b.number, 'en', { numeric: true }));
+  learners.sort((a, b) => b.today - a.today || b.total - a.total || Number(b.played) - Number(a.played)
+    || a.number.localeCompare(b.number, 'en', { numeric: true }));
   return {
     code: room.written, perDay: room.perDay, webPerDay: WEB_PER_DAY, keepDays: KEEP_DAYS, learners,
     web: { today: web?.today ?? 0, total: web?.total ?? 0 }, survey: await sheets(store),

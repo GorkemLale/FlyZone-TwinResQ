@@ -100,6 +100,7 @@ export function DroneBuilder({ catalog }: DroneBuilderProps) {
           >
             {t('Reset')}
           </button>
+          <a className="btn btn-secondary" href="/kayit">{t('Learner registration')}</a>
           <a className="btn btn-secondary" href="/panel">{t('Class panel')}</a>
           <LanguageSwitch />
         </div>

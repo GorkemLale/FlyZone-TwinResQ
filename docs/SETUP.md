@@ -31,7 +31,7 @@ This is the way for the helper: our function and the AI model run in the same Cl
 
 1. Make a free account at [dash.cloudflare.com](https://dash.cloudflare.com) and stay on the Workers Free plan.
 2. Open **Workers & Pages → Create application → GitHub**, sign in to GitHub if asked, and choose `GorkemLale/FlyZone-TwinResQ`. Leave the settings as they are (name `flyzone-twinresq`, deploy command `npx wrangler deploy`) and choose **Save and Deploy**.
-3. After a minute or two the address is ready: `https://flyzone-twinresq.<your account>.workers.dev`. It stands on the Worker's page under **Settings → Domains & Routes**. It holds the website, the helper at `/api/assistant` and the class panel at `/panel`. Every change on `main` is deployed by itself. Ours is `https://flyzone-twinresq.energco-drone-2.workers.dev`.
+3. After a minute or two the address is ready: `https://flyzone-twinresq.<your account>.workers.dev`. It stands on the Worker's page under **Settings → Domains & Routes**. It holds the website, the helper at `/api/assistant`, the learners' registration at `/kayit` and the class panel at `/panel`. Every change on `main` is deployed by itself. Ours is `https://flyzone-twinresq.energco-drone-2.workers.dev`.
 4. Put the helper's address into the game, see [In-game helper](#in-game-helper-203).
 
 What it costs: nothing. The free plan has 100,000 requests and 10,000 "neurons" of AI a day, about 1,200 questions for everybody together ([measured](#free-of-charge-cloudflare)). When they are used up, the helper says that it cannot answer until 00:00 UTC (03:00 in Türkiye); nobody gets a bill. Whoever knows the address can ask, 100 times a minute at most from one internet address (`LLM_PER_MINUTE`).
@@ -73,11 +73,13 @@ Only `https://` addresses are used (plain `http://` only to this computer, for t
 
 ### For a class: sign-in, survey and panel (#213)
 
-With a class code set, learners sign in to their class inside the game: name (with the first letter of the surname), school number and that code. There is no account and no password. The helper then answers only learners who have signed in. Enter these as secrets on Cloudflare, or on Netlify beside the `LLM_*` values (scope "Functions"; then deploy again):
+With a class code set, learners register on the website or sign in to their class inside the game, both times with the same three things: name (with the first letter of the surname), school number and that code. There is no account and no password. The helper then answers only learners who have signed in. Enter these as secrets on Cloudflare, or on Netlify beside the `LLM_*` values (scope "Functions"; then deploy again):
 
 - `CLASS_CODE`: a word for the class, for example `TURNA-482`. Capitals, spaces and the dash do not matter. Empty: there is no class, no survey, and learners ask without a name
 - `CLASS_QUESTIONS_PER_DAY`: answers a day for one learner; 12 when empty. The day starts at 00:00 UTC (03:00 in Türkiye), like the free allowance below
 - `CLASS_TEACHER_PASSWORD`: eight characters or more; opens the class panel. Without it the panel stays closed
+
+**Registration.** `https://<site>/kayit` (`/katil` and `/join` open it too) puts a learner on the class's list before the first lesson, from a phone as well. Give the learners this address and the class code. The page then tells them how to open the game and sign in. It is not a must: whoever has not registered comes onto the list with the first sign-in in the game.
 
 **Sign-in.** The start screen has the button **Class sign-in (N)** as soon as the game knows the server's address. The first learner on a computer presses it and types the class code too. From then on the computer knows the code, and the card opens by itself whenever the game starts. **N** opens it for the next learner, **Esc** plays without a name. The game says at once when the code is wrong. Without the internet the learner plays all the same, and the game signs them in later. Only the class code stays on the computer; name and number are gone when the game closes.
 
@@ -85,12 +87,12 @@ With a class code set, learners sign in to their class inside the game: name (wi
 
 **Class panel.** `https://<site>/panel` (`/ogretmen` and `/teacher` open it too) asks for the password and shows, up to date to the minute:
 
-- the learners: number, name, last seen, answers of the helper today and in 30 days, questions without an answer, and what they ask most;
+- the learners: number, name, whether they have played or only registered, last seen, answers of the helper today and in 30 days, questions without an answer, and what they ask most;
 - the survey: a bar for each question, for all days or one, the numbers as a table, and a file for Excel.
 
 What to know about it:
 
-- A number and a name are only what somebody typed. A learner can type those of another, so the table is not for marks. Two names in one row mean that two learners typed the same number.
+- A number and a name are only what somebody typed. A learner can type those of another, so the table is not for marks. Two names in one row mean that both were typed with the same number. "ayse k" and "Ayşe K." count as one name.
 - A question that gets no answer does not count. If the records cannot be reached, the helper still answers, without counting.
 - The survey has no names, so nobody can check whether a learner answered it twice, for example after signing in again.
 - The website's assistant has no names; all its visitors together have 100 answers a day while a class code is set.
