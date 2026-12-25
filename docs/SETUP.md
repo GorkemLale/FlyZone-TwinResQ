@@ -46,7 +46,7 @@ This is the way for the helper: our function and the AI model run in the same Cl
 
 What it costs: nothing. The free plan has 100,000 requests and 10,000 "neurons" of AI a day, about 1,200 questions for everybody together ([measured](#free-of-charge-cloudflare)). When they are used up, the helper says that it cannot answer until 00:00 UTC (03:00 in Türkiye); nobody gets a bill. Whoever knows the address can ask, 100 times a minute at most from one internet address (`LLM_PER_MINUTE`).
 
-For a class, add `CLASS_CODE`, `CLASS_QUESTIONS_PER_DAY` and `CLASS_TEACHER_PASSWORD` ([below](#for-a-class-sign-in-survey-and-panel-213)) under the Worker's **Settings → Variables and Secrets**, as type **Secret**. The records then lie in the Worker's own database. **Settings → Build** has variables too, but only the build sees those, not the running server.
+For a class, add `CLASS_CODE`, `CLASS_QUESTIONS_PER_DAY` and `CLASS_TEACHER_PASSWORD` ([below](#for-a-class-sign-in-survey-and-panel-213)) on the Worker's page under **Settings**, in the box **Runtime variables and secrets** at the top: choose **Production**, then **Add variable** with the type **Secret**, and **Deploy** at the end. The records then lie in the Worker's own database. The box **Variables and secrets** under **Build** looks much the same, but only the build reads it, not the running server. To check, open `/panel` and type the password: the panel opens once the values have arrived.
 
 Logs are switched off in `wrangler.jsonc`, because Cloudflare would keep the internet address of everybody who asks. To look for a fault, open the Worker's live logs in the dashboard; they are not stored.
 
