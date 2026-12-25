@@ -27,5 +27,17 @@
     "LLM_PER_MINUTE": "100"
   },
   // CLASS_CODE and the like are set in Cloudflare's dashboard; a new deploy leaves them alone.
-  "keep_vars": true
+  "keep_vars": true,
+  // A pull request can get a copy at an address of its own. It has its own records and no class, and Cloudflare takes
+  // nothing over from above, so the settings stand here again.
+  "previews": {
+    "ai": { "binding": "AI" },
+    "durable_objects": { "bindings": [{ "name": "RECORDS", "class_name": "ClassRecords" }] },
+    "observability": { "enabled": false },
+    "vars": {
+      "LLM_PROVIDER": "cloudflare",
+      "LLM_MODEL": "@cf/google/gemma-4-26b-a4b-it",
+      "LLM_PER_MINUTE": "100"
+    }
+  }
 }

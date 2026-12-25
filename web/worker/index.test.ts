@@ -9,7 +9,8 @@ const learner = { name: 'Ayşe K.', number: '123', code: 'TURNA-482' };
 const PASSWORD = 'open-sesame';
 const reply = { answer: 'Çünkü öyle.', suggestions: [] };
 // The settings that every deployment gets, from the file Cloudflare reads.
-const config = JSON.parse(readFileSync('../wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '')) as { vars: Record<string, string>; observability: unknown };
+const config = JSON.parse(readFileSync('../wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '')) as
+  { vars: Record<string, string>; previews: Record<string, unknown> } & Record<string, unknown>;
 
 let run: ReturnType<typeof vi.fn<WorkersAi['run']>>, env: Parameters<typeof worker.fetch>[1], callers = 0;
 const post = (path: string, body: unknown, ip = `learner-${++callers}`) =>
@@ -46,6 +47,11 @@ describe('the helper on Cloudflare', () => {
 
   it('leaves no log of who asked, as PRIVACY.md promises', () => {
     expect(config.observability).toEqual({ enabled: false });
+  });
+
+  it('is tried in a pull request with the settings of the real one', () => {
+    for (const [name, value] of Object.entries(config.previews)) expect(value, name).toEqual(config[name]);
+    expect(Object.keys(config.previews).sort()).toEqual(['ai', 'durable_objects', 'observability', 'vars']);
   });
 
   it('says that it cannot answer when the free daily allowance is used up', async () => {

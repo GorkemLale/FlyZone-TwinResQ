@@ -31,7 +31,7 @@ This is the way for the helper: our function and the AI model run in the same Cl
 
 1. Make a free account at [dash.cloudflare.com](https://dash.cloudflare.com) and stay on the Workers Free plan.
 2. Open **Workers & Pages → Create application → GitHub**, sign in to GitHub if asked, and choose `GorkemLale/FlyZone-TwinResQ`. Leave the settings as they are (name `flyzone-twinresq`, deploy command `npx wrangler deploy`) and choose **Save and Deploy**.
-3. After a minute or two the page shows the address, `https://flyzone-twinresq.<your account>.workers.dev`. It holds the website, the helper at `/api/assistant` and the class panel at `/panel`. Every change on `main` is deployed by itself.
+3. After a minute or two the address is ready: `https://flyzone-twinresq.<your account>.workers.dev`. It stands on the Worker's page under **Settings → Domains & Routes**. It holds the website, the helper at `/api/assistant` and the class panel at `/panel`. Every change on `main` is deployed by itself.
 4. Put the helper's address into the game, see [In-game helper](#in-game-helper-203).
 
 What it costs: nothing. The free plan has 100,000 requests and 10,000 "neurons" of AI a day, about 1,200 questions for everybody together ([measured](#free-of-charge-cloudflare)). When they are used up, the helper says that it cannot answer until 00:00 UTC (03:00 in Türkiye); nobody gets a bill. Whoever knows the address can ask, 100 times a minute at most from one internet address (`LLM_PER_MINUTE`).
@@ -39,6 +39,8 @@ What it costs: nothing. The free plan has 100,000 requests and 10,000 "neurons" 
 For a class, add `CLASS_CODE`, `CLASS_QUESTIONS_PER_DAY` and `CLASS_TEACHER_PASSWORD` ([below](#for-a-class-sign-in-survey-and-panel-213)) under the Worker's **Settings → Variables and Secrets**, as type **Secret**. The records then lie in the Worker's own database.
 
 Logs are switched off in `wrangler.jsonc`, because Cloudflare would keep the internet address of everybody who asks. To look for a fault, open the Worker's live logs in the dashboard; they are not stored.
+
+With **Settings → Build → Branch control → Enable Preview Builds** on, a pull request gets a copy at an address of its own, which Cloudflare writes under the pull request. The copy has its own records and no class, but its helper uses the same daily allowance.
 
 School networks sometimes block addresses. Open the website there once before the lesson.
 
