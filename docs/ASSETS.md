@@ -2,11 +2,13 @@
 
 Every third-party asset, package or tool that ships in this repo or is needed to open it goes here. Closed-source or non-redistributable items are not allowed (brief §8). What is not listed here (textures, models, sounds, icons, pictures) is our own work; its licences are in the [README](../README.md#licences).
 
+The Windows build carries the licences of the packages inside it in `THIRD-PARTY-NOTICES.txt`. `tools/third-party-notices.sh` writes that file and stops the build when a library has no licence text.
+
 ## Added by us
 
 | Name | Where | Source | Author | Licence | Redistributable | Notes |
 |---|---|---|---|---|---|---|
-| MCP for Unity v10.3.0 | `Packages/manifest.json` (`com.coplaydev.unity-mcp`) | https://github.com/CoplayDev/unity-mcp | CoplayDev | MIT | Yes | Editor-only tooling for AI agents; not in player builds |
+| MCP for Unity v10.3.0 | `Packages/manifest.json` (`com.coplaydev.unity-mcp`) | https://github.com/CoplayDev/unity-mcp | CoplayDev | MIT | Yes | Tooling for AI agents in the editor. Unity also puts its small runtime library into the player, where our code does not use it. Licence text: `LICENSES/com.coplaydev.unity-mcp.txt` |
 | Cinemachine 3.1.8 | `Packages/manifest.json` (`com.unity.cinemachine`) | https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/index.html | Unity Technologies | Unity Companion License | With the Unity project | Camera blends (hangar), FPV and chase cameras |
 | ProBuilder 6.1.4 | `Packages/manifest.json` (`com.unity.probuilder`) | https://docs.unity3d.com/Packages/com.unity.probuilder@6.1/manual/index.html | Unity Technologies | Unity Companion License | With the Unity project | Greybox geometry for hangar and training field |
 | Splines 2.9.2 (dependency of Cinemachine) | `Packages/packages-lock.json` (`com.unity.splines`) | https://docs.unity3d.com/Packages/com.unity.splines@2.9/manual/index.html | Unity Technologies | Unity Companion License | With the Unity project | Pulled in by Cinemachine; not referenced directly |

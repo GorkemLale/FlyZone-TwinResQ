@@ -26,7 +26,7 @@ let callers = 0;
 const post = (body: unknown) => new Request('https://example.org/api', { method: 'POST', body: JSON.stringify(body) });
 const ask = (body: unknown) => assistant(post(body), { ip: `class-${++callers}` });
 const table = async (body: unknown = { password: PASSWORD }, ip = `teacher-${++callers}`) => teacher(post(body), { ip });
-const enter = (learner: unknown, ip = `class-${++callers}`) => joinClass(post({ learner }), { ip });
+const enter = (learner: unknown, ip = `class-${++callers}`, from?: unknown) => joinClass(post({ learner, from }), { ip });
 const answers = { fun: '5', learned: '4', build: '2', fly: '3', again: '5', best: 'search', change: 'missions' };
 const sheetId = () => (++callers).toString(16).padStart(32, '0');
 const fillIn = (body: Record<string, unknown> = {}, ip = `class-${++callers}`) => survey(post({ code: 'turna 482', id: sheetId(), answers, ...body }), { ip });
@@ -59,6 +59,7 @@ describe('who may ask', () => {
     for (const code of ['TURNA-482', 'turna482', ' Turna 482 ']) expect(enrolled({ ...ayse, code }, room)).toEqual({ name: 'Ayşe K.', number: '123' });
     expect(enrolled({ ...ayse, code: 'SINIF' }, classroom({ CLASS_CODE: 'sınıf' })!)).not.toBeNull();
     for (const name of ['محمد ع.', 'Işıl  Ö.', "O'Neil J.", 'Li']) expect(enrolled({ ...ayse, name }, room), name).not.toBeNull();
+    expect(enrolled({ ...ayse, number: ' ١٢٣ ' }, room), 'typed on an Arabic keyboard').toEqual({ name: 'Ayşe K.', number: '123' });
     for (const wrong of [null, 'x', {}, { ...ayse, code: 'turna-483' }, { ...ayse, code: '' }, { ...ayse, name: 'A' }, { ...ayse, name: '<b>x</b>' },
       { ...ayse, name: 'x'.repeat(31) }, { ...ayse, number: '' }, { ...ayse, number: '12a' }, { ...ayse, number: '1/2' }, { ...ayse, number: 123 },
       { ...ayse, number: '12345678901' }]) expect(enrolled(wrong, room), JSON.stringify(wrong)).toBeNull();
@@ -107,8 +108,8 @@ describe.each(['memory', 'netlify'])('the class records in %s', where => {
     const { learners, perDay, web: site } = await read();
     expect(perDay).toBe(3);
     expect(learners.map(row => ({ ...row, last: undefined }))).toEqual([
-      { number: '123', names: ['Ayşe K.'], today: 3, total: 3, unanswered: 0, most: 'quiz', last: undefined },
-      { number: '45', names: ['Mehmet T.'], today: 1, total: 1, unanswered: 0, most: 'part', last: undefined },
+      { number: '123', names: ['Ayşe K.'], played: true, today: 3, total: 3, unanswered: 0, most: 'quiz', last: undefined },
+      { number: '45', names: ['Mehmet T.'], played: true, today: 1, total: 1, unanswered: 0, most: 'part', last: undefined },
     ]);
     expect(Math.abs(Date.now() - Date.parse(learners[0].last))).toBeLessThan(60_000);
     expect(site).toEqual({ today: 0, total: 0 });
@@ -132,9 +133,9 @@ describe.each(['memory', 'netlify'])('the class records in %s', where => {
     expect(await store.keys('learner/')).toEqual(['learner/123']);
   });
 
-  it('shows two names typed for one number', async () => {
+  it('shows two names typed for one number, but not two spellings of one', async () => {
     await ask({ ...quiz, learner: ayse });
-    await ask({ ...quiz, learner: { ...ayse, name: 'Ali V.' } });
+    for (const name of ['Ali V.', 'ayşe k', 'AYSE K.']) await ask({ ...quiz, learner: { ...ayse, name } });
     expect((await read()).learners[0].names).toEqual(['Ayşe K.', 'Ali V.']);
   });
 
@@ -159,6 +160,19 @@ describe.each(['memory', 'netlify'])('the class records in %s', where => {
     expect(Math.abs(Date.now() - Date.parse(learners[1].last))).toBeLessThan(60_000);
   });
 
+  it('tells who has only registered on the website from who has played', async () => {
+    for (const learner of [ayse, mehmet]) expect((await enter(learner, undefined, 'web')).status).toBe(200);
+    const played = async () => Object.fromEntries((await read()).learners.map(row => [row.number, row.played]));
+    expect(await played()).toEqual({ 45: false, 123: false });
+    expect(Math.abs(Date.now() - Date.parse((await read()).learners[0].last))).toBeLessThan(60_000);
+    expect((await enter({ ...ayse, name: 'ayse k' })).status, 'the game does not say where it asks from').toBe(200);
+    expect(await played()).toEqual({ 45: false, 123: true });
+    expect((await read()).learners.map(row => row.number), 'who has not played comes last').toEqual(['123', '45']);
+    await ask({ ...quiz, learner: mehmet });
+    expect(await played()).toEqual({ 45: true, 123: true });
+    expect((await read()).learners.map(row => row.names)).toEqual([['Mehmet T.'], ['Ayşe K.']]);
+  });
+
   it('has no row without a name when a sign-in fails half way', async () => {
     const store = openStore(), now = Date.now();
     let left = 1;
@@ -166,18 +180,19 @@ describe.each(['memory', 'netlify'])('the class records in %s', where => {
       if (left-- === 0) throw new Error('gone');
       await store.write(key, value);
     } };
-    await expect(signIn(failing, ayse, now)).rejects.toThrow('gone');
+    await expect(signIn(failing, ayse, now, 'game')).rejects.toThrow('gone');
     expect((await read()).learners).toEqual([]);
-    await signIn(store, ayse, now);
+    await signIn(store, ayse, now, 'game');
     expect((await read()).learners).toMatchObject([{ number: '123', names: ['Ayşe K.'] }]);
   });
 
   it('forgets a sign-in after 30 days, but not the survey, which names nobody', async () => {
     const store = openStore(), first = Date.parse('2026-12-01T10:00:00Z'), day = 86_400_000;
-    await signIn(store, ayse, first);
+    await signIn(store, ayse, first, 'game');
+    await signIn(store, mehmet, first, 'web');
     await fillIn();
     await forgetOld(store, first + KEEP_DAYS * day);
-    expect((await read()).learners).toHaveLength(1);
+    expect((await read()).learners).toHaveLength(2);
     await forgetOld(store, first + (KEEP_DAYS + 1) * day);
     expect(await read()).toMatchObject({ learners: [], survey: [{ answers }] });
     expect(await store.keys('learner/')).toEqual([]);

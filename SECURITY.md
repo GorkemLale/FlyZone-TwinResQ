@@ -1,6 +1,6 @@
 # Security
 
-Please report a security problem privately: on this repository's GitHub page open **Security → Report a vulnerability** ([direct link](https://github.com/GorkemLale/FlyZone-TwinResQ/security/advisories/new)). Only the maintainers can read it. Do not open a public issue.
+Please report a security problem privately: on this repository's GitHub page open **Security → Report a vulnerability** ([direct link](https://github.com/GorkemLale/FlyZone-TwinResQ/security/advisories/new)). Only the maintainers can read it. Do not open a public issue. While this repository is private, use the same form of our [download page](https://github.com/GorkemLale/FlyZone-TwinResQ-indir/security/advisories/new).
 
 Tell us what you found, how to repeat it, and which version you used: the date of the release or the commit. We are a small team. We answer as soon as we can and tell you when it is fixed.
 

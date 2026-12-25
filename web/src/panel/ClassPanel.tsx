@@ -79,7 +79,7 @@ export function ClassPanel() {
               onChange={event => setPassword(event.target.value)} />
             <button type="submit" className="btn btn-secondary" disabled={!password}>{t('Open')}</button>
             {problem && <p role="alert" className="panel-problem">{t(PROBLEMS[problem])}</p>}
-            <p className="panel-note">{t('This page is for teachers and the team. Learners sign in inside the game.')}</p>
+            <p className="panel-note">{t('This page is for teachers and the team. Learners go here:')} <a href="/kayit">{t('Learner registration')}</a></p>
           </form>
         ) : (
           <>
@@ -94,14 +94,19 @@ export function ClassPanel() {
             {problem && <p role="alert" className="panel-problem">{t(PROBLEMS[problem])}</p>}
             <SurveyResults sheets={report.survey} />
             <section className="panel" aria-labelledby="learners-title">
-              <div className="panel-bar"><h2 id="learners-title">{t('Learners')}</h2></div>
-              {report.learners.length === 0 ? <p>{t('Nobody has signed in yet. Learners type the class code in the game.')}</p> : (
+              <div className="panel-bar">
+                <h2 id="learners-title">{t('Learners')}</h2>
+                <span>{t('{0} registered, {1} of them have played', report.learners.length, report.learners.filter(l => l.played).length)}</span>
+                <a className="btn btn-secondary btn-sm" href="/kayit">{t('Learner registration')}</a>
+              </div>
+              {report.learners.length === 0 ? <p>{t('Nobody has registered yet. Learners register on this website, or sign in inside the game, with the class code.')}</p> : (
                 <div className="panel-scroll">
                   <table className="panel-table">
                     <thead>
                       <tr>
                         <th scope="col">{t('School number')}</th>
                         <th scope="col">{t('Name')}</th>
+                        <th scope="col">{t('Has played')}</th>
                         <th scope="col">{t('Last seen')}</th>
                         <th scope="col">{t('Helper today')}</th>
                         <th scope="col">{t('In {0} days', report.keepDays)}</th>
@@ -114,6 +119,7 @@ export function ClassPanel() {
                         <tr key={l.number} className={l.today >= report.perDay ? 'is-full' : undefined}>
                           <th scope="row">{l.number}</th>
                           <td>{l.names.map((name, i) => <Fragment key={name}>{i > 0 && ' / '}<bdi>{name}</bdi></Fragment>)}</td>
+                          <td>{t(l.played ? 'yes' : 'not yet')}</td>
                           <td>{isolate(time.format(new Date(l.last)))}</td>
                           <td>{isolate(`${l.today} / ${report.perDay}`)}{l.today >= report.perDay && ' · ' + t('used up')}</td>
                           <td>{l.total}</td>
@@ -126,7 +132,7 @@ export function ClassPanel() {
                 </div>
               )}
               <p className="panel-note">
-                {t('Two names in one row: two learners typed the same number. A learner can type the name of another, so do not use this table for marks.')}
+                {t('Two names in one row: both were typed with the same number. A learner can type the name of another, so do not use this table for marks.')}
                 {' '}{t('Records are deleted after {0} days.', report.keepDays)}
                 {' '}{t('The assistant on the website had {0} of {1} questions today.', report.web.today, report.webPerDay)}
               </p>

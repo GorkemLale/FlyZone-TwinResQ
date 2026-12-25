@@ -21,6 +21,9 @@ if [[ $folder == Windows ]]; then
   cp "$ROOT/docs/classroom/ogretmen-kilavuzu.pdf" "$ROOT/LICENSE" "$ROOT/Builds/Windows/"
   # The Arabic font's licence has to travel with the font.
   cp "$ROOT/Assets/ThirdParty/NotoSansArabic/OFL.txt" "$ROOT/Builds/Windows/LICENSE-NotoSansArabic.txt"
+  # So do the licences of the packages whose libraries are in the player.
+  "$ROOT/tools/third-party-notices.sh" "$ROOT/Builds/Windows" > "$ROOT/Builds/Windows/THIRD-PARTY-NOTICES.txt" ||
+    { echo "Something in the player has no licence text, see above."; exit 1; }
   # One folder with the game, the licences and the teacher's guide: what a class needs, ready to unpack.
   cd "$ROOT/Builds" && rm -f FlyZone-TwinResQ-windows.zip
   if command -v zip >/dev/null; then

@@ -10,9 +10,9 @@ import type { ClassReport } from './askClass';
 const report: ClassReport = {
   code: 'TURNA-482', perDay: 12, webPerDay: 100, keepDays: 30, web: { today: 4, total: 9 },
   learners: [
-    { number: '45', names: ['Mehmet T.'], today: 12, total: 30, unanswered: 1, most: 'fix', last: '2026-12-24T07:40:00Z' },
-    { number: '123', names: ['Ayşe K.', 'Ali V.'], today: 9, total: 22, unanswered: 0, most: 'quiz', last: '2026-12-24T07:42:00Z' },
-    { number: '7', names: ['Zeynep A.'], today: 0, total: 0, unanswered: 0, most: '', last: '2026-12-24T07:30:00Z' },
+    { number: '45', names: ['Mehmet T.'], played: true, today: 12, total: 30, unanswered: 1, most: 'fix', last: '2026-12-24T07:40:00Z' },
+    { number: '123', names: ['Ayşe K.', 'Ali V.'], played: true, today: 9, total: 22, unanswered: 0, most: 'quiz', last: '2026-12-24T07:42:00Z' },
+    { number: '7', names: ['Zeynep A.'], played: false, today: 0, total: 0, unanswered: 0, most: '', last: '2026-12-24T07:30:00Z' },
   ],
   survey: [
     { day: '2026-12-24', answers: { fun: '5', learned: '4', build: '2', fly: '3', again: '5', best: 'fly', change: 'missions' } },
@@ -74,9 +74,10 @@ describe('the class panel', () => {
     await open();
     const table = await screen.findByRole('table', { name: (_, element) => element.textContent!.includes('Okul numarası') });
     const [, first, second, third] = within(table).getAllByRole('row');
-    expect(first).toHaveTextContent(/^45Mehmet T\..+12 \/ 12 · doldu301Nasıl düzeltirim\?$/);
-    expect(second).toHaveTextContent(/^123Ayşe K\. \/ Ali V\..+9 \/ 12220Bilgi testi$/);
-    expect(third).toHaveTextContent(/^7Zeynep A\..+0 \/ 1200$/);
+    expect(first).toHaveTextContent(/^45Mehmet T\.evet.+12 \/ 12 · doldu301Nasıl düzeltirim\?$/);
+    expect(second).toHaveTextContent(/^123Ayşe K\. \/ Ali V\.evet.+9 \/ 12220Bilgi testi$/);
+    expect(third).toHaveTextContent(/^7Zeynep A\.henüz değil.+0 \/ 1200$/);
+    expect(screen.getByText('3 öğrenci kayıtlı, 2 öğrenci oyuna girdi')).toBeInTheDocument();
     expect(screen.getByText(/bugün 100 sorudan 4 tanesini/)).toBeInTheDocument();
   });
 
@@ -123,7 +124,7 @@ describe('the class panel', () => {
     await user.click(await screen.findByRole('button', { name: 'Öğrenci kayıtlarını sil' }));
     expect(fetch).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole('button', { name: 'Öğrenci kayıtlarını sil' }));
-    expect(await screen.findByText(/Henüz giriş yapan yok/)).toBeInTheDocument();
+    expect(await screen.findByText(/Henüz kaydolan yok/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Anket cevaplarını sil' }));
     expect(await screen.findByText(/Henüz kimse anketi doldurmadı/)).toBeInTheDocument();
     expect(fetch.mock.calls.map(call => JSON.parse(call[1].body).erase)).toEqual([undefined, 'learners', 'survey']);

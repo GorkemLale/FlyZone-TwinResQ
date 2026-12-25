@@ -16,7 +16,7 @@ From the fund's page [Apply for funding](https://www.unicefventurefund.org/apply
 | A guide for contributors, and forms for issues | Done | [CONTRIBUTING.md](../CONTRIBUTING.md), [.github](../.github) |
 | Tests and automatic checks | Partly | The website's checks run on every pull request that touches it. The game's tests run on a developer's computer. Test coverage is not measured yet |
 | A parts list of the hardware | Partly | [BOM.md](hardware/BOM.md): a build from catalog parts is complete, the list of the real aircraft is open |
-| Versions with numbers, and a changelog | Done | [CHANGELOG.md](../CHANGELOG.md) and the [releases](https://github.com/GorkemLale/FlyZone-TwinResQ/releases), from 0.1.0 on |
+| Versions with numbers, and a changelog | Done | [CHANGELOG.md](../CHANGELOG.md) and the [releases](https://github.com/GorkemLale/FlyZone-TwinResQ/releases), from 0.1.0 on. The newest game is also on a public [download page](https://github.com/GorkemLale/FlyZone-TwinResQ-indir) |
 | A documentation website that updates itself | Open | The documents are Markdown files in this repository |
 
 ## Digital Public Goods Standard
