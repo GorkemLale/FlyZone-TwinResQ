@@ -30,10 +30,10 @@ The nine indicators of the [standard](https://github.com/DPGAlliance/DPG-Standar
 | 3. Clear ownership | Partly | The copyright is with the FlyZone-TwinResQ contributors ([LICENSE](../LICENSE)). `TODO(human)`: name the legal owner |
 | 4. Platform independence | Partly | [Below](#what-is-not-open-source-and-what-could-replace-it) |
 | 5. Documentation | Done | [README](../README.md), [setup](SETUP.md), [project brief](PROJECT_BRIEF.md), [parts catalog](../data/parts/README.md), [teacher's guide](classroom/ogretmen-kilavuzu.pdf) |
-| 6. Getting data out | Done | Parts, quiz and rule examples are JSON files in [`data/`](../data); the catalog has a [JSON schema](../data/parts/catalog.schema.json) |
+| 6. Getting data out | Done | Parts, quiz, survey questions and rule examples are JSON files in [`data/`](../data); the catalog has a [JSON schema](../data/parts/catalog.schema.json) |
 | 7. Privacy and laws | Partly | [PRIVACY.md](../PRIVACY.md). `TODO(human)`: a legal review (KVKK, GDPR) |
 | 8. Standards and good practice | Done | JSON Schema, Semantic Versioning, Conventional Commits; on the website a keyboard way for every drag and drop, and right-to-left layout for Arabic |
-| 9a. Personal data | Done | None by default. If a school sets a class code: name, school number and the kind of each question, for 30 days at most ([PRIVACY.md](../PRIVACY.md)) |
+| 9a. Personal data | Done | None by default. If a school sets a class code: name, school number, sign-ins and the kind of each question, for 30 days at most. The survey is kept without names ([PRIVACY.md](../PRIVACY.md)) |
 | 9b. Unsuitable content | Done | Users cannot publish anything. In the game the AI helper has buttons only. On the website a visitor may type a question; the assistant is told to stay with drones and can suggest only parts from the catalog. An AI can still be wrong, so the rules decide, not the helper |
 | 9c. Protection from harassment | Done | Users have no contact with each other: no chat, no profiles, no shared content |
 

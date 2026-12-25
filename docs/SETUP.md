@@ -31,12 +31,12 @@ This is the way for the helper: our function and the AI model run in the same Cl
 
 1. Make a free account at [dash.cloudflare.com](https://dash.cloudflare.com) and stay on the Workers Free plan.
 2. Open **Workers & Pages → Create application → GitHub**, sign in to GitHub if asked, and choose `GorkemLale/FlyZone-TwinResQ`. Leave the settings as they are (name `flyzone-twinresq`, deploy command `npx wrangler deploy`) and choose **Save and Deploy**.
-3. After a minute or two the page shows the address, `https://flyzone-twinresq.<your account>.workers.dev`. It holds the website, the helper at `/api/assistant` and the teacher's page at `/ogretmen`. Every change on `main` is deployed by itself.
+3. After a minute or two the page shows the address, `https://flyzone-twinresq.<your account>.workers.dev`. It holds the website, the helper at `/api/assistant` and the class panel at `/panel`. Every change on `main` is deployed by itself.
 4. Put the helper's address into the game, see [In-game helper](#in-game-helper-203).
 
 What it costs: nothing. The free plan has 100,000 requests and 10,000 "neurons" of AI a day, about 1,200 questions for everybody together ([measured](#free-of-charge-cloudflare)). When they are used up, the helper says that it cannot answer until 00:00 UTC (03:00 in Türkiye); nobody gets a bill. Whoever knows the address can ask, 100 times a minute at most from one internet address (`LLM_PER_MINUTE`).
 
-For a class, add `CLASS_CODE`, `CLASS_QUESTIONS_PER_DAY` and `CLASS_TEACHER_PASSWORD` ([below](#for-a-class-who-asked-how-much-213)) under the Worker's **Settings → Variables and Secrets**, as type **Secret**. The records then lie in the Worker's own database.
+For a class, add `CLASS_CODE`, `CLASS_QUESTIONS_PER_DAY` and `CLASS_TEACHER_PASSWORD` ([below](#for-a-class-sign-in-survey-and-panel-213)) under the Worker's **Settings → Variables and Secrets**, as type **Secret**. The records then lie in the Worker's own database.
 
 Logs are switched off in `wrangler.jsonc`, because Cloudflare would keep the internet address of everybody who asks. To look for a fault, open the Worker's live logs in the dashboard; they are not stored.
 
@@ -69,22 +69,30 @@ The game's helper (bench panel, part card, quiz) asks the same function, `https:
 
 Only `https://` addresses are used (plain `http://` only to this computer, for testing). Without an address the game does not show the helper; offline the helper says so. Everything else works.
 
-### For a class: who asked how much (#213)
+### For a class: sign-in, survey and panel (#213)
 
-With a class code set, the helper answers only learners who typed their name (with the first letter of the surname), their school number and that code in the game. There is no account and no password. Enter these as secrets on Cloudflare, or on Netlify beside the `LLM_*` values (scope "Functions"; then deploy again):
+With a class code set, learners sign in to their class inside the game: name (with the first letter of the surname), school number and that code. There is no account and no password. The helper then answers only learners who have signed in. Enter these as secrets on Cloudflare, or on Netlify beside the `LLM_*` values (scope "Functions"; then deploy again):
 
-- `CLASS_CODE`: a word for the class, for example `TURNA-482`. Capitals, spaces and the dash do not matter. Empty: learners ask without a name and nothing is counted
+- `CLASS_CODE`: a word for the class, for example `TURNA-482`. Capitals, spaces and the dash do not matter. Empty: there is no class, no survey, and learners ask without a name
 - `CLASS_QUESTIONS_PER_DAY`: answers a day for one learner; 12 when empty. The day starts at 00:00 UTC (03:00 in Türkiye), like the free allowance below
-- `CLASS_TEACHER_PASSWORD`: eight characters or more; opens the teacher's page. Without it the page stays closed
+- `CLASS_TEACHER_PASSWORD`: eight characters or more; opens the class panel. Without it the panel stays closed
 
-In the game the first question on a computer makes the helper ask for a name; the learner types it on the start screen (**N**). From then on the computer knows the class code, and the card opens by itself whenever the game starts. **N** opens it for the next learner, **Esc** plays without a name. Without a class code the game never asks. Only the class code stays on the computer; name and number are gone when the game closes.
+**Sign-in.** The start screen has the button **Class sign-in (N)** as soon as the game knows the server's address. The first learner on a computer presses it and types the class code too. From then on the computer knows the code, and the card opens by itself whenever the game starts. **N** opens it for the next learner, **Esc** plays without a name. The game says at once when the code is wrong. Without the internet the learner plays all the same, and the game signs them in later. Only the class code stays on the computer; name and number are gone when the game closes.
 
-The teacher's page is `https://<site>/ogretmen` (or `/teacher`): number, name, answers today and in 30 days, questions without an answer, what the learner asks most, and the last question. It can delete everything at once. What to know about it:
+**Survey.** Once somebody has signed in on a computer, the start screen has **Survey (A)**: five sentences rated with a face, from "not at all" to "yes, a lot", and two questions with a choice, in the game's three languages. Whoever has played and not answered is asked once before the game closes, also when they quit in the middle of a flight. The answers go out without a name. What cannot be sent waits on the computer, 40 surveys at most, and goes out when the garage opens the next time. The questions are in `Assets/_Project/Scripts/UI/SurveyBank.cs`. After a change run the EditMode tests with `UPDATE_ASSISTANT=1`, which writes `data/survey/questions.json` for the server and the panel, then the web tests. An id that has answers must keep its meaning.
+
+**Class panel.** `https://<site>/panel` (`/ogretmen` and `/teacher` open it too) asks for the password and shows, up to date to the minute:
+
+- the learners: number, name, last seen, answers of the helper today and in 30 days, questions without an answer, and what they ask most;
+- the survey: a bar for each question, for all days or one, the numbers as a table, and a file for Excel.
+
+What to know about it:
 
 - A number and a name are only what somebody typed. A learner can type those of another, so the table is not for marks. Two names in one row mean that two learners typed the same number.
 - A question that gets no answer does not count. If the records cannot be reached, the helper still answers, without counting.
+- The survey has no names, so nobody can check whether a learner answered it twice, for example after signing in again.
 - The website's assistant has no names; all its visitors together have 100 answers a day while a class code is set.
-- The records hold name, number, time and the kind of question, not its words. They are on the servers of the host (Cloudflare, or Netlify Blobs on Netlify), and a daily job deletes what is older than 30 days. Name and number do not go to the AI provider or into our logs.
+- The records are on the servers of the host (Cloudflare, or Netlify Blobs on Netlify). Names, sign-ins and questions are deleted after 30 days by a daily job, the survey only by hand on the panel. Name and number do not go to the AI provider or into our logs. [PRIVACY.md](../PRIVACY.md) lists everything that is kept.
 - Get the permission of the school and the parents before you set a class code: these are personal data of children.
 
 To try it on one computer, write the same lines into `web/.env` and run `npm run dev`; the records are then only in memory and are gone when it stops.

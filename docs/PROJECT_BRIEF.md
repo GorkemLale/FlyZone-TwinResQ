@@ -45,7 +45,7 @@ The optional in-game helper uses buttons only and needs internet.
 | Tier | What | Status |
 |---|---|---|
 | W Drone Builder (web) | Browser app: part catalog, drag-and-drop builder, compatibility rules engine, AI assistant. Needs internet only for the assistant. | This repo (`web/`), now (EOI) |
-| A1 Learner app | Unity desktop app: hangar, assembly, basic flight, scenarios, scoring. Own flight model. Runs offline on Windows laptops; only the optional in-game helper (section 8) needs internet. | This repo, now |
+| A1 Learner app | Unity desktop app: hangar, assembly, basic flight, scenarios, scoring. Own flight model. Runs offline on Windows laptops; only the optional in-game helper, the class sign-in and the survey (section 8) need internet. | This repo, now |
 | A2 Engineering sim | PX4 SITL + Gazebo Harmonic + QGroundControl with the tuned ZD550-class model. Advanced missions and GNSS-loss scenarios. | Separate workspace |
 | B Digital twin | Unity renders and simulates; PX4 SITL is the flight controller via its simulator MAVLink interface. | Phase 4, not now |
 
@@ -58,7 +58,7 @@ The optional in-game helper uses buttons only and needs internet.
 - UI: UI Toolkit (UXML/USS) for cards, HUD and menus.
 - Scripting backend for demo builds: Mono (either developer can build Windows from Linux or Windows).
 - Target: Windows x64 laptop; developed on Ubuntu 24.04 and Windows.
-- Web Drone Builder: Vite + React + TypeScript, tests with Vitest. Hosted on Netlify (static site plus one serverless function for the assistant). The same site and function also run as one Cloudflare Worker, where the model answers inside the account and no key exists; the game's helper uses that one. The LLM provider is chosen by an environment variable; API keys live only in the hosting environment, never in the repo or the browser.
+- Web Drone Builder: Vite + React + TypeScript, tests with Vitest. Hosted on Netlify (static site plus serverless functions for the assistant and the class). The same site and functions also run as one Cloudflare Worker, where the model answers inside the account and no key exists; the game uses that one. The LLM provider is chosen by an environment variable; API keys live only in the hosting environment, never in the repo or the browser.
 
 ## 5. Code and data design
 
@@ -121,7 +121,7 @@ Out of scope for the demo (do not build, even if it seems easy):
 
 - avatar or shopkeeper characters;
 - VR/WebXR;
-- a free-form AI tutor or chat in the Unity app. In scope instead (#203): an optional in-game helper behind buttons only (no typing), on the bench, the part card and the quiz. Like the web builder's assistant (section 2a) it is advisory, grounded in rule results, shows parts only under their game names, goes through the same serverless function (no key in the game), and the game works the same without it. For a class (#213) the game may ask who plays, on one card that can be skipped: name with the first letter of the surname, school number, class code. No account and no password. It gives each learner a daily share of questions and shows the teacher who asked how much; name and number never reach the AI provider, and are deleted after 30 days;
+- a free-form AI tutor or chat in the Unity app. In scope instead (#203): an optional in-game helper behind buttons only (no typing), on the bench, the part card and the quiz. Like the web builder's assistant (section 2a) it is advisory, grounded in rule results, shows parts only under their game names, goes through the same serverless function (no key in the game), and the game works the same without it. For a class (#213) the game may ask who plays, on one card that can be skipped: name with the first letter of the surname, school number, class code. No account and no password. It gives each learner a daily share of questions; name and number never reach the AI provider, and are deleted after 30 days. Human decision 2026-12-25: signing in puts the learner on the class's list on our server, the game has a short survey (buttons only, sent without a name), and teacher and team see both on the class panel of the website (`/panel`);
 - audio detection;
 - multiplayer;
 - PX4 coupling (that is Tier B);
