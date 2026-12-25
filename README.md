@@ -55,7 +55,7 @@ You need Node.js 22 or newer.
 cd web
 npm ci
 npm run dev       # http://localhost:5173
-npm run typecheck && npm run lint && npm test && npm run build
+npm run typecheck && npm run lint && npm run build && npm test
 ```
 
 ### Game
