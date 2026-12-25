@@ -10,7 +10,7 @@ What the game and the website do with data, checked against the code on 25 Decem
 
 ## The AI helper, the class and the survey
 
-The helper and the survey work with buttons; the only things a learner types are the name, the number and the class code, in the game or on the website's registration page. Registration, sign-in and survey work only after a school has set a class code on the server. While there is none, the helper answers everybody and nobody gives a name.
+The helper and the survey work with buttons; the only things a learner types are the name, the number and the class code, in the game or on the website's registration page. Registration, sign-in and survey work only after a school has set a class code on the server. Nobody has to give a name to ask the helper.
 
 | What | When | Goes to |
 |---|---|---|
@@ -19,12 +19,12 @@ The helper and the survey work with buttons; the only things a learner types are
 | The survey's answers, the class code and a random number | when a learner has finished the survey | our server function only |
 
 - Our function takes the name and the number off before it asks the AI provider. They do not go into our logs.
-- With a class code it records for each registration and each sign-in: name, number and time. For each question: name, number, time, which kind of question, and whether an answer came. It does not record the question or the answer.
+- With a class code it records for each registration and each sign-in: name, number and time. For each question: name, number, time, which kind of question, and whether an answer came. It does not record the question or the answer. A question without a sign-in is counted without a name.
 - A survey is kept as its day, its answers and the random number, by which a survey that was sent twice counts once. It has no name, no school number and no time. Where only one learner answered on a day, people in the class can still guess whose it is.
 - The class panel shows all this behind a password. Whoever has the password can see it: the teacher and, if you give it to them, the project's team. There the learners' records and the survey can be deleted. A daily job deletes the learners' records after 30 days; the survey stays until somebody deletes it.
 - The records are stored with Cloudflare, where our server runs.
 - To limit the questions per minute, the server keeps the internet address of whoever asks in memory for a short time. It is not written down. Cloudflare sees it too, like any web host.
-- A learner can play without signing in. While a class code is set, only the helper does not answer then. The survey can be skipped as well, one question or all of it.
+- A learner can play without signing in. The helper answers then too, until the visitors of the game and the website have had their 100 answers of that day. The survey can be skipped as well, one question or all of it.
 
 ## The website
 

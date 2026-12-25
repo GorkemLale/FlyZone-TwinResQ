@@ -4,7 +4,7 @@ What changed for players, teachers and developers. The format follows [Keep a Ch
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-25
+## [0.2.0] - 2026-12-26
 
 ### Added
 
@@ -12,16 +12,20 @@ What changed for players, teachers and developers. The format follows [Keep a Ch
 - **Registration page** at `/kayit` on the website: learners put themselves on the class's list before the first lesson, from a phone too, and read how to play. They then sign in to the game with the same name, number and class code.
 - **Download without an account:** a public [download page](https://github.com/GorkemLale/FlyZone-TwinResQ-indir) with the game, the teacher's guide and all licences. The registration page links to the game, so that learners can play at home too.
 - **Licences inside the game:** the download carries the licences of all packages in it.
+- **Public repository:** the code and its history are open to everybody, with a [documentation website](https://gorkemlale.github.io/FlyZone-TwinResQ/), a place for questions and a [plan for open data](docs/OPEN_DATA.md).
 
 ### Changed
 
+- The AI helper answers players without a class too: all of them together have 100 answers a day. This works in version 0.1.1 as well, because the server decides it.
 - After a completed mission the motors stop and stay off, whatever key is pressed. R flies again and H goes back to the workshop; Esc, L, C and F1 work as before.
 - The class panel shows who has registered but not played yet. "ayse k" and "Ayşe K." no longer count as two names.
 
 ### Fixed
 
 - A drone that stands with its motors off no longer turns slowly in the wind, neither before take-off nor after the landing.
-- In Arabic the small lines of the start screen line up with the large ones.
+- In Arabic the small lines of the start screen line up with the large ones, and the scroll bar beside the helper's answer no longer touches the words.
+- A long answer of the helper starts at its first line, not in the middle.
+- The card of a part writes kilograms in Arabic letters too, as the panel does.
 - The class code can be typed in Arabic (٠-٩) and Persian (۰-۹) digits, on the registration page and in the game. This works in version 0.1.1 too, because the server reads the code.
 
 ## [0.1.1] - 2026-12-25

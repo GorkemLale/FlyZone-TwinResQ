@@ -84,6 +84,7 @@ docs/              brief, setup, assets register, CAD/BOM
    Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `build`, `ci`. Scopes: `core`, `drone`, `hangar`, `missions`, `ui`, `editor`, `tests`, `assets`, `ci`, `web`, `rules`, `assistant`, `data`, `docs`.
 5. Open a PR into `main` whose body contains `Closes #N`, a summary, how it was tested, and a screenshot or GIF for visual changes. The PR title is a Conventional Commit line (it becomes the squash commit).
 6. AI review (Codex) → a human play-tests → the human squash-merges. Agents never merge.
+7. **Everybody can read this repository.** Commit with a GitHub `noreply` address. No names, school numbers or pictures of learners, no class codes, no keys and no private addresses in commits, issues, pull requests or pictures.
 
 ## 6. Checks and commands
 

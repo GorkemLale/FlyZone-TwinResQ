@@ -1,6 +1,6 @@
 # FlyZone TwinResQ • Demo incelemesi ve görev planı
 
-**21 Aralık 2026 · [İnceleme #167](https://github.com/GorkemLale/FlyZone-TwinResQ/issues/167) · [İncelenen sürüm a74938e](https://github.com/GorkemLale/FlyZone-TwinResQ/tree/a74938ef45cb65c393ba0976e89fe2d08fd1339b) · Unity 6000.3.30f1**
+**21 Aralık 2026 · İnceleme #167, sürüm a74938e (ikisi de depo herkese açılmadan önceki kayıtlardan) · Unity 6000.3.30f1**
 
 **İlk önerim iki hatayı paralel düzeltmek.** [GR-01](#gr-01) için hızlı raf değişiminde kilitlenen parça seçimini, [UC-01](#uc-01) için duraklatma menüsündeyken motorların kapanmasını inceleyin. Sonra gövdesiz montajı, kaybolan seçimi ve küçük gövdeye sığmayan yükleri ele alın. Eğitim ve arama kurtarma görevleri kalkıştan inişe tamamlanabiliyor. Her düzeltmeden sonra bu iki akışı koruyun.
 
@@ -268,7 +268,7 @@ Numaralar yalnız bu raporda kullanılır. Uygulamada sabit katalog kimliğini k
 
 ## 9. Görevleri diğer modellere dağıtma
 
-**57 kart** var. 2 P0, 24 P1, 27 P2 ve 4 P3. Bunlar plan kimlikleridir. GitHub’da açılmış 57 kayıt anlamına gelmez. Önce [#167](https://github.com/GorkemLale/FlyZone-TwinResQ/issues/167) ve ilgili mevcut issue ile PR’ları kontrol edin. Rapor, [#166](https://github.com/GorkemLale/FlyZone-TwinResQ/pull/166) dahil çalışma sürümünü inceler. Birleştirilmemiş kod güncel `main` dalında yoksa görev tabanını proje yöneticisiyle eşleştirin.
+**57 kart** var. 2 P0, 24 P1, 27 P2 ve 4 P3. Bunlar plan kimlikleridir. GitHub’da açılmış 57 kayıt anlamına gelmez. Önce #167 ve ilgili mevcut issue ile PR’ları kontrol edin. Rapor, #166 dahil çalışma sürümünü inceler. Birleştirilmemiş kod güncel `main` dalında yoksa görev tabanını proje yöneticisiyle eşleştirin.
 
 | Sıra | Birbirinden ayrılabilen işler | Tamamlanma koşulu |
 | --- | --- | --- |

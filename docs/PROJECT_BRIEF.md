@@ -158,4 +158,3 @@ Definition of done for any task:
 - The exact bill of materials of the reference ZD550-class aircraft (motor, ESC, propeller, battery models).
 - LLM provider, account and monthly budget for the assistant (the web builder and the in-game helper share it), and the deployed address the game uses.
 - Permission of the school and the parents for storing names and school numbers (#213), and which rules apply to it (KVKK). Until that is settled, leave `CLASS_CODE` empty on the live site.
-- When the repository becomes public.

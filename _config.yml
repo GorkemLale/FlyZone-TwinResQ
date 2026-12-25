@@ -1,0 +1,27 @@
+# The documentation website: https://gorkemlale.github.io/FlyZone-TwinResQ/
+# GitHub Pages builds it from the Markdown files after every change on main; the README is its first page.
+title: FlyZone-TwinResQ
+description: Build a drone from real parts, check it, fly it, and find missing people. Free and open source.
+theme: jekyll-theme-primer
+# Left out by default, but the README links to them.
+include:
+  - CODE_OF_CONDUCT.md
+  - CONTRIBUTING.md
+exclude:
+  - Assets
+  - Builds
+  - Library
+  - Logs
+  - Packages
+  - ProjectSettings
+  - Temp
+  - TestResults
+  - UserSettings
+  - tools
+  - web
+  - CLAUDE.md
+  - GEMINI.md
+  - netlify.toml
+  - wrangler.jsonc
+  - "*.csproj"
+  - "*.slnx"
