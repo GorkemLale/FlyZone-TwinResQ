@@ -73,7 +73,7 @@ npm run typecheck && npm run lint && npm test && npm run build
 
 [docs/SETUP.md](docs/SETUP.md) has the details, also for the AI helper.
 
-On 26 December 2026 all 1,093 EditMode tests of the game and all 320 tests of the website passed. They run 84% of the game's lines of code and 97% of the website's ([how to measure it](docs/SETUP.md#test-coverage)). The website's checks run on every pull request that touches it; the game's tests run on a developer's computer.
+On 26 December 2026 all 1,093 EditMode tests of the game and all 320 tests of the website passed. They run 84% of the game's lines of code and 97% of the website's ([how to measure it](docs/SETUP.md#test-coverage)). For now they run on a developer's computer; checks on every pull request come next.
 
 ## Built with
 

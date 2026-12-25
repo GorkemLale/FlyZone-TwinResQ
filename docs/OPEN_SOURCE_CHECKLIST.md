@@ -18,7 +18,7 @@ From the fund's page [Apply for funding](https://www.unicefventurefund.org/apply
 | Known faults and planned work in public, some of it for newcomers | Done | [Issues](https://github.com/GorkemLale/FlyZone-TwinResQ/issues), [good first issues](https://github.com/GorkemLale/FlyZone-TwinResQ/labels/good%20first%20issue) |
 | A public place to talk | Done | [Discussions](https://github.com/GorkemLale/FlyZone-TwinResQ/discussions) |
 | A public board that shows who does what | Open | The issues have labels, but there is no board yet |
-| Automatic checks of every change | Partly | The website's checks run on every pull request that touches it. The game's tests run on a developer's computer, because Unity needs a licence key on a server |
+| Automatic checks of every change | Open | All tests run on a developer's computer. The workflow for the website is written and comes next; for the game Unity needs a licence key on a server ([issue 13](https://github.com/GorkemLale/FlyZone-TwinResQ/issues/13)) |
 | Tests that run 80% of the code | Done | Website: 97% of the lines. Game: 84% of the lines. [How to measure it](SETUP.md#test-coverage) |
 | A parts list of the hardware | Partly | [BOM.md](hardware/BOM.md): a build from catalog parts is complete, the list of the real aircraft is open |
 | Versions with numbers, and a changelog | Done | [CHANGELOG.md](../CHANGELOG.md) and the [releases](https://github.com/GorkemLale/FlyZone-TwinResQ/releases), from 0.1.0 on. The newest game is also on a public [download page](https://github.com/GorkemLale/FlyZone-TwinResQ-indir) |
