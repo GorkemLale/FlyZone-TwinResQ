@@ -4,12 +4,14 @@ What changed for players, teachers and developers. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - **Choice of the flight:** "Fly now" asks which one, the training flight or search and rescue. Until now the search could only be chosen at the workbench.
 - **Registration page** at `/kayit` on the website: learners put themselves on the class's list before the first lesson, from a phone too, and read how to play. They then sign in to the game with the same name, number and class code.
 - **Download without an account:** a public [download page](https://github.com/GorkemLale/FlyZone-TwinResQ-indir) with the game, the teacher's guide and all licences. The registration page links to the game, so that learners can play at home too.
-- **Licences inside the game:** from the next version on, the download carries the licences of all packages in it.
+- **Licences inside the game:** the download carries the licences of all packages in it.
 
 ### Changed
 
@@ -52,5 +54,6 @@ The first version for a classroom.
 - **Windows:** the whole game in one `.exe` that needs no installer and no internet.
 - **Open source:** licences for code (MIT), for content and data (CC BY 4.0) and for hardware documents (CERN-OHL-P-2.0). Guides for contributors, conduct, security and privacy, and a [checklist](docs/OPEN_SOURCE_CHECKLIST.md) of what UNICEF asks of an open source project. The game and the website carry the licences of the work of others inside them.
 
+[0.2.0]: https://github.com/GorkemLale/FlyZone-TwinResQ/releases/tag/v0.2.0
 [0.1.1]: https://github.com/GorkemLale/FlyZone-TwinResQ/releases/tag/v0.1.1
 [0.1.0]: https://github.com/GorkemLale/FlyZone-TwinResQ/releases/tag/v0.1.0
