@@ -6,8 +6,8 @@ FlyZone-TwinResQ teaches young people how a drone works: they build one from rea
 
 ## Try it
 
-- **Game (Windows 10 or 11):** [download FlyZone-TwinResQ.exe](https://github.com/GorkemLale/FlyZone-TwinResQ/releases/latest/download/FlyZone-TwinResQ.exe) and double-click it. No installer, no account, no internet. While this repository is private, the link works only for people signed in to GitHub with access to it.
-- **Drone Builder (any browser):** https://energcodronesuriyetest.netlify.app
+- **Game (Windows 10 or 11):** [download FlyZone-TwinResQ.exe](https://github.com/GorkemLale/FlyZone-TwinResQ/releases/latest/download/FlyZone-TwinResQ.exe) and double-click it. No installer and no account. The game runs without the internet; only the AI helper, the class sign-in and the survey need it. While this repository is private, the link works only for people signed in to GitHub with access to it.
+- **Drone Builder (any browser):** https://flyzone-twinresq.energco-drone-2.workers.dev
 - **For a class:** a one-page [teacher's guide](docs/classroom/ogretmen-kilavuzu.pdf) in Turkish.
 
 ## What a learner does
@@ -73,18 +73,18 @@ npm run typecheck && npm run lint && npm test && npm run build
 
 [docs/SETUP.md](docs/SETUP.md) has the details, also for the AI helper.
 
-On 25 December 2026 all 1064 EditMode tests of the game and all 297 tests of the website passed. The website's checks run on every pull request that touches it; the game's tests run on a developer's computer.
+On 25 December 2026 all 1065 EditMode tests of the game and all 297 tests of the website passed. The website's checks run on every pull request that touches it; the game's tests run on a developer's computer.
 
 ## Built with
 
 Open source: [React](https://react.dev), [Vite](https://vite.dev), [TypeScript](https://www.typescriptlang.org), [Vitest](https://vitest.dev), [Testing Library](https://testing-library.com), [Oxlint](https://oxc.rs), [Ajv](https://ajv.js.org), [NSIS](https://nsis.sourceforge.io), [Noto Sans Arabic](https://github.com/googlei18n/noto-fonts), [MCP for Unity](https://github.com/CoplayDev/unity-mcp), and [Ollama](https://ollama.com) for a helper on your own computer.
 
-Not open source: the Unity engine with its packages, and Netlify, which hosts the website. The checklist says [what could replace them](docs/OPEN_SOURCE_CHECKLIST.md#what-is-not-open-source-and-what-could-replace-it). Versions and licences are in [docs/ASSETS.md](docs/ASSETS.md).
+Not open source: the Unity engine with its packages, and Cloudflare and Netlify, which host the website. The checklist says [what could replace them](docs/OPEN_SOURCE_CHECKLIST.md#what-is-not-open-source-and-what-could-replace-it). Versions and licences are in [docs/ASSETS.md](docs/ASSETS.md).
 
 ## Safety and privacy
 
 - Nothing in this repository flies a real aircraft.
-- The game has no account, no advertising and no statistics. It opens no internet connection unless somebody sets up the server for the AI helper or a class. [PRIVACY.md](PRIVACY.md) says what is sent then.
+- The game has no account, no advertising and no statistics. It connects to our server only when a learner asks the AI helper, signs in to a class or answers the survey. [PRIVACY.md](PRIVACY.md) says what is sent then.
 
 ## Take part
 

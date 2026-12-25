@@ -16,6 +16,8 @@ namespace FlyZone.EditorTools
     public static class PlayerBuilder
     {
         internal const string ProductName = "FlyZone TwinResQ", CompanyName = "FlyZone", FileName = "FlyZone-TwinResQ";
+        /// <summary>The number of the newest release in CHANGELOG.md.</summary>
+        internal const string Version = "0.1.1";
         internal const string WindowsPath = "Builds/Windows/" + FileName + ".exe";
         internal const string LinuxPath = "Builds/Linux/" + FileName + ".x86_64";
 
@@ -26,7 +28,7 @@ namespace FlyZone.EditorTools
         public static void Linux() => Build(BuildTarget.StandaloneLinux64, LinuxPath);
 
         /// <summary>
-        /// The player settings kept in ProjectSettings: the game's name, a window that fits the screen, the graphics
+        /// The player settings kept in ProjectSettings: the game's name and version, a window that fits the screen, the graphics
         /// interface on Windows, and nothing sent to Unity. Children play this game, so it collects no statistics or diagnostics about them or their computer.
         /// </summary>
         [MenuItem("FlyZone/Build/Player Settings")]
@@ -34,6 +36,7 @@ namespace FlyZone.EditorTools
         {
             PlayerSettings.productName = ProductName;
             PlayerSettings.companyName = CompanyName;
+            PlayerSettings.bundleVersion = Version;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.defaultIsNativeResolution = true;
             PlayerSettings.resizableWindow = true;

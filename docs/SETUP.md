@@ -31,12 +31,12 @@ This is the way for the helper: our function and the AI model run in the same Cl
 
 1. Make a free account at [dash.cloudflare.com](https://dash.cloudflare.com) and stay on the Workers Free plan.
 2. Open **Workers & Pages → Create application → GitHub**, sign in to GitHub if asked, and choose `GorkemLale/FlyZone-TwinResQ`. Leave the settings as they are (name `flyzone-twinresq`, deploy command `npx wrangler deploy`) and choose **Save and Deploy**.
-3. After a minute or two the address is ready: `https://flyzone-twinresq.<your account>.workers.dev`. It stands on the Worker's page under **Settings → Domains & Routes**. It holds the website, the helper at `/api/assistant` and the class panel at `/panel`. Every change on `main` is deployed by itself.
+3. After a minute or two the address is ready: `https://flyzone-twinresq.<your account>.workers.dev`. It stands on the Worker's page under **Settings → Domains & Routes**. It holds the website, the helper at `/api/assistant` and the class panel at `/panel`. Every change on `main` is deployed by itself. Ours is `https://flyzone-twinresq.energco-drone-2.workers.dev`.
 4. Put the helper's address into the game, see [In-game helper](#in-game-helper-203).
 
 What it costs: nothing. The free plan has 100,000 requests and 10,000 "neurons" of AI a day, about 1,200 questions for everybody together ([measured](#free-of-charge-cloudflare)). When they are used up, the helper says that it cannot answer until 00:00 UTC (03:00 in Türkiye); nobody gets a bill. Whoever knows the address can ask, 100 times a minute at most from one internet address (`LLM_PER_MINUTE`).
 
-For a class, add `CLASS_CODE`, `CLASS_QUESTIONS_PER_DAY` and `CLASS_TEACHER_PASSWORD` ([below](#for-a-class-sign-in-survey-and-panel-213)) under the Worker's **Settings → Variables and Secrets**, as type **Secret**. The records then lie in the Worker's own database.
+For a class, add `CLASS_CODE`, `CLASS_QUESTIONS_PER_DAY` and `CLASS_TEACHER_PASSWORD` ([below](#for-a-class-sign-in-survey-and-panel-213)) under the Worker's **Settings → Variables and Secrets**, as type **Secret**. The records then lie in the Worker's own database. **Settings → Build** has variables too, but only the build sees those, not the running server.
 
 Logs are switched off in `wrangler.jsonc`, because Cloudflare would keep the internet address of everybody who asks. To look for a fault, open the Worker's live logs in the dashboard; they are not stored.
 
@@ -66,10 +66,10 @@ The same website and functions also run on Netlify, with an AI provider and key 
 
 The game's helper (bench panel, part card, quiz) asks the same function, `https://<site>/api/assistant`. The game holds no key; it only needs the address:
 
-- for everyone: put it in `AssistantSettings.DefaultEndpoint` (`Assets/_Project/Scripts/Core/Assistant/AssistantService.cs`), then build the player;
+- for everyone: it stands in `AssistantSettings.DefaultEndpoint` (`Assets/_Project/Scripts/Core/Assistant/AssistantService.cs`). After a change build the player again;
 - for one run: `FlyZone-TwinResQ.exe -assistant-url https://<site>/api/assistant`, or the environment variable `FLYZONE_ASSISTANT_URL`.
 
-Only `https://` addresses are used (plain `http://` only to this computer, for testing). Without an address the game does not show the helper; offline the helper says so. Everything else works.
+Only `https://` addresses are used (plain `http://` only to this computer, for testing). The Unity editor does not use our server: it looks for a helper on your own computer ([below](#without-an-account-a-model-on-this-computer)). Without an address the game does not show the helper; offline the helper says so. Everything else works.
 
 ### For a class: sign-in, survey and panel (#213)
 
