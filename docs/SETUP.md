@@ -25,6 +25,19 @@ Agents: Claude Code (`claude`), Codex (`npm i -g @openai/codex`, then `codex log
 
 If the game fails to start, its log is in `%USERPROFILE%\AppData\LocalLow\FlyZone\FlyZone TwinResQ\Player.log`.
 
+## Test coverage
+
+How many of the code's lines run while the tests run. Both ways need nothing that stays in the project.
+
+- **Website:** in `web/`, `npm install --no-save @vitest/coverage-v8`, then `npx vitest run --coverage`. `npm ci` takes the tool away again.
+- **Game:** close the editor and run `tools/coverage.sh`. It adds Unity's coverage package for this one run and puts `Packages/` back afterwards. The report is `TestResults/coverage/Report/index.html`. Editor scripts, which build scenes and models, are not counted.
+
+Measured on 26 December 2026: 97% of the website's lines (1,210 of 1,242) and 84% of the game's (8,545 of 10,153).
+
+## Documentation website (maintainers)
+
+GitHub Pages turns the Markdown files into <https://gorkemlale.github.io/FlyZone-TwinResQ/> after every change on `main`; `_config.yml` says what is left out. The setting is **Settings → Pages → Deploy from a branch → main, / (root)**.
+
 ## Publishing a version (maintainers)
 
 Learners get the game from [`GorkemLale/FlyZone-TwinResQ-indir`](https://github.com/GorkemLale/FlyZone-TwinResQ-indir), a public repository with nothing but the download: the game, the teacher's guide and the licences. The registration page and the README link to its newest release.
@@ -83,7 +96,7 @@ Only `https://` addresses are used (plain `http://` only to this computer, for t
 
 ### For a class: sign-in, survey and panel (#213)
 
-With a class code set, learners register on the website or sign in to their class inside the game, both times with the same three things: name (with the first letter of the surname), school number and that code. There is no account and no password. The helper then answers only learners who have signed in. Enter these as secrets on Cloudflare, or on Netlify beside the `LLM_*` values (scope "Functions"; then deploy again):
+With a class code set, learners register on the website or sign in to their class inside the game, both times with the same three things: name (with the first letter of the surname), school number and that code. There is no account and no password. Each learner who has signed in has a daily share of the helper's answers. Whoever has not shares 100 answers a day with all other visitors, so that anybody can try the helper. Enter these as secrets on Cloudflare, or on Netlify beside the `LLM_*` values (scope "Functions"; then deploy again):
 
 - `CLASS_CODE`: a word for the class, for example `TURNA-482`. Capitals, spaces and the dash do not matter, and Arabic digits count like the others. Do not take a short number: whoever finds the code by trying can put names on the list, send surveys and use up the day's answers (but not see the panel). A number of six digits is long enough and is typed the same way on every keyboard, an Arabic one too. Empty: there is no class, no survey, and learners ask without a name
 - `CLASS_QUESTIONS_PER_DAY`: answers a day for one learner; 12 when empty. The day starts at 00:00 UTC (03:00 in Türkiye), like the free allowance below
@@ -105,7 +118,7 @@ What to know about it:
 - A number and a name are only what somebody typed. A learner can type those of another, so the table is not for marks. Two names in one row mean that both were typed with the same number. "ayse k" and "Ayşe K." count as one name.
 - A question that gets no answer does not count. If the records cannot be reached, the helper still answers, without counting.
 - The survey has no names, so nobody can check whether a learner answered it twice, for example after signing in again.
-- The website's assistant has no names; all its visitors together have 100 answers a day while a class code is set.
+- Questions without a sign-in, on the website and in the game, are counted together and without a name. After 100 answers a day the website asks visitors to come back later, and the game asks for the sign-in.
 - The records are on the servers of the host (Cloudflare, or Netlify Blobs on Netlify). Names, sign-ins and questions are deleted after 30 days by a daily job, the survey only by hand on the panel. Name and number do not go to the AI provider or into our logs. [PRIVACY.md](../PRIVACY.md) lists everything that is kept.
 - Get the permission of the school and the parents before you set a class code: these are personal data of children.
 

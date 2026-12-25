@@ -14,6 +14,11 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'netlify/**/*.test.ts', 'worker/**/*.test.ts'],
+    // Measured with a tool that is not part of the project, see docs/SETUP.md.
+    coverage: {
+      include: ['src/**/*.{ts,tsx}', 'netlify/functions/**/*.ts', 'worker/**/*.ts'],
+      exclude: ['**/*.test.*', 'src/test/**', 'worker/runtime.fake.ts'],
+    },
     alias: { 'cloudflare:workers': fileURLToPath(new URL('./worker/runtime.fake.ts', import.meta.url)) },
   },
 });
