@@ -78,7 +78,7 @@ describe('the class panel', () => {
     expect(second).toHaveTextContent(/^123Ayşe K\. \/ Ali V\.evet.+9 \/ 12220Bilgi testi$/);
     expect(third).toHaveTextContent(/^7Zeynep A\.henüz değil.+0 \/ 1200$/);
     expect(screen.getByText('3 öğrenci kayıtlı, 2 öğrenci oyuna girdi')).toBeInTheDocument();
-    expect(screen.getByText(/bugün 100 sorudan 4 tanesini/)).toBeInTheDocument();
+    expect(screen.getByText(/bugün 100 cevaptan 4 tanesini/)).toBeInTheDocument();
   });
 
   it('shows the survey, for all days or one', async () => {

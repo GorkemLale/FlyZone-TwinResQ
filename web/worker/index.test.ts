@@ -81,7 +81,9 @@ describe('the class records on Cloudflare', () => {
 
   it('counts for the teacher, keeps names from the model, and forgets after 30 days', async () => {
     vi.useFakeTimers({ now: Date.parse('2026-12-01T10:00:00Z'), toFake: ['Date'] });
-    expect((await post('/api/assistant', quiz)).status, 'a class wants to know who asks').toBe(401);
+    expect((await post('/api/assistant', { ...quiz, learner: { ...learner, code: 'TURNA-483' } })).status).toBe(401);
+    expect((await post('/api/assistant', quiz)).status, 'a visitor').toBe(200);
+    expect(await table(), 'is on nobody\'s list').toEqual([]);
     expect((await post('/api/assistant', { ...quiz, learner })).status).toBe(200);
     expect(JSON.stringify(run.mock.calls)).not.toMatch(/Ayşe|TURNA/);
     expect(await table()).toMatchObject([{ number: '123', names: ['Ayşe K.'], today: 1, total: 1 }]);

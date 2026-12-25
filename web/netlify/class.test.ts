@@ -9,7 +9,7 @@ import joinClass from './functions/join';
 import survey from './functions/survey';
 import bank from '../../data/quiz/bank.json';
 import questions from '../../data/survey/questions.json';
-import { classroom, enrolled, forgetOld, KEEP_DAYS, record, report, signIn, WEB_PER_DAY, whole } from './functions/lib/classroom';
+import { classroom, enrolled, forgetOld, KEEP_DAYS, record, report, signIn, VISITORS_PER_DAY, whole } from './functions/lib/classroom';
 import { SCHOOL_PER_MINUTE } from './functions/lib/limits';
 import { keepInMemory, keepOnNetlify, openStore } from './functions/lib/store';
 
@@ -96,8 +96,8 @@ describe.each(['memory', 'netlify'])('the class records in %s', where => {
   });
   let port: number | undefined;
 
-  it('refuses a game question without the right learner, before the provider is asked', async () => {
-    for (const learner of [undefined, { ...ayse, code: 'wrong' }, { ...ayse, number: 'x' }]) expect((await ask({ ...quiz, learner })).status).toBe(401);
+  it('refuses a sign-in that is not right, before the provider is asked', async () => {
+    for (const learner of [{ ...ayse, code: 'wrong' }, { ...ayse, number: 'x' }]) expect((await ask({ ...quiz, learner })).status).toBe(401);
     expect(provider).not.toHaveBeenCalled();
     expect((await read()).learners).toEqual([]);
   });
@@ -142,12 +142,14 @@ describe.each(['memory', 'netlify'])('the class records in %s', where => {
     expect((await read()).learners[0].names).toEqual(['Ayşe K.', 'Ali V.']);
   });
 
-  it('counts the website apart, with a share of its own', async () => {
+  it('lets visitors of the website and the game try the helper, with one share for all of them', async () => {
     const store = openStore();
     expect((await ask(web)).status).toBe(200);
-    expect((await read()).web).toEqual({ today: 1, total: 1 });
-    await Promise.all(Array.from({ length: WEB_PER_DAY }, () => record(store, null, 'web', true, Date.now())));
+    expect((await ask(quiz)).status, 'a player without a class').toBe(200);
+    expect(await read()).toMatchObject({ web: { today: 2, total: 2 }, learners: [] });
+    await Promise.all(Array.from({ length: VISITORS_PER_DAY }, () => record(store, null, 'web', true, Date.now())));
     expect((await ask(web)).status).toBe(429);
+    expect((await ask(quiz)).status, 'now the game asks who plays').toBe(401);
     expect((await ask({ ...quiz, learner: ayse })).status, 'the learners keep theirs').toBe(200);
   });
 

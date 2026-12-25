@@ -685,7 +685,7 @@ namespace FlyZone.Core.Text
             ["Start   (Enter)"] = "ابدأ   (Enter)",
             ["Play without a name   (Esc)"] = "العب من دون اسم   (Esc)",
             ["One moment…"] = "لحظة…",
-            ["Your name and number go to your class's list. Your teacher and the FlyZone team see that you play and how much you ask the helper. The AI does not see your name. You can also play without a name; only the helper does not answer then."] = "يُكتب اسمك ورقمك في قائمة صفّك. يرى معلّمك وفريق FlyZone أنك تلعب وكم مرة تسأل المساعد. لا يرى الذكاء الاصطناعي اسمك. يمكنك أيضًا أن تلعب من دون اسم، لكن المساعد لا يجيب عندئذٍ.",
+            ["Your name and number go to your class's list. Your teacher and the FlyZone team see that you play and how much you ask the helper. The AI does not see your name. You can also play without a name."] = "يُكتب اسمك ورقمك في قائمة صفّك. يرى معلّمك وفريق FlyZone أنك تلعب وكم مرة تسأل المساعد. لا يرى الذكاء الاصطناعي اسمك. يمكنك أيضًا أن تلعب من دون اسم.",
             ["There is no class here yet. You can play without a name."] = "لا يوجد صفّ هنا بعد. يمكنك أن تلعب من دون اسم.",
             ["The class code is not right. Ask your teacher for it."] = "رمز الصف غير صحيح. اسأل معلّمك عنه.",
             ["Write your name with letters, for example Ayşe K."] = "اكتب اسمك بالحروف، مثل: ليلى ك.",

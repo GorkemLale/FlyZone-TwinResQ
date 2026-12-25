@@ -134,7 +134,7 @@ export function ClassPanel() {
               <p className="panel-note">
                 {t('Two names in one row: both were typed with the same number. A learner can type the name of another, so do not use this table for marks.')}
                 {' '}{t('Records are deleted after {0} days.', report.keepDays)}
-                {' '}{t('The assistant on the website had {0} of {1} questions today.', report.web.today, report.webPerDay)}
+                {' '}{t('Visitors who have not signed in, on the website and in the game, had {0} of {1} answers today.', report.web.today, report.webPerDay)}
               </p>
             </section>
             <div className="panel-erase">
