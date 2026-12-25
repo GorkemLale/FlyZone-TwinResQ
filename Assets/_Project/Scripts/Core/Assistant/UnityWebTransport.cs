@@ -4,11 +4,15 @@ using UnityEngine.Networking;
 
 namespace FlyZone.Core.Assistant
 {
-    /// <summary>Posts the helper's request with UnityWebRequest; the answer comes back on the main thread.</summary>
+    /// <summary>Posts a request to our server with UnityWebRequest; the answer comes back on the main thread.</summary>
     public sealed class UnityWebTransport : IAssistantTransport
     {
         // The server gives its AI 15 s; a little more for the way there and back.
         public const int TimeoutSeconds = 25;
+
+        readonly int timeout;
+
+        public UnityWebTransport(int timeoutSeconds = TimeoutSeconds) => timeout = timeoutSeconds;
 
         public void Post(string url, string json, Action<long, string> done)
         {
@@ -44,6 +48,7 @@ namespace FlyZone.Core.Assistant
             {
                 request = new UnityWebRequest();
                 Configure(request, url, json);
+                request.timeout = timeout;
                 request.SendWebRequest().completed += _ => Finish(true);
             }
             catch (Exception) { Finish(false); }
@@ -57,7 +62,6 @@ namespace FlyZone.Core.Assistant
             request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
             request.uploadHandler.contentType = "application/json";
             request.downloadHandler = new DownloadHandlerBuffer();
-            request.timeout = TimeoutSeconds;
             request.SetRequestHeader("Content-Type", "application/json");
         }
     }

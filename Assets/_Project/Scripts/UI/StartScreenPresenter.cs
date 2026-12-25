@@ -4,6 +4,7 @@ using FlyZone.Core.Assistant;
 using FlyZone.Core.Text;
 using FlyZone.Hangar.Bench;
 using FlyZone.Hangar.Cameras;
+using FlyZone.UI.Learning;
 using FlyZone.UI.Missions;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -35,6 +36,7 @@ namespace FlyZone.UI.Hangar
         readonly Button[] items = new Button[StartMenu.Items.Length];
         QuitButton quit;
         LearnerCard who;
+        SurveyCard survey;
         bool leaving;
 
         public bool IsOpen { get; private set; }
@@ -52,21 +54,20 @@ namespace FlyZone.UI.Hangar
             Bind(GetComponent<UIDocument>().rootVisualElement);
             Loc.Changed += Redraw;
             GameSettings.Changed += Redraw;
-            Learner.Asked += Redraw;
-            if (seen) Hide();
-            else
-            {
-                Open();
-                if (AssistantSettings.AsksWhoPlays(AssistantSettings.Endpoint)) who.Open();
-            }
+            bool first = !seen, surveyDue = SurveySession.Current.Due;
+            if (first || surveyDue) Open();
+            else Hide();
+            if (surveyDue) survey.Open();
+            else if (first && AssistantSettings.AsksWhoPlays(AssistantSettings.Endpoint)) who.Open();
+            ClassService.Shared.CatchUp();
         }
 
         void OnDisable()
         {
             Loc.Changed -= Redraw;
             GameSettings.Changed -= Redraw;
-            Learner.Asked -= Redraw;
             who.Close();
+            survey.Close();
             Menus.Close(this);
             IsOpen = false;
         }
@@ -89,14 +90,18 @@ namespace FlyZone.UI.Hangar
                 if (i < 2) words.Add(new Label { name = "note", pickingMode = PickingMode.Ignore });
                 item.Add(words);
                 item.RegisterCallback<PointerEnterEvent>(_ => Choose(index));
-                if (StartMenu.Items[i] == StartItem.Quit) quit = new QuitButton(item, words.Q<Label>("label"));
+                if (StartMenu.Items[i] == StartItem.Quit) quit = new QuitButton(item, words.Q<Label>("label"), AskSurveyFirst);
                 else item.clicked += () => Activate(index);
                 list.Add(item);
             }
-            who = new LearnerCard(root.Q("learner-card"), Redraw);
-            var whoPlays = root.Q<Button>("start-who");
-            whoPlays.focusable = false;
-            whoPlays.clicked += AskWho;
+            who = new LearnerCard(root.Q("learner-card"), ClassService.Shared, Redraw);
+            survey = new SurveyCard(root.Q("survey-card"), ClassService.Shared, Redraw);
+            foreach (var (name, press) in new (string, Action)[] { ("start-who", AskWho), ("start-survey", OpenSurvey) })
+            {
+                var button = root.Q<Button>(name);
+                button.focusable = false;
+                button.clicked += press;
+            }
             foreach (var (name, language) in Languages)
             {
                 var button = root.Q<Button>(name);
@@ -105,13 +110,28 @@ namespace FlyZone.UI.Hangar
             }
         }
 
-        // Only a class with a helper needs names.
-        static bool NamesCount => AssistantService.Shared.SetUp && Learner.Wanted;
+        // The class's list is on the internet, beside the helper.
+        bool CanSignIn => ClassService.Shared.SetUp && !survey.IsOpen;
 
-        // The next learner at the same computer, or a slip to put right.
+        // The first learner on this computer, the next one, or a slip to put right.
         internal void AskWho()
         {
-            if (!leaving && NamesCount) who.Open();
+            if (!leaving && CanSignIn) who.Open();
+        }
+
+        bool CanAnswer => ClassService.Shared.HasSurvey && !SurveySession.Current.Finished && !who.IsOpen && !survey.IsOpen;
+
+        internal void OpenSurvey()
+        {
+            if (!leaving && CanAnswer) survey.Open();
+        }
+
+        // A lesson ends here for most: whoever has played is asked once before the game closes.
+        bool AskSurveyFirst()
+        {
+            if (!SurveySession.Current.AskBeforeLeaving(ClassService.Shared)) return false;
+            survey.Open();
+            return true;
         }
 
         public void Open()
@@ -162,12 +182,15 @@ namespace FlyZone.UI.Hangar
         {
             root.EnableInClassList("is-behind", settings.IsOpen || quiz && quiz.IsOpen);
             var keys = Keyboard.current;
-            if (keys == null || leaving || !Menus.HasInput(this)) return;
+            if (keys == null || leaving) return;
+            if (Menus.HasInput(survey)) survey.ReadKeys(keys);
+            if (!Menus.HasInput(this)) return;
             if (keys.downArrowKey.wasPressedThisFrame) Choose(StartMenu.Step(Current, 1));
             else if (keys.upArrowKey.wasPressedThisFrame) Choose(StartMenu.Step(Current, -1));
             else if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) Activate(Current);
             else if (keys.lKey.wasPressedThisFrame) Loc.ToggleAndSave();
             else if (keys.nKey.wasPressedThisFrame) AskWho();
+            else if (keys.aKey.wasPressedThisFrame) OpenSurvey();
             else if (keys.digit1Key.wasPressedThisFrame || keys.numpad1Key.wasPressedThisFrame) Activate(0);
             else if (keys.digit2Key.wasPressedThisFrame || keys.numpad2Key.wasPressedThisFrame) Activate(1);
             else if (keys.digit3Key.wasPressedThisFrame || keys.numpad3Key.wasPressedThisFrame) Activate(2);
@@ -186,6 +209,7 @@ namespace FlyZone.UI.Hangar
         {
             if (leaving) return;
             Choose(index);
+            if (StartMenu.Items[index] <= StartItem.Quiz) SurveySession.Current.Played = true;
             switch (StartMenu.Items[index])
             {
                 case StartItem.Build: Leave(); break;
@@ -211,10 +235,13 @@ namespace FlyZone.UI.Hangar
                 items[i].EnableInClassList("is-current", i == Current);
             }
             quit.Redraw();
-            root.EnableInClassList("is-asking-who", who.IsOpen);
+            root.EnableInClassList("has-card", who.IsOpen || survey.IsOpen);
             who.Redraw();
+            survey.Redraw();
             root.Q<Button>("start-who").text = LearnerText.Button(Learner.Current);
-            root.Q("start-who").style.display = NamesCount ? DisplayStyle.Flex : DisplayStyle.None;
+            root.Q("start-who").style.display = CanSignIn ? DisplayStyle.Flex : DisplayStyle.None;
+            root.Q<Button>("start-survey").text = SurveyText.Button;
+            root.Q("start-survey").style.display = CanAnswer ? DisplayStyle.Flex : DisplayStyle.None;
             foreach (var (name, language) in Languages)
                 root.Q<Button>(name).EnableInClassList("is-selected", language == Loc.Current);
         }

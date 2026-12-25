@@ -158,7 +158,6 @@ namespace FlyZone.Core.Assistant
                 if (!waiting.TryGetValue(request, out var pending) || pending != callbacks) return;
                 waiting.Remove(request);
                 var problem = Problem(status);
-                if (problem == AssistantProblem.NoName) Learner.Want();
                 if (problem == AssistantProblem.Offline && AssistantSettings.OnThisComputer(endpoint)) problem = AssistantProblem.NotRunning;
                 var reply = problem == AssistantProblem.None ? AssistantReply.Parse(body, request) : null;
                 if (problem == AssistantProblem.None && reply == null) problem = AssistantProblem.Unavailable;
@@ -220,10 +219,10 @@ namespace FlyZone.Core.Assistant
             (uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback));
 
         /// <summary>
-        /// The game asks for a name when it opens only where a class plays with a helper on the internet. The helper of this
+        /// The game asks for a name when it opens only where a class plays with a server on the internet. The helper of this
         /// computer is for development.
         /// </summary>
-        public static bool AsksWhoPlays(string endpoint) => Learner.Wanted && Safe(endpoint) && !OnThisComputer(endpoint);
+        public static bool AsksWhoPlays(string endpoint) => Learner.InClass && Safe(endpoint) && !OnThisComputer(endpoint);
 
         public static bool OnThisComputer(string url) => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsLoopback;
     }

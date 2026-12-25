@@ -190,13 +190,14 @@
     -unity-text-generator: advanced;
 }
 
-/* Who plays (#213). The languages stay in reach, so that everybody can read the card. */
-#start-root.is-asking-who #start-menu {
+/* A card stands in the menu's place: who plays (#213), or the survey. The languages stay in reach, so that everybody can
+   read it. */
+#start-root.has-card #start-menu {
     visibility: hidden;
 }
 
-#start-who {
-    margin-right: 20px;
+.start-extra {
+    margin-right: 10px;
     -unity-text-generator: advanced;
 }
 
@@ -293,4 +294,191 @@
     margin-top: 22px;
     color: #4a5a66;
     font-size: 18px;
+}
+
+/* The survey. The answers take the same room for every question, so that the buttons below stay in their place. */
+#survey-card {
+    position: absolute;
+    left: 110px;
+    top: 150px;
+    width: 840px;
+    padding: 34px 40px 30px;
+    border-radius: 10px;
+    background-color: #f4f1e8;
+}
+
+#survey-card Label {
+    margin: 0;
+    padding: 0;
+    color: #14202a;
+    white-space: normal;
+}
+
+#survey-top {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+#survey-card #survey-title {
+    font-size: 24px;
+    -unity-font-style: bold;
+}
+
+#survey-card #survey-count {
+    color: #4a5a66;
+    font-size: 22px;
+}
+
+#survey-progress {
+    height: 8px;
+    margin: 12px 0 26px;
+    border-radius: 4px;
+    background-color: #d9d3c4;
+}
+
+#survey-progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    background-color: #f5b400;
+}
+
+#survey-card #survey-ask {
+    color: #8a5600;
+    font-size: 21px;
+    -unity-font-style: bold;
+}
+
+#survey-card #survey-question {
+    margin-top: 6px;
+    /* The longest question just fits on one line. */
+    font-size: 31px;
+    -unity-font-style: bold;
+}
+
+#survey-options {
+    height: 344px;
+    margin: 20px 0;
+    justify-content: center;
+}
+
+#survey-options.is-scale {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.survey-rating, .survey-choice {
+    margin: 0;
+    border-width: 3px;
+    border-color: #e1dccd;
+    border-radius: 8px;
+    background-color: #ffffff;
+    background-image: none;
+}
+
+.survey-rating {
+    width: 144px;
+    height: 206px;
+    padding: 18px 4px 12px;
+    align-items: center;
+}
+
+.survey-choice {
+    flex-direction: row;
+    align-items: stretch;
+    height: 60px;
+    margin: 0 0 10px;
+    padding: 0;
+}
+
+.survey-rating:hover, .survey-choice:hover {
+    border-color: #f5b400;
+}
+
+.survey-rating.is-picked, .survey-choice.is-picked {
+    border-color: #14202a;
+    background-color: #fdeec2;
+}
+
+.survey-face {
+    width: 92px;
+    height: 92px;
+}
+
+.survey-rating #answer {
+    height: 52px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+#survey-card .survey-rating #number {
+    margin-top: 10px;
+    color: #4a5a66;
+    font-size: 18px;
+    -unity-text-align: middle-center;
+}
+
+.survey-choice #number {
+    width: 56px;
+    flex-shrink: 0;
+    background-color: #f5b400;
+    font-size: 26px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+#survey-card .survey-choice #answer {
+    flex-grow: 1;
+    padding: 0 18px;
+    font-size: 24px;
+    -unity-text-align: middle-left;
+}
+
+#survey-card #survey-note {
+    color: #4a5a66;
+    font-size: 19px;
+}
+
+/* The last button's own margin hangs over the edge, so that the button ends where the answers end. */
+#survey-buttons {
+    flex-direction: row;
+    margin: 20px -10px 0 0;
+}
+
+#survey-gap {
+    flex-grow: 1;
+}
+
+#survey-card.is-finished #survey-gap {
+    display: none;
+}
+
+#survey-buttons .learner-button {
+    margin: 0 10px 0 0;
+    padding: 12px 18px;
+    font-size: 20px;
+}
+
+
+/* The end: only the thanks, and what became of the answers. */
+#survey-card.is-finished #survey-options, #survey-card.is-finished #survey-ask {
+    display: none;
+}
+
+#survey-card.is-finished #survey-question {
+    font-size: 46px;
+}
+
+#survey-card.is-finished #survey-note {
+    margin-top: 10px;
+    color: #14202a;
+    font-size: 24px;
+}
+
+#survey-card.is-finished #survey-quit {
+    background-color: #14202a;
+    color: #ffffff;
+    -unity-font-style: bold;
 }

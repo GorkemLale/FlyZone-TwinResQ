@@ -76,12 +76,12 @@ namespace FlyZone.UI.Learning
         }
 
         // The marks that keep a number in place inside Arabic are for the screen, not for the helper.
-        static string Words(string text) => AssistantRequest.Quote(Regex.Replace(text, "[\u2066-\u2069]", ""));
+        internal static string Words(string text) => AssistantRequest.Quote(Regex.Replace(text, "[\u2066-\u2069]", ""));
 
-        static string Row(params (string key, string value)[] fields) =>
+        internal static string Row(params (string key, string value)[] fields) =>
             "{" + string.Join(", ", fields.Where(f => f.value != null).Select(f => AssistantRequest.Quote(f.key) + ": " + f.value)) + "}";
 
-        static (string, string) InEachLanguage(Func<string> words)
+        internal static (string key, string value) InEachLanguage(Func<string> words)
         {
             var languages = ((Language[])Enum.GetValues(typeof(Language))).Select(language =>
             {

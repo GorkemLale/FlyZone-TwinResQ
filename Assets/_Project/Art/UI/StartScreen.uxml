@@ -3,7 +3,8 @@
     <ui:VisualElement name="start-root">
         <ui:VisualElement name="start-shade" picking-mode="Ignore" />
         <ui:VisualElement name="start-languages">
-            <ui:Button name="start-who" class="start-language" />
+            <ui:Button name="start-survey" class="start-language start-extra" />
+            <ui:Button name="start-who" class="start-language start-extra" />
             <ui:Button name="start-tr" class="start-language" text="Türkçe" />
             <ui:Button name="start-en" class="start-language" text="English" />
             <ui:Button name="start-ar" class="start-language" text="العربية" />
@@ -29,6 +30,26 @@
                 <ui:Button name="learner-skip" class="learner-button" />
             </ui:VisualElement>
             <ui:Label name="learner-note" />
+        </ui:VisualElement>
+        <ui:VisualElement name="survey-card">
+            <ui:VisualElement name="survey-top">
+                <ui:Label name="survey-title" />
+                <ui:Label name="survey-count" />
+            </ui:VisualElement>
+            <ui:VisualElement name="survey-progress">
+                <ui:VisualElement name="survey-progress-fill" />
+            </ui:VisualElement>
+            <ui:Label name="survey-ask" />
+            <ui:Label name="survey-question" />
+            <ui:VisualElement name="survey-options" />
+            <ui:Label name="survey-note" />
+            <ui:VisualElement name="survey-buttons">
+                <ui:Button name="survey-back" class="learner-button" />
+                <ui:Button name="survey-next" class="learner-button" />
+                <ui:VisualElement name="survey-gap" />
+                <ui:Button name="survey-close" class="learner-button" />
+                <ui:Button name="survey-quit" class="learner-button" />
+            </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="start-curtain" picking-mode="Ignore" />
     </ui:VisualElement>

@@ -2,10 +2,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using FlyZone.Core;
+using FlyZone.Core.Assistant;
 using FlyZone.Core.Text;
 using FlyZone.Drone;
 using FlyZone.Drone.Input;
 using FlyZone.Missions;
+using FlyZone.UI.Learning;
 using FlyZone.UI.Missions;
 using NUnit.Framework;
 using UnityEngine;
@@ -387,6 +389,45 @@ namespace FlyZone.Tests.EditMode
                     Assert.AreEqual("set-resume", Standing(tree), "up goes straight to the last button");
                 }
                 menu.Close();
+            }
+        }
+
+        // Many a lesson ends in the air. The survey is on the start screen, so quitting leads there first, once.
+        [Test]
+        public void QuittingAFlightLeadsToTheSurveyOnce()
+        {
+            var (leave, hangar) = (GameExit.Leave, SettingsPresenter.LeaveForHangar);
+            int left = 0, home = 0;
+            GameExit.Leave = () => left++;
+            SettingsPresenter.LeaveForHangar = () => home++;
+            try
+            {
+                LearnerTests.SignIn("Ayşe K.", "123", "TURNA-482");
+                SurveySession.Current.Played = true;
+                var arm = new GameObject("Drone").AddComponent<FlightInput>();
+                created.Add(arm.gameObject);
+                var (menu, tree) = Menu(arm);
+                void Quit()
+                {
+                    menu.Open();
+                    menu.Show(SettingsGroup.Keys); // a page without rows: the first button
+                    menu.MoveRow(1);
+                    Assert.AreEqual("set-quit", Standing(tree));
+                    menu.ChangeRow(0);
+                }
+                Quit();
+                Assert.AreEqual((0, 1, true), (left, home, SurveySession.Current.Due));
+                Assert.IsFalse(menu.IsOpen);
+                Assert.AreEqual(1f, timeScale, "the garage does not open in a stopped game");
+                Quit();
+                menu.ChangeRow(0);
+                Assert.AreEqual((1, 1), (left, home), "asked once is enough");
+            }
+            finally
+            {
+                (GameExit.Leave, SettingsPresenter.LeaveForHangar) = (leave, hangar);
+                Learner.Forget();
+                SurveySession.Forget();
             }
         }
 
