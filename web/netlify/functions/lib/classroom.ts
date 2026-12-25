@@ -76,17 +76,18 @@ export async function answeredToday(store: Store, who: string, now: number) {
  * questions at the same moment cannot overwrite each other.
  */
 export async function record(store: Store, learner: Learner | null, ask: Ask | 'web', answered: boolean, now: number) {
-  await store.write(`asked/${dayOf(now)}/${learner?.number ?? WEB}/${timeOf(now)}-${ask}-${answered ? 'ok' : 'no'}-${randomUUID().slice(0, 8)}`, 1);
   if (learner) await keepName(store, learner);
+  await store.write(`asked/${dayOf(now)}/${learner?.number ?? WEB}/${timeOf(now)}-${ask}-${answered ? 'ok' : 'no'}-${randomUUID().slice(0, 8)}`, 1);
 }
 
 /** The learner has typed the name card of the game. */
 export async function signIn(store: Store, learner: Learner, now: number) {
-  await store.write(`joined/${dayOf(now)}/${learner.number}/${timeOf(now)}`, 1);
   await keepName(store, learner);
+  await store.write(`joined/${dayOf(now)}/${learner.number}/${timeOf(now)}`, 1);
 }
 
-// Two names for one number are both kept: the teacher sees when somebody types the number of another learner.
+// Written before the entry it belongs to: when the second one fails, the panel has no row without a name. Two names for one
+// number are both kept: the teacher sees when somebody types the number of another learner.
 async function keepName(store: Store, learner: Learner) {
   const names = await namesOf(store, learner.number);
   if (!names.includes(learner.name) && names.length < 5) await store.write(`learner/${learner.number}`, [...names, learner.name]);

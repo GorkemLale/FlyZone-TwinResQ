@@ -159,6 +159,19 @@ describe.each(['memory', 'netlify'])('the class records in %s', where => {
     expect(Math.abs(Date.now() - Date.parse(learners[1].last))).toBeLessThan(60_000);
   });
 
+  it('has no row without a name when a sign-in fails half way', async () => {
+    const store = openStore(), now = Date.now();
+    let left = 1;
+    const failing = { ...store, write: async (key: string, value: unknown) => {
+      if (left-- === 0) throw new Error('gone');
+      await store.write(key, value);
+    } };
+    await expect(signIn(failing, ayse, now)).rejects.toThrow('gone');
+    expect((await read()).learners).toEqual([]);
+    await signIn(store, ayse, now);
+    expect((await read()).learners).toMatchObject([{ number: '123', names: ['Ayşe K.'] }]);
+  });
+
   it('forgets a sign-in after 30 days, but not the survey, which names nobody', async () => {
     const store = openStore(), first = Date.parse('2026-12-01T10:00:00Z'), day = 86_400_000;
     await signIn(store, ayse, first);
