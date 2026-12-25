@@ -14,6 +14,10 @@ What changed for players, teachers and developers. The format follows [Keep a Ch
 
 - The class panel shows who has registered but not played yet. "ayse k" and "Ayşe K." no longer count as two names.
 
+### Fixed
+
+- The class code can be typed in Arabic (٠-٩) and Persian (۰-۹) digits, on the registration page and in the game. This works in version 0.1.1 too, because the server reads the code.
+
 ## [0.1.1] - 2026-12-25
 
 ### Added

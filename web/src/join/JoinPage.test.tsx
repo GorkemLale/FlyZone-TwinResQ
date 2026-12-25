@@ -140,7 +140,7 @@ describe('a name and a number', () => {
   it('are read as the game reads them', () => {
     expect(['Li', ' Işıl  Ö. ', "O'Neil J.", 'محمد ع.'].map(readName)).toEqual(['Li', 'Işıl Ö.', "O'Neil J.", 'محمد ع.']);
     expect([null, 7, 'A', '<b>x</b>', '1 Ali', 'x'.repeat(NAME_LIMIT + 1)].map(readName)).toEqual([null, null, null, null, null, null]);
-    expect(['7', ' 123 ', '١٢٣', '0'.repeat(NUMBER_LIMIT)].map(readNumber)).toEqual(['7', '123', '123', '0'.repeat(NUMBER_LIMIT)]);
+    expect(['7', ' 123 ', '١٢٣', '۱۲۳', '0'.repeat(NUMBER_LIMIT)].map(readNumber)).toEqual(['7', '123', '123', '123', '0'.repeat(NUMBER_LIMIT)]);
     expect([null, 123, '', '12a', '1/2', '1 2', '1'.repeat(NUMBER_LIMIT + 1)].map(readNumber)).toEqual([null, null, null, null, null, null, null]);
   });
 });
