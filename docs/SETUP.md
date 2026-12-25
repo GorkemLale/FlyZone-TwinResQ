@@ -85,7 +85,7 @@ Only `https://` addresses are used (plain `http://` only to this computer, for t
 
 With a class code set, learners register on the website or sign in to their class inside the game, both times with the same three things: name (with the first letter of the surname), school number and that code. There is no account and no password. The helper then answers only learners who have signed in. Enter these as secrets on Cloudflare, or on Netlify beside the `LLM_*` values (scope "Functions"; then deploy again):
 
-- `CLASS_CODE`: a word for the class, for example `TURNA-482`. Capitals, spaces and the dash do not matter. Empty: there is no class, no survey, and learners ask without a name
+- `CLASS_CODE`: a word for the class, for example `TURNA-482`. Capitals, spaces and the dash do not matter, and Arabic digits count like the others. Do not take a short number: whoever finds the code by trying can put names on the list, send surveys and use up the day's answers (but not see the panel). A number of six digits is long enough and is typed the same way on every keyboard, an Arabic one too. Empty: there is no class, no survey, and learners ask without a name
 - `CLASS_QUESTIONS_PER_DAY`: answers a day for one learner; 12 when empty. The day starts at 00:00 UTC (03:00 in Türkiye), like the free allowance below
 - `CLASS_TEACHER_PASSWORD`: eight characters or more; opens the class panel. Without it the panel stays closed
 

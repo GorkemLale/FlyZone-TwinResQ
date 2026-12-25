@@ -1,5 +1,5 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
-import { CODE_LIMIT, readName, readNumber } from '../../../src/domain/learner';
+import { CODE_LIMIT, readName, readNumber, westernDigits } from '../../../src/domain/learner';
 import type { Ask } from './contract';
 import type { Store } from './store';
 import { sheets } from './survey';
@@ -33,9 +33,9 @@ export function whole(value: string | undefined, fallback: number, max: number) 
   return wanted >= 1 && wanted <= max ? wanted : fallback;
 }
 
-// However a learner types it: "turna 482", "TURNA-482", with a Turkish ı or İ; "Ayşe K.", "ayse k".
+// However a learner types it: "turna 482", "TURNA-482", "TURNA-٤٨٢", with a Turkish ı or İ; "Ayşe K.", "ayse k".
 function plain(value: string) {
-  return value.normalize('NFKD').replace(/\p{M}/gu, '').replace(/ı/g, 'i').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return westernDigits(value).normalize('NFKD').replace(/\p{M}/gu, '').replace(/ı/g, 'i').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 function same(a: string, b: string) {

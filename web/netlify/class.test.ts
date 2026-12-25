@@ -59,7 +59,10 @@ describe('who may ask', () => {
     for (const code of ['TURNA-482', 'turna482', ' Turna 482 ']) expect(enrolled({ ...ayse, code }, room)).toEqual({ name: 'Ayşe K.', number: '123' });
     expect(enrolled({ ...ayse, code: 'SINIF' }, classroom({ CLASS_CODE: 'sınıf' })!)).not.toBeNull();
     for (const name of ['محمد ع.', 'Işıl  Ö.', "O'Neil J.", 'Li']) expect(enrolled({ ...ayse, name }, room), name).not.toBeNull();
-    expect(enrolled({ ...ayse, number: ' ١٢٣ ' }, room), 'typed on an Arabic keyboard').toEqual({ name: 'Ayşe K.', number: '123' });
+    for (const [number, code] of [[' ١٢٣ ', 'TURNA-٤٨٢'], ['۱۲۳', 'turna ۴۸۲']])
+      expect(enrolled({ ...ayse, number, code }, room), 'typed on an Arabic or a Persian keyboard').toEqual({ name: 'Ayşe K.', number: '123' });
+    expect(enrolled({ ...ayse, code: '482' }, classroom({ CLASS_CODE: '٤٨٢' })!), 'or by the teacher').not.toBeNull();
+    expect(enrolled({ ...ayse, code: 'TURNA-٤٨٣' }, room)).toBeNull();
     for (const wrong of [null, 'x', {}, { ...ayse, code: 'turna-483' }, { ...ayse, code: '' }, { ...ayse, name: 'A' }, { ...ayse, name: '<b>x</b>' },
       { ...ayse, name: 'x'.repeat(31) }, { ...ayse, number: '' }, { ...ayse, number: '12a' }, { ...ayse, number: '1/2' }, { ...ayse, number: 123 },
       { ...ayse, number: '12345678901' }]) expect(enrolled(wrong, room), JSON.stringify(wrong)).toBeNull();
@@ -238,6 +241,14 @@ describe('the name card and the survey of the game', () => {
     expect((await enter(ayse)).status).toBe(404);
     expect((await fillIn()).status).toBe(404);
     expect(await openStore().keys('')).toEqual([]);
+  });
+
+  it('takes the class code in Arabic digits, for the sign-in, the survey and the helper', async () => {
+    const code = 'TURNA-٤٨٢';
+    expect((await enter({ ...ayse, code })).status).toBe(200);
+    expect((await fillIn({ code })).status).toBe(200);
+    vi.stubGlobal('fetch', provider);
+    expect((await ask({ ...quiz, learner: { ...ayse, code } })).status).toBe(200);
   });
 
   it('takes only answers that can be picked', async () => {
