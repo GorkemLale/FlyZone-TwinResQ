@@ -116,6 +116,7 @@ namespace FlyZone.Core.Text
             ["Field of view"] = "Görüş alanı",
             ["Scan rate"] = "Tarama hızı",
             ["g"] = "g",
+            ["kg"] = "kg",
             ["mm"] = "mm",
             ["in"] = "inç",
             ["rpm/V"] = "rpm/V",
