@@ -4,6 +4,7 @@ using System.Linq;
 using FlyZone.Core.Assistant;
 using FlyZone.Core.Rules;
 using FlyZone.Core.Text;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace FlyZone.UI.Learning
@@ -187,11 +188,16 @@ namespace FlyZone.UI.Learning
         {
             var scroll = answer.GetFirstAncestorOfType<ScrollView>();
             if (scroll == null) return;
-            Root.schedule.Execute(() =>
-            {
-                scroll.ScrollTo(note.resolvedStyle.display == DisplayStyle.Flex ? note : answer);
-                scroll.ScrollTo(answer);
-            }).ExecuteLater(30);
+            Root.schedule.Execute(() => ShowStart(scroll)).ExecuteLater(30);
+        }
+
+        internal void ShowStart(ScrollView scroll)
+        {
+            scroll.ScrollTo(note.resolvedStyle.display == DisplayStyle.Flex ? note : answer);
+            scroll.ScrollTo(answer);
+            // An answer taller than the list: ScrollTo leaves its end or its middle on the screen.
+            float above = scroll.contentViewport.worldBound.yMin - answer.worldBound.yMin;
+            if (above > 0f) scroll.scrollOffset -= new Vector2(0f, above);
         }
 
         void SetBusy(bool busy)

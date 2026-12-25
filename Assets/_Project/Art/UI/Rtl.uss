@@ -64,7 +64,9 @@
     margin: 0 0 0 4px;
 }
 
-.rtl #bench-panel #menus {
+.rtl #bench-panel #menus,
+.rtl #start-items,
+.rtl #start-flights {
     align-items: flex-end;
 }
 
@@ -262,6 +264,16 @@
 .rtl #quiz-root #assistant Label {
     -unity-text-align: upper-right;
     white-space: pre-wrap;
+}
+
+/* Lines start at the right, so the scroll bar stands at the left, as in every right-to-left list. */
+.rtl .unity-scroll-view__content-and-vertical-scroll-container {
+    flex-direction: row-reverse;
+}
+
+.rtl #quiz-root #assistant-scroll .unity-scroll-view__content-container {
+    padding-right: 0;
+    padding-left: 10px;
 }
 
 /* Arabic lines are taller: the quiz card starts higher and is packed closer, so that its buttons stay on the screen. */

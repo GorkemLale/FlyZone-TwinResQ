@@ -222,7 +222,7 @@ export const ar: Readonly<Record<Key, string>> = {
   "not yet": "ليس بعد",
   "Last seen": "آخر ظهور",
   "Helper today": "المساعد اليوم",
-  "The assistant on the website had {0} of {1} questions today.": "استُخدم من أسئلة مساعد الموقع اليوم {0} من {1}.",
+  "Visitors who have not signed in, on the website and in the game, had {0} of {1} answers today.": "استُخدم اليوم {0} من {1} من أسئلة الزوار الذين لم يسجّلوا الدخول، في الموقع وفي اللعبة.",
   "Delete the learners' records": "احذف سجلات الطلاب",
   "Delete the survey answers": "احذف إجابات الاستبيان",
   "Delete all answers of the survey? This cannot be undone.": "هل تريد حذف كل إجابات الاستبيان؟ لا يمكن التراجع عن ذلك.",

@@ -268,6 +268,11 @@
     max-height: 190px;
 }
 
+/* A little air between the words and the scroll bar. */
+#quiz-root #assistant-scroll .unity-scroll-view__content-container {
+    padding-right: 10px;
+}
+
 #quiz-root #assistant-answer {
     color: #14202a;
     font-size: 19px;

@@ -17,7 +17,7 @@ namespace FlyZone.EditorTools
     {
         internal const string ProductName = "FlyZone TwinResQ", CompanyName = "FlyZone", FileName = "FlyZone-TwinResQ";
         /// <summary>The number of the newest release in CHANGELOG.md.</summary>
-        internal const string Version = "0.1.1";
+        internal const string Version = "0.2.0";
         internal const string WindowsPath = "Builds/Windows/" + FileName + ".exe";
         internal const string LinuxPath = "Builds/Linux/" + FileName + ".x86_64";
 

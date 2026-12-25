@@ -111,7 +111,7 @@ namespace FlyZone.Drone
             bool assist = sticks != null && sticks.HoverAssistOn, acro = sticks != null && sticks.Acro;
             _status.text = FlightHelpText.Status(_input.Armed, _input.Throttle, _input.UsingKeyboardThrottle,
                 altitude, _input.ArmThrottleThreshold, hover, _input.ArmingLocked,
-                _body != null && _body.HasCrashed, assist ? sticks.MotorThrottle : (float?)null);
+                _body != null && _body.HasCrashed, assist ? sticks.MotorThrottle : (float?)null, _input.Grounded);
             Show(_assist, sticks != null);
             _assist.text = FlightHelpText.Assist(assist, acro);
             _assist.EnableInClassList("is-off", !assist && !acro);

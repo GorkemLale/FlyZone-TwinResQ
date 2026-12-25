@@ -64,6 +64,9 @@ namespace FlyZone.Missions
         public MissionDefinition Definition => definition;
         public int ObjectiveCount => definition.Objectives.Length;
         public bool Finished => State == MissionState.Completed || State == MissionState.Failed;
+        /// <summary>The mission is won and the drone is down: it stays there until the next attempt. In the air its motors must
+        /// not stop, so a mission that does not end with a landing waits for one.</summary>
+        public bool KeepsDroneDown => State == MissionState.Completed && (drone.OnGround || drone.AltitudeAgl <= definition.LandedHeight);
         public ObjectiveDefinition? Current =>
             CurrentIndex < definition.Objectives.Length ? definition.Objectives[CurrentIndex] : (ObjectiveDefinition?)null;
         public float RemainingSeconds => Mathf.Max(0f, definition.TimeLimitSeconds - ElapsedSeconds);

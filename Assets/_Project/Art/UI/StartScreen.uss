@@ -153,6 +153,25 @@
     margin-top: 20px;
 }
 
+/* "Fly now" asks which flight, in the menu's place. */
+#start-flights, #start-root.is-choosing #start-items {
+    display: none;
+}
+
+#start-root.is-choosing #start-flights {
+    display: flex;
+}
+
+#start-root.is-choosing #start-tagline {
+    color: #ffffff;
+    -unity-font-style: bold;
+}
+
+/* Two small lines fewer than the menu: the name above stays where it is. */
+#start-root.is-choosing #start-hint {
+    margin-bottom: 148px;
+}
+
 /* The settings open over the start screen. */
 #start-root.is-behind #start-menu, #start-root.is-behind #start-languages {
     visibility: hidden;

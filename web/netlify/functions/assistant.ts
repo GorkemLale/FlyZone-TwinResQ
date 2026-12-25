@@ -1,6 +1,6 @@
 import catalog from '../../../data/parts/catalog.json';
 import bank from '../../../data/quiz/bank.json';
-import { answeredToday, classroom, enrolled, record, WEB, WEB_PER_DAY } from './lib/classroom';
+import { answeredToday, classroom, enrolled, record, VISITORS, VISITORS_PER_DAY } from './lib/classroom';
 import { buildPrompt, isGame, known, parseReply, validRequest } from './lib/contract';
 import type { Host } from './lib/host';
 import { addressOf, error } from './lib/http';
@@ -47,14 +47,16 @@ export default async function assistant(req: Request, context?: Host): Promise<R
   const game = isGame(input);
   const records = () => context?.store ?? openStore();
   const who = room && game ? enrolled(learner, room) : null;
-  if (room && game && !who) return error(401, 'Please type your name, your school number and the class code.');
+  const signIn = () => error(401, 'Please type your name, your school number and the class code.');
+  // A sign-in that is not right is told at once. Whoever plays without one is a visitor, as on the website.
+  if (room && game && learner && !who) return signIn();
   if (room) {
-    const used = await counting(() => answeredToday(records(), who?.number ?? WEB, Date.now()), 0);
+    const used = await counting(() => answeredToday(records(), who?.number ?? VISITORS, Date.now()), 0);
     if (who && used >= room.perDay) return error(403, 'You have had all your answers for today.');
-    if (!who && used >= WEB_PER_DAY) return error(429, 'The assistant has had many questions today.');
+    if (!who && used >= VISITORS_PER_DAY) return game ? signIn() : error(429, 'The assistant has had many questions today.');
   }
   const count = async (answered: boolean) => {
-    if (room) await counting(() => record(records(), who, isGame(input) ? input.ask : WEB, answered, Date.now()), undefined);
+    if (room) await counting(() => record(records(), who, isGame(input) ? input.ask : 'web', answered, Date.now()), undefined);
   };
   let reply: ReturnType<typeof parseReply>;
   try {

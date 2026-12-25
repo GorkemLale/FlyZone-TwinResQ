@@ -96,6 +96,83 @@ namespace FlyZone.Tests.EditMode
             Assert.That(runner.Current.Value.Kind, Is.EqualTo(ObjectiveKind.Land));
         }
 
+        [Test]
+        public void AWonMissionKeepsTheDroneDownUntilTheNextAttempt()
+        {
+            Assert.That(runner.KeepsDroneDown, Is.False, "on the pad before the first flight");
+            ToLanding();
+            Assert.That(runner.KeepsDroneDown, Is.False, "in the air");
+            drone.StandAt(0.5f, 0f);
+            runner.Tick(Dt);
+            Assert.That(runner.KeepsDroneDown, Is.False, "it has only touched the pad");
+            Run(0.6f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Completed));
+            Assert.That(runner.KeepsDroneDown, Is.True);
+            runner.Restart();
+            Assert.That(runner.KeepsDroneDown, Is.False);
+        }
+
+        [Test]
+        public void ALostMissionKeepsNothingDown()
+        {
+            ToLanding();
+            drone.Crash();
+            drone.StandAt(0f, 0f);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Failed));
+            Assert.That(runner.KeepsDroneDown, Is.False, "a crash and a late landing have rules of their own");
+        }
+
+        [Test]
+        public void MotorsNeverStopInTheAirWhenAMissionIsWonThere()
+        {
+            mission.Configure("Up", new[] { ObjectiveDefinition.Takeoff(1f) }, 60f, 20f, new ScoreWeights(1f, 1f, 1f), Vector3.zero, 1f);
+            runner.Restart();
+            drone.At(new Vector3(0f, 1.5f, 0f));
+            runner.Tick(Dt);
+            Assert.That(runner.State, Is.EqualTo(MissionState.Completed));
+            Assert.That(runner.KeepsDroneDown, Is.False);
+            drone.StandAt(0f, 0f);
+            Assert.That(runner.KeepsDroneDown, Is.True, "once it has landed");
+        }
+
+        // Play-test of 2026-12-25: after the landing Space and W flew on, although the mission was over.
+        [Test]
+        public void TheDirectorStopsTheMotorsAfterAWinAndLetsThemGoForTheNextAttempt()
+        {
+            var made = new[] { new GameObject("Drone"), new GameObject("Mission") };
+            try
+            {
+                mission.Configure("Hop", new[] { ObjectiveDefinition.Takeoff(1f), ObjectiveDefinition.Land() }, 60f, 20f, new ScoreWeights(1f, 1f, 1f), Vector3.zero, 1f);
+                var mock = made[0].AddComponent<MockDrone>();
+                var motors = made[0].AddComponent<FlyZone.Drone.Input.FlightInput>();
+                var director = made[1].AddComponent<MissionDirector>();
+                director.Configure(mission, mock, null);
+                void Call(string method) => typeof(MissionDirector).GetMethod(method,
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(director, null);
+                Call("Awake");
+
+                for (int attempt = 1; attempt <= 2; attempt++)
+                {
+                    mock.StartPath(new[] { Vector3.zero, Vector3.up * 2f, Vector3.zero }, 2f);
+                    Assert.That(motors.TryArm(), Is.True, $"attempt {attempt}");
+                    for (int step = 0; step < 500 && !director.Runner.Finished; step++)
+                    {
+                        Assert.That(motors.Armed, Is.True, "the pilot has the motors until the mission is won");
+                        mock.Advance(Dt);
+                        Call("FixedUpdate");
+                    }
+                    Assert.That(director.Runner.State, Is.EqualTo(MissionState.Completed));
+                    Assert.That(motors.Armed, Is.False);
+                    Assert.That(motors.TryArm(), Is.False);
+                    director.Restart(); // R
+                }
+            }
+            finally
+            {
+                foreach (GameObject go in made) Object.DestroyImmediate(go);
+            }
+        }
+
         void ToGates()
         {
             drone.At(new Vector3(0f, 1.5f, 0f));

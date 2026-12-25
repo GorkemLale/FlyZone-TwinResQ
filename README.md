@@ -7,7 +7,7 @@ FlyZone-TwinResQ teaches young people how a drone works: they build one from rea
 ## Try it
 
 - **Game (Windows 10 or 11):** [download FlyZone-TwinResQ.exe](https://github.com/GorkemLale/FlyZone-TwinResQ-indir/releases/latest/download/FlyZone-TwinResQ.exe) and double-click it. No installer and no account. The game runs without the internet; only the AI helper, the class sign-in and the survey need it. The [download page](https://github.com/GorkemLale/FlyZone-TwinResQ-indir) is a public repository of its own, with the teacher's guide and all licences.
-- **Drone Builder (any browser):** https://flyzone-twinresq.energco-drone-2.workers.dev
+- **Drone Builder (any browser):** <https://flyzone-twinresq.energco-drone-2.workers.dev>
 - **For a class:** a one-page [teacher's guide](docs/classroom/ogretmen-kilavuzu.pdf) in Turkish, and a page where [learners register](https://flyzone-twinresq.energco-drone-2.workers.dev/kayit) with their class code.
 
 ## What a learner does
@@ -31,7 +31,7 @@ An optional AI helper explains in simple words what the rules found. It never de
 | `web/` | The Drone Builder, the registration page and the class panel (React, TypeScript), and the server functions behind the AI helper, the class sign-in and the survey |
 | `data/parts/` | The [parts catalog](data/parts/README.md), a JSON file with a schema, shared by the game and the website. Every part names its source |
 | `data/quiz/`, `data/survey/` | Quiz questions, lessons and the survey for learners, in three languages |
-| `docs/` | [Project brief](docs/PROJECT_BRIEF.md), [setup](docs/SETUP.md), [hardware](docs/hardware/BOM.md), [open source checklist](docs/OPEN_SOURCE_CHECKLIST.md), teacher's guide |
+| `docs/` | [Project brief](docs/PROJECT_BRIEF.md), [setup](docs/SETUP.md), [hardware](docs/hardware/BOM.md), [open data](docs/OPEN_DATA.md), [open source checklist](docs/OPEN_SOURCE_CHECKLIST.md), teacher's guide. All of it is also a [website](https://gorkemlale.github.io/FlyZone-TwinResQ/) |
 | `tools/` | Scripts that test, check and build |
 
 ## How it fits into the whole project
@@ -73,7 +73,7 @@ npm run typecheck && npm run lint && npm test && npm run build
 
 [docs/SETUP.md](docs/SETUP.md) has the details, also for the AI helper.
 
-On 25 December 2026 all 1065 EditMode tests of the game and all 319 tests of the website passed. The website's checks run on every pull request that touches it; the game's tests run on a developer's computer.
+On 26 December 2026 all 1,093 EditMode tests of the game and all 320 tests of the website passed. They run 84% of the game's lines of code and 97% of the website's ([how to measure it](docs/SETUP.md#test-coverage)). The website's checks run on every pull request that touches it; the game's tests run on a developer's computer.
 
 ## Built with
 
@@ -88,7 +88,7 @@ Not open source: the Unity engine with its packages, and Cloudflare and Netlify,
 
 ## Take part
 
-Read [how to contribute](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Report security problems [privately](SECURITY.md), not in a public issue. The [changelog](CHANGELOG.md) says what is new.
+Ask and suggest in the [discussions](https://github.com/GorkemLale/FlyZone-TwinResQ/discussions), or choose a [good first issue](https://github.com/GorkemLale/FlyZone-TwinResQ/labels/good%20first%20issue). Read [how to contribute](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Report security problems [privately](SECURITY.md), not in a public issue. The [changelog](CHANGELOG.md) says what is new.
 
 ## Licences
 

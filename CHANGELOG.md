@@ -4,18 +4,28 @@ What changed for players, teachers and developers. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Added
 
+- **Choice of the flight:** "Fly now" asks which one, the training flight or search and rescue. Until now the search could only be chosen at the workbench.
 - **Registration page** at `/kayit` on the website: learners put themselves on the class's list before the first lesson, from a phone too, and read how to play. They then sign in to the game with the same name, number and class code.
 - **Download without an account:** a public [download page](https://github.com/GorkemLale/FlyZone-TwinResQ-indir) with the game, the teacher's guide and all licences. The registration page links to the game, so that learners can play at home too.
-- **Licences inside the game:** from the next version on, the download carries the licences of all packages in it.
+- **Licences inside the game:** the download carries the licences of all packages in it.
+- **Public repository:** the code and its history are open to everybody, with a [documentation website](https://gorkemlale.github.io/FlyZone-TwinResQ/), a place for questions and a [plan for open data](docs/OPEN_DATA.md).
 
 ### Changed
 
+- The AI helper answers players without a class too: all of them together have 100 answers a day. This works in version 0.1.1 as well, because the server decides it.
+- After a completed mission the motors stop and stay off, whatever key is pressed. R flies again and H goes back to the workshop; Esc, L, C and F1 work as before.
 - The class panel shows who has registered but not played yet. "ayse k" and "Ayşe K." no longer count as two names.
 
 ### Fixed
 
+- A drone that stands with its motors off no longer turns slowly in the wind, neither before take-off nor after the landing.
+- In Arabic the small lines of the start screen line up with the large ones, and the scroll bar beside the helper's answer no longer touches the words.
+- A long answer of the helper starts at its first line, not in the middle.
+- The card of a part writes kilograms in Arabic letters too, as the panel does.
 - The class code can be typed in Arabic (٠-٩) and Persian (۰-۹) digits, on the registration page and in the game. This works in version 0.1.1 too, because the server reads the code.
 
 ## [0.1.1] - 2026-12-25
@@ -48,5 +58,6 @@ The first version for a classroom.
 - **Windows:** the whole game in one `.exe` that needs no installer and no internet.
 - **Open source:** licences for code (MIT), for content and data (CC BY 4.0) and for hardware documents (CERN-OHL-P-2.0). Guides for contributors, conduct, security and privacy, and a [checklist](docs/OPEN_SOURCE_CHECKLIST.md) of what UNICEF asks of an open source project. The game and the website carry the licences of the work of others inside them.
 
+[0.2.0]: https://github.com/GorkemLale/FlyZone-TwinResQ/releases/tag/v0.2.0
 [0.1.1]: https://github.com/GorkemLale/FlyZone-TwinResQ/releases/tag/v0.1.1
 [0.1.0]: https://github.com/GorkemLale/FlyZone-TwinResQ/releases/tag/v0.1.0

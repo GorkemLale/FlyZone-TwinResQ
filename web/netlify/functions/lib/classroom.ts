@@ -22,8 +22,11 @@ export interface Classroom {
   perDay: number;
 }
 
-/** Everybody on the website together: the web builder has no names, and must not use up the learners' share. */
-export const WEB = 'web', WEB_PER_DAY = 100;
+/**
+ * Everybody who has not signed in, on the website and in the game, shares one daily allowance: they can try the helper without
+ * using up the learners' share. The records call them 'web', from the time when only the website had such visitors.
+ */
+export const VISITORS = 'web', VISITORS_PER_DAY = 100;
 export const KEEP_DAYS = 30;
 const DAY_MS = 86_400_000;
 
@@ -65,7 +68,7 @@ export function enrolled(value: unknown, room: Classroom): Learner | null {
 const dayOf = (now: number) => new Date(now).toISOString().slice(0, 10);
 const timeOf = (now: number) => new Date(now).toISOString().slice(11, 19).replaceAll(':', '');
 
-/** How many answers this learner (or the website) had today. */
+/** How many answers this learner (or all visitors together) had today. */
 export async function answeredToday(store: Store, who: string, now: number) {
   return (await store.keys(`asked/${dayOf(now)}/${who}/`)).filter(k => k.includes('-ok-')).length;
 }
@@ -76,7 +79,7 @@ export async function answeredToday(store: Store, who: string, now: number) {
  */
 export async function record(store: Store, learner: Learner | null, ask: Ask | 'web', answered: boolean, now: number) {
   if (learner) await keepName(store, learner);
-  await store.write(`asked/${dayOf(now)}/${learner?.number ?? WEB}/${timeOf(now)}-${ask}-${answered ? 'ok' : 'no'}-${randomUUID().slice(0, 8)}`, 1);
+  await store.write(`asked/${dayOf(now)}/${learner?.number ?? VISITORS}/${timeOf(now)}-${ask}-${answered ? 'ok' : 'no'}-${randomUUID().slice(0, 8)}`, 1);
 }
 
 /** The learner has registered on the website, or has typed the name card of the game. */
@@ -148,15 +151,15 @@ export async function report(store: Store, room: Classroom, now: number): Promis
     } else row.unanswered++;
     row.asks.set(ask, (row.asks.get(ask) ?? 0) + 1);
   }
-  const web = rows.get(WEB);
-  rows.delete(WEB);
+  const web = rows.get(VISITORS);
+  rows.delete(VISITORS);
   const learners = await Promise.all([...rows.values()].map(async ({ asks, ...row }): Promise<Row> => ({
     ...row, names: await namesOf(store, row.number), most: [...asks].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '',
   })));
   learners.sort((a, b) => b.today - a.today || b.total - a.total || Number(b.played) - Number(a.played)
     || a.number.localeCompare(b.number, 'en', { numeric: true }));
   return {
-    code: room.written, perDay: room.perDay, webPerDay: WEB_PER_DAY, keepDays: KEEP_DAYS, learners,
+    code: room.written, perDay: room.perDay, webPerDay: VISITORS_PER_DAY, keepDays: KEEP_DAYS, learners,
     web: { today: web?.today ?? 0, total: web?.total ?? 0 }, survey: await sheets(store),
   };
 }

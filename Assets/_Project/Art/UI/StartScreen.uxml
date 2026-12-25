@@ -14,6 +14,7 @@
             <ui:Label name="start-name-2" text="TwinResQ" />
             <ui:Label name="start-tagline" />
             <ui:VisualElement name="start-items" />
+            <ui:VisualElement name="start-flights" />
             <ui:Label name="start-hint" />
         </ui:VisualElement>
         <ui:VisualElement name="learner-card">

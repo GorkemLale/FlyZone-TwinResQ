@@ -13,9 +13,10 @@ namespace FlyZone.Drone
         /// <param name="armingLocked">True while the pre-flight check holds the arm switch.</param>
         /// <param name="crashed">True after a crash, until the drone is reset.</param>
         /// <param name="motorPower">What the motors get while the hover assist is on, 0–1; null while the pilot has the throttle.</param>
+        /// <param name="grounded">True once the mission is won: the motors stay off until the next attempt.</param>
         public static string Status(bool armed, float throttle, bool keyboardThrottle, float altitudeMetres, float armThreshold,
             float hoverThrottle = DroneConfig.DefaultHoverThrottle, bool armingLocked = false, bool crashed = false,
-            float? motorPower = null)
+            float? motorPower = null, bool grounded = false)
         {
             var sb = new StringBuilder();
             sb.Append(Loc.T(armed ? "ARMED" : "DISARMED"));
@@ -38,6 +39,10 @@ namespace FlyZone.Drone
             if (crashed)
             {
                 sb.Append('\n').Append(Loc.T("Crashed! Press R (or Select) to go back to the pad."));
+            }
+            else if (grounded)
+            {
+                sb.Append('\n').Append(Loc.T("Mission complete: the motors stay off. R flies again, H goes back to the workshop."));
             }
             else if (!armed && armingLocked)
             {

@@ -18,7 +18,7 @@ namespace FlyZone.UI.Hangar
         public static string Skip => Loc.T("Play without a name   (Esc)");
         public static string Checking => Loc.T("One moment…");
         /// <summary>What happens with the name, in words a child reads: where it goes and who sees it.</summary>
-        public static string Note => Loc.T("Your name and number go to your class's list. Your teacher and the FlyZone team see that you play and how much you ask the helper. The AI does not see your name. You can also play without a name; only the helper does not answer then.");
+        public static string Note => Loc.T("Your name and number go to your class's list. Your teacher and the FlyZone team see that you play and how much you ask the helper. The AI does not see your name. You can also play without a name.");
 
         public static string Problem(Learner.Field field) => field switch
         {

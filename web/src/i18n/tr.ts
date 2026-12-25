@@ -220,7 +220,7 @@ export const tr = {
   "not yet": "henüz değil",
   "Last seen": "Son görülme",
   "Helper today": "Yardımcı, bugün",
-  "The assistant on the website had {0} of {1} questions today.": "Web sitesindeki asistan bugün {1} sorudan {0} tanesini kullandı.",
+  "Visitors who have not signed in, on the website and in the game, had {0} of {1} answers today.": "Sitede ve oyunda giriş yapmadan soranlar bugün {1} cevaptan {0} tanesini aldı.",
   "Delete the learners' records": "Öğrenci kayıtlarını sil",
   "Delete the survey answers": "Anket cevaplarını sil",
   "Delete all answers of the survey? This cannot be undone.": "Anketin bütün cevapları silinsin mi? Bu geri alınamaz.",

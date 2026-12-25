@@ -1,6 +1,6 @@
 # Open source checklist
 
-What two programmes ask of an open source project, and where to find it in this repository. We read their pages on 24 December 2026; the linked pages decide. This is our own check: neither UNICEF nor the Digital Public Goods Alliance has reviewed the project.
+What two programmes ask of an open source project, and where to find it in this repository. We read their pages on 24 and 26 December 2026; the linked pages decide. This is our own check: neither UNICEF nor the Digital Public Goods Alliance has reviewed the project.
 
 ## UNICEF Venture Fund
 
@@ -8,16 +8,22 @@ From the fund's page [Apply for funding](https://www.unicefventurefund.org/apply
 
 | Asked for | State | Where |
 |---|---|---|
+| A public repository | Done | [This one](https://github.com/GorkemLale/FlyZone-TwinResQ), with its history |
 | Software under a licence approved by the Open Source Initiative, for example MIT | Done | [LICENSE](../LICENSE) |
 | Design and content under CC BY | Done | [CC BY 4.0](../LICENSES/CC-BY-4.0.txt); the [README](../README.md#licences) says what it covers |
 | Hardware under a CERN, MIT or TAPR licence | Licence done, design files open | [CERN-OHL-P-2.0](../LICENSES/CERN-OHL-P-2.0.txt), [CAD.md](hardware/CAD.md) |
 | A README in English: what it is, how to set it up, its place in the whole product, the open source software in it | Done | [README](../README.md) |
 | A code of conduct, and a way to deal with reports | Done | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) |
-| A guide for contributors, and forms for issues | Done | [CONTRIBUTING.md](../CONTRIBUTING.md), [.github](../.github) |
-| Tests and automatic checks | Partly | The website's checks run on every pull request that touches it. The game's tests run on a developer's computer. Test coverage is not measured yet |
+| A guide for contributors, and forms for issues | Done | [CONTRIBUTING.md](../CONTRIBUTING.md), [forms](https://github.com/GorkemLale/FlyZone-TwinResQ/issues/new/choose) |
+| Known faults and planned work in public, some of it for newcomers | Done | [Issues](https://github.com/GorkemLale/FlyZone-TwinResQ/issues), [good first issues](https://github.com/GorkemLale/FlyZone-TwinResQ/labels/good%20first%20issue) |
+| A public place to talk | Done | [Discussions](https://github.com/GorkemLale/FlyZone-TwinResQ/discussions) |
+| A public board that shows who does what | Open | The issues have labels, but there is no board yet |
+| Automatic checks of every change | Partly | The website's checks run on every pull request that touches it. The game's tests run on a developer's computer, because Unity needs a licence key on a server |
+| Tests that run 80% of the code | Done | Website: 97% of the lines. Game: 84% of the lines. [How to measure it](SETUP.md#test-coverage) |
 | A parts list of the hardware | Partly | [BOM.md](hardware/BOM.md): a build from catalog parts is complete, the list of the real aircraft is open |
 | Versions with numbers, and a changelog | Done | [CHANGELOG.md](../CHANGELOG.md) and the [releases](https://github.com/GorkemLale/FlyZone-TwinResQ/releases), from 0.1.0 on. The newest game is also on a public [download page](https://github.com/GorkemLale/FlyZone-TwinResQ-indir) |
-| A documentation website that updates itself | Open | The documents are Markdown files in this repository |
+| A documentation website that updates itself | Done | [gorkemlale.github.io/FlyZone-TwinResQ](https://gorkemlale.github.io/FlyZone-TwinResQ/): GitHub Pages builds it after every change on `main` |
+| Live data that everybody can see, or a plan for it | Plan written | [OPEN_DATA.md](OPEN_DATA.md) |
 
 ## Digital Public Goods Standard
 
@@ -30,7 +36,7 @@ The nine indicators of the [standard](https://github.com/DPGAlliance/DPG-Standar
 | 3. Clear ownership | Partly | The copyright is with the FlyZone-TwinResQ contributors ([LICENSE](../LICENSE)). `TODO(human)`: name the legal owner |
 | 4. Platform independence | Partly | [Below](#what-is-not-open-source-and-what-could-replace-it) |
 | 5. Documentation | Done | [README](../README.md), [setup](SETUP.md), [project brief](PROJECT_BRIEF.md), [parts catalog](../data/parts/README.md), [teacher's guide](classroom/ogretmen-kilavuzu.pdf) |
-| 6. Getting data out | Done | Parts, quiz, survey questions and rule examples are JSON files in [`data/`](../data); the catalog has a [JSON schema](../data/parts/catalog.schema.json) |
+| 6. Getting data out | Done | Parts, quiz, survey questions and rule examples are JSON files, listed in [OPEN_DATA.md](OPEN_DATA.md); the catalog has a [JSON schema](../data/parts/catalog.schema.json) |
 | 7. Privacy and laws | Partly | [PRIVACY.md](../PRIVACY.md). `TODO(human)`: a legal review (KVKK, GDPR) |
 | 8. Standards and good practice | Done | JSON Schema, Semantic Versioning, Conventional Commits; on the website a keyboard way for every drag and drop, and right-to-left layout for Arabic |
 | 9a. Personal data | Done | None without a class code: a question to the helper names nobody. With one: name, school number, sign-ins and the kind of each question, for 30 days at most. The survey is kept without names ([PRIVACY.md](../PRIVACY.md)) |
