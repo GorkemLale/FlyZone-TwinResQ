@@ -18,7 +18,7 @@ Never put the name, school number or photo of a learner into an issue, a screens
 
    | You changed | Run |
    |---|---|
-   | `web/` or `data/` | `cd web && npm run typecheck && npm run lint && npm test && npm run build` |
+   | `web/` or `data/` | `cd web && npm run typecheck && npm run lint && npm run build && npm test` |
    | `Assets/` or `data/` | `tools/compile-check.sh` and `tools/run-tests.sh`, with the Unity editor closed |
 
 6. Open a pull request. Its title is a [Conventional Commit](https://www.conventionalcommits.org) line, for example `fix(hangar): clamp camera blend time`. Say what changed, why, and how you tested it. Add a screenshot if something looks different.

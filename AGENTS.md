@@ -98,7 +98,7 @@ The editor binary on Linux is `~/Unity/Hub/Editor/<version>/Editor/Unity`; the s
 | Compile check (editor open) | read the editor log: Linux `~/.config/unity3d/Editor.log`, Windows `%LOCALAPPDATA%\Unity\Editor\Editor.log`; or MCP for Unity `read_console` |
 | Player build (editor closed) | `tools/build-player.sh` (Windows x64, into `Builds/`) or `tools/build-player.sh linux` |
 | Merge driver (once per clone) | `tools/setup-git.sh` |
-| Web: install / test / build | `cd web && npm ci && npm test && npm run build` |
+| Web: install / test / build | `cd web && npm ci && npm run build && npm test` |
 | Web: type check / lint | `cd web && npm run typecheck && npm run lint` |
 | Web: local dev | `cd web && npm run dev` |
 
