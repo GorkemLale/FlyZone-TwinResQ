@@ -160,7 +160,10 @@ namespace FlyZone.Drone
             body.AddRelativeTorque(torque);
 
             Wind = windModel.Sample(Time.fixedTime, config.Wind.Scaled(GameSettings.WindScale(GameSettings.Wind)));
-            body.AddForce(WindModel.DragForce(Wind, config.TotalMass, config.LinearDrag));
+            // With its motors off a drone stands where it stands. Pushed in every step, it would creep and turn on its legs even
+            // in the lightest wind: by some degrees while a learner reads the pre-flight check.
+            if (!OnGround || commands != Vector4.zero)
+                body.AddForce(WindModel.DragForce(Wind, config.TotalMass, config.LinearDrag));
         }
     }
 }

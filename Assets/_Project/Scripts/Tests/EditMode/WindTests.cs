@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Reflection;
 using FlyZone.Drone;
 using NUnit.Framework;
 using UnityEngine;
@@ -92,6 +93,46 @@ namespace FlyZone.Tests.EditMode
             Assert.Less(v.x, -1.9f, "after 30 s the drone moves almost with the air");
             Assert.Greater(v.x, -2.01f, "but never faster than the wind");
             Assert.AreEqual(0f, v.z, 1e-6f);
+        }
+
+        // Play-test of 2026-12-25: in light wind a parked drone turned by several degrees in two minutes.
+        [Test]
+        public void TheWindLeavesADroneAloneThatStandsWithItsMotorsOff()
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            var config = ScriptableObject.CreateInstance<DroneConfig>();
+            var go = new GameObject("Drone", typeof(Rigidbody));
+            try
+            {
+                config.ApplyDefaults();
+                var quad = go.AddComponent<QuadBody>();
+                typeof(QuadBody).GetField("config", hidden).SetValue(quad, config);
+                typeof(QuadBody).GetMethod("Awake", hidden).Invoke(quad, null);
+                var body = go.GetComponent<Rigidbody>();
+
+                // What one physics step adds to the drone sideways; thrust points straight up.
+                float Push(bool touching, float motors)
+                {
+                    typeof(QuadBody).GetProperty(nameof(QuadBody.OnGround)).SetValue(quad, touching);
+                    typeof(QuadBody).GetField("touching", hidden).SetValue(quad, touching);
+                    quad.SetMotorCommands(motors, motors, motors, motors);
+                    Vector3 before = body.GetAccumulatedForce();
+                    typeof(QuadBody).GetMethod("FixedUpdate", hidden).Invoke(quad, null);
+                    Assert.AreEqual(touching, quad.OnGround);
+                    Assert.Greater(quad.Wind.magnitude, .1f, "the windsock still shows the wind");
+                    return Vector3.ProjectOnPlane(body.GetAccumulatedForce() - before, Vector3.up).magnitude;
+                }
+
+                Assert.AreEqual(0f, Push(touching: true, motors: 0f), 1e-6f);
+                Assert.Greater(Push(touching: true, motors: .3f), .01f, "from take-off on it blows as before");
+                Assert.Greater(Push(touching: false, motors: .3f), .01f);
+                Assert.Greater(Push(touching: false, motors: 0f), .01f, "also on a drone that falls");
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                Object.DestroyImmediate(config);
+            }
         }
 
         [Test]
