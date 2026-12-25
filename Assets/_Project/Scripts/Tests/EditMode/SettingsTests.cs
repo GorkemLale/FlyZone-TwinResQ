@@ -833,6 +833,22 @@ namespace FlyZone.Tests.EditMode
             Assert.IsFalse(held.Blocked(s, down: true, freshPress: true), "let go and pressed again within one frame");
         }
 
+        // Play-test of 2026-12-25: a won mission holds the motors and nothing else.
+        [Test]
+        public void WhileTheDroneIsKeptDownItsOtherKeysWork()
+        {
+            int cameras = 0, resets = 0;
+            var input = Input();
+            input.CameraToggle += () => cameras++;
+            input.Reset += () => resets++;
+            input.Grounded = true;
+            frame++;
+            foreach (string press in new[] { "_arm", "_cameraToggle", "_reset" }) Press(input, press);
+            LateUpdate(input);
+            Assert.IsFalse(input.Armed);
+            Assert.AreEqual((1, 1), (cameras, resets));
+        }
+
         [Test]
         public void TheMotorsCanAlwaysBeSwitchedOffOutsideAMenu()
         {

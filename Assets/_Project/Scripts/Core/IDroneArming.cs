@@ -17,6 +17,10 @@ namespace FlyZone.Core
         /// menu holds it while the game is paused, without disturbing the pre-flight check's lock.</summary>
         bool ArmingPaused { get; set; }
 
+        /// <summary>The mission is won: setting this switches the motors off, and while it is true nothing the pilot presses
+        /// starts them again. The next attempt sets it back.</summary>
+        bool Grounded { get; set; }
+
         /// <summary>Arms when unlocked and the throttle is low. True when the drone is armed afterwards.</summary>
         bool TryArm();
 

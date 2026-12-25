@@ -122,6 +122,41 @@ namespace FlyZone.Tests.EditMode
             Assert.IsFalse(input.TryToggleArm(.6f));
         }
 
+        // Play-test of 2026-12-25: after a won mission Space started the motors again.
+        [Test]
+        public void ADroneThatIsKeptDownSwitchesOffAndNothingStartsItsMotors()
+        {
+            FlightInput input = PadInput();
+            Assert.IsTrue(input.TryArm());
+            input.ApplyKeyboard(0f, false, 1f, 0f, 0f, 0f, .5f);
+            Assume.That(input.Throttle, Is.GreaterThan(input.ArmThrottleThreshold));
+            var changes = new List<bool>();
+            input.ArmedChanged += changes.Add;
+
+            input.Grounded = true;
+            Assert.IsFalse(input.Armed, "also with the throttle up");
+            for (int i = 0; i < 100; i++)
+            {
+                input.ApplyRawAxes(0f, 0f, 0f, 0f);
+                input.ApplyKeyboard(0f, false, 1f, 1f, 1f, 1f, .02f); // W, a turn and two arrows held for two seconds
+                Assert.IsFalse(input.TryToggleArm(0f), "Space");
+                Assert.IsFalse(input.TryArm(), "the pre-flight button");
+                Assert.AreEqual(0f, input.Throttle);
+            }
+
+            // Two others hold the same lock: when they let go, this one stays.
+            input.ArmingPaused = true;
+            input.ArmingPaused = false;
+            input.ArmingLocked = true;
+            input.ArmingLocked = false;
+            Assert.IsFalse(input.TryArm());
+            CollectionAssert.AreEqual(new[] { false }, changes);
+
+            input.Grounded = false;
+            Assert.IsFalse(input.Armed, "the next attempt starts with the motors off");
+            Assert.IsTrue(input.TryArm());
+        }
+
         [Test]
         public void ThePresenterHoldsTheArmSwitchUntilBothChecksAreDoneThenArmsAndCloses()
         {

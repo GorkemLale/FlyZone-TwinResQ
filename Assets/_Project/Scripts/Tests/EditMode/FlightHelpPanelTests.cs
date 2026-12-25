@@ -80,6 +80,29 @@ namespace FlyZone.Tests.EditMode
         }
 
         [Test]
+        public void AfterAWonMissionThePanelNamesTheWayOnAndNotTheArmKey()
+        {
+            Call("LateUpdate");
+            StringAssert.Contains("Press Space", Text("help-status"));
+            var input = pilot.GetComponent<FlyZone.Drone.Input.FlightInput>();
+            input.Grounded = true;
+            foreach (var (language, space) in new[] { (Language.English, "Space"), (Language.Turkish, "Boşluk"), (Language.Arabic, "المسافة") })
+            {
+                Loc.Set(language);
+                Call("LateUpdate");
+                string last = Text("help-status").Split('\n')[^1];
+                StringAssert.Contains("R", last);
+                StringAssert.Contains("H", last);
+                StringAssert.DoesNotContain(space, Text("help-status"));
+            }
+
+            Loc.Set(Language.English);
+            input.Grounded = false;
+            Call("LateUpdate");
+            StringAssert.Contains("Press Space", Text("help-status"));
+        }
+
+        [Test]
         public void TheAssistSwitchedOffStandsOutUntilItIsOnAgain()
         {
             bool Loud() => tree.Q("help-assist").ClassListContains("is-off");

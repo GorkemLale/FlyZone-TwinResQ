@@ -198,6 +198,7 @@ namespace FlyZone.Core.Text
             ["Time {0}   ·   Gates {1}/{2}   ·   Landed {3:0.00} m from the centre"] = "Süre {0}   ·   Kapılar {1}/{2}   ·   Merkezden {3:0.00} m uzağa indin",
             // Pre-flight check.
             ["Finish the pre-flight check to arm."] = "Motorları çalıştırmak için önce uçuş öncesi kontrolü bitir.",
+            ["Mission complete: the motors stay off. R flies again, H goes back to the workshop."] = "Görev tamam: motorlar kapalı kalır. Tekrar uçmak için R, atölye için H.",
             ["PRE-FLIGHT CHECK"] = "UÇUŞ ÖNCESİ KONTROL",
             ["FRONT"] = "ÖN",
             ["clockwise"] = "saat yönünde",

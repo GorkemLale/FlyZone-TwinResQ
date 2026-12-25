@@ -196,6 +196,7 @@ namespace FlyZone.Core.Text
             ["Safe distance {0}/{1}"] = "المسافة الآمنة \u2066{0}/{1}\u2069",
             ["Time {0}   ·   Gates {1}/{2}   ·   Landed {3:0.00} m from the centre"] = "الوقت {0}   ·   البوابات \u2066{1}/{2}\u2069   ·   هبطت على بعد {3:0.00} م من المركز",
             ["Finish the pre-flight check to arm."] = "أكمل فحص ما قبل الطيران لتشغيل المحركات.",
+            ["Mission complete: the motors stay off. R flies again, H goes back to the workshop."] = "اكتملت المهمة: تبقى المحركات متوقفة. اضغط R للتحليق مرة أخرى أو H للعودة إلى الورشة.",
             ["PRE-FLIGHT CHECK"] = "فحص ما قبل الطيران",
             ["FRONT"] = "الأمام",
             ["clockwise"] = "مع عقارب الساعة",

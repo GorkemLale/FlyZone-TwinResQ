@@ -236,6 +236,7 @@ namespace FlyZone.Tests.EditMode
             shown.Add(FlightHelpText.Status(true, .6f, false, 1.5f, .05f));
             shown.Add(FlightHelpText.Status(false, 0f, true, 0f, .05f, .6f, armingLocked: true));
             shown.Add(FlightHelpText.Status(false, 0f, true, 0f, .05f, .6f, crashed: true));
+            shown.Add(FlightHelpText.Status(false, 0f, true, 0f, .05f, .6f, grounded: true));
             shown.Add(FlightHelpText.Status(true, .6f, true, 1f, .05f, .6f, motorPower: .5f));
             shown.Add(FlightHelpText.Assist(on: true, acro: false));
             shown.Add(FlightHelpText.Assist(on: false, acro: false));

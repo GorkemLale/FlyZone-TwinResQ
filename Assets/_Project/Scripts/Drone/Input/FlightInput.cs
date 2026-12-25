@@ -95,7 +95,7 @@ namespace FlyZone.Drone.Input
             set
             {
                 _armingLocked = value;
-                _armGuard.Locked = _armingLocked || _armingPaused;
+                UpdateLock();
             }
         }
 
@@ -106,12 +106,29 @@ namespace FlyZone.Drone.Input
             set
             {
                 _armingPaused = value;
-                _armGuard.Locked = _armingLocked || _armingPaused;
+                UpdateLock();
+            }
+        }
+
+        /// <summary>While true the motors are off and the arm key does nothing (the mission is won).</summary>
+        public bool Grounded
+        {
+            get => _grounded;
+            set
+            {
+                if (_grounded == value) return;
+                _grounded = value;
+                UpdateLock();
+                if (value) Disarm();
             }
         }
 
         private bool _armingLocked;
         private bool _armingPaused;
+        private bool _grounded;
+
+        // Three owners, one lock: each lets go only of its own part.
+        private void UpdateLock() => _armGuard.Locked = _armingLocked || _armingPaused || _grounded;
 
         /// <summary>Raised whenever <see cref="Armed"/> changes.</summary>
         public event Action<bool> ArmedChanged;

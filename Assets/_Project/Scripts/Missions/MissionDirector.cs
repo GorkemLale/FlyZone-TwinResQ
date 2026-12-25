@@ -32,6 +32,7 @@ namespace FlyZone.Missions
         GameObject flyableDrone;
 
         IDroneTelemetry telemetry;
+        IDroneArming arming; // beside the telemetry; the mock drone has none
         MissionRunner runner;
         GateTrigger[] gates = Array.Empty<GateTrigger>();
         Vector3 lastPosition;
@@ -80,6 +81,7 @@ namespace FlyZone.Missions
                 return;
             }
 
+            ((Component)telemetry).TryGetComponent(out arming);
             if (search != null) search.gameObject.SetActive(Search != null);
             runner = new MissionRunner(definition, telemetry);
             runner.ObjectiveCompleted += i => Debug.Log($"[FlyZone] Objective {i + 1}/{runner.ObjectiveCount} done at {runner.ElapsedSeconds:0.0}s.");
@@ -119,6 +121,7 @@ namespace FlyZone.Missions
         {
             if (runner == null) return;
             runner.Restart();
+            if (arming != null) arming.Grounded = false;
             if (Search != null) Search.Scatter(new System.Random());
             if (useMockDrone && mockDrone != null) mockDrone.Restart();
             resync = true;
@@ -145,6 +148,7 @@ namespace FlyZone.Missions
 
             runner.Tick(Time.fixedDeltaTime);
             if (Search != null) Search.Step(runner, position, Time.fixedDeltaTime);
+            if (arming != null && runner.KeepsDroneDown) arming.Grounded = true;
             UpdateMarkers();
         }
 
