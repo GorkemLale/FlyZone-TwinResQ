@@ -1,5 +1,7 @@
 # FlyZone-TwinResQ
 
+[![Checks of the main branch](https://github.com/GorkemLale/FlyZone-TwinResQ/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/GorkemLale/FlyZone-TwinResQ/actions/workflows/checks.yml)
+
 FlyZone-TwinResQ teaches young people how a drone works: they build one from real parts, check it, and fly it on a search-and-rescue mission. It is free and open source, runs offline on a Windows laptop, and speaks Turkish, English and Arabic.
 
 ![The start screen: build your drone, fly now, quiz, settings](docs/screenshots/readme-start.jpg)
@@ -73,7 +75,7 @@ npm run typecheck && npm run lint && npm run build && npm test
 
 [docs/SETUP.md](docs/SETUP.md) has the details, also for the AI helper.
 
-On 26 December 2026 all 1,093 EditMode tests of the game and all 320 tests of the website passed. They run 84% of the game's lines of code and 97% of the website's ([how to measure it](docs/SETUP.md#test-coverage)). For now they run on a developer's computer; checks on every pull request come next.
+On 26 December 2026 all 1,093 EditMode tests of the game and all 320 tests of the website passed. They run 84% of the game's lines of code and 97% of the website's ([how to measure it](docs/SETUP.md#test-coverage)). GitHub runs the website's checks on every pull request. The game's tests run on a developer's computer, because Unity needs a licence key on a server ([issue 13](https://github.com/GorkemLale/FlyZone-TwinResQ/issues/13)).
 
 ## Built with
 
