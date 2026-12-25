@@ -6,16 +6,20 @@ What changed for players, teachers and developers. The format follows [Keep a Ch
 
 ### Added
 
+- **Choice of the flight:** "Fly now" asks which one, the training flight or search and rescue. Until now the search could only be chosen at the workbench.
 - **Registration page** at `/kayit` on the website: learners put themselves on the class's list before the first lesson, from a phone too, and read how to play. They then sign in to the game with the same name, number and class code.
 - **Download without an account:** a public [download page](https://github.com/GorkemLale/FlyZone-TwinResQ-indir) with the game, the teacher's guide and all licences. The registration page links to the game, so that learners can play at home too.
 - **Licences inside the game:** from the next version on, the download carries the licences of all packages in it.
 
 ### Changed
 
+- After a completed mission the motors stop and stay off, whatever key is pressed. R flies again and H goes back to the workshop; Esc, L, C and F1 work as before.
 - The class panel shows who has registered but not played yet. "ayse k" and "Ayşe K." no longer count as two names.
 
 ### Fixed
 
+- A drone that stands with its motors off no longer turns slowly in the wind, neither before take-off nor after the landing.
+- In Arabic the small lines of the start screen line up with the large ones.
 - The class code can be typed in Arabic (٠-٩) and Persian (۰-۹) digits, on the registration page and in the game. This works in version 0.1.1 too, because the server reads the code.
 
 ## [0.1.1] - 2026-12-25
