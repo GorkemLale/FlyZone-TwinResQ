@@ -1,16 +1,16 @@
 # Privacy
 
-What the game and the website do with data, checked against the code on 25 December 2026. FlyZone-TwinResQ is made for young people, so it collects nothing unless a school switches something on. No lawyer has reviewed this page yet.
+What the game and the website do with data, checked against the code on 25 December 2026. FlyZone-TwinResQ is made for young people, so it keeps nothing about a learner unless a school switches something on. No lawyer has reviewed this page yet.
 
 ## The game
 
 - No account, no advertising, no statistics. Unity's own analytics, crash reports and hardware statistics are switched off in the project.
-- The download has no address of a server. Without one the game opens no internet connection: we watched its connections from the start screen to a flight and there were none.
+- It connects only to our server, and only when a learner asks the AI helper, signs in to a class or answers the survey. What could not be sent then goes out when the garage opens the next time. Whoever does none of this opens no internet connection: we watched the game from the start screen to a flight and there was none.
 - On the computer it keeps settings only: language, sound, controls and, if a school uses one, the class code. Survey answers that could not be sent wait there too, without a name. It does not save who played or how well.
 
-## The AI helper, the class and the survey (optional)
+## The AI helper, the class and the survey
 
-These exist only where somebody has set up the server. The helper and the survey work with buttons; the only things a learner types are the name, the number and the class code.
+The helper and the survey work with buttons; the only things a learner types are the name, the number and the class code. The sign-in and the survey work only after a school has set a class code on the server. While there is none, the helper answers everybody and nobody gives a name.
 
 | What | When | Goes to |
 |---|---|---|
@@ -19,11 +19,12 @@ These exist only where somebody has set up the server. The helper and the survey
 | The survey's answers, the class code and a random number | when a learner has finished the survey | our server function only |
 
 - Our function takes the name and the number off before it asks the AI provider. They do not go into our logs.
-- It records for each sign-in: name, number and time. For each question: name, number, time, which kind of question, and whether an answer came. It does not record the question or the answer.
+- With a class code it records for each sign-in: name, number and time. For each question: name, number, time, which kind of question, and whether an answer came. It does not record the question or the answer.
 - A survey is kept as its day, its answers and the random number, by which a survey that was sent twice counts once. It has no name, no school number and no time. Where only one learner answered on a day, people in the class can still guess whose it is.
 - The class panel shows all this behind a password. Whoever has the password can see it: the teacher and, if you give it to them, the project's team. There the learners' records and the survey can be deleted. A daily job deletes the learners' records after 30 days; the survey stays until somebody deletes it.
-- The records are stored with the company that hosts the website: Cloudflare or Netlify.
-- A learner can play without signing in; only the helper does not answer then. The survey can be skipped as well, one question or all of it.
+- The records are stored with Cloudflare, where our server runs.
+- To limit the questions per minute, the server keeps the internet address of whoever asks in memory for a short time. It is not written down. Cloudflare sees it too, like any web host.
+- A learner can play without signing in. While a class code is set, only the helper does not answer then. The survey can be skipped as well, one question or all of it.
 
 ## The website (Drone Builder)
 
@@ -33,7 +34,7 @@ These exist only where somebody has set up the server. The helper and the survey
 
 ## Which AI provider
 
-Whoever runs the website chooses it. On the public website none is set up at the moment. For a class, read the provider's rules about children first; [docs/SETUP.md](docs/SETUP.md) names one that suits and one that does not. The helper can also run with an open model on the school's own computer, and then nothing leaves it.
+Our server uses Cloudflare Workers AI with the open model Gemma 4. Cloudflare says that it [does not train models with the questions and does not keep them](https://developers.cloudflare.com/workers-ai/platform/data-usage/). Whoever runs a server of their own chooses the provider and should read its rules about children first; [docs/SETUP.md](docs/SETUP.md) names one that suits and one that does not. The helper can also run with an open model on the school's own computer, and then nothing leaves it.
 
 ## Before a school sets a class code
 

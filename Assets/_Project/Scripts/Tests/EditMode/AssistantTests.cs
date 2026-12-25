@@ -281,7 +281,9 @@ namespace FlyZone.Tests.EditMode
                 AssistantSettings.Resolve(new[] { AssistantSettings.Argument, "http://127.0.0.1:8888/api/assistant" }, null, ""));
             foreach (var unsafeUrl in new[] { "http://example.org/api/assistant", "ftp://example.org", "example.org", "file:///etc/passwd" })
                 Assert.AreEqual("", AssistantSettings.Resolve(new[] { AssistantSettings.Argument, unsafeUrl }, null, ""), unsafeUrl);
-            Assert.AreEqual("", AssistantSettings.DefaultEndpoint, "no address is made up: the team gives it");
+            Assert.IsTrue(AssistantSettings.Safe(AssistantSettings.DefaultEndpoint) && !AssistantSettings.OnThisComputer(AssistantSettings.DefaultEndpoint));
+            StringAssert.EndsWith("/api/assistant", AssistantSettings.DefaultEndpoint);
+            Assert.AreEqual(AssistantSettings.LocalEndpoint, AssistantSettings.Fallback, "the editor and its tests leave our server alone");
             Assert.IsTrue(AssistantSettings.Safe(AssistantSettings.LocalEndpoint) && AssistantSettings.OnThisComputer(AssistantSettings.LocalEndpoint));
             Assert.IsFalse(AssistantSettings.OnThisComputer(site) || AssistantSettings.OnThisComputer(""));
         }

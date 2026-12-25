@@ -190,20 +190,21 @@ namespace FlyZone.Core.Assistant
 
     /// <summary>
     /// Where the helper lives: the address of our function (…/api/assistant), from the command line
-    /// (-assistant-url &lt;address&gt;), the environment (FLYZONE_ASSISTANT_URL) or <see cref="DefaultEndpoint"/>. While that
-    /// one is empty, the Unity editor looks for the helper of this computer.
+    /// (-assistant-url &lt;address&gt;), the environment (FLYZONE_ASSISTANT_URL) or <see cref="DefaultEndpoint"/>. The Unity
+    /// editor looks for the helper of this computer instead, so that development and tests leave our server alone.
     /// </summary>
     public static class AssistantSettings
     {
-        // TODO(human): the deployed site's address, https://<site>/api/assistant. Empty: the game does not show the helper.
-        public const string DefaultEndpoint = "";
+        /// <summary>Our server (docs/SETUP.md). Empty: the game shows no helper, no class and no survey.</summary>
+        public const string DefaultEndpoint = "https://flyzone-twinresq.energco-drone-2.workers.dev/api/assistant";
         /// <summary>Where tools/helper.sh puts a helper with a small model on this computer.</summary>
         public const string LocalEndpoint = "http://127.0.0.1:5173/api/assistant";
         public const string Argument = "-assistant-url", Variable = "FLYZONE_ASSISTANT_URL";
 
         public static string Endpoint =>
-            Resolve(Environment.GetCommandLineArgs(), Environment.GetEnvironmentVariable(Variable),
-                DefaultEndpoint.Length > 0 || !Application.isEditor ? DefaultEndpoint : LocalEndpoint);
+            Resolve(Environment.GetCommandLineArgs(), Environment.GetEnvironmentVariable(Variable), Fallback);
+
+        internal static string Fallback => Application.isEditor ? LocalEndpoint : DefaultEndpoint;
 
         public static string Resolve(string[] args, string variable, string fallback)
         {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using FlyZone.EditorTools;
 using NUnit.Framework;
 using UnityEditor;
@@ -172,6 +173,14 @@ namespace FlyZone.Tests.EditMode
             const BuildTarget windows = BuildTarget.StandaloneWindows64;
             Assert.IsFalse(PlayerSettings.GetUseDefaultGraphicsAPIs(windows), "Unity would take Direct3D 12 first.");
             CollectionAssert.AreEqual(PlayerBuilder.WindowsGraphics, PlayerSettings.GetGraphicsAPIs(windows));
+        }
+
+        [Test]
+        public void ThePlayerCarriesTheNumberOfTheNewestRelease()
+        {
+            PlayerBuilder.ApplySettings();
+            string newest = Regex.Match(File.ReadAllText("CHANGELOG.md"), @"^## \[(\d+\.\d+\.\d+)\]", RegexOptions.Multiline).Groups[1].Value;
+            Assert.AreEqual((newest, newest), (PlayerBuilder.Version, PlayerSettings.bundleVersion));
         }
 
         [Test]

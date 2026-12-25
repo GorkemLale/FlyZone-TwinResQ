@@ -4,12 +4,15 @@ What changed for players, teachers and developers. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-25
+
 ### Added
 
+- **AI helper, now on:** it answers in the download without any setup. It needs the internet; everything else works without it.
 - **Class sign-in:** learners sign in to their class inside the game, without an account or a password. The class's list then shows everybody who played, not only who asked the helper.
 - **Survey:** seven questions about the game, answered with buttons and sent without a name. Whoever has played is asked once before leaving. Without the internet the answers wait and go out later.
 - **Class panel** at `/panel`, in place of the teacher's page: the learners, their use of the helper, and the survey's results with a table and a file for Excel.
-- The website and the helper can run on Cloudflare: the AI model answers inside the same account, so there is no API key, and once deployed the helper is always on.
+- **Our server** on Cloudflare: website, helper, class and survey at one address. The AI model answers inside the same account, so there is no API key.
 
 ### Changed
 
@@ -31,4 +34,5 @@ The first version for a classroom.
 - **Windows:** the whole game in one `.exe` that needs no installer and no internet.
 - **Open source:** licences for code (MIT), for content and data (CC BY 4.0) and for hardware documents (CERN-OHL-P-2.0). Guides for contributors, conduct, security and privacy, and a [checklist](docs/OPEN_SOURCE_CHECKLIST.md) of what UNICEF asks of an open source project. The game and the website carry the licences of the work of others inside them.
 
+[0.1.1]: https://github.com/GorkemLale/FlyZone-TwinResQ/releases/tag/v0.1.1
 [0.1.0]: https://github.com/GorkemLale/FlyZone-TwinResQ/releases/tag/v0.1.0
