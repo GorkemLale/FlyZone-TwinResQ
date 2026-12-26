@@ -10,7 +10,7 @@ Never put the name, school number or photo of a learner into an issue, a screens
 
 ## Change something
 
-1. Choose an issue. Those marked [good first issue](https://github.com/GorkemLale/FlyZone-TwinResQ/labels/good%20first%20issue) suit a first visit. For a larger change, open one first and wait for a yes, so that nobody works in vain.
+1. Choose an issue. The [board](https://github.com/users/GorkemLale/projects/3/views/2) shows which ones are free. Those marked [good first issue](https://github.com/GorkemLale/FlyZone-TwinResQ/labels/good%20first%20issue) suit a first visit. For a larger change, open one first and wait for a yes, so that nobody works in vain.
 2. Fork the repository and make a branch from `main`: `feat/<issue>-<slug>`, `fix/…` or `docs/…`.
 3. Set up the project as the [README](README.md#run-it-yourself) says.
 4. Make the change and a test for it.
